@@ -607,6 +607,15 @@
   <div id="gkReport" role="status" aria-live="polite" style="display:none;font-size:.72rem;color:#e2e8f0;background:rgba(20,20,20,.92);border:1px solid #334;border-radius:6px;padding:6px 8px;width:260px;line-height:1.45"></div>
   <!-- 2026-11-08: dinamik Reasenberg (Pyodide, dondurulmuş modül, Web Worker); varsayılan KAPALI; 90 günlük geri tampon; yalnız rapor üretir (lab/reasenberg-pyodide/site_rb.mjs) -->
   <button class="tbtn" id="btnRegionRb" style="display:none" aria-pressed="false" title="Reasenberg (1985) — dinamik. Seçili bölgenin güncel kataloğunda, dondurulmuş Python modülü (v0.3.0) tarayıcıda (Pyodide, arka planda) çalışır. Önce öz-sınama ve uygunluk kapıları (sorgu sınırı, tek kaynak, Mc, olay sayısı, sınır, zaman penceresi) denetlenir; koşul sağlanmazsa hesap yapılmaz. Canlı EMSC/USGS sorgusunda pencere başından önceki 90 gün aynı bölge ve süzgeçlerle ek olarak çekilir (geri tampon; yalnız girdi, raporda sayılmaz). Parametreler sabit: zmap kuralı, τ 1–10 gün, p 0,95, x_k 0,5, r_fact 10; xmeff = sitenin Mc tahmini (elle değiştirilebilir). Sonuç yalnız raporlanır; harita ve diğer analizler değişmez. Statik GK74/Reasenberg katmanından ayrıdır.">🧪 Reasenberg (dinamik): KAPALI</button>
+  <!-- 2026-11-28 (Aşama 3): analiz kataloğu seçimi — yöntem × tür; görünürlük denetimleri bundan ayrıdır (catView) -->
+  <div id="regionCatRow" style="display:none;font-size:.74rem;color:#e2e8f0;background:rgba(20,20,20,.92);border:1px solid #1e40af;border-radius:6px;padding:6px 8px;width:260px;line-height:1.5">
+    <b style="color:#38bdf8">📊 Analiz kataloğu</b> <span style="color:#888">(N, Mc, b, G–R, Zaman–M, yoğunluk)</span><br>
+    <select id="catMethodSel" onchange="onCatChange()" style="background:#111;color:#ddd;border:1px solid #444;border-radius:4px;font-size:.74rem"><option value="gk74">GK74</option><option value="rb">Reasenberg</option></select>
+    <select id="catKindSel" onchange="onCatChange()" style="background:#111;color:#ddd;border:1px solid #444;border-radius:4px;font-size:.74rem"><option value="raw">Ham</option><option value="ind" selected>Bağımsız</option><option value="dep">Bağımlı</option></select>
+    <div id="catRowNote" style="color:#9ab0c5"></div>
+    <div id="catCompare"></div>
+    <div id="catView"></div>
+  </div>
   <div id="rbReport" role="status" aria-live="polite" style="display:none;font-size:.78rem;color:#e2e8f0;background:rgba(20,20,20,.92);border:1px solid #334;border-radius:6px;padding:7px 9px;width:260px;line-height:1.5"></div>
   <label id="regionDeclusterCtxRow" style="display:none;align-items:center;gap:6px;font-size:.72rem;color:#ccc;background:rgba(20,20,20,.9);border-radius:6px;padding:6px 8px;cursor:pointer;width:260px" title="Bağlamlı GK74 (yalnız Daire modu; EMSC/USGS canlı ve Tarihsel Katalog): daire dışındaki olaylar taramaya bağlam olarak katılır — dar halka R+30 km (M ≥ sorgu alt eşiği), geniş halka R+90 km (M ≥ 4), başlangıçtan 1100 gün önce. Bağlam olayları pencere açabilir ama sonuca girmez. Tüm katalog üzerinde uygulanan GK74 ile aynı sonucu verir; M ≥ 7 bir kırığın uç bölgesinde artçılar eksik ayıklanabilir (episantr uzaklığı).">
     <input type="checkbox" id="regionDeclusterCtx" onchange="onRegionDeclusterCtxChange()">
@@ -3185,7 +3194,7 @@ function renderAvalueTS(series, N, Mc, cs, t0, t1, NW, STEP) {
   const pf = v => v < 1e-3 ? v.toExponential(1).replace('.', ',') : v.toFixed(3).replace('.', ','), c2 = v => v.toFixed(2).replace('.', ',');
   const med = v => { const a = v.slice().sort((p, q) => p - q); return a[Math.floor(a.length / 2)]; };
   const aMin = ok.reduce((m, q) => q.a < m.a ? q : m), aMax = ok.reduce((m, q) => q.a > m.a ? q : m);
-  const decl = typeof regionDeclusterOn !== 'undefined' && regionDeclusterOn && regionRect;
+  const decl = typeof catDeclustered === 'function' && catDeclustered();   // Aşama 3: analiz kataloğu bağımsız mı (GK74 ya da Reasenberg)
   st.innerHTML = mcUyariHtml(lastMcUyari, true) + turUyariHtmlG(lastTurUyari, true) + `<div style="font-size:.85em;color:#aaa"><span style="color:${COL}">●─</span> a = log₁₀(n/T) &nbsp; <span style="color:${COL};opacity:.5">▮</span> %95 aralık (T ~ Gamma(n−1, λ); bağımsız olay varsayımı — artçı kümelenmesinde dar kalır) ${nMixed ? `&nbsp; <span style="color:#f59e0b">╵</span> tamlık basamağı geçişindeki pencere (çizilmedi)` : ''}</div>` +
     `<div style="margin-top:2px">${ok.length} pencere (n = ${NW}, adım ${STEP}; b(t) ile aynı) · medyan T = ${med(ok.map(q => q.Tyr)).toPrecision(3)} yıl · a en düşük ${fmt(aMin.a)} (${dstr(aMin.t)}), en yüksek ${fmt(aMax.a)} (${dstr(aMax.t)})` +
     (rInd ? ` &nbsp;|&nbsp; b–a korelasyonu (keşifsel): <b>r = ${c2(rInd.r)}</b> (örtüşmeyen ${rInd.n} pencere) · <span title="Ham p: örtüşmeyen pencereleri bağımsız sayar (Fisher z, √(n − 3)). Düzeltilmiş p onun yerine geçmez; ikisi birlikte okunmalıdır.">ham p = ${pf(rInd.p)}</span> · ` +
@@ -3195,7 +3204,7 @@ function renderAvalueTS(series, N, Mc, cs, t0, t1, NW, STEP) {
     `<div style="color:#9ab0c5;margin-top:2px">Tanım: Öncel &amp; Wilson (2007, Eş. 3) N = n/T = 10<sup>a</sup>; n = ${NW} olay (M ≥ Mc), T pencerenin ilk ile son olayı arasındaki süre. Bu a, <b>Mc'deki yıllık olay hızıdır</b> (log₁₀ λ(≥Mc)); bütün katalogun G–R a değeriyle (M = 0 kesişimi; dönem ve Mc'ye bağlı) doğrudan karşılaştırılmaz. ` +
       `Kesişim a<sub>GR</sub> = a + b·Mc nokta açıklamasında verilir; sabit n'de b ile matematiksel olarak bağlıdır, ayrı bir etkinlik göstergesi olarak yorumlanmamalıdır. ` +
       (cs ? `Tamlık basamaklarında her segment kendi Mc'sindeki hızı gösterir; farklı Mc segmentlerinin a düzeyleri karşılaştırılamaz. ` : '') +
-      (decl ? 'GK74 artçı ayıklama açık. ' : '<span style="color:#f59e0b">GK74 kapalı: artçı dizileri a(t)\'de kısa süreli hız tepeleri olarak görünür.</span> ') +
+      (decl ? `Analiz kataloğu: ${catLabel()}. ` : `<span style="color:#f59e0b">${regionRect ? catLabel() : 'Ham katalog'} (kümesizleştirilmemiş): artçı dizileri a(t)'de kısa süreli hız tepeleri olarak görünür.</span> `) +
       `Katalog tamlığı zamanla değişiyorsa (ağ gelişimi; Mc'nin altında kalan dönemler) kaydedilen hız ve b birlikte değişir: b–a korelasyonu yapay olabilir; Mc(t) şeridine ve tamlık basamaklarına bakın. a(t)'deki değişim tek başına deprem tahmini ya da öncü kanıtı değildir.</div>`;
 }
 let lastAts = null;
@@ -3829,6 +3838,7 @@ function regionShapeText() {
 }
 function cmpAdd() {
   const msg = document.getElementById('cmpMsg');
+  if (!catLegacyOk('Bölge karşılaştırması')) { msg.textContent = 'Bu analiz kataloğu karşılaştırmaya henüz eklenemez (ayrıntı durum satırında).'; return; }
   if (!lastGrEvList || !lastGrEvList.length) { msg.textContent = 'Önce bir bölge sorgulayın ve Zaman–Büyüklük/G–R panelini açın.'; return; }
   if (CMP.length >= CMP_MAX) { msg.textContent = `En çok ${CMP_MAX} bölge karşılaştırılabilir; önce "temizle" ile listeyi boşaltın.`; return; }
   const ev = lastGrEvList.filter(e => (e.mw ?? e.mag) > 0), times = ev.map(e => +new Date(e.time)).filter(Number.isFinite);
@@ -4501,7 +4511,7 @@ function renderGutenbergRichter(evList, Mc) {
       const { M: pM, t: pT } = grPoisInputs(), g = lastGrSimple, aT = g.a - Math.log10(Tp);
       const lam = grLambdaSimple(g.n, Tp, g.b, g.mc, pM), ci = grPoissonBootSimple(g.n, Tp, g.b, g.mc, tmMagDM, pM, pT);
       const warns = [];
-      if (!(typeof regionDeclusterOn !== 'undefined' && regionDeclusterOn && regionRect)) warns.push('GK74 artçı ayıklama kapalı: Poisson modelinin bağımsız olay varsayımı daha az uygun olabilir; ayıklamanın oran ve b üzerindeki etkisi veri kümesine göre değişir (ikisi birlikte değişir, olasılığın yönü önceden belli değildir)');
+      if (!(typeof catDeclustered === 'function' && catDeclustered())) warns.push((regionRect ? catLabel() : 'Ham katalog') + ' (kümesizleştirilmemiş ya da bağımlı olaylar): Poisson modelinin bağımsız olay varsayımı daha az uygun olabilir; ayıklamanın oran ve b üzerindeki etkisi veri kümesine göre değişir (ikisi birlikte değişir, olasılığın yönü önceden belli değildir)');
       const hs = grHalfSplitTest(evList.filter(e => (e.mw ?? e.mag) >= g.mc - 1e-9).map(e => +new Date(e.time)).filter(Number.isFinite), tP0, tP1);
       const compWarn = hs.n >= 10 && hs.p < GR_POIS.halfAlpha;
       if (compWarn) warns.push(`M ≥ Mc olayları dönemin ilk yarısında belirgin az (${hs.n1} / ${hs.n2}; tek yönlü binom p = ${hs.p < 1e-4 ? hs.p.toExponential(1) : hs.p.toFixed(4)}): katalog T boyunca Mc'de tam görünmüyor. Etkisi: eksik dönem küçük olayları büyüklere göre daha çok eksiltir; b aşağı yanlı olur ve Mc'den büyük M'ye uzatılan λ ile P yukarı yanlı olabilir; N(≥Mc)/T ise düşük kalır. Bu satırdaki P yorumlanmamalıdır; yıllık oran için Tamlık basamaklarını (Weichert) kullanın`);
@@ -4870,6 +4880,7 @@ function posterMainshock() {
   return big && (big.mw ?? big.mag) >= 6 ? { t: +big.time, m: big.mw ?? big.mag, lat: big.lat, lon: big.lon, place: big.place || '', amr: false } : null;
 }
 async function exportPosterAGU(scale, evt) {
+  if (!catLegacyOk('Poster')) return;
   if (!showTimeMag) { alert('Önce Time-Mag panelini açın (📈 Time-Mag).'); return; }
   // 2026-10-17: "Her ikisi" → aynı analiz ve düzenle önce TR, sonra EN posteri üretilir (iki ayrı dosya: …png ve …-EN.png)
   const langEl = document.getElementById('posterLang');
@@ -6924,7 +6935,7 @@ function renderGutenbergRichterCS(cs) {
     const lamOf = f => grLambdaWeichert(rateGE(f.rate0, f.beta, Mx, clsBest), f.beta, m0, pM, Mx);
     const lam = lamOf(wf), ci = grPoissonBootWeichert(clsBest, wf, lamOf, pT), aW = Math.log10(rate0Best) + wf.b * m0;
     const warns = [];
-    if (!(typeof regionDeclusterOn !== 'undefined' && regionDeclusterOn && regionRect)) warns.push('GK74 artçı ayıklama kapalı: Poisson modelinin bağımsız olay varsayımı daha az uygun olabilir; ayıklamanın oran ve b üzerindeki etkisi veri kümesine göre değişir (ikisi birlikte değişir, olasılığın yönü önceden belli değildir)');
+    if (!(typeof catDeclustered === 'function' && catDeclustered())) warns.push((regionRect ? catLabel() : 'Ham katalog') + ' (kümesizleştirilmemiş ya da bağımlı olaylar): Poisson modelinin bağımsız olay varsayımı daha az uygun olabilir; ayıklamanın oran ve b üzerindeki etkisi veri kümesine göre değişir (ikisi birlikte değişir, olasılığın yönü önceden belli değildir)');
     if (fitOn && (pM < m0 - 1e-9)) warns.push(`M ≥ ${pM} fit aralığının (M ${m0.toFixed(1)}–${mTopFit.toFixed(1)}) altında`);
     // Gözlenen: M'nin tam gözlendiği dönemler (eşik ≤ M) ve bu dönemlerdeki M ≥ M olayları; maruz kalma T(M) = csObsYears(M)
     const Tobs = csObsYears(pM, cs.periods), nObs = items.filter(it => it.mc <= pM + 1e-9 && it.m >= pM - 1e-9).length;
@@ -7027,7 +7038,7 @@ function renderTimeMag(evList) {
   }
 
   const srcSel  = document.getElementById('srcSel');
-  const srcName = usingRegion ? (regionDeclusterOn ? 'Bölge (GK74)' : 'Bölge') : usingHistorical ? 'Tarihsel Katalog' : (srcSel ? srcSel.value : 'emsc').toUpperCase();
+  const srcName = usingRegion ? (regionCatalog().method !== 'none' ? `Bölge (${catLabel()})` : 'Bölge') : usingHistorical ? 'Tarihsel Katalog' : (srcSel ? srcSel.value : 'emsc').toUpperCase();
   const winLabel= usingHistorical
     ? `${new Date(Date.now() - hours*3600000).getFullYear()}–${new Date().getFullYear()}`
     : hours<24 ? hours+'s' : hours===168 ? '1 hafta' : hours/24+'g';
@@ -7146,8 +7157,9 @@ function renderTimeMag(evList) {
   const convStatsStr = mcConversionMode === 'none' ? '' : ` &nbsp;|&nbsp; Magnitude Conversion: <b>${convEntry.label}</b>`;
   // 2026-11-28 (Aşama 1, N tutarlılığı): N'in hangi katalogdan geldiği etikette yazılı. Dinamik Reasenberg
   // yalnız rapor üretir; seçimi bu grafiğe uygulanmaz (regionEvents ham kalır, yalnız GK74 süzgeci uygulanır).
-  const catTag = usingRegion ? (regionDeclusterOn ? 'GK74 bağımsız' : 'ham katalog') : '';
-  statsEl.innerHTML = `N = <b>${evList.length}</b>${catTag ? ` <span style="color:#9ab0c5" title="Bu grafik ve istatistikler bu katalogdan hesaplandı. Dinamik Reasenberg sonucu yalnız raporlanır.">(${catTag})</span>` : ''} &nbsp;|&nbsp; Mmax = <b>${mMax}</b> &nbsp;|&nbsp; Mc = <b>${Mc !== null ? Mc : '—'}</b>${mcIsManual ? ' (elle)' : ''}${convStatsStr}` +
+  const catC = usingRegion ? regionCatalog() : null;
+  const catTag = usingRegion ? catLabel(catC) + (catC.note ? ' — seçilen yöntem hazır değil' : '') : '';
+  statsEl.innerHTML = `N = <b>${evList.length}</b>${catTag ? ` <span style="color:#9ab0c5" title="Bu grafik ve istatistikler bu katalogdan hesaplandı (📊 Analiz kataloğu).">(${catTag})</span>` : ''} &nbsp;|&nbsp; Mmax = <b>${mMax}</b> &nbsp;|&nbsp; Mc = <b>${Mc !== null ? Mc : '—'}</b>${mcIsManual ? ' (elle)' : ''}${convStatsStr}` +
     (cs ? ` &nbsp;|&nbsp; <span style="color:#f59e0b">Tamlık dönemleri: ${cs.periods.map(csLabel).join('; ')} · analize giren N=<b>${cs.kept.length}</b> (${cs.nExcluded} olay basamak altında, soluk)</span>` : '');
 
   if (bGridNote()) statsEl.innerHTML += `<div style="color:#f59e0b;font-size:.85em" title="RAPOR §16: karma çözünürlükte ortak sınıflama b'yi yansız, %95 aralığı nominal tutar. ?bgrid=ham ile eski hesap.">ℹ ${bGridNote()}</div>`;
@@ -7156,7 +7168,7 @@ function renderTimeMag(evList) {
   { const am = document.getElementById('aftMeta'), tm = document.getElementById('tmMeta'); if (am && tm) am.textContent = tm.textContent; }
   try {
     // Kümesizleştirme açıksa artçılar evList'ten çıkarılmıştır; diziler ham listeden, aynı dönüşüm ve tür filtresiyle kurulur
-    const seqList = (usingRegion && regionDeclusterOn)
+    const seqList = (usingRegion && regionCatalog().method !== 'none')
       ? tmTypeFilter(applyMagConversionForDisplay(seqRawList, mcConversionMode).list, tmTypeFilterOpts()).list : evList;
     renderPBSequences(seqList === evList ? evB : bGridList(seqList, gridA, tmMagDM).list);
   } catch (e) { console.warn('[pb-seq]', e); }
@@ -7688,7 +7700,7 @@ function renderBenioff(evList, Mc, cs) {
       row('Büyüklük permütasyon testi', `ortalama √E oranı ${f2(T.meanRatio)}; p = <b>${fp(T.pPerm)}</b>`, `zamanlar sabit, büyüklükler karıştırıldı, B = ${T.B}, tohum ${T.seed}; yalnızca büyüklük dağılımının değişimini sınar`) +
       row('Poisson oran testi', `olay hızı oranı ${f2(T.rateRatio)} [%95: ${f2(T.ciRate[0])}–${f2(T.ciRate[1])}]; p = <b>${fp(T.pPois)}</b>`, 'koşullu kesin binom testi (iki yönlü); güven aralığı log-normal yaklaşım; yalnızca olay sıklığını sınar') +
       row('En büyük olayın katkısı', `M${T.mBig.toFixed(1)} (${new Date(T.tBig).toISOString().slice(0, 10)}): toplam Σ√E içindeki payı %${Math.round(100 * T.bigShare)}; bu olay çıkarılınca oran ${f2(T.Rwo)}`, 'tek büyük olay oranı belirleyebilir') +
-      `</table><div style="color:#888;margin-top:2px;">Varsayımlar: olaylar bağımsızdır (artçı kümelenmesi ihlal eder${typeof regionDeclusterOn !== 'undefined' && regionDeclusterOn ? '; GK74 açık' : ' — GK74 kapalı, kümesizleştirme önerilir'}) ve büyüklük ölçeği dönemler arasında değişmemiştir (ağ/büyüklük türü değişimi ihlal eder). Anlamlı bir sonuç bile deprem tahmini ya da öncül kanıtı değildir.</div>`;
+      `</table><div style="color:#888;margin-top:2px;">Varsayımlar: olaylar bağımsızdır (artçı kümelenmesi ihlal eder${typeof catDeclustered === 'function' && catDeclustered() ? '; ' + catLabel() : ' — ' + (regionRect ? catLabel() : 'ham katalog') + ', kümesizleştirme önerilir'}) ve büyüklük ölçeği dönemler arasında değişmemiştir (ağ/büyüklük türü değişimi ihlal eder). Anlamlı bir sonuç bile deprem tahmini ya da öncül kanıtı değildir.</div>`;
   }
   window.lastBenioff = { test: benTest || null, split: ts, splitSrc, mFix, n: F.length, total: F[F.length - 1].s, nVar: V ? V.length : null, share: warn ? benioffShare(bUse, mLoAll, mFix, mLoAll, Math.max(mObsMax, mFix + 0.1)) : null, b: bUse };
 }
@@ -9210,7 +9222,9 @@ function gk74SelectContext(evs, lat, lon, radiusKm, tStartMs, tEndMs, mmin, mwEn
 // GK74 filtresi: kapalıysa ham liste; açıkken liste üzerinde hesaplanan ana
 // şoklar (sonuç aynı dizi + uzunluk için önbelleklenir; yeni sorgu gelince
 // otomatik yeniden hesaplanır).
-function applyGk74Filter(evList) {
+// 2026-11-28 (Aşama 3): GK74'ün SAF hesabı — her zaman GK74 bağımsız (keep) kümesini döndürür; GK74 kapalıysa ham liste.
+// Analizler bunu DEĞİL, aşağıdaki applyGk74Filter'ı (analiz kataloğu dar boğazı) kullanır.
+function gk74Keep(evList) {
   if (!regionDeclusterOn || !evList || !evList.length) return evList;
   const mwE = mwAuthActive() ? mwAuthTable.entries : null;
   const ctx = regionCtxReady(evList) ? regionCtxList() : null;
@@ -9220,6 +9234,146 @@ function applyGk74Filter(evList) {
                   removedByCtx: r.removedByCtx, rec: r.rec, byCtx: r.byCtx, override: r.override };
   }
   return evList.filter(e => gk74Cache.keep.has(e));
+}
+
+/* ── Analiz kataloğu (Aşama 3, 2026-11-28) ───────────────────────────────────────────────────────
+   Ham katalog (regionEvents) HİÇBİR yöntemle değiştirilmez. Analizlerin kaynağı tek dar boğazdan geçer:
+   applyGk74Filter(regionEvents) → seçili yöntem × katalog türü.
+     yöntem  'gk74' | 'rb'           (GK74: Gardner & Knopoff 1974; rb: Reasenberg 1985, dinamik)
+     tür     'raw' | 'ind' | 'dep'   (ham | bağımsız | bağımlı)
+       GK74  bağımsız = keep (ana şok)      bağımlı = ayıklananlar
+       RB    bağımsız = S + R               bağımlı = D   (D fiziksel artçı demek değildir; öncü de içerir)
+   Varsayılan yöntem 'gk74' + tür 'ind': GK74 açıkken bugünkü davranışla BİREBİR aynı, kapalıyken ham.
+   Seçilen yöntem hazır değilse (GK74 kapalı, Reasenberg hesaplanmamış/uygunsuz/eski veri) analiz HAM katalogla
+   yapılır ve etiket bunu açıkça yazar — sessiz geri düşme yok (regionCatalog().note). */
+let catMethod = 'gk74', catKind = 'ind';
+function rbPartitionFor(evList) {   // geçerli Reasenberg bölümlemesi (aynı regionEvents dizisi için) ya da null
+  const S = window.__rbDyn;
+  return S && S.on && S.partition && S.lastSrc === evList && S.partition.ok ? S.partition : null;
+}
+function regionCatalog(evList) {
+  evList = evList || regionEvents;
+  const raw = { evs: evList, method: 'none', kind: 'raw', note: null };
+  if (!evList || !evList.length) return raw;
+  if (catKind === 'raw') return raw;
+  if (catMethod === 'gk74') {
+    if (!regionDeclusterOn) return raw;
+    const keep = gk74Keep(evList);
+    if (catKind === 'ind') return { evs: keep, method: 'gk74', kind: 'ind', note: null };
+    const ks = new Set(keep);
+    return { evs: evList.filter(e => !ks.has(e)), method: 'gk74', kind: 'dep', note: null };
+  }
+  if (catMethod === 'rb') {
+    const p = rbPartitionFor(evList);
+    if (!p) return { ...raw, note: 'Reasenberg sonucu hazır değil (kapalı, hesaplanıyor, uygunluk kapısı ya da bütünlük hatası) — analizler HAM katalogla' };
+    const want = catKind === 'ind' ? new Set(['S', 'R']) : new Set(['D']);
+    return { evs: p.events.filter(x => want.has(x.cls)).map(x => x.e), method: 'rb', kind: catKind, note: null };
+  }
+  return raw;
+}
+const CAT_AD = { none: { tr: 'Ham katalog', en: 'raw catalogue' },
+  gk74: { ind: { tr: 'GK74 bağımsız', en: 'GK74 independent' }, dep: { tr: 'GK74 bağımlı', en: 'GK74 dependent' } },
+  rb: { ind: { tr: 'Reasenberg bağımsız (S+R)', en: 'Reasenberg independent (S+R)' }, dep: { tr: 'Reasenberg bağımlı (D)', en: 'Reasenberg dependent (D)' } } };
+function catLabel(c, en) { c = c || regionCatalog(); const k = c.method === 'none' ? CAT_AD.none : CAT_AD[c.method][c.kind]; return en ? k.en : k.tr; }
+// Analiz kataloğu kümesizleştirilmiş (bağımsız) mı? Poisson/bağımsızlık uyarıları bunu kullanır (eskiden yalnız regionDeclusterOn).
+function catDeclustered() { if (!regionRect) return false; const c = regionCatalog(); return c.method !== 'none' && c.kind === 'ind'; }
+// Poster, rapor ve karşılaştırma metinleri yöntemi regionDeclusterOn'dan türetir: yalnız ham ve GK74-bağımsız için doğrudur.
+// Diğer seçimlerde yanlış yöntem yazmak yerine dışa aktarım gerekçeyle durdurulur.
+function catLegacyOk(what) {
+  if (!regionRect) return true;
+  const c = regionCatalog();
+  if (c.method === 'none' && !c.note) return true;
+  if (c.method === 'gk74' && c.kind === 'ind') return true;
+  const m = `${what}: "${catLabel(c)}" kataloğu için henüz desteklenmiyor (metinler yalnız ham ve GK74 bağımsız kataloğu doğru tanımlar). Analiz kataloğunu Ham ya da GK74 bağımsız yapın.`;
+  if (typeof setStatus === 'function') setStatus(m, true);
+  return false;
+}
+function applyGk74Filter(evList) {
+  if (!evList || !evList.length) return evList;
+  if (evList !== regionEvents) return gk74Keep(evList);   // bölge dışı çağrılar: eski davranış
+  return regionCatalog(evList).evs;
+}
+function syncCatRow() {
+  const row = document.getElementById('regionCatRow'), gkBtn = document.getElementById('btnRegionDecluster');
+  if (!row) return;
+  const vis = !!(regionRect && gkBtn && gkBtn.style.display !== 'none');
+  row.style.display = vis ? '' : 'none';
+  if (!vis) { if (window.__catView) window.__catView.clear(); return; }
+  document.getElementById('catMethodSel').value = catMethod;
+  document.getElementById('catKindSel').value = catKind;
+  const c = regionCatalog(), n = regionEvents.length;
+  const need = catKind === 'raw' ? '' : catMethod === 'gk74' && !regionDeclusterOn ? 'GK74 kapalı: yukarıdaki GK74 düğmesini açın.'
+    : catMethod === 'rb' && !rbPartitionFor(regionEvents) ? 'Reasenberg sonucu yok: aşağıdaki 🧪 Reasenberg düğmesini açın.' : '';
+  document.getElementById('catRowNote').innerHTML = `Uygulanan: <b style="color:${c.note || need ? '#fbbf24' : '#4ade80'}">${catLabel(c)}</b>, N = ${applyGk74Filter(regionEvents).length.toLocaleString('tr-TR')} / ham ${n.toLocaleString('tr-TR')}` +
+    (need ? `<br><span style="color:#fbbf24">⚠ ${need} Şimdilik analizler ham katalogla.</span>` : '');
+  if (typeof window.renderCatCompare === 'function') window.renderCatCompare();
+  if (window.__catView) window.__catView.render();
+}
+/* Üç katalog karşılaştırması (Aşama 3): seçili yöntemin Ham / Bağımsız / Bağımlı kataloglarında, BİRBİRİNDEN BAĞIMSIZ
+   olarak N, Mc, N(≥Mc), b — bölge istatistik satırıyla aynı hesap (computeMc, bGridVals, computeBvalue) — ve σ_b (Shi & Bolt 1982).
+   Kapılar katalog başınadır; bir katalogdaki yetersizlik diğerlerini engellemez:
+     Mc  : computeMcScale sonuç verirse (≥ 10 geçerli büyüklük)
+     b   : N(≥Mc) ≥ CAT_B_NMIN (50; Reasenberg K6 kapısıyla aynı) — altında b HESAPLANMAZ; 50–99 'sınırlı' uyarısı
+   Ortak Mc karşılaştırması: Mc_ortak = uygun katalogların Mc'lerinin en büyüğü; bağımsız ↔ bağımlı b farkı için Utsu (1992) testi.
+   Bu tablo seçili analiz kataloğunu DEĞİŞTİRMEZ; yalnız rapor. */
+const CAT_B_NMIN = 50, CAT_B_NOK = 100;
+function catStats(evs, McFix) {
+  // Bölge istatistik satırıyla (computeRegionStatsLine) BİREBİR aynı hesap: e.mag, ortak 0,1 sınıfı (bGridVals), computeMc, computeBvalue
+  const r = { N: evs.length, Mc: null, n: 0, b: null, sb: null, gate: null };
+  const mc = evs.length >= 10 ? computeMc(evs) : null;
+  if (McFix == null && mc === null) { r.gate = 'Mc tahmin edilemedi (< 10 geçerli büyüklük)'; return r; }
+  r.Mc = McFix ?? mc;
+  const m = bGridVals(evs.map(e => e.mag), 0, 0.1).vals, sub = m.filter(x => x >= r.Mc - 1e-9);
+  r.n = sub.length;
+  if (r.n < CAT_B_NMIN) { r.gate = `N(≥Mc) = ${r.n} < ${CAT_B_NMIN}: b hesaplanmadı`; return r; }
+  r.b = computeBvalue(m, r.Mc);
+  if (r.b === null) { r.gate = 'b hesaplanamadı'; return r; }
+  const mean = sub.reduce((a, x) => a + x, 0) / r.n;
+  r.sb = 2.3 * r.b * r.b * Math.sqrt(sub.reduce((a, x) => a + (x - mean) ** 2, 0) / (r.n * (r.n - 1)));   // Shi & Bolt (1982)
+  if (r.n < CAT_B_NOK) r.gate = `sınırlı örneklem (N(≥Mc) < ${CAT_B_NOK})`;
+  return r;
+}
+// Utsu (1992): ΔA = −2N ln N + 2N₁ ln(N₁ + N₂ b₁/b₂) + 2N₂ ln(N₁ b₂/b₁ + N₂) − 2;  P ≈ exp(−ΔA/2 − 2)
+function utsuTest(n1, b1, n2, b2) {
+  const N = n1 + n2, dA = -2 * N * Math.log(N) + 2 * n1 * Math.log(n1 + n2 * b1 / b2) + 2 * n2 * Math.log(n1 * b2 / b1 + n2) - 2;
+  return { dA, P: Math.min(1, Math.exp(-dA / 2 - 2)) };
+}
+function renderCatCompare() {
+  const box = document.getElementById('catCompare'); if (!box) return;
+  if (!regionRect || !regionEvents.length) { box.innerHTML = ''; return; }
+  const saveK = catKind, out = {};
+  try { for (const k of ['raw', 'ind', 'dep']) { catKind = k; out[k] = regionCatalog(); } } finally { catKind = saveK; }
+  const avail = out.ind.method !== 'none';
+  const f = n => n.toLocaleString('tr-TR'), d2 = v => v == null ? '—' : v.toFixed(2).replace('.', ','), d1 = v => v == null ? '—' : fmtM(v);
+  if (!avail) { box.innerHTML = `<div style="color:#888;margin-top:3px">Karşılaştırma için ${catMethod === 'gk74' ? 'GK74' : 'Reasenberg'} sonucu gerekli.</div>`; return; }
+  const st = { raw: catStats(out.raw.evs), ind: catStats(out.ind.evs), dep: catStats(out.dep.evs) };
+  const ok = ['raw', 'ind', 'dep'].filter(k => st[k].Mc != null);
+  const McC = ok.length ? Math.max(...ok.map(k => st[k].Mc)) : null;
+  const sc = McC == null ? null : { raw: catStats(out.raw.evs, McC), ind: catStats(out.ind.evs, McC), dep: catStats(out.dep.evs, McC) };
+  const AD = { raw: 'Ham', ind: 'Bağımsız', dep: 'Bağımlı' }, sel = catKind;
+  const row = k => { const r = st[k], c = sc && sc[k];
+    return `<tr style="${k === sel ? 'background:rgba(56,189,248,.12)' : ''}"><td>${AD[k]}</td><td style="text-align:right">${f(r.N)}</td><td style="text-align:right">${d1(r.Mc)}</td>` +
+      `<td style="text-align:right">${f(r.n)}</td><td style="text-align:right">${r.b == null ? '—' : d2(r.b) + ' ± ' + d2(r.sb)}</td>` +
+      `<td style="text-align:right">${c && c.b != null ? d2(c.b) : '—'}</td></tr>` +
+      (r.gate ? `<tr><td></td><td colspan="5" style="color:${r.b == null ? '#f87171' : '#fbbf24'};font-size:.92em">${r.gate}</td></tr>` : ''); };
+  let ut = '';
+  if (sc && sc.ind.b != null && sc.dep.b != null) {
+    const u = utsuTest(sc.ind.n, sc.ind.b, sc.dep.n, sc.dep.b);
+    ut = `<div style="color:#9ab0c5">Utsu (1992), Mc_ortak ${d1(McC)}: bağımsız ↔ bağımlı b farkı P ≈ ${u.P < 0.001 ? u.P.toExponential(1) : u.P.toFixed(3).replace('.', ',')}${u.P < 0.05 ? ' <span style="color:#fbbf24">(anlamlı, P &lt; 0,05)</span>' : ' (anlamlı değil)'}</div>`;
+  } else if (sc) ut = `<div style="color:#888">Utsu testi: Mc_ortak ${d1(McC)}'de iki katalogdan biri b kapısını geçmiyor.</div>`;
+  box.innerHTML = `<div style="margin-top:4px;border-top:1px solid #334;padding-top:3px"><b>Üç katalog (${catMethod === 'gk74' ? 'GK74' : 'Reasenberg'})</b> <span style="color:#888">· her biri bağımsız hesap</span>` +
+    `<table style="font-size:.9em;border-collapse:collapse;width:100%"><tr style="color:#9ab0c5"><th style="text-align:left">Katalog</th><th>N</th><th>Mc</th><th>N≥Mc</th><th>b ± σ</th><th title="Ortak Mc'de b (karşılaştırma için)">b@Mc₀</th></tr>` +
+    row('raw') + row('ind') + row('dep') + `</table>` + ut +
+    `<div style="color:#888">Bölge satırıyla aynı hesap (büyüklük: kaynak M, 0,1 sınıfı) · Mc: maks. eğrilik · b: Aki–Utsu · σ: Shi & Bolt (1982) · Mc₀ = en büyük Mc. Kümesizleştirme b'yi yöntemsel olarak da değiştirebilir; fark doğrudan fiziksel değişim değildir.${catMethod === 'rb' ? ' Reasenberg bağımlı (D) öncü olayları da içerir.' : ''}</div></div>`;
+}
+function onCatChange() {
+  catMethod = document.getElementById('catMethodSel').value;
+  catKind = document.getElementById('catKindSel').value;
+  catRefresh();
+}
+// Seçim ya da Reasenberg sonucu değişince bütün analizleri seçili katalogla yeniden çiz
+function catRefresh() {
+  renderRegionInfo(); redrawRegionMarkers(); if (tmAnyOpen()) renderTimeMag(regionEvents);
 }
 
 /* Bağlamlı GK74 (Faz 1) — durum ve bağlam yükleme. Yalnız DAİRE modunda ve
@@ -9478,7 +9632,8 @@ function renderRegionInfo() {
   const statsEvs = applyGk74Filter(regionEvents);
   if (regionDeclusterOn) {
     const ctxOn = regionCtxReady(regionEvents);
-    line += `<br><span style="color:#f472b6">🔻 GK74 (Gardner &amp; Knopoff 1974)${ctxOn ? ' — bağlamlı' : ''}: N=${regionEvents.length} (ham) → N=${statsEvs.length} ana şok · ${regionEvents.length - statsEvs.length} artçı ayıklandı`;
+    const gkN = gk74Keep(regionEvents).length;   // GK74 satırı her zaman GK74'ün kendi sayısını verir (analiz kataloğundan bağımsız)
+    line += `<br><span style="color:#f472b6">🔻 GK74 (Gardner &amp; Knopoff 1974)${ctxOn ? ' — bağlamlı' : ''}: N=${regionEvents.length} (ham) → N=${gkN} ana şok · ${regionEvents.length - gkN} artçı ayıklandı`;
     if (ctxOn && gk74Cache) {
       const top = [...gk74Cache.byCtx.entries()].sort((a, b) => b[1] - a[1])[0];
       const cl = regionCtxList() || [];
@@ -9509,9 +9664,13 @@ function renderRegionInfo() {
     line += `</span>`;
   }
   const regAreaKm2 = regionRect ? regionAreaKm2() : null;   // İP-2: her geometri, WGS84 (üyelik bölgesi)
+  { const c = regionCatalog();   // Aşama 3: istatistiklerin GERÇEK kaynağı
+    line += `<br><span style="color:#38bdf8">📊 Analiz kataloğu: <b>${catLabel(c)}</b>, N = <b>${statsEvs.length.toLocaleString('tr-TR')}</b>${c.method !== 'none' ? ` (ham ${regionEvents.length.toLocaleString('tr-TR')})` : ''}</span>` +
+      (c.note ? `<br><span style="color:#fbbf24">⚠ ${c.note}</span>` : ''); }
   line += `<br>${computeRegionStatsLine(statsEvs, regionOrderUsed, regionCapped, regAreaKm2)}`;
   info.innerHTML = line;
   syncDeclusterBtn();
+  syncCatRow();
 }
 
 function regionSelectStart() {
@@ -10297,6 +10456,7 @@ function redrawRegionMarkers() {
     });
   }
   regionLayer.addTo(map);
+  if (window.__catView) window.__catView.render();   // Aşama 3: açık görünürlük serileri varsa bölge işaretlerini yeniden gizler
 }
 
 // Araştırma Bölgesi panelindeki "🔻 Decluster (GK74)" butonu — temel
@@ -10352,7 +10512,7 @@ async function toggleRegionDecluster() {
     await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));   // "ÇALIŞIYOR" önce ekrana çizilsin
     if (regionCtxWanted()) { ensureRegionContext(); syncDeclusterBtn(); }
     const t0 = performance.now();
-    const kept = applyGk74Filter(regionEvents);
+    const kept = gk74Keep(regionEvents);
     const n0 = regionEvents.length, n1 = kept.length;
     setStatus(`GK74 uygulandı: ${n0.toLocaleString('tr-TR')} → ${n1.toLocaleString('tr-TR')} ana şok (${n0 ? Math.round(100 * (n0 - n1) / n0) : 0}% artçı ayıklandı, ${Math.round(performance.now() - t0)} ms)`);
   } else {
@@ -11743,15 +11903,21 @@ function exportRegionCSV() {
   lines.push(`#   1900-2026 (ISC+EMSC, Tarihsel Katalog): Scordilis (2006) Mw dönüşümü`);
   lines.push(`#   1003-1899 (EPICA+SHARE-CET, Tarihsel Katalog): EPICA kendi 2021 homojenizasyonu; SHARE-CET Io→Ms→Mw iki aşamalı zincir — birbiriyle TAM tutarlı değildir, derinlik (depth_km) bu dönemde yoktur`);
   lines.push(`#   Canlı/güncel EMSC sorgusu: mtype = orijinal ölçüm tipi (ml/mb/ms vb.)`);
-  const gkRec = regionDeclusterOn ? (applyGk74Filter(regionEvents), gk74Cache && gk74Cache.rec) : null;
+  const gkRec = regionDeclusterOn ? (gk74Keep(regionEvents), gk74Cache && gk74Cache.rec) : null;
   if (gkRec) lines.push(`# GK74 (${mwAuthActive() ? GK74_MWAUTH_VERSION + ', tablo ' + mwAuthTable.version : GK74_VERSION})${regionCtxReady(regionEvents) ? ' bağlamlı' : ''}: gk74_status = kept|suppressed; gk74_by_* = olayı işaretleyen pencere sahibi; gk74_by_role = target (daire içi) | context (daire dışı bağlam)`);
-  lines.push('time_utc,lat,lon,depth_km,mag,mtype,mw,place' + (gkRec ? ',gk74_status,gk74_by_time_utc,gk74_by_mag,gk74_by_role' : ''));
+  // Aşama 3: Reasenberg rolleri (dinamik sonuç bu regionEvents için geçerliyse) ve analiz kataloğu üyeliği
+  const rbP = rbPartitionFor(regionEvents), rbRole = rbP ? new Map(rbP.events.map(x => [x.e, x])) : null;
+  if (rbP) lines.push(`# Reasenberg (1985, dinamik, zmap): rb_class = S tekil | R küme temsilcisi | D bağımlı (fiziksel artçı demek değildir); rb_sub = D- temsilciden önce | D+ sonra | D0 aynı an; rb_cluster = küme kimliği (−1: yok)`);
+  const anaSet = new Set(applyGk74Filter(regionEvents));
+  lines.push(`# Analiz kataloğu: ${catLabel()} (N = ${anaSet.size}); in_analysis = 1 bu olay ekrandaki istatistiklere girdi`);
+  lines.push('time_utc,lat,lon,depth_km,mag,mtype,mw,place' + (gkRec ? ',gk74_status,gk74_by_time_utc,gk74_by_mag,gk74_by_role' : '') + (rbP ? ',rb_class,rb_sub,rb_cluster' : '') + ',in_analysis');
   regionEvents.forEach(e => {
     const dep = e.dep==null ? '' : e.dep.toFixed(1);
     const place = (e.place||'').replace(/"/g,'""');
     let gk = '';
     if (gkRec) { const r = gkRec.get(e); gk = r ? `,${r.status},${r.by ? r.by.time.toISOString() : ''},${r.by ? (r.by.mw ?? r.by.mag ?? '') : ''},${r.byRole || ''}` : ',,,,'; }
-    lines.push(`${e.time.toISOString()},${e.lat},${e.lon},${dep},${e.mag??''},${e.mtype||''},${e.mw??e.mag??''},"${place}"` + gk);
+    const rr = rbRole ? rbRole.get(e) : null, rb = rbRole ? (rr ? `,${rr.cls},${rr.sub || ''},${rr.cid}` : ',,,') : '';
+    lines.push(`${e.time.toISOString()},${e.lat},${e.lon},${dep},${e.mag??''},${e.mtype||''},${e.mw??e.mag??''},"${place}"` + gk + rb + `,${anaSet.has(e) ? 1 : 0}`);
   });
   const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -14048,5 +14214,6 @@ fetch(EQ_ANNUAL).then(r=>r.json()).then(json=>{
 })();
 </script>
 <script type="module" src="lab/reasenberg-pyodide/site_rb.mjs"></script>
+<script type="module" src="lab/reasenberg-pyodide/cat_view.mjs"></script>
 </body>
 </html>

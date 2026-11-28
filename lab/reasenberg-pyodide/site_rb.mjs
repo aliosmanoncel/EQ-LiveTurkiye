@@ -12,7 +12,6 @@
 import { initReasenberg, runReasenberg, runSelfTest, windowOnly, PY_FILES } from './rb_core.mjs';
 import { evaluateGates, STATE_LABEL } from './gates.mjs';
 import { buildPartition } from './partition.mjs';
-import * as SRD from './srd_view.mjs';   // Aşama 2: S/R/D görünümü (yalnız görsel)
 
 const BASE = new URL('../../', import.meta.url).href;            // depo kökü (site kökü)
 const PYODIDE = new URL('vendor/pyodide/0.27.7/', BASE).href;
@@ -174,6 +173,13 @@ async function evaluate(force = false) {
     setBtn('⛔ Reasenberg: KAPALI (hata)', 'gkWarn');
     report(`<b style="color:#f87171">KAPALI</b> — ${esc(e.message)}`);
   } finally { S.busy = false; }
+  refreshCatalog();
+}
+
+// Aşama 3: Reasenberg sonucu değişti → analiz kataloğu Reasenberg ise bütün analizler yeniden çizilir; değilse yalnız satır
+function refreshCatalog() {
+  if (typeof catMethod !== 'undefined' && catMethod === 'rb' && typeof catRefresh === 'function') catRefresh();
+  else if (typeof syncCatRow === 'function') syncCatRow();
 }
 
 // GK74 ile olay bazında karşılaştırma (double-check). Hiçbiri "doğru" kabul edilmez; farklar karşılaştırmanın verisidir.
@@ -237,12 +243,12 @@ function partChecksHtml(p) {
 }
 // Grafik ve istatistiklerin GERÇEKTE kullandığı katalog (Reasenberg seçimi analizlere uygulanmaz)
 function analysisLine(nRb) {
-  const raw = typeof regionEvents !== 'undefined' && regionEvents ? regionEvents.length : nRb;
-  const gk = typeof regionDeclusterOn !== 'undefined' && regionDeclusterOn && typeof applyGk74Filter === 'function';
-  const nA = gk ? applyGk74Filter(regionEvents).length : raw;
+  if (typeof regionCatalog !== 'function') return '';
+  const c = regionCatalog(), nA = c.evs.length;
+  const rbUsed = c.method === 'rb';
   return `<div style="margin-top:3px;padding:3px 5px;border-left:3px solid #38bdf8;background:rgba(56,189,248,.08)">` +
-    `Grafik ve istatistiklerdeki katalog: <b>${gk ? 'GK74 bağımsız' : 'Ham'}</b>, N = <b>${f(nA)}</b>` +
-    `<span style="color:#888"> · Reasenberg sonucu bu analizlere uygulanmaz</span></div>`;
+    `Grafik ve istatistiklerdeki katalog: <b>${catLabel(c)}</b>, N = <b>${f(nA)}</b>` +
+    `<span style="color:#888"> · ${rbUsed ? 'Reasenberg sonucu analizlerde kullanılıyor' : 'Reasenberg sonucunu analizlerde kullanmak için 📊 Analiz kataloğu → Reasenberg'}</span></div>`;
 }
 
 function render(g, res, ms, inp, cmp, gkReady, buf, part) {
@@ -260,12 +266,12 @@ function render(g, res, ms, inp, cmp, gkReady, buf, part) {
     const agree = cmp ? ` · GK74 ile uyum %${cmp.n ? (100 * (cmp.cat.both_indep + cmp.cat.both_dep) / cmp.n).toFixed(0) : 0}` : '';
     summary = `<div style="font-size:.86rem;margin:3px 0"><b>${f(n)}</b> olay → <b style="color:#4ade80">${f(n - dep)}</b> bağımsız</div>` +
       `<div>bağımlı ${f(dep)} (%${n ? (100 * dep / n).toFixed(0) : 0}) · küme ${f(res.n_clusters)}${agree}</div>` +
-      partHtml(part) + analysisLine(n) + SRD.controlsHtml(part) +
+      partHtml(part) + analysisLine(n) +
       (warns.length ? `<div style="color:#fbbf24">Uyarı: ${warns.map(w => w.id + ' ' + esc(w.label.toLowerCase())).join(', ')}</div>` : '');
     more = (part ? partChecksHtml(part) : `Tekil ${f(c('single'))} + küme temsilcisi ${f(c('representative'))}.<br>`) +
       `<span style="color:#9ab0c5">Geri tampon: ${buf && buf.days ? `${f(buf.n)} olay, ${buf.days} gün${buf.capped ? ' (sorgu sınırına takıldı)' : ''} — yalnız girdi, raporda sayılmaz` : esc(buf?.reason || 'yok')}</span><br>` +
       `<span style="color:#888">Süre ${Math.round(ms)} ms${S.worker ? ' (arka planda)' : ''} · kural zmap · modül ${esc(S.meta.module_version)} (sha256 ${esc(S.meta.sha256.slice(0, 10))}…) · Pyodide 0.27.7</span><br>` +
-      `<span style="color:#9ab0c5">Sonuç yalnız raporlanır: harita, GK74 ve diğer analizler değişmez (seçilebilir S/R/D katalogları sonraki aşamada). Çalıştırılabilmesi, sonucun bilimsel olarak yorumlanabilir olduğu anlamına gelmez; sonuç bölgeye, döneme, kaynağa ve xmeff'e koşulludur.</span>` +
+      `<span style="color:#9ab0c5">Analizlere yalnız 📊 Analiz kataloğu satırında Reasenberg seçilirse girer; aksi hâlde yalnız raporlanır. Çalıştırılabilmesi, sonucun bilimsel olarak yorumlanabilir olduğu anlamına gelmez; sonuç bölgeye, döneme, kaynağa ve xmeff'e koşulludur.</span>` +
       cmpHtml(cmp, gkReady);
   } else {
     const why = fails.map(c => GATE_HINT[c.id] || c.label).join('; ');
@@ -279,12 +285,11 @@ function render(g, res, ms, inp, cmp, gkReady, buf, part) {
     `<details style="margin-top:3px"><summary style="cursor:pointer;color:#9ab0c5">Uygunluk kapıları (${fails.length + warns.length} uyarı/engel)</summary><table style="font-size:.72rem;border-collapse:collapse">${rows}</table>` +
     `<div style="color:#888;margin-top:3px">Öz-sınama: ${S.selfTest.rows.map(r => `${r.name} ${r.same ? '✓' : '✗'}`).join(' · ')}</div></details>`);
   const x = $('rbXmeff'); if (x) x.onchange = () => evaluate(true);
-  if (part) SRD.wire(part, S.evById); else SRD.clearMap();
 }
 
 async function toggle() {
   S.on = !S.on;
-  if (!S.on) { SRD.clearMap(); setBtn('🧪 Reasenberg (dinamik): KAPALI'); const r = $('rbReport'); if (r) r.style.display = 'none'; return; }
+  if (!S.on) { setBtn('🧪 Reasenberg (dinamik): KAPALI'); const r = $('rbReport'); if (r) r.style.display = 'none'; refreshCatalog(); return; }
   await evaluate(true);
   const r = $('rbReport'); if (r && r.style.display !== 'none') r.scrollIntoView({ block: 'nearest', behavior: 'smooth' });   // panel içinde görünür alana getir
 }
@@ -296,24 +301,15 @@ function init() {
   setBtn('🧪 Reasenberg (dinamik): KAPALI');
   // Görünürlük GK74 düğmesini izler (bölge seçildiğinde görünür)
   const sync = () => { const vis = gk.style.display !== 'none'; btn.style.display = vis ? '' : 'none';
-    if (!vis) { SRD.clearMap(); const r = $('rbReport'); if (r) r.style.display = 'none'; } else if (S.on && S.result) $('rbReport').style.display = ''; };
+    if (!vis) { const r = $('rbReport'); if (r) r.style.display = 'none'; } else if (S.on && S.result) $('rbReport').style.display = ''; };
   new MutationObserver(sync).observe(gk, { attributes: true, attributeFilter: ['style'] }); sync();
   // Bölge verisi değişince (yeni sorgu, yeni bölge, temizleme) yeniden değerlendir
   if (typeof window.renderRegionInfo === 'function') {
     const orig = window.renderRegionInfo;
     window.renderRegionInfo = function (...a) {
       const r = orig.apply(this, a);
-      // Yeni bölge verisi: eski S/R/D katmanı yeni olaylarla karışmasın, hesap bitene dek bölge işaretleri görünsün
-      if (typeof regionEvents !== 'undefined' && regionEvents !== S.lastSrc) SRD.clearMap();
       setTimeout(() => evaluate(false), 0); return r; };
   }
-  // GK74 aç/kapa bölge işaretlerini yeniden çizer: S/R/D görünümü seçiliyse onu koru
-  if (typeof window.redrawRegionMarkers === 'function') {
-    const origRedraw = window.redrawRegionMarkers;
-    window.redrawRegionMarkers = function (...a) {
-      const r = origRedraw.apply(this, a);
-      if (S.on && S.partition && S.lastSrc === regionEvents && SRD.V.view !== 'off') SRD.applyMap(S.partition, S.evById);
-      return r; };
-  }
+
 }
 init();
