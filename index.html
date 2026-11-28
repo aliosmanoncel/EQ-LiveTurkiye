@@ -3697,6 +3697,7 @@ function exportGrCSV() {
   const lines = [];
   lines.push(`# EQ-LiveTurkiye Gutenberg-Richter bin verisi — ${new Date().toISOString()}`);
   lines.push(`# ΔM = ${lastGrDM} · Mc (aktif) = ${lastGrMc !== null ? lastGrMc : '—'}`);
+  if (regionRect) lines.push(`# Analiz kataloğu: ${catLabel()} (N = ${lastGrEvList ? lastGrEvList.length : '—'}; ham N = ${regionEvents.length})`);   // Aşama 4
   const csCols = lastGrPoints.length && lastGrPoints[0].T !== undefined;
   if (csCols) {
     lines.push(`# Tamlık basamakları: ${csValidSteps().map(s => `${s.start}→Mc${s.mc}`).join(', ')} · T = binin tam olduğu toplam süre (yıl)`);
@@ -3838,7 +3839,6 @@ function regionShapeText() {
 }
 function cmpAdd() {
   const msg = document.getElementById('cmpMsg');
-  if (!catLegacyOk('Bölge karşılaştırması')) { msg.textContent = 'Bu analiz kataloğu karşılaştırmaya henüz eklenemez (ayrıntı durum satırında).'; return; }
   if (!lastGrEvList || !lastGrEvList.length) { msg.textContent = 'Önce bir bölge sorgulayın ve Zaman–Büyüklük/G–R panelini açın.'; return; }
   if (CMP.length >= CMP_MAX) { msg.textContent = `En çok ${CMP_MAX} bölge karşılaştırılabilir; önce "temizle" ile listeyi boşaltın.`; return; }
   const ev = lastGrEvList.filter(e => (e.mw ?? e.mag) > 0), times = ev.map(e => +new Date(e.time)).filter(Number.isFinite);
@@ -3851,7 +3851,8 @@ function cmpAdd() {
     mags: ev.map(e => Math.round((e.mw ?? e.mag) * 100) / 100), types, url: location.href, added: new Date().toISOString(),
     kor: regionIsPolygon && regionRect && regionRect._eqKor ? (m => ({ etiket: m.zon_etiketi, mekanizma: m.mekanizma ? m.mekanizma.ad : null, fay: m.fay_adlari, W: m.genislik.W_toplam_km, kip: m.genislik.kip, ust: m.genislik.ust_km, alt: m.genislik.alt_km, uc: m.uc, L_toplam: m.uzunluk.L_toplam_km, L_birlesik: m.uzunluk.L_birlesik_km, elle: m.elle_duzenleme.yapildi, surum: m.surum }))(regionRect._eqKor) : undefined,
     // 2026-11-01 (olasılık modülü): eklendiği andaki GK74 durumu ve yorum katmanı uyarıları; eski kayıtlarda yok → "bilinmiyor"
-    gk74: !!(typeof regionDeclusterOn !== 'undefined' && regionDeclusterOn && regionRect),
+    // Aşama 4: gk74 alanının anlamı korunur (true = GK74 bağımsız, false = ham); diğer kataloglarda null + kat2 tanımı
+    ...(XC => ({ gk74: XC.legacy ? !!(regionDeclusterOn && regionRect) : null, kat2: { anahtar: XC.key, ad: XC.ad.tr, ad_en: XC.ad.en } }))(catExportInfo()),
     kat: cmpCatalogMeta(),   // 2026-11-01 (aşama 4): katalog sürümü/kimliği — yeniden üretim kaydı (eski kayıtlarda yok → "bilinmiyor")
     mcU: typeof lastMcUyari !== 'undefined' && lastMcUyari ? (lastMcUyari.on ? lastMcUyari.tur : null) : undefined,
     turU: typeof lastTurUyari !== 'undefined' && lastTurUyari ? (lastTurUyari.on ? lastTurUyari.gecisler.map(g => `${g.a} → ${g.b} (${g.ySon}–${g.yIlk})`).join('; ') : lastTurUyari.degerlendirilemedi ? 'değerlendirilemedi' : null) : undefined,
@@ -3919,7 +3920,7 @@ async function cmpReproRecord(S, PR, opt) {
     const kat = r.kat ? { ...r.kat, blob: r.kat.blob || await reproKatBlobs(r.kat) } : { tur: 'bilinmiyor (aşama 4 öncesi eklenmiş kayıt)', kaynak: r.src };
     bolgeler.push({ panel: String.fromCharCode(97 + i), ad: r.name, katalog: kat, bolge: { tanim: r.shape, geometri: r.geom || null, alan_km2: r.area, merkez_enlem: r.cLat },
       donem: { t0: new Date(r.t0).toISOString(), t1: new Date(r.t1).toISOString(), t0_ms: r.t0, t1_ms: r.t1, T_yil: s.T }, Mc: r.Mc, dM: r.dm || 0.1,
-      N_tum: r.mags.length, N_geMc: s.n, b: s.b, b_Bender: s.bB, b_olasilikta: p ? p.b : null, sigma_b: s.sb, a: s.a, a_birim: unit, birim_carpani_u: s.u, Mmax_gozl: s.Mmax, gk74: r.gk74 ?? null, mc_uyari: r.mcU ?? null, tur_uyari: r.turU ?? null,
+      N_tum: r.mags.length, N_geMc: s.n, b: s.b, b_Bender: s.bB, b_olasilikta: p ? p.b : null, sigma_b: s.sb, a: s.a, a_birim: unit, birim_carpani_u: s.u, Mmax_gozl: s.Mmax, gk74: r.gk74 ?? null, analiz_katalogu: r.kat2 ? r.kat2.anahtar : (r.gk74 === true ? 'gk74/ind' : r.gk74 === false ? 'raw' : null), mc_uyari: r.mcU ?? null, tur_uyari: r.turU ?? null,
       buyukluk_turleri: r.types, girdi_buyukluk_sha256: await reproSha256(ms), girdi_buyukluk_kodlama: 'artan sıralı, 2 ondalık, virgülle ayrılmış (reproMagsStr)', url: r.url, eklenme: r.added || null,
       ...(opt.buyukluksuz ? {} : { girdi_buyukluklar: r.mags }),
       bootstrap: p ? { B: p.bt.B, kurulamayan: p.bt.nFail, tohum: p.bt.seed, ornekleyici: p.bt.sampler, b_kestiricisi: p.est } : null,
@@ -4005,7 +4006,10 @@ function cmpProbWarn(r, s) {
   const w = [], y = (t, c) => w.push(`<span style="color:${c || '#f59e0b'}">${t}</span>`);
   if (r.gk74 === true) y('GK74 açık: bağımsızlık garanti değil; büyük dizi dönemlerinde olasılık iyimser kalabilir', '#d4a24a');
   else if (r.gk74 === false) y('GK74 kapalı: artçılar dahil, olasılık büyük olasılıkla şişkin');
-  else y('GK74 durumu bilinmiyor (eski kayıt)', '#94a3b8');
+  else if (r.kat2 && r.kat2.anahtar === 'rb/ind') y(`${r.kat2.ad}: bağımsızlık garanti değil; olasılık parametrelere (xmeff, τ, p) koşulludur`, '#d4a24a');
+  else if (r.kat2 && /\/dep$/.test(r.kat2.anahtar)) y(`${r.kat2.ad}: bağımlı/kümelenmiş olaylar; Poisson bağımsızlık varsayımı geçersiz, olasılık yalnız duyarlılık amaçlıdır`);
+  else if (r.kat2 && r.kat2.anahtar === 'raw') y('Ham katalog (analizde kümesizleştirme yok): artçılar dahil, olasılık büyük olasılıkla şişkin');
+  else if (!r.kat2) y('GK74 durumu bilinmiyor (eski kayıt)', '#94a3b8');
   if (r.mcU) y('tamlık (Mc) uyarısı var: oran ve b etkilenebilir');
   else if (r.mcU === undefined) y('tamlık uyarısı bilinmiyor (eski kayıt)', '#94a3b8');
   if (r.turU === 'değerlendirilemedi') y('büyüklük türü geçişi değerlendirilemedi', '#94a3b8');
@@ -4086,7 +4090,7 @@ function cmpRender() {
     [`Tr(≥M) / T — ekstrapolasyon (Tr = 1/λ), b: ${CMP_B_EST_AD[CMP_B_EST].kisa}`, (r, s, i) => { const p = PR[i]; if (!p) return '—';
       return CMP_PROB.M.map(Mp => { const c = p.cell(Mp, CMP_PROB.t[0]), k = CMP_EX[c.exC]; return `<span style="white-space:nowrap">M≥${Mp}: ${cmpTr(c.tr)} yıl (Tr/T = ${c.trT < 0.1 ? '&lt; 0,1' : cmpTrT(c.trT)})${k ? ` <span style="color:${k.col}">${k.sym}</span>` : ''}</span>`; }).join('<br>'); }],
     ...cmpSelM().flatMap(Mp => {
-      const ham = r => r.gk74 === false ? ` <span style="color:#f59e0b" title="Ham katalog (GK74 kapalı): artçılar dahil; Poisson bağımsızlık varsayımı geçersiz. Yalnız duyarlılık karşılaştırması içindir, ana şok sonucuyla eşdeğer değildir.">ʰ</span>` : '';
+      const ham = r => (r.gk74 === false || (r.kat2 && (r.kat2.anahtar === 'raw' || /\/dep$/.test(r.kat2.anahtar)))) ? ` <span style="color:#f59e0b" title="Ham katalog (GK74 kapalı): artçılar dahil; Poisson bağımsızlık varsayımı geçersiz. Yalnız duyarlılık karşılaştırması içindir, ana şok sonucuyla eşdeğer değildir.">ʰ</span>` : '';
       return [[`Seçilen M ≥ ${String(Mp).replace('.', ',')}: λ /yıl [%95] · Tr, yıl [%95] · Tr/T — tüm bölge, b: ${CMP_B_EST_AD[CMP_B_EST].kisa}`, (r, s, i) => { const p = PR[i]; if (!p) return '—';
           const c = p.cell(Mp, CMP_PROB.t[0]), L = cmpLamCi(p, s, r, Mp), k = CMP_EX[c.exC];
           return `<span style="white-space:nowrap${c.ex ? ';font-style:italic' : ''}">λ = <b>${c.lam.toExponential(2).replace('.', ',')}</b> [${L.lo.toExponential(2).replace('.', ',')} – ${L.hi.toExponential(2).replace('.', ',')}]${c.ex ? ' ᵉ' : ''}${ham(r)}</span><br>` +
@@ -4108,7 +4112,7 @@ function cmpRender() {
   tbl.innerHTML = amWarn + `<table style="border-collapse:collapse;width:100%;font-size:.95em;margin-top:4px;"><tr><th ${th}></th>${CMP.map((r, i) => `<th ${th}><span style="color:${CMP_COL[i]}">■</span> ${r.name.replace(/</g, '&lt;')}</th>`).join('')}</tr>` +
     rows.map(([k, fn]) => `<tr><td ${td} style="color:#94a3b8">${k}</td>${CMP.map((r, i) => `<td ${td}>${fn(r, S[i], i)}</td>`).join('')}</tr>`).join('') + '</table>' +
     `<div style="color:#666;margin-top:3px;">Oranlar ${uLab} biriminde (Ambraseys 2006 yaklaşımı); a, ${aLab} doğrusunun M = 0'daki kesişimidir (Ambraseys 2006, Eş. 3: log(N/y·a) = α − β·M), olay sayısı değildir. Moment oranları tüm bölge içindir: jeodezik Savage & Simpson (1997), H = ${cmpParams().H} km, μ = ${cmpParams().mu / 1e9} GPa; sismik Kostrov (1974) toplamı ve kesik G–R (Hyndman & Weichert 1983); kenetlenme = sismik ÷ jeodezik (Sparacino vd. 2022). Kısa katalog süresi kenetlenmeyi olduğundan düşük gösterebilir. a, Mc'deki gözlenen orandan; tekrarlanma süresi G–R doğrusundan, tüm bölge alanı için. Retrospektif; tehlike değerlendirmesi değildir.</div>` +
-    `<div style="color:#94a3b8;margin-top:3px;"><b>Poisson modeli: sabit oranlı, zamandan bağımsız istatistiksel olasılık. Deprem tahmini değildir.</b> ${cmpSelM().length && CMP.some(r => r.gk74 === false) ? `<span style="color:#f59e0b">ʰ ham katalog (GK74 kapalı): artçılar dahil, Poisson bağımsızlık varsayımı geçersiz; seçilen M satırlarında yalnız duyarlılık karşılaştırması içindir, ana şok sonucuyla eşdeğer değildir.</span> ` : ''}P(≥M; t) = 1 − e^(−λt), λ(≥M) = (N(≥Mc)/T)·10^(−b(M − Mc)): tekrarlanma süresiyle aynı model (kesilmesiz G–R, tek Mc), bölgenin tamamı için (ör. Alkan vd. 2025). b kestiricisi (olasılık satırları ve şekil): <b>${CMP_B_EST_AD[CMP_B_EST].tr}</b>; üstteki b satırları Aki–Utsu (referans), yan yana satır iki kestiriciyi aynı katalog, Mc ve dönemle verir (Bender 1983, gruplanmış veri en çok olabilirlik). [%95]: a ve b'nin ortak parametrik bootstrap'ı (${[...new Set(PR.filter(Boolean).map(p => p.bt.B))].length > 1 ? 'tekrar sayısı bölgeye göre: ' + CMP.map((r, i) => PR[i] ? `${r.name.replace(/</g, '&lt;')} ${PR[i].bt.B}` : null).filter(Boolean).join(', ') : (PR.find(Boolean) ? PR.find(Boolean).bt.B : GR_POIS.B) + ' tekrar'}, tohum ${GR_POIS.seed}); imleç üzerinde 16.–84. yüzdelik. Ekstrapolasyon, Tr = 1/λ(≥M) ile katalog süresi T karşılaştırılarak: işaretsiz Tr ≤ T (gözlem süresiyle karşılaştırılabilir); † T < Tr ≤ ${CMP_PROB.exK}T (G–R gözlem süresinin ötesine uzatıldı); ‡ Tr > ${CMP_PROB.exK}T (yüksek ekstrapolasyon belirsizliği). ${CMP_PROB.exK}T sınırı evrensel bir bilimsel eşik değil, ekstrapolasyon belirsizliğini sınıflandırmak için kullanılan operasyonel bir ölçüttür. ᵉ, italik: M gözlenen en büyük büyüklüğün üstünde. Olay bağımsızlığı varsayılır; GK74 bunu garanti etmez.</div>`;
+    `<div style="color:#94a3b8;margin-top:3px;"><b>Poisson modeli: sabit oranlı, zamandan bağımsız istatistiksel olasılık. Deprem tahmini değildir.</b> ${cmpSelM().length && CMP.some(r => r.gk74 === false || (r.kat2 && (r.kat2.anahtar === 'raw' || /\/dep$/.test(r.kat2.anahtar)))) ? `<span style="color:#f59e0b">ʰ ham katalog (GK74 kapalı): artçılar dahil, Poisson bağımsızlık varsayımı geçersiz; seçilen M satırlarında yalnız duyarlılık karşılaştırması içindir, ana şok sonucuyla eşdeğer değildir.</span> ` : ''}P(≥M; t) = 1 − e^(−λt), λ(≥M) = (N(≥Mc)/T)·10^(−b(M − Mc)): tekrarlanma süresiyle aynı model (kesilmesiz G–R, tek Mc), bölgenin tamamı için (ör. Alkan vd. 2025). b kestiricisi (olasılık satırları ve şekil): <b>${CMP_B_EST_AD[CMP_B_EST].tr}</b>; üstteki b satırları Aki–Utsu (referans), yan yana satır iki kestiriciyi aynı katalog, Mc ve dönemle verir (Bender 1983, gruplanmış veri en çok olabilirlik). [%95]: a ve b'nin ortak parametrik bootstrap'ı (${[...new Set(PR.filter(Boolean).map(p => p.bt.B))].length > 1 ? 'tekrar sayısı bölgeye göre: ' + CMP.map((r, i) => PR[i] ? `${r.name.replace(/</g, '&lt;')} ${PR[i].bt.B}` : null).filter(Boolean).join(', ') : (PR.find(Boolean) ? PR.find(Boolean).bt.B : GR_POIS.B) + ' tekrar'}, tohum ${GR_POIS.seed}); imleç üzerinde 16.–84. yüzdelik. Ekstrapolasyon, Tr = 1/λ(≥M) ile katalog süresi T karşılaştırılarak: işaretsiz Tr ≤ T (gözlem süresiyle karşılaştırılabilir); † T < Tr ≤ ${CMP_PROB.exK}T (G–R gözlem süresinin ötesine uzatıldı); ‡ Tr > ${CMP_PROB.exK}T (yüksek ekstrapolasyon belirsizliği). ${CMP_PROB.exK}T sınırı evrensel bir bilimsel eşik değil, ekstrapolasyon belirsizliğini sınıflandırmak için kullanılan operasyonel bir ölçüttür. ᵉ, italik: M gözlenen en büyük büyüklüğün üstünde. Olay bağımsızlığı varsayılır; GK74 bunu garanti etmez.</div>`;
   try { cmpProbFigRender(S, PR); } catch (e) { console.warn('[cmpProbFig]', e); }   // yayın şekli (olasılık eğrileri); hata tabloyu etkilemez
 }
 // ══ Yayın şekli: Poisson aşılma olasılığı eğrileri (2026-11-01) ═══════════════════════════════════════════════════════════════════════════════
@@ -4197,7 +4201,7 @@ function cmpProbBTxt(PR, en) { const Bs = PR.map(p => p ? p.bt.B : null); const 
 function cmpProbFigCaption(S, PR, en, band) {
   band = band || cmpProbFigBand; const bTr = band === '68' ? '16.–84. yüzdelik aralığı' : '%95 aralık', bEn = band === '68' ? '16th–84th percentile range' : '95% intervals';
   const L = (tr, e) => en ? e : tr, num = (v, d) => en ? v.toFixed(d) : v.toFixed(d).replace('.', ','), B = PR.find(p => p) ? PR.find(p => p).bt : null;
-  const reg = CMP.map((r, i) => `(${String.fromCharCode(97 + i)}) ${r.name} [${r.src}; ${new Date(r.t0).toISOString().slice(0, 10)} – ${new Date(r.t1).toISOString().slice(0, 10)}; A = ${Math.round(r.area || 0).toLocaleString(en ? 'en-US' : 'tr-TR')} km²; GK74 ${r.gk74 === true ? L('açık', 'on') : r.gk74 === false ? L('kapalı', 'off') : L('bilinmiyor', 'unknown')}]`).join('; ');
+  const reg = CMP.map((r, i) => `(${String.fromCharCode(97 + i)}) ${r.name} [${r.src}; ${new Date(r.t0).toISOString().slice(0, 10)} – ${new Date(r.t1).toISOString().slice(0, 10)}; A = ${Math.round(r.area || 0).toLocaleString(en ? 'en-US' : 'tr-TR')} km²; ${r.kat2 && r.gk74 == null ? L(r.kat2.ad, r.kat2.ad_en) : `GK74 ${r.gk74 === true ? L('açık', 'on') : r.gk74 === false ? L('kapalı', 'off') : L('bilinmiyor', 'unknown')}`}]`).join('; ');
   const ts = CMP_PROB.tFig.join(', ').replace(/, (\d+)$/, L(' ve $1', ' and $1'));
   return L(`Şekil. Zamandan bağımsız Poisson modeline göre t = ${ts} yıl içinde büyüklüğü ≥ M olan en az bir deprem olma olasılığı, P(≥M; t) = 1 − exp[−λ(≥M)·t], bölgenin tamamı için: ${reg}. λ(≥M) = (N(≥Mc)/T)·10^[−b(M − Mc)]; ${B && B.est === 'bender' ? 'b Bender (1983) gruplanmış büyüklük verisi için en çok olabilirlik kestirimi (referans Aki–Utsu değerleri tabloda)' : 'b Aki–Utsu en çok olabilirlik kestirimi'}, Mc tek tamlık eşiği. Gölgeli alanlar: a ve b'nin ortak parametrik bootstrap'ından ${bTr}${B ? ` (${cmpProbBTxt(PR, false)}, tohum ${B.seed})` : ''}. Kesikli çizgiler: gözlenen en büyük büyüklüğün üstünde ekstrapolasyon. Düz dikey çizgi: ortalama tekrarlanma süresi Tr = 1/λ(≥M) katalog süresi T'ye eşit (M = Mc + log₁₀N/b); sağında G–R gözlem süresinin ötesine uzatılır. Gri alan: Tr > ${CMP_PROB.exK}T, yüksek ekstrapolasyon belirsizliği. ${CMP_PROB.exK}T sınırı evrensel olarak kabul edilmiş bir bilimsel eşik değil, gözlem süresinin ötesine yapılan ekstrapolasyonun belirsizliğini sınıflandırmak için kullanılan operasyonel bir değerlendirme ölçütüdür. Model sabit oranlı ve olay bağımsızlığı varsayar (GK74 bunu garanti etmez); deprem tahmini değildir. Kaynak: EQ-Live Türkiye.`,
     `Figure. Probability of at least one earthquake with magnitude ≥ M within t = ${ts} years under a time-independent Poisson model, P(≥M; t) = 1 − exp[−λ(≥M)·t], for the whole of each region: ${reg}. λ(≥M) = (N(≥Mc)/T)·10^[−b(M − Mc)]; ${B && B.est === 'bender' ? 'b is the Bender (1983) maximum-likelihood estimate for magnitude-grouped data (reference Aki–Utsu values in the table)' : 'b is the Aki–Utsu maximum-likelihood estimate'} and Mc a single completeness magnitude. Shaded bands: ${bEn} from a joint parametric bootstrap of a and b${B ? ` (${cmpProbBTxt(PR, true)}, seed ${B.seed})` : ''}. Dashed lines: extrapolation beyond the largest observed magnitude. Solid vertical line: magnitude at which the mean recurrence interval Tr = 1/λ(≥M) equals the catalogue duration T (M = Mc + log₁₀N/b); to its right the G–R relation is extended beyond the observation period. Grey area: Tr > ${CMP_PROB.exK}T, high extrapolation uncertainty. The ${CMP_PROB.exK}T bound is not a universally accepted scientific threshold but an operational criterion for classifying the uncertainty of extrapolation beyond the observation period. The model assumes a constant rate and independent events (GK74 declustering does not guarantee independence); it is not an earthquake forecast. Source: EQ-Live Türkiye.`);
@@ -4309,7 +4313,8 @@ function cmpExportCSV() {
   const S = CMP.map(cmpStats), q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const head = ['ad', 'katalog', 'bolge', 't0', 't1', 'T_yil', 'A_km2', 'birim', 'N', 'Mc', 'N_geMc', 'b', 'sigma_b', 'a', 'Mmax', 'N_ge5', 'N_ge6', 'lambda_ge5', 'Tr_M6_yil', 'gnss_n', 'e1_per_yr', 'e2_per_yr', 'M0dot_geod_Nm_yr', 'M0dot_geod_sd', 'M0dot_kostrov_Nm_yr', 'M0dot_truncGR_Nm_yr', 'Mmax_used', 'coupling_kostrov', 'coupling_truncGR', 'H_km', 'mu_GPa', 'url'].concat(B_CI_METHOD === 'normal' ? [] : ['b_alt95', 'b_ust95', 'b_aralik_yontemi'])
     .concat(CMP_PROB.M.flatMap(Mp => CMP_PROB.t.flatMap(t => [`P_M${Mp}_t${t}`, `P_M${Mp}_t${t}_alt95`, `P_M${Mp}_t${t}_ust95`])), ['Mmax_ekstrapolasyon_esigi', 'P_bootstrap_B', 'P_bootstrap_tohum', 'gk74', 'mc_uyari', 'tur_uyari'], CMP_PROB.M.flatMap(Mp => [`Tr_M${Mp}_yil`, `Tr_T_M${Mp}`, `ekstrapolasyon_M${Mp}`]), ['M_Tr_esit_T', 'M_Tr_esit_kT', 'ekstrapolasyon_k'], ['olasilik_b_kestiricisi', 'b_Bender', 'b_AU_boot_alt95', 'b_AU_boot_ust95', 'b_Bender_boot_alt95', 'b_Bender_boot_ust95']);   // aşama 2: Tr/T sınıfı   // 2026-11-01: olasılık sütunları sona   // 2026-10-25: yeni sütunlar sona eklenir (eski sütun sırası korunur)
-  const lines = [head.join(',')].concat(CMP.map((r, i) => { const s = S[i]; return [q(r.name), q(r.src), q(r.shape), new Date(r.t0).toISOString(), new Date(r.t1).toISOString(), s.T.toFixed(2), r.area ? r.area.toFixed(0) : '', s.unit, r.mags.length, r.Mc, s.n, s.b ? s.b.toFixed(3) : '', s.sb ? s.sb.toFixed(3) : '', s.a !== null ? s.a.toFixed(3) : '', s.Mmax, s.N5, s.N6, s.lam5 ?? '', s.tr6 ?? '', ...(m => [m.nSt ?? '', m.st && m.st.ok ? m.st.e1 : '', m.st && m.st.ok ? m.st.e2 : '', m.geo ?? '', m.geoSd ?? '', m.kostrov ?? '', m.trGR ?? '', m.mmaxUsed ?? '', m.cKos ?? '', m.cGR ?? '', m.pa.H, m.pa.mu / 1e9])(cmpMoment(r, s)), q(r.url)].concat(B_CI_METHOD === 'normal' ? [] : [s.ci ? s.ci.lo.toFixed(3) : '', s.ci && Number.isFinite(s.ci.hi) ? s.ci.hi.toFixed(3) : (s.ci ? 'inf' : ''), s.ci ? s.ci.ciM : '']).concat((p => CMP_PROB.M.flatMap(Mp => CMP_PROB.t.flatMap(t => { if (!p) return ['', '', '']; const c = p.cell(Mp, t); return [c.P, c.lo, c.hi].map(v => Number.isFinite(v) ? v.toFixed(5) : ''); })).concat([s.Mmax, p ? p.bt.B : '', p ? p.bt.seed : '', r.gk74 ?? '', q(r.mcU ?? ''), q(r.turU ?? '')], CMP_PROB.M.flatMap(Mp => { if (!p) return ['', '', '']; const c = p.cell(Mp, CMP_PROB.t[0]); return [c.tr !== null ? c.tr.toFixed(2) : '', c.trT !== null ? c.trT.toFixed(4) : '', c.exC ?? '']; }), (f => [f(1), f(CMP_PROB.exK), CMP_PROB.exK])(k => { const v = p && p.b ? cmpProbMk(s.n, p.b, r.Mc, k) : null; return v !== null ? v.toFixed(3) : ''; }), [CMP_B_EST, s.bB !== null && s.bB !== undefined ? s.bB.toFixed(4) : ''], ...['aki', 'bender'].map(e => { const pe = cmpProb(r, s, e); if (!pe) return ['', '']; const v = pe.bt.D.map(d => d[1]); return [grPctl(v, 0.025).toFixed(4), grPctl(v, 0.975).toFixed(4)]; }).flat()))(cmpProb(r, s))).join(','); }));
+  const katCol = r => q(r.kat2 ? r.kat2.anahtar : r.gk74 === true ? 'gk74/ind' : r.gk74 === false ? 'raw' : '');   // Aşama 4
+  const lines = [head.concat(['analiz_katalogu']).join(',')].concat(CMP.map((r, i) => { const s = S[i]; return [q(r.name), q(r.src), q(r.shape), new Date(r.t0).toISOString(), new Date(r.t1).toISOString(), s.T.toFixed(2), r.area ? r.area.toFixed(0) : '', s.unit, r.mags.length, r.Mc, s.n, s.b ? s.b.toFixed(3) : '', s.sb ? s.sb.toFixed(3) : '', s.a !== null ? s.a.toFixed(3) : '', s.Mmax, s.N5, s.N6, s.lam5 ?? '', s.tr6 ?? '', ...(m => [m.nSt ?? '', m.st && m.st.ok ? m.st.e1 : '', m.st && m.st.ok ? m.st.e2 : '', m.geo ?? '', m.geoSd ?? '', m.kostrov ?? '', m.trGR ?? '', m.mmaxUsed ?? '', m.cKos ?? '', m.cGR ?? '', m.pa.H, m.pa.mu / 1e9])(cmpMoment(r, s)), q(r.url)].concat(B_CI_METHOD === 'normal' ? [] : [s.ci ? s.ci.lo.toFixed(3) : '', s.ci && Number.isFinite(s.ci.hi) ? s.ci.hi.toFixed(3) : (s.ci ? 'inf' : ''), s.ci ? s.ci.ciM : '']).concat((p => CMP_PROB.M.flatMap(Mp => CMP_PROB.t.flatMap(t => { if (!p) return ['', '', '']; const c = p.cell(Mp, t); return [c.P, c.lo, c.hi].map(v => Number.isFinite(v) ? v.toFixed(5) : ''); })).concat([s.Mmax, p ? p.bt.B : '', p ? p.bt.seed : '', r.gk74 ?? '', q(r.mcU ?? ''), q(r.turU ?? '')], CMP_PROB.M.flatMap(Mp => { if (!p) return ['', '', '']; const c = p.cell(Mp, CMP_PROB.t[0]); return [c.tr !== null ? c.tr.toFixed(2) : '', c.trT !== null ? c.trT.toFixed(4) : '', c.exC ?? '']; }), (f => [f(1), f(CMP_PROB.exK), CMP_PROB.exK])(k => { const v = p && p.b ? cmpProbMk(s.n, p.b, r.Mc, k) : null; return v !== null ? v.toFixed(3) : ''; }), [CMP_B_EST, s.bB !== null && s.bB !== undefined ? s.bB.toFixed(4) : ''], ...['aki', 'bender'].map(e => { const pe = cmpProb(r, s, e); if (!pe) return ['', '']; const v = pe.bt.D.map(d => d[1]); return [grPctl(v, 0.025).toFixed(4), grPctl(v, 0.975).toFixed(4)]; }).flat()))(cmpProb(r, s))).concat([katCol(r)]).join(','); }));
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv' })); a.download = 'EQ-Live-bolge-karsilastirma.csv'; a.click();
 }
 
@@ -4873,14 +4878,14 @@ function posterCapOv(n, def, en, bold) {
 // İnce mod (tmMode === 'ince'): b(t) şekli tmSvgB'de adım 1 ile çizilidir; özet lastBtsInce, metinlerde adım 1; başlıkta ek yok, dosya adında "-Adim1-Ince"
 // 2026-10-18: posterin ana şoku — AMR testindeki ana şok; yoksa çalışma kümesindeki en büyük olay (M ≥ 6 ise).
 function posterMainshock() {
-  const ev = (regionRect ? (typeof applyGk74Filter === 'function' ? applyGk74Filter(regionEvents) : regionEvents) : lastTmEvList) || [];
+  // Aşama 4: bağımlı katalogda en büyük olay ana şok değildir (GK74 ana şokları çıkarır) → referans olay ham katalogdan
+  const ev = (regionRect ? (regionCatalog().kind === 'dep' ? regionEvents : applyGk74Filter(regionEvents)) : lastTmEvList) || [];
   const am = window.lastAmr && window.lastAmr.ms;
   if (am) { const e = ev.find(q => q.time && Math.abs(+q.time - am.t) < 120000); return { t: am.t, m: am.m, lat: am.lat, lon: am.lon, place: e && e.place || '', amr: true }; }
   const big = ev.reduce((a, e) => (e.time && (!a || (e.mw ?? e.mag) > (a.mw ?? a.mag))) ? e : a, null);
   return big && (big.mw ?? big.mag) >= 6 ? { t: +big.time, m: big.mw ?? big.mag, lat: big.lat, lon: big.lon, place: big.place || '', amr: false } : null;
 }
 async function exportPosterAGU(scale, evt) {
-  if (!catLegacyOk('Poster')) return;
   if (!showTimeMag) { alert('Önce Time-Mag panelini açın (📈 Time-Mag).'); return; }
   // 2026-10-17: "Her ikisi" → aynı analiz ve düzenle önce TR, sonra EN posteri üretilir (iki ayrı dosya: …png ve …-EN.png)
   const langEl = document.getElementById('posterLang');
@@ -5028,13 +5033,14 @@ async function exportPosterAGU(scale, evt) {
     const y0 = new Date(a).getUTCFullYear(), y1 = new Date(b).getUTCFullYear(); tYrs = y0 === y1 ? `${y0}` : `${y0}–${y1}`; }
   const tCore = lastCs ? L('Zamana Bağlı Tamlık ile b-Değeri ve Deprem Tekrarlanma Oranları', 'b-Value and Earthquake Recurrence Rates with Time-Dependent Completeness')
     : L('b-Değeri, Zamansal Değişimi ve Frekans–Büyüklük Dağılımı', 'b-Value, Its Temporal Variation and the Frequency–Magnitude Distribution');
-  const tDecl = regionRect && regionDeclusterOn ? L(', Artçıları Ayıklanmış Katalog', ', Declustered Catalogue') : '';
+  const XC = catExportInfo();   // Aşama 4: seçili analiz kataloğunun tanımı (legacy: GK74 bağımsız / GK74 kapalıyken ham → eski metinler)
+  const tDecl = XC.legacy ? (regionRect && regionDeclusterOn ? L(', Artçıları Ayıklanmış Katalog', ', Declustered Catalogue') : '') : L(XC.title.tr, XC.title.en);
   // 2026-10-18: AMR ana şoku varsa varsayılan başlık o depremin öncesini anlatır (ör. "… before the M7.7 Panama Earthquake (9 October 2026)")
   const MSX = posterMainshock(), AMS = MSX;   // AMR ana şoku ya da kümedeki en büyük olay (M ≥ 6)
   const amsPlace = AMS && AMS.place ? String(AMS.place).split(',').pop().trim() : '';
   const amsDate = AMS ? new Date(AMS.t).toLocaleDateString(EN ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
   const tEvent = AMS ? L(`M${String(AMS.m.toFixed(1)).replace('.', ',')} ${amsPlace ? amsPlace + ' ' : ''}Depremi (${amsDate}) Öncesi Sismisite ve b-Değeri Değişimi`, `Seismicity and b-Value Variation before the M${AMS.m.toFixed(1)} ${amsPlace ? amsPlace + ' ' : ''}Earthquake (${amsDate})`) : '';
-  const title = posterVal('posterTitle', tEvent || ((region ? region + ': ' : '') + tCore + tDecl + (tYrs ? ` (${tYrs})` : '')));   // 2026-10-17: başlıkta adım eki yok; adım Yöntem'de ve Şekil 3'te yazılı
+  const title = posterVal('posterTitle', (tEvent ? tEvent + (XC.legacy ? '' : tDecl) : '') || ((region ? region + ': ' : '') + tCore + tDecl + (tYrs ? ` (${tYrs})` : '')));   // Aşama 4: legacy dışı kataloglarda olay başlığına da katalog eki   // 2026-10-17: başlıkta adım eki yok; adım Yöntem'de ve Şekil 3'te yazılı
   // Kimlik varsayılanı YOK: boşsa açıkça yer tutucu yazılır (kimse adına poster üretilmez)
   const authorIn = posterVal('posterAuthor', ''), affilIn = posterVal('posterAffil', '');
   const author = authorIn || L('Yazar Adı Soyadı', 'Author Name Surname'), affil = affilIn || L('Unvan · Kurum / Üniversite / Bölüm', 'Title · Institution / University / Department');
@@ -5141,14 +5147,14 @@ async function exportPosterAGU(scale, evt) {
   const csLab = p => !EN ? csLabel(p) : `${csRange(p)}: M≥${(+p.mc).toFixed(1)}` + (p.clipped ? ` (step ${p.start}, clipped to window)` : '');
   const tr = evs.length ? `${d(Math.min(...evs.map(e => +e.time)))} – ${d(Math.max(...evs.map(e => +e.time)))}` : '—';
   const mItemsEN = () => [
-    `**Catalogue:** ${src}; ${evs.length.toLocaleString(NF)} events, ${tr}` + (regionRect && regionDeclusterOn ? `; declustered with Gardner & Knopoff (1974) (raw N = ${regionEvents.length.toLocaleString(NF)})` + (regionCtxReady(regionEvents) ? `; with out-of-circle context (inner ring R+30 km, outer ring R+90 km M ≥ 4; ${(regionCtxList() || []).length.toLocaleString(NF)} context events)` : '') + (mwAuthActive() ? `; authoritative Mw for large earthquakes (USGS ComCat; ${mwAuthTable.version}).` : '.') : '.') + mtNote,
+    `**Catalogue:** ${src}; ${evs.length.toLocaleString(NF)} events, ${tr}` + (!XC.legacy ? XC.line.en + (mwAuthActive() && XC.c.method === 'gk74' ? ` Authoritative Mw for large earthquakes (USGS ComCat; ${mwAuthTable.version}).` : '') : regionRect && regionDeclusterOn ? `; declustered with Gardner & Knopoff (1974) (raw N = ${regionEvents.length.toLocaleString(NF)})` + (regionCtxReady(regionEvents) ? `; with out-of-circle context (inner ring R+30 km, outer ring R+90 km M ≥ 4; ${(regionCtxList() || []).length.toLocaleString(NF)} context events)` : '') + (mwAuthActive() ? `; authoritative Mw for large earthquakes (USGS ComCat; ${mwAuthTable.version}).` : '.') : '.') + mtNote,
     ...((typeof lastTmTypeFilter !== 'undefined' && lastTmTypeFilter && (!lastTmTypeFilter.md || !lastTmTypeFilter.mlLow)) ? [`**Magnitude-type sensitivity scenario:** ${[!lastTmTypeFilter.md ? `MD (duration magnitude) events excluded (${lastTmTypeFilter.nMD})` : '', !lastTmTypeFilter.mlLow ? `unconverted ML<1.7 events excluded (${lastTmTypeFilter.nMLlow})` : ''].filter(Boolean).join('; ')}; events were neither deleted from the catalogue nor converted.`] : []),
     cs ? `**Completeness periods** (sub-catalogues): ${cs.periods.map(csLab).join('; ')}; N entering the analysis = ${cs.kept.length.toLocaleString(NF)}.` : '**Completeness:** single Mc (maximum curvature +0.2; Wiemer & Wyss 2000).',
     bt && bt.fit ? `**b(t):** fit range ${fitT || `M ${bt.fit.lo ?? '—'}–${bt.fit.hi ?? '—'}`} with per-event threshold max(Mc_i, M_min)${bt.fit.hi !== null ? ', upper bound M_max; doubly truncated Aki–Utsu maximum likelihood' : '; Aki (1965) maximum likelihood'}; N = 100 moving window, step 10 (Öncel & Wilson 2007); 95% interval ±1.96·SE.`
       : '**b(t):** Aki (1965) maximum likelihood, per-event Mc; N = ' + BT_WIN_N + ' moving window' + (btWinNote(true) ? ' (' + btWinNote(true) + ')' : '') + ', step ' + BT_STEP + (BT_STEP === 1 ? ' (consecutive windows overlap by 99%)' : '') + ' (Öncel & Wilson 2007); ' + bCiS('95% interval ±1.96·b/√N.', '95% interval: Tinti & Mulargia (1987) for grouped magnitudes, asymmetric.'),
     cs ? `**Gutenberg–Richter:** Weichert (1980) maximum likelihood with unequal observation periods${fitT ? `; fit range ${fitT} (M_min ≤ M < M_max; shared by b, D/sd, the R profile and b(t); chosen by a b(M_min) stability scan)` : ''}${gf && gf.Mx !== null ? `; Mx = ${gf.Mx} (model input, not an Mmax estimate)` : ''}. Sub-catalogue merging principle: Kijko & Sellevoll (1989).${gf && gf.consistency && gf.consistency.gof && gf.consistency.gof.ok ? ` Fit test: Poisson deviance, parametric bootstrap (B = ${gf.consistency.gof.B}).` : ''}` : '**Gutenberg–Richter:** single Mc; b_GR by Aki (1965) maximum likelihood, a = log N(≥Mc) + b·Mc; goodness of fit after Wiemer & Wyss (2000).'];
   const mItems = EN ? mItemsEN() : [
-    `**Katalog:** ${src}; ${evs.length.toLocaleString('tr-TR')} olay, ${tr}` + (regionRect && regionDeclusterOn ? `; Gardner & Knopoff (1974) ile kümesizleştirilmiş (ham N = ${regionEvents.length.toLocaleString('tr-TR')})` + (regionCtxReady(regionEvents) ? `; daire dışı bağlamla (dar halka R+30 km, geniş halka R+90 km M ≥ 4; ${(regionCtxList() || []).length.toLocaleString('tr-TR')} bağlam olayı)` : '') + (mwAuthActive() ? `; büyük depremlerde otoriter Mw (USGS ComCat; ${mwAuthTable.version}).` : '.') : '.') + mtNote,
+    `**Katalog:** ${src}; ${evs.length.toLocaleString('tr-TR')} olay, ${tr}` + (!XC.legacy ? XC.line.tr + (mwAuthActive() && XC.c.method === 'gk74' ? ` Büyük depremlerde otoriter Mw (USGS ComCat; ${mwAuthTable.version}).` : '') : regionRect && regionDeclusterOn ? `; Gardner & Knopoff (1974) ile kümesizleştirilmiş (ham N = ${regionEvents.length.toLocaleString('tr-TR')})` + (regionCtxReady(regionEvents) ? `; daire dışı bağlamla (dar halka R+30 km, geniş halka R+90 km M ≥ 4; ${(regionCtxList() || []).length.toLocaleString('tr-TR')} bağlam olayı)` : '') + (mwAuthActive() ? `; büyük depremlerde otoriter Mw (USGS ComCat; ${mwAuthTable.version}).` : '.') : '.') + mtNote,
     ...((typeof lastTmTypeFilter !== 'undefined' && lastTmTypeFilter && (!lastTmTypeFilter.md || !lastTmTypeFilter.mlLow)) ? [`**Magnitüd tipi duyarlılık senaryosu:** ${[!lastTmTypeFilter.md ? `MD (süre magnitüdü) olayları analiz dışı (${lastTmTypeFilter.nMD})` : '', !lastTmTypeFilter.mlLow ? `dönüştürülmemiş ML<1,7 olayları analiz dışı (${lastTmTypeFilter.nMLlow})` : ''].filter(Boolean).join('; ')}; olaylar katalogdan silinmedi, dönüştürülmedi.`] : []),
     cs ? `**Tamlık dönemleri** (alt kataloglar): ${cs.periods.map(csLabel).join('; ')}; analize giren N = ${cs.kept.length.toLocaleString('tr-TR')}.` : '**Tamlık:** tek Mc (maksimum eğrilik +0,2; Wiemer & Wyss 2000).',
     bt && bt.fit ? `**b(t):** fit aralığı ${fitT || `M ${bt.fit.lo ?? '—'}–${bt.fit.hi ?? '—'}`} ile olay başına eşik max(Mc_i, M_min)${bt.fit.hi !== null ? ', üst sınır M_max; çift kesik Aki–Utsu en çok olabilirlik' : '; Aki (1965) en çok olabilirlik'}; N = 100 kayan pencere, adım 10 (Öncel & Wilson 2007); %95 aralık ±1,96·SE.`
@@ -5447,8 +5453,8 @@ async function exportPosterAGU(scale, evt) {
     rItems = [];
     const V = t => `{${TH.deep}|${t.replace(/ /g, '\u00a0')}}`, P = t => t;   // V: vurgulu değer; P: uyarı varken vurgusuz
     if (!INC.meth && MSX) { const srcM = SRC(regionRect ? regionSourceLabel() : 'canlı akış').replace(/\s*\(.*\)\s*/g, ' ').trim(), mcM = gs ? fmtM(gs.mc) : '—';   // Yöntem kutusu yoksa kısa yöntem/sağlamlık maddesi
-      rItems.push(L(`**Veri ve yöntem:** ${srcM}${tYrs ? ', ' + tYrs : ''}; Mc = ${DC(mcM)} (maks. eğrilik + 0,2); b: Aki (1965), ${bCiS('%95 aralık ±1,96·b/√N', '%95 aralık Tinti & Mulargia 1987 (asimetrik)')}, ${BT_WIN_N} olaylık pencereler${btWinNote() ? ' (' + btWinNote() + ')' : ''}${bGridNote() ? '; ' + bGridNote() : ''}; tek Mc${regionRect && !regionDeclusterOn ? ', artçı ayıklanmadı' : ''}${AMR_ON ? `; AMR yalnız ana şok öncesi olaylarla, R × başlangıç ızgarası, anlamlılık ${AP.nSim} küme korumalı sentetik katalogla` : ''}.`,
-        `**Data & methods:** ${srcM}${tYrs ? ', ' + tYrs : ''}; Mc = ${mcM} (max. curvature + 0.2); b: Aki (1965), ${bCiS('95% CI ±1.96·b/√N', '95% CI Tinti & Mulargia 1987 (asymmetric)')}, ${BT_WIN_N}-event windows${btWinNote(true) ? ' (' + btWinNote(true) + ')' : ''}${bGridNote(true) ? '; ' + bGridNote(true) : ''}; single Mc${regionRect && !regionDeclusterOn ? ', not declustered' : ''}${AMR_ON ? `; AMR on pre-mainshock events only, R × start-time grid, significance from ${AP.nSim} cluster-preserving synthetic catalogues` : ''}.`)); }
+      rItems.push(L(`**Veri ve yöntem:** ${srcM}${tYrs ? ', ' + tYrs : ''}; Mc = ${DC(mcM)} (maks. eğrilik + 0,2); b: Aki (1965), ${bCiS('%95 aralık ±1,96·b/√N', '%95 aralık Tinti & Mulargia 1987 (asimetrik)')}, ${BT_WIN_N} olaylık pencereler${btWinNote() ? ' (' + btWinNote() + ')' : ''}${bGridNote() ? '; ' + bGridNote() : ''}; tek Mc${!XC.legacy ? XC.meth.tr : regionRect && !regionDeclusterOn ? ', artçı ayıklanmadı' : ''}${AMR_ON ? `; AMR yalnız ana şok öncesi olaylarla, R × başlangıç ızgarası, anlamlılık ${AP.nSim} küme korumalı sentetik katalogla` : ''}.`,
+        `**Data & methods:** ${srcM}${tYrs ? ', ' + tYrs : ''}; Mc = ${mcM} (max. curvature + 0.2); b: Aki (1965), ${bCiS('95% CI ±1.96·b/√N', '95% CI Tinti & Mulargia 1987 (asymmetric)')}, ${BT_WIN_N}-event windows${btWinNote(true) ? ' (' + btWinNote(true) + ')' : ''}${bGridNote(true) ? '; ' + bGridNote(true) : ''}; single Mc${!XC.legacy ? XC.meth.en : regionRect && !regionDeclusterOn ? ', not declustered' : ''}${AMR_ON ? `; AMR on pre-mainshock events only, R × start-time grid, significance from ${AP.nSim} cluster-preserving synthetic catalogues` : ''}.`)); }
     if (cs) rItems.push(posterQcSummary(qcObj, csQc, EN));   // kalite kontrol İLK madde, kesilmeden ve kısa/yapılandırılmış (seçenek A)
     if (gf) { const best = gf.curves[0], E = qcFlag ? P : V;   // metodoloji (i) ve (iv)
       const yr = L('yıl', 'yr');
@@ -5476,8 +5482,9 @@ async function exportPosterAGU(scale, evt) {
     if (document.getElementById('posterCaveat')?.checked) rItems.push(EN
       ? '**Interpretation limit:** b(t) variations are sensitive to window length, Mc and catalogue heterogeneity (magnitude types, network changes); on their own they are not a reliable precursor of a large earthquake.'
       : '**Yorum sınırı:** b(t) değişimleri pencere boyuna, Mc\'ye ve katalog heterojenliğine (büyüklük türleri, ağ değişimleri) duyarlıdır; tek başına büyük bir depremin güvenilir öncülü olarak yorumlanmamalıdır.');
-    if (!cs && !(MSX && !INC.meth)) rItems.push(EN ? '**Quality control:** no completeness steps were used; b and rates assume that a single Mc is valid for the whole period.' + (regionRect && !regionDeclusterOn ? ' Aftershocks were not removed (GK74 off).' : '')
-      : '**Kalite kontrol:** tamlık basamakları kullanılmadı; b ve oranlar tek Mc\'nin tüm dönemde geçerli olduğu varsayımına dayanır.' + (regionRect && !regionDeclusterOn ? ' Artçılar ayıklanmadı (GK74 kapalı).' : ''));
+    if (!cs && !(MSX && !INC.meth)) rItems.push(EN ? '**Quality control:** no completeness steps were used; b and rates assume that a single Mc is valid for the whole period.' + (XC.legacy && regionRect && !regionDeclusterOn ? ' Aftershocks were not removed (GK74 off).' : '')
+      : '**Kalite kontrol:** tamlık basamakları kullanılmadı; b ve oranlar tek Mc\'nin tüm dönemde geçerli olduğu varsayımına dayanır.' + (XC.legacy && regionRect && !regionDeclusterOn ? ' Artçılar ayıklanmadı (GK74 kapalı).' : ''));
+    if (!XC.legacy && XC.caution.tr) rItems.push(L(XC.caution.tr, XC.caution.en));
   }
   // Sonuçlar kutusu (poster düzeltmesi iv; Patch 2b — madde bütünlüğü): punto 14,5 → 10 arasında küçültülür, küçük puntoda
   // madde aralığı daralır. 10 puntoda da sığmazsa HİÇBİR MADDE ORTASINDAN KESİLMEZ: sığmayan son maddeler bütün olarak
@@ -5520,6 +5527,7 @@ async function exportPosterAGU(scale, evt) {
     'Bufe, C. G. & Varnes, D. J. (1993). J. Geophys. Res. 98(B6), 9871–9883.', 'Gardner, J. K. & Knopoff, L. (1974). Bull. Seismol. Soc. Am. 64(5), 1363–1367.',
     'Hardebeck, J. L., Felzer, K. R. & Michael, A. J. (2008). J. Geophys. Res. 113(B8), B08310.');
   if (INC.bt && bt && bt.cls) refs.push('Gulia, L. & Wiemer, S. (2019). Nature 574, 193–199.', 'Gulia, L., Wiemer, S., Biondini, E., Enescu, B. & Vannucci, G. (2024). Seismol. Res. Lett. 95(6), 3579–3592.');
+  XC.refs.forEach(r => { if (!refs.includes(r)) refs.push(r); });   // Aşama 4: seçili yöntemin kaynağı
   refs.sort((a, b) => a.localeCompare(b, 'tr'));
   // Sütun sayısı ve punto: kaynaklar kutuya sığana dek 2 → 3 → 4 sütun denenir; yükseklik rich(..., dry) ile ölçülür, sütunlar satır sayısına göre dengelenir
   const RSZ = refs.length > 8 ? 10.5 : refs.length > 6 ? 12 : 14, RLH = refs.length > 8 ? 12.5 : Math.round(RSZ * 1.3), RGAP = refs.length > 8 ? 2 : 4, RHANG = refs.length > 8 ? 14 : 22;
@@ -9272,21 +9280,64 @@ function regionCatalog(evList) {
   return raw;
 }
 const CAT_AD = { none: { tr: 'Ham katalog', en: 'raw catalogue' },
-  gk74: { ind: { tr: 'GK74 bağımsız', en: 'GK74 independent' }, dep: { tr: 'GK74 bağımlı', en: 'GK74 dependent' } },
-  rb: { ind: { tr: 'Reasenberg bağımsız (S+R)', en: 'Reasenberg independent (S+R)' }, dep: { tr: 'Reasenberg bağımlı (D)', en: 'Reasenberg dependent (D)' } } };
+  gk74: { ind: { tr: 'GK74 bağımsız', en: 'GK74 independent' }, dep: { tr: 'GK74 bağımlı', en: 'GK74 dependent events' } },
+  rb: { ind: { tr: 'Reasenberg bağımsız (S+R)', en: 'Reasenberg independent (S+R)' }, dep: { tr: 'Reasenberg bağımlı / kümelenmiş (D)', en: 'Reasenberg dependent / clustered events (D)' } } };
 function catLabel(c, en) { c = c || regionCatalog(); const k = c.method === 'none' ? CAT_AD.none : CAT_AD[c.method][c.kind]; return en ? k.en : k.tr; }
 // Analiz kataloğu kümesizleştirilmiş (bağımsız) mı? Poisson/bağımsızlık uyarıları bunu kullanır (eskiden yalnız regionDeclusterOn).
 function catDeclustered() { if (!regionRect) return false; const c = regionCatalog(); return c.method !== 'none' && c.kind === 'ind'; }
-// Poster, rapor ve karşılaştırma metinleri yöntemi regionDeclusterOn'dan türetir: yalnız ham ve GK74-bağımsız için doğrudur.
-// Diğer seçimlerde yanlış yöntem yazmak yerine dışa aktarım gerekçeyle durdurulur.
-function catLegacyOk(what) {
-  if (!regionRect) return true;
-  const c = regionCatalog();
-  if (c.method === 'none' && !c.note) return true;
-  if (c.method === 'gk74' && c.kind === 'ind') return true;
-  const m = `${what}: "${catLabel(c)}" kataloğu için henüz desteklenmiyor (metinler yalnız ham ve GK74 bağımsız kataloğu doğru tanımlar). Analiz kataloğunu Ham ya da GK74 bağımsız yapın.`;
-  if (typeof setStatus === 'function') setStatus(m, true);
-  return false;
+/* Aşama 4 (2026-11-28): dışa aktarım metinleri (poster, rapor, CSV, karşılaştırma) seçili analiz kataloğunu tanımlar.
+   legacy = eski metinlerin doğru olduğu iki durum: GK74 bağımsız ve (GK74 kapalıyken) ham. Bu durumlarda poster/rapor
+   metinleri ESKİ ifadelerle BİREBİR üretilir. Diğer durumlar (GK74 bağımlı, Reasenberg S+R ya da D, GK74 açıkken Ham)
+   kendi tanımını alır. Reasenberg D hiçbir yerde "artçı kataloğu" diye adlandırılmaz: "bağımlı / kümelenmiş olaylar". */
+function catExportInfo() {
+  const c = regionRect ? regionCatalog() : { evs: [], method: 'none', kind: 'raw', note: null };
+  const legacy = !regionRect || (c.method === 'gk74' && c.kind === 'ind') || (c.method === 'none' && !regionDeclusterOn);
+  const nf = en => n => n.toLocaleString(en ? 'en-US' : 'tr-TR');
+  const nRaw = regionRect ? regionEvents.length : 0, key = c.method === 'none' ? 'raw' : `${c.method}/${c.kind}`;
+  const out = { c, key, legacy, ad: { tr: catLabel(c), en: catLabel(c, true) }, title: { tr: '', en: '' }, line: { tr: '', en: '' },
+    meth: { tr: '', en: '' }, caution: { tr: '', en: '' }, refs: [] };
+  if (legacy) return out;
+  const t = (tr, en) => ({ tr, en });
+  if (c.method === 'none') {   // GK74 açık ama analiz Ham ya da seçilen yöntem hazır değil
+    out.line = t('; ham katalog (analizde kümesizleştirme yok)' + (c.note ? ' — seçilen yöntemin sonucu hazır değildi' : '') + '.',
+                 '; raw catalogue (no declustering applied in the analysis)' + (c.note ? ' — the selected method was not ready' : '') + '.');
+    out.meth = t(', kümesizleştirme yok (ham katalog)', ', not declustered (raw catalogue)');
+    out.caution = t('**Katalog:** ham katalog; artçı ve öncü kümeleri dahil, olay bağımsızlığı varsayılmaz.',
+                    '**Catalogue:** raw catalogue; aftershock and foreshock clusters included, events are not assumed independent.');
+    return out;
+  }
+  if (c.method === 'gk74') {   // yalnız bağımlı (bağımsız legacy)
+    const nK = gk74Keep(regionEvents).length;
+    out.title = t(', GK74 Bağımlı Olaylar', ', GK74 Dependent Events');
+    out.line = { tr: `; GK74 bağımlı olaylar: Gardner & Knopoff (1974) pencerelerince ayıklanan olaylar (ham N = ${nf()(nRaw)}, GK74 bağımsız N = ${nf()(nK)})${regionCtxReady(regionEvents) ? '; daire dışı bağlamla' : ''}.`,
+                 en: `; GK74 dependent events: events removed by Gardner & Knopoff (1974) windows (raw N = ${nf(1)(nRaw)}, GK74 independent N = ${nf(1)(nK)})${regionCtxReady(regionEvents) ? '; with out-of-circle context' : ''}.` };
+    out.meth = t(', GK74 bağımlı olaylar', ', GK74 dependent events');
+    out.caution = t('**Katalog:** GK74 bağımlı olaylar yöntemin pencere sınıflamasıdır; büyük olay sonrası kısa süreli eksiklik (STAI) tek Mc varsayımını bozabilir, b ve oranlar bu sınıflamaya koşulludur.',
+                    '**Catalogue:** GK74 dependent events are a window-based classification; short-term aftershock incompleteness (STAI) may violate the single-Mc assumption, b and rates are conditional on this classification.');
+    out.refs.push('Gardner, J. K. & Knopoff, L. (1974). Bull. Seismol. Soc. Am. 64(5), 1363–1367.');
+    return out;
+  }
+  // Reasenberg
+  const S = window.__rbDyn || {}, P = rbPartitionFor(regionEvents) || {}, x = S.result && S.result.inp ? S.result.inp.xmeff : null;
+  const par = { tr: `dinamik, zmap kuralı, τ 1–10 gün, p 0,95, x_k 0,5, r_fact 10, xmeff = ${x != null ? (+x).toFixed(2).replace('.', ',') : '—'}, modül ${S.meta ? S.meta.module_version : '—'}`,
+                en: `dynamic, zmap rule, τ 1–10 d, p 0.95, x_k 0.5, r_fact 10, xmeff = ${x != null ? (+x).toFixed(2) : '—'}, module ${S.meta ? S.meta.module_version : '—'}` };
+  if (c.kind === 'ind') {
+    out.title = t(', Reasenberg Bağımsız Katalog (S+R)', ', Reasenberg Independent Catalogue (S+R)');
+    out.line = { tr: `; Reasenberg (1985) bağımsız katalog S + R (tekil ${nf()(P.S)} + küme temsilcisi ${nf()(P.R)}; bağımlı D ${nf()(P.D)} çıkarıldı; ham N = ${nf()(nRaw)}); ${par.tr}.`,
+                 en: `; Reasenberg (1985) independent catalogue S + R (singles ${nf(1)(P.S)} + cluster representatives ${nf(1)(P.R)}; dependent D ${nf(1)(P.D)} excluded; raw N = ${nf(1)(nRaw)}); ${par.en}.` };
+    out.meth = t(', Reasenberg bağımsız (S+R)', ', Reasenberg independent (S+R)');
+    out.caution = t('**Katalog:** Reasenberg kümesizleştirmesi olay bağımsızlığını garanti etmez; sonuç parametrelere (xmeff, τ, p) ve bölge sınırına koşulludur.',
+                    '**Catalogue:** Reasenberg declustering does not guarantee independence; results are conditional on its parameters (xmeff, τ, p) and on the region boundary.');
+  } else {
+    out.title = t(', Reasenberg Bağımlı / Kümelenmiş Olaylar (D)', ', Reasenberg Dependent / Clustered Events (D)');
+    out.line = { tr: `; Reasenberg (1985) bağımlı / kümelenmiş olaylar D (bir kümeye atanmış, temsilcisi olmayan olaylar; temsilciden önce ${nf()(P.Dm)}, sonra ${nf()(P.Dp)}; fiziksel artçı kataloğu değildir; ham N = ${nf()(nRaw)}); ${par.tr}.`,
+                 en: `; Reasenberg (1985) dependent / clustered events D (events assigned to a cluster other than its representative; ${nf(1)(P.Dm)} before and ${nf(1)(P.Dp)} after the representative; not a physical aftershock catalogue; raw N = ${nf(1)(nRaw)}); ${par.en}.` };
+    out.meth = t(', Reasenberg bağımlı / kümelenmiş (D)', ', Reasenberg dependent / clustered events (D)');
+    out.caution = t('**Katalog:** Reasenberg D yöntemsel bir kümelenme sınıfıdır, öncü olayları da içerir; büyük olay sonrası kısa süreli eksiklik (STAI) tek Mc varsayımını bozabilir.',
+                    '**Catalogue:** Reasenberg D is a methodological clustering class that also contains foreshocks; short-term aftershock incompleteness (STAI) may violate the single-Mc assumption.');
+  }
+  out.refs.push('Reasenberg, P. (1985). J. Geophys. Res. 90(B7), 5479–5495.');
+  return out;
 }
 function applyGk74Filter(evList) {
   if (!evList || !evList.length) return evList;
