@@ -114,8 +114,11 @@ export function render() {
     ch.svg + (sr.method === 'rb' && V.on.ind ? `<div style="color:#9ab0c5"><span style="color:${COL.R}">●</span> R küme temsilcisi (boy ∝ log₂(1 + D))</div>` : '') +
     `<div style="color:#888">Ham = Bağımsız ∪ Bağımlı; birlikte açıldığında örtüşür. Aç-kapa istatistikleri değiştirmez; hiçbir seri açık değilken haritada analiz kataloğu görünür.</div></div>`;
   box.querySelectorAll('[data-cv]').forEach(el => el.onchange = () => {
-    const k = el.dataset.cv; if (k === 'links') V.links = el.checked; else if (k === 'lag') V.lag = el.checked; else V.on[k] = el.checked; render(); });
+    const k = el.dataset.cv; if (k === 'links') V.links = el.checked; else if (k === 'lag') V.lag = el.checked; else V.on[k] = el.checked; render();
+    try { if (typeof window.regionStateURL === 'function') window.regionStateURL(); } catch (e) {} });
   applyMap(sr);
 }
 export function clear() { if (V.layer) { map.removeLayer(V.layer); V.layer = null; } }
+// 2026-11-29: rview=raw,ind,dep,links,lag bağlantıdan geri kurulur (yalnız görsel; varsayılan hepsi kapalı)
+try { const rv = new URLSearchParams(location.search).get('rview'); if (rv) rv.split(',').forEach(k => { if (k in V.on) V.on[k] = true; else if (k === 'links') V.links = true; else if (k === 'lag') V.lag = true; }); } catch (e) {}
 window.__catView = { render, clear, V };
