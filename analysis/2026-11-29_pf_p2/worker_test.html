@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8"><title>P2 — pf_worker tarayıcı testi</title>
+<pre id="out">çalışıyor…</pre>
+<script type="module">
+// P2 tarayıcı testi (siteye bağlı değil): Worker üzerinden parite, ilerleme, iptal, büyük katalog süresi, ana iş parçacığı yanıtı, bellek.
+import { U } from '../../lab/pf-b/pf_core.mjs';
+const W = () => new Worker(new URL('../../lab/pf-b/pf_worker.mjs', import.meta.url), { type: 'module' });
+const run = (w, id, mags, opts, onProg, cancelAt) => new Promise((res, rej) => {
+  let nProg = 0;
+  w.onmessage = ({ data }) => {
+    if (data.id !== id) return;
+    if (data.type === 'progress') { nProg++; if (onProg) onProg(data); if (cancelAt && data.k >= cancelAt) w.postMessage({ type: 'cancel', id }); }
+    else if (data.type === 'done') res({ ...data, nProg }); else if (data.type === 'cancelled') res({ ...data, nProg }); else if (data.type === 'error') rej(new Error(data.error));
+  };
+  w.postMessage({ type: 'run', id, mags, opts });
+});
+const R = {};
+const fx = await (await fetch('fixtures/pf_p2_basamak_s0.005_N2000.json')).json();
+const w = W();
+// 1) Parite (Worker üzerinden)
+let o = await run(w, 1, fx.mags, { Mc: fx.Mc, dM: fx.dM, sigma: fx.sigma, nPart: fx.n_part, b0: fx.b0, priorSd: fx.prior_sd, seed: fx.seed });
+let mx = 0; for (const q of ['med', 'q25', 'q75', 'q025', 'q975']) for (let k = 0; k < fx.med.length; k++) mx = Math.max(mx, Math.abs(o.out[q][k] - fx[q][k]));
+R.parite = { maxFark: mx, olay: fx.med.length, ilerlemeIletisi: o.nProg, ms: Math.round(o.ms) };
+// 2) İptal: 41.000 olaylık sentetik katalogda olay 5.000 civarında iptal
+const n = 41000, mags = new Float64Array(n);
+for (let k = 0; k < n; k++) mags[k] = Math.round((1.95 - Math.log(1 - U(7, k)) / Math.LN10) * 10) / 10;
+o = await run(w, 2, mags, { Mc: 2.0, sigma: 0.005, nPart: 2000, seed: 3 }, null, 5000);
+R.iptal = { tur: o.type, durdugu_olay: o.k };
+// 3) 41.000 olay tam çalıştırma: süre + ana iş parçacığı yanıtı (setInterval 50 ms sapması) + bellek
+let maxGap = 0, last = performance.now(); const iv = setInterval(() => { const t = performance.now(); maxGap = Math.max(maxGap, t - last); last = t; }, 50);
+const mem0 = performance.memory ? performance.memory.usedJSHeapSize : null;
+o = await run(w, 3, mags, { Mc: 2.0, sigma: 0.005, nPart: 2000, seed: 3 });
+clearInterval(iv);
+const mem1 = performance.memory ? performance.memory.usedJSHeapSize : null;
+let s = 0; for (let k = 1000; k < n; k++) s += o.out.med[k];
+R.buyuk = { olay: n, parcacik: 2000, s: +(o.ms / 1000).toFixed(1), ms_olay: +(o.ms / n).toFixed(3), ilerlemeIletisi: o.nProg, anaIsParcacigiEnBuyukAralik_ms: Math.round(maxGap),
+  ortalama_b: +(s / (n - 1000)).toFixed(3), anaHeapFark_MB: mem0 != null ? +((mem1 - mem0) / 1048576).toFixed(1) : null,
+  workerTahminiBellek_MB: +((5 * 2000 * 8 + 5 * n * 8 + n * 8) / 1048576).toFixed(2) };
+w.terminate();
+document.getElementById('out').textContent = JSON.stringify(R, null, 1); window.__R = R;
+</script>

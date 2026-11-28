@@ -1,0 +1,35 @@
+name: Parçacık süzgeci b(t) — JS ↔ Python parite (P2, deneysel)
+on:
+  push:
+    paths: ['lab/pf-b/**', 'scripts/pf_tests/**', 'analysis/2026-11-29_pf_p2/**', '.github/workflows/pf-b.yml']
+  pull_request:
+    paths: ['lab/pf-b/**', 'scripts/pf_tests/**', 'analysis/2026-11-29_pf_p2/**', '.github/workflows/pf-b.yml']
+  workflow_dispatch:
+jobs:
+  parite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install numpy
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Fikstürleri Python referansıyla yeniden üret ve depodakilerle aynı mı denetle
+        run: |
+          cd analysis/2026-11-29_pf_p2
+          mkdir -p /tmp/fx && cp fixtures/*.json /tmp/fx/
+          python fikstur_uret.py
+          python - <<'PY'
+          import json, glob, os
+          bad = 0
+          for f in sorted(glob.glob('fixtures/*.json')):
+              a, b = json.load(open(f)), json.load(open('/tmp/fx/' + os.path.basename(f)))
+              for q in ('med', 'q25', 'q75', 'q025', 'q975'):
+                  d = max(abs(x - y) for x, y in zip(a[q], b[q]))
+                  if d > 1e-9: bad += 1; print('FARK', f, q, d)
+          assert bad == 0, 'Python referansı depodaki fikstürlerden farklı'
+          print('fikstürler yeniden üretilebilir')
+          PY
+      - name: JS ↔ Python olay sırasına göre parite
+        run: node --test scripts/pf_tests/pf_parity.test.mjs
