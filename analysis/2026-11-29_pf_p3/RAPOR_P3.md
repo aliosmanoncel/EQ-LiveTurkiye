@@ -77,14 +77,28 @@ Tarih: 2026-11-29 · Dal: `pf-p3` (taban `pf-p2`, #38) · **Siteye bağlı deği
 
 **İzmit-doğu:** EMSC kataloğu 1998 başında başladığı için 1999-08-17'den önce M ≥ Mc olay sayısı 150'nin altında; ana şok analizi yapılmadı. Ayrıca EMSC bu olayı mb 6,3 olarak veriyor; büyüklük doygunluğu Mc ve b'yi de etkiler.
 
+## Bu raporun vardığı ve VARMADIĞI sonuçlar (2026-11-29, kullanıcı kararı)
+
+- **Varılmayan sonuç 1:** Parçacık süzgecinin kayan pencereden üstün olduğu sonucuna varılmadı. İki yöntemin zaman ölçeği (σ ↔ N) ve belirsizlik tanımı (sonsal ↔ frekansçı) farklıdır. "Daha kararlı" bulgusu, seçilen σ'nın daha düzgün bir kestirici olmasının sonucudur; doğruluk üstünlüğü göstermez. Gerçek katalogda doğru b(t) bilinmediğinden doğruluk karşılaştırması yapılamaz.
+- **Varılmayan sonuç 2:** Hiçbir kestiricinin ana şok öncesi b davranışı bir öncül deprem göstergesi olarak yorumlanmadı. İki ana şok bir istatistik testi için yetersizdir. Uzun dönemli değişimler katalog kaynaklı olabilir.
+- **Varılan sonuç:** Ortalama zaman damgası, ana şoku içeren pencereleri ana şoktan önceye çizerek **yöntem kaynaklı** sahte bir öncül düşüş görüntüsü üretir. Bu, fiziksel bir sonuç değil, gösterim sonucudur. Kullanıcıya bu sınırlılığın gösterilmesi amacıyla #40 (Zamansal Pencere Uyarısı) açıldı. Varsayılan damga değiştirilmedi; bu ayrı bir bilimsel değerlendirme gerektirir.
+- **Parçacık süzgeci:** P4 (arayüz) başlatılmadı. P1–P3 araştırma altyapısı olarak korunuyor.
+
+## Ana sınırlılıklar (yorumdan önce okunmalı)
+
+1. **Katalog tamlığı:** Tek ve sabit Mc (maksimum eğrilik + 0,2) kullanıldı. Mc zamanla değişiyor (ağ gelişimi, 1998–2026). Pencere b'si, Mc'nin yerel olarak kullanılan değerin üstünde olduğu dönemlerde aşağı yanlıdır. Zamana bağlı Mc ve tamlık basamakları uygulanmadı (#33).
+2. **Büyüklük türü değişimleri:** EMSC kataloğu karışık büyüklük türleri içerir (MD, ML, mb, Mw; Marmara'da 5.478 olayın 5.426'sı ml). Türler arası geçişler ve ölçek farkları b(t)'de basamak üretebilir. Adıyaman'daki 2012–2023 uzun dönemli b azalmasının (1,27 → yaklaşık 0,9) fiziksel mi yoksa tür ve ağ değişimi kaynaklı mı olduğu ayrılmadı. Büyük olaylarda büyüklük doygunluğu var (İzmit: EMSC mb 6,3, gerçekte Mw 7,6).
+3. **Ana şok sonrası artçı eksikliği (STAI):** Ana şoktan sonraki ilk saatler ve günlerde küçük artçılar kayıp olduğundan Mc geçici olarak yükselir. Bu, ana şoktan hemen sonraki b düşüşünün bütün kestiricilerde görülmesinin önemli bir nedenidir; fiziksel olarak yorumlanmamalıdır.
+4. **Örnek:** Üç katalog, iki ana şok; tek pencere boyu (N = 100) ve üç σ değeri. "Kalıcı düşüş" ölçütü eşik ve K seçimine duyarlı.
+
 ## 3. Sonuç ve öneriler
 
-- **PF (σ = 0,005–0,01), gerçek kataloglarda nedensel pencereyle tutarlı;** 100 olay ölçeğinde daha kararlı. Belirsizliği sonsal olarak verir ve frekansçı güven aralığıyla karıştırılmamalıdır. σ = 0,002 aşırı düzgündür; değişimleri bastırır ve geciktirir.
+- **PF (σ = 0,005–0,01), gerçek kataloglarda nedensel pencereyle tutarlı;** 100 olay ölçeğinde daha az dalgalı (bu bir üstünlük sonucu değildir; bkz. yukarı). Belirsizliği sonsal olarak verir ve frekansçı güven aralığıyla karıştırılmamalıdır. σ = 0,002 aşırı düzgündür; değişimleri bastırır ve geciktirir.
 - **En önemli sonuç PF'den bağımsız:** EQ-Live'ın b(t) varsayılanı olan ortalama zaman damgası, büyük olayların öncesinde sistematik olarak sahte b düşüşü gösteriyor (iki ana şokta 0,49 ve 0,52, nedensel kestiricilerde 0,9–1,0). Öneriler:
-  1. b(t) panelinde "Zamansal Pencere Uyarısı" (kullanıcının önerdiği metin) **ayrı bir PR** olarak eklensin. Büyük bir olayın önceki pencerelerine taşan pencereler işaretlensin; sayı ve en erken tarih verilsin.
+  1. b(t) panelinde "Zamansal Pencere Uyarısı" **ayrı bir PR** olarak eklensin (**#40 açıldı**). Büyük bir olayın önceki pencerelerine taşan pencereler işaretlensin; sayı ve en erken tarih verilsin.
   2. Öncül analizlerde nedensel damga ("Son") önerisi uyarı metnine eklensin.
   3. Varsayılan damganın değiştirilip değiştirilmeyeceği ayrı bir bilimsel karar olarak tartışılsın (Öncel & Wilson 2007 yöntem tanımıyla uyum).
-- **PF entegrasyonu (P4):** "📊 Hareketli pencere" ve "🔬 Parçacık süzgeci" iki ayrı seçenek; PF varsayılanı σ = 0,005, N = 2.000, σ duyarlılığı 0,002–0,01. Bant "orta %50 sonsal" diye etiketlenir. P4 başlamadan önce kullanıcı onayı alınır.
+- **PF entegrasyonu (P4) — ERTELENDİ (kullanıcı kararı 2026-11-29):** "📊 Hareketli pencere" ve "🔬 Parçacık süzgeci" iki ayrı seçenek; PF varsayılanı σ = 0,005, N = 2.000, σ duyarlılığı 0,002–0,01. Bant "orta %50 sonsal" diye etiketlenir. P4 başlamadan önce kullanıcı onayı alınır.
 
 ## Sınırlar
 
