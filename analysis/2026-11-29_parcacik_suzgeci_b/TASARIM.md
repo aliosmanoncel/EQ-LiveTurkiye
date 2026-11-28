@@ -1,6 +1,6 @@
 # Parçacık süzgeciyle uyarlamalı b(t) — karşılaştırmalı kestirici: tasarım belgesi
 
-Tarih: 2026-11-29 · Durum: **PLAN — ürün kodu yok.** Bu klasördeki `olcum_pf.mjs` yalnızca plan için yapılmış bir maliyet ve doğruluk ölçümüdür.
+Tarih: 2026-11-29 · Durum: **PLAN onaylandı (§10); P1 (Python referansı + sentetik duyarlılık) `analysis/` altında. Siteye ürün kodu yok.** Bu klasördeki `olcum_pf.mjs` yalnızca plan için yapılmış bir maliyet ve doğruluk ölçümüdür.
 Kaynak: Iwata, D. & Nanjo, K. Z. (2024). Adaptive estimation of the Gutenberg–Richter b value using a state space model and particle filtering. *Sci. Rep.* 14, 4630. doi:10.1038/s41598-024-54576-x.
 İlgili: #33 (Aşama 5, dönemsel Mc §2 C2), #35 (b(t) aktivite paneli).
 
@@ -121,13 +121,22 @@ Sentetik katalog: b = 1,0'dan 0,7'ye basamak (3.000 + 3.000 olay), N = 10⁴. De
 | P3 — Arayüz | Kestirici seçimi, bantlar, karşılaştırma tablosu, ilerleme ve iptal. **Eşdeğerlik:** PF kapalıyken bütün çıktılar `main` ile birebir aynı |
 | P4 — Dışa aktarım | Poster/CSV/PNG etiketleri; İngilizce çeviri |
 
-## 10. Kullanıcı kararı gereken noktalar
+## 10. Kararlar (2026-11-29, kullanıcı onayı)
 
-1. Model kapsamı: yalnızca Model 1 (σ ML ile) mi, yoksa Model 3 de mi?
-2. Varsayılan parçacık sayısı ve büyük katalog eşiği (öneri: N = 2.000; 20.000 olay üstünde onay).
-3. Çalışma ortamı: JS Worker (öneri) mi, Pyodide mi?
-4. SMA-N'nin ayrı bir kestirici olarak gösterilmesi mi, yoksa mevcut ayarlarla (pencere 200 + ince + "Son") yeniden üretilmesinin belgelenmesi mi yeterli?
-5. KS tahmin kaybı P3'e mi girsin, yoksa ayrı bir aşamaya mı kalsın?
+| Konu | Karar | Gerekçe |
+|---|---|---|
+| Model | İlk aşamada yalnızca **Model 1 (sabit σ)** | Daha az parametre, daha kolay doğrulama |
+| σ | Önce **sabit σ ile sentetik duyarlılık** (P1). Veriden σ kestirimi (ML) ayrı bir doğrulama aşaması; ilk uygulamada otomatik ve kesin parametre olarak **kullanılmaz** | Küçük σ değişimi geç yakalar, büyük σ yapay dalgalanma üretir |
+| Parçacık sayısı | Varsayılan **2.000** | Performans ile kestirim kalitesi arasında başlangıç dengesi |
+| Büyük katalog | **20.000** olay üstünde süre tahmini, uyarı ve kullanıcı onayı | Maliyet olay sayısıyla doğrusal artar |
+| Çalışma ortamı | **Web Worker + JavaScript**; ilerleme göstergesi ve iptal zorunlu | Worker hesabı hızlandırmaz; uzun hesap sırasında arayüzün yanıt vermeye devam etmesini sağlar |
+| SMA-N | Ayrı kestirici olarak **eklenmez**; mevcut ayarlarla (pencere 200 + ince + "Son") nasıl üretileceği belgelenir | Zaten üretilebiliyor |
+| Tahmin tabanlı ölçüt (KS) | İlk uygulamadan **sonraki aşamaya** bırakılır | Önce kestiricinin doğruluğu ve kararlılığı gösterilmeli |
+| Model 3 | İlk sonuçlardan sonra ayrı bir aşamada değerlendirilir | İlk uygulamaya ek karmaşıklık getirmemeli |
+
+**Kestirim farklarının yorumu:** Kayan pencere, belirli sayıda olaydan **yerel** bir b tahmini verir; varsayılan zaman damgasıyla geçmiş ve geleceği birlikte kullanır. Parçacık süzgeci ise geçmiş gözlemlerle güncellenen **nedensel** bir durum kestirimidir ve zaman ölçeği σ ile belirlenir. Bu yüzden iki yöntem arasındaki farklar yalnızca algoritmik hatadan değil, **farklı zaman ölçeklerinden ve farklı istatistiksel anlamlardan** da kaynaklanabilir. Karşılaştırma ekranı ve raporlar bunu açıkça belirtmelidir.
+
+**Performans notu:** 2.000 parçacık için ölçülen maliyetten doğrusal tahmin yaklaşık 0,3 ms/olay, yani 41.000 olayda ~12–13 s. Bu yalnızca bir tahmindir; gerçek tarayıcı, katalog ve bellek koşullarında P3'te ayrıca ölçülecek.
 
 ## Kaynaklar
 
