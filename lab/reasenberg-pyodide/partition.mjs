@@ -88,3 +88,26 @@ export function buildPartition(r, timeOf, { inWindow = id => String(id).startsWi
     roles, clusters: [...clusters.values()], checks, ok: checks.every(c => c.ok),
   };
 }
+
+// ── Aşama 2: görünüm seçimi (yalnız görsel; istatistik hesaplanmaz) ─────────────
+// Her görünüm S/R/D rollerinin bir birleşimidir. 'raw' = S ∪ R ∪ D (ham katalogla aynı olaylar).
+export const VIEWS = {
+  raw:         { ad: 'Ham (S + R + D)',          roles: ['S', 'R', 'D'] },
+  independent: { ad: 'Bağımsız (S + R)',         roles: ['S', 'R'] },
+  reps:        { ad: 'Küme temsilcileri (R)',    roles: ['R'] },
+  dependent:   { ad: 'Bağımlı olaylar (D)',      roles: ['D'] },
+};
+
+export function selectRoles(p, view) {
+  const v = VIEWS[view]; if (!p || !v) return [];
+  const want = new Set(v.roles);
+  return p.roles.filter(x => want.has(x.cls));
+}
+
+// Bağımlı olayın temsilcisine göre zaman farkı (gün; D⁻ için negatif). Temsilci zamanı yoksa null.
+export function lagDays(p, role, timeOf) {
+  if (role.cls !== 'D') return null;
+  const c = p.clusters.find(k => k.cid === role.cid); if (!c || c.rep == null) return null;
+  const td = timeOf(role.id), tr = timeOf(c.rep);
+  return Number.isFinite(td) && Number.isFinite(tr) ? (td - tr) / 86400e3 : null;
+}

@@ -59,3 +59,29 @@ test('tutarsız üyelik yakalanır', () => {
   assert.equal(p.checks.find(c => c.id === 'P1').ok, false);
   assert.equal(p.checks.find(c => c.id === 'P2').ok, false);
 });
+
+import { VIEWS, selectRoles, lagDays } from '../../lab/reasenberg-pyodide/partition.mjs';
+
+test('görünümler rol birleşimleriyle tutarlı', () => {
+  const { r, timeOf } = sample();
+  const p = buildPartition(r, timeOf);
+  const n = v => selectRoles(p, v).length;
+  assert.equal(n('raw'), p.N);
+  assert.equal(n('independent'), p.independent);
+  assert.equal(n('reps'), p.R);
+  assert.equal(n('dependent'), p.D);
+  assert.equal(n('independent') + n('dependent'), n('raw'));
+  assert.deepEqual(selectRoles(p, 'yok'), []);
+  assert.ok(Object.keys(VIEWS).length === 4);
+});
+
+test('temsilciye göre gecikme (tamponda kalan temsilci dahil)', () => {
+  const { r, timeOf } = sample();
+  const p = buildPartition(r, timeOf);
+  const lag = id => lagDays(p, p.roles.find(x => x.id === id), t => timeOf(t) * 86400e3);
+  assert.equal(lag('r2'), -1);   // D⁻
+  assert.equal(lag('r4'), 1);    // D⁺
+  assert.equal(lag('r5'), 0);    // D⁰
+  assert.equal(lag('r1'), 11);   // temsilci b0 tamponda
+  assert.equal(lag('r0'), null); // S
+});
