@@ -1382,6 +1382,16 @@
     <div class="tmTitle" style="font-size:.78rem;">📊 b-Değerinin Zaman İçindeki Değişimi <span style="color:#666;font-weight:400;">(Öncel &amp; Wilson 2007 — N=<span id="tmWinLbl">100</span> kayan pencere, adım=<span id="tmStepLbl">10</span> olay)</span> <label class="pcFig" title="Akademik posterde b(t) şekli (Şekil 3a) yer alsın mı? Poster panelindeki kontrol listesiyle aynı ayardır." style="font-size:.68rem;font-weight:400;color:#fbbf24;cursor:pointer;margin-left:6px;white-space:nowrap;"><input type="checkbox" data-pc="pcBt" onchange="posterFigToggle(this)" style="vertical-align:middle;"> 🎓 posterde</label> <label title="Herkesin bildiği trafik ışığı renkleriyle b-değeri SINIFI (tehlike ya da alarm seviyesi DEĞİLDİR). Eşikler: düşük b &lt; 0,7 (kırmızı), tipik 0,7–1,4 (sarı), yüksek b &gt; 1,4 (yeşil) — uygulamanın b-değeri haritasıyla aynı. Bir pencere yalnızca %95 güven aralığının TAMAMI bir sınıfın içindeyse renklendirilir; aralık iki sınıfı kesiyorsa renksiz kalır (belirsiz). Hesabı değiştirmez; varsayılan açıktır (kapatmak için işareti kaldırın). Betimleyici bir sınıflamadır; Gulia vd. (2019, 2024) öncü şok trafik ışığı sistemi (FTLS) DEĞİLDİR: göreli Δb, öncü şok/artçı ayrımı ya da deprem tahmini yapılmaz. URL: ?bclass=0 kapatır" style="font-size:.68rem;font-weight:400;color:#cbd5e1;cursor:pointer;margin-left:6px;white-space:nowrap;"><input type="checkbox" id="btClassChk" onchange="onBtClassChange()" style="vertical-align:middle;"> 🚦 b sınıfı</label></div>
     <div style="font-size:.7rem;color:#888;text-align:right;" title="Her pencerenin b-değeri hangi zamana çizilsin? Ortalama (varsayılan): pencerenin 100 olayının aritmetik ortalama zamanı (Öncel &amp; Wilson 2007). Ortanca: pencerenin ortanca olayı. Son: pencerenin en son olayı — yalnızca o ana kadarki veriyi kullanır (nedensel); ana şok öncesi (öncül) analizlerinde önerilir, çünkü ortalama/ortanca damgada son ~50 olay hiçbir noktada 'şimdi' olarak görünmez.">b(t) zaman damgası <select id="bAnchorSel" onchange="onBAnchorChange()" style="background:#1a1a2e;color:#e2e8f0;border:1px solid #334;border-radius:4px;font-size:.95em;padding:0 3px;"><option value="mean">pencere ortalama zamanı (Öncel &amp; Wilson 2007)</option><option value="mid">pencere ortancası</option><option value="end">pencere sonu (nedensel)</option></select> <span title="Kayan pencerenin olay sayısı. 100: Öncel &amp; Wilson (2007) referansı. 50 / 30 / 20: az olaylı bölgeler için (ör. Hong Kong); aralıklar genişler, b değişimini saptama gücü düşer; 20 keşif amaçlıdır. Adım N/10.">pencere N <select id="btWinSel" onchange="onBtWinChange()" style="background:#1a1a2e;color:#e2e8f0;border:1px solid #334;border-radius:4px;font-size:.95em;padding:0 3px;"><option value="20">20 (keşif)</option><option value="30">30</option><option value="50">50</option><option value="100">100 (varsayılan)</option><option value="200">200</option><option value="300">300</option><option value="500">500</option></select></span> <label id="btRawWrap" style="display:none;cursor:pointer;margin-left:6px;" title="Seyreltilmiş görünüm etkinken, hesaplama adımındaki bütün pencerelerin b değerlerini ince çizgi olarak arkaya çizer (yalnızca denetim için). b değerleri iki görünümde de aynıdır."><input type="checkbox" id="btRawChk" onchange="onBtRawChange()" style="vertical-align:middle;"> ham b(t) çizgisi</label></div>
     <svg id="tmSvgB" viewBox="0 0 660 350" preserveAspectRatio="xMidYMid meet" style="display:block;margin:6px auto;width:100%;height:auto;max-width:660px"></svg>
+    <!-- 2026-11-28: b(t) altında aynı zaman eksenli aktivite paneli (olay sayısı sütunları ya da büyüklük–zaman sapları); yalnız görsel, b hesabını değiştirmez -->
+    <div id="btActCtl" style="font-size:.7rem;color:#9ab0c5;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end" title="b(t) ile aynı zaman ekseninde depremsellik. Olay sayısı: seçilen zaman aralığındaki (gün/hafta/ay) olay sayısı sütunları. Büyüklük–zaman: her olay bir sap (M). Eşik varsayılanı M ≥ Mc: b(t) ile aynı olaylar. Yalnız görsel; b, Mc ve diğer istatistikler değişmez. Bir b noktasına tıklayınca o 100 olaylık pencerenin zaman aralığı iki panelde de işaretlenir.">
+      <label style="cursor:pointer"><input type="checkbox" id="btActOn" checked onchange="btActChange()"> Aktivite paneli</label>
+      <select id="btActMode" onchange="btActChange()" style="background:#111;color:#ddd;border:1px solid #444;border-radius:4px;font-size:.7rem"><option value="count">Olay sayısı (sütun)</option><option value="mag">Büyüklük–zaman (sap)</option></select>
+      <select id="btActBin" onchange="btActChange()" style="background:#111;color:#ddd;border:1px solid #444;border-radius:4px;font-size:.7rem"><option value="auto">Aralık: otomatik</option><option value="day">Günlük</option><option value="week">Haftalık</option><option value="month">Aylık</option></select>
+      <select id="btActThr" onchange="btActChange()" style="background:#111;color:#ddd;border:1px solid #444;border-radius:4px;font-size:.7rem"><option value="mc">M ≥ Mc (b ile aynı)</option><option value="all">Tüm olaylar</option><option value="custom">M ≥ …</option></select>
+      <input id="btActThrV" type="number" step="0.1" placeholder="M" onchange="btActChange()" style="width:46px;background:#111;color:#ddd;border:1px solid #444;border-radius:4px;font-size:.7rem;display:none">
+      <label style="cursor:pointer" title="Sayı ekseni log₁₀(1+N): büyük dizilerdeki tepeler küçük aktiviteyi bastırmasın"><input type="checkbox" id="btActLog" onchange="btActChange()"> log</label>
+    </div>
+    <div class="tmStats" id="btSelInfo" style="min-height:1em"></div>
     <svg id="tmSvgBz" viewBox="0 0 660 175" preserveAspectRatio="xMidYMid meet" style="display:none;margin:2px auto 6px;width:100%;height:auto;max-width:660px"></svg>
     <div class="tmStats" id="tmStatsB">—</div>
     <div id="aTsBox" style="border-top:1px solid #2a2a2a;margin-top:10px;padding-top:8px;">
@@ -3325,6 +3335,113 @@ function turUyariHtml(d, kisa) {
 function turUyariHtmlG(d, kisa) { try { return turUyariHtml(d, kisa); } catch (e) { console.warn('[turUyari]', e); return ''; } }   // güvenli sarmalayıcı
 let lastTurUyari = null;
 let lastMcUyari = null;
+/* ── b(t) aktivite paneli (2026-11-28) ───────────────────────────────────────────────────────────
+   Tohoku/Kumamoto tipi gösterim: b(t)'nin altında AYNI zaman ekseninde depremsellik.
+     • Olay sayısı (sütun): seçilen aralıkta (gün/hafta/ay; otomatik: ≤ 3 yıl gün, ≤ 20 yıl hafta, üstü ay) olay sayısı
+     • Büyüklük–zaman (sap): her olay M yüksekliğinde bir sap (yayınlardaki alt panel)
+   Eşik varsayılanı M ≥ Mc (tamlık basamaklarında basamağın içindeki olaylar): b(t) ile aynı olaylar.
+   Bir b noktasına tıklanınca o sabit olay sayılı pencerenin [t0, t1] aralığı iki panelde işaretlenir; pencerelerin zaman
+   genişliği (medyan / en kısa / en uzun) metinde verilir. YALNIZ GÖRSEL: b, Mc ve diğer istatistikler değişmez. */
+const BT_ACT_H = 112;
+let btSel = null;   // { t0, t1, t, b, err } — seçili pencere
+function btActOn() { const c = document.getElementById('btActOn'); return !c || c.checked; }
+function btActOpts() {
+  const v = id => (document.getElementById(id) || {}).value;
+  const thr = v('btActThr') || 'mc', cv = document.getElementById('btActThrV');
+  if (cv) cv.style.display = thr === 'custom' ? '' : 'none';
+  return { mode: v('btActMode') || 'count', bin: v('btActBin') || 'auto', thr, thrV: parseFloat(cv ? cv.value : ''), log: !!(document.getElementById('btActLog') || {}).checked };
+}
+function btActChange() {
+  btActOpts();
+  if (typeof showTimeMag !== 'undefined' && (showTimeMag || (typeof tmAnyOpen === 'function' && tmAnyOpen()))) renderTimeMag(regionRect ? regionEvents : lastTmEvList);
+}
+const btMag = e => +(e.mw ?? e.mag);
+function btActEvents(evList, Mc, cs, o) {
+  if (o.thr === 'all') return { ev: evList, txt: 'tüm olaylar' };
+  if (o.thr === 'custom' && Number.isFinite(o.thrV)) return { ev: evList.filter(e => btMag(e) >= o.thrV - 1e-9), txt: `M ≥ ${o.thrV.toFixed(1)}` };
+  if (cs && cs.kept) return { ev: cs.kept, txt: 'M ≥ Mc(t) basamakları' };
+  return Mc === null ? { ev: evList, txt: 'tüm olaylar' } : { ev: evList.filter(e => btMag(e) >= Mc - 1e-9), txt: `M ≥ Mc = ${(+Mc).toFixed(1)}` };
+}
+function btBinOf(t0, t1, bin) {
+  const yrs = (t1 - t0) / (365.25 * 86400e3);
+  const k = bin !== 'auto' ? bin : yrs <= 3 ? 'day' : yrs <= 20 ? 'week' : 'month';
+  const start = k === 'month' ? t => { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); }
+    : t => { const w = k === 'week' ? 7 * 86400e3 : 86400e3; return Math.floor(t / w) * w; };
+  const next = k === 'month' ? s => { const d = new Date(s); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); } : s => s + (k === 'week' ? 7 : 1) * 86400e3;
+  return { k, start, next, ad: { day: 'gün', week: 'hafta', month: 'ay' }[k] };
+}
+function btActivityStrip({ evList, Mc, cs, t0, t1, x, top, W, PAD_L, PAD_R, plotW, ticks }) {
+  const o = btActOpts(), sel = btActEvents(evList, Mc, cs, o);
+  const ev = sel.ev.filter(e => { const t = e.time.getTime(); return t >= t0 && t <= t1; });
+  const aT = top + 6, aH = BT_ACT_H - 30, base = aT + aH;
+  let g = `<rect x="${PAD_L}" y="${aT}" width="${plotW}" height="${aH}" fill="none" stroke="#2a2a2a" stroke-width="0.6"/>`;
+  ticks.forEach(tk => { const xc = x(tk.t).toFixed(1); g += `<line x1="${xc}" y1="${aT}" x2="${xc}" y2="${base}" stroke="#222" stroke-width="0.5"/>`; });
+  let cap = '';
+  if (o.mode === 'mag') {
+    const ms = ev.map(btMag).filter(Number.isFinite);
+    const lo = ms.length ? Math.floor(Math.min(...ms)) : 0, hi = ms.length ? Math.max(lo + 1, Math.ceil(Math.max(...ms))) : 1;
+    const ym = m => base - (m - lo) / (hi - lo) * aH;
+    let d = ''; ev.forEach(e => { const m = btMag(e); if (Number.isFinite(m)) { const xc = x(e.time.getTime()).toFixed(1); d += `M${xc} ${base}V${ym(m).toFixed(1)}`; } });
+    g += `<path d="${d}" stroke="#d1d5db" stroke-width="0.6" stroke-opacity="0.75" fill="none"/>`;
+    for (let m = lo; m <= hi; m++) g += `<text x="${PAD_L - 6}" y="${(ym(m) + 3).toFixed(1)}" fill="#888" font-size="8" text-anchor="end">${m}</text>`;
+    const big = ev.reduce((a, e) => (!a || btMag(e) > btMag(a)) ? e : a, null);
+    if (big) { const bx = x(big.time.getTime()), by = ym(btMag(big));
+      g += `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="2.2" fill="#f87171"/><text x="${(bx + (bx > PAD_L + plotW * 0.75 ? -4 : 4)).toFixed(1)}" y="${(by + 3).toFixed(1)}" fill="#f87171" font-size="8" text-anchor="${bx > PAD_L + plotW * 0.75 ? 'end' : 'start'}">M${btMag(big).toFixed(1)} ${big.time.toISOString().slice(0, 10)}</text>`; }
+    g += `<text x="9" y="${(aT + aH / 2).toFixed(1)}" fill="#888" font-size="8" text-anchor="middle" transform="rotate(-90 9 ${(aT + aH / 2).toFixed(1)})">M</text>`;
+    cap = `Büyüklük–zaman (${sel.txt}) · N = ${ev.length}`;
+  } else {
+    const B = btBinOf(t0, t1, o.bin), cnt = new Map();
+    ev.forEach(e => { const k = B.start(e.time.getTime()); cnt.set(k, (cnt.get(k) || 0) + 1); });
+    const mx = Math.max(1, ...cnt.values()), f = v => o.log ? Math.log10(1 + v) / Math.log10(1 + mx) : v / mx;
+    let d = '';
+    for (const [k, n] of cnt) { const xa = x(Math.max(k, t0)), xb = x(Math.min(B.next(k), t1)), w = Math.max(0.6, xb - xa - 0.15);
+      d += `M${xa.toFixed(2)} ${base}h${w.toFixed(2)}V${(base - f(n) * aH).toFixed(1)}h${(-w).toFixed(2)}Z`; }
+    g += `<path d="${d}" fill="#cbd5e1" fill-opacity="0.85" stroke="none"/>`;
+    g += `<text x="${PAD_L - 6}" y="${(aT + 3).toFixed(1)}" fill="#888" font-size="8" text-anchor="end">${mx}</text><text x="${PAD_L - 6}" y="${(base + 3).toFixed(1)}" fill="#888" font-size="8" text-anchor="end">0</text>`;
+    g += `<text x="9" y="${(aT + aH / 2).toFixed(1)}" fill="#888" font-size="8" text-anchor="middle" transform="rotate(-90 9 ${(aT + aH / 2).toFixed(1)})">N/${B.ad}</text>`;
+    cap = `Olay sayısı / ${B.ad} (${sel.txt})${o.log ? ' · log ölçek' : ''} · en çok ${mx} · N = ${ev.length}`;
+  }
+  ticks.forEach((tk, i) => { const xc = x(tk.t).toFixed(1), an = i === 0 ? 'start' : i === ticks.length - 1 ? 'end' : 'middle';
+    g += `<text x="${xc}" y="${(base + 10).toFixed(1)}" fill="#888" font-size="8" text-anchor="${an}">${tk.label}</text>`; });
+  g += `<text x="${PAD_L + 4}" y="${(base + 20).toFixed(1)}" fill="#888" font-size="8">${cap}</text>`;
+  return { svg: g, n: ev.length };
+}
+// Seçili pencere: b noktasına tıklama → en yakın pencere; aynı noktaya ikinci tıklama seçimi kaldırır
+function btSelClick(evt) {
+  const A = window.__btAct, svg = evt.currentTarget; if (!A || !A.ser.length || svg.id !== A.svgId) return;
+  const pt = svg.createSVGPoint(); pt.x = evt.clientX; pt.y = evt.clientY;
+  const m = svg.getScreenCTM(); if (!m) return; const p = pt.matrixTransform(m.inverse());
+  if (p.x < A.xa - 4 || p.x > A.xb + 4 || p.y > A.hMain) return;   // yalnız b(t) çizim alanı
+  const X = t => A.xa + Math.max(0, Math.min(1, (t - A.t0) / (A.t1 - A.t0))) * (A.xb - A.xa);
+  let best = null, bd = Infinity; A.ser.forEach(q => { const d = Math.abs(X(q.t) - p.x); if (d < bd) { bd = d; best = q; } });
+  if (!best || bd > 12) return;
+  btSel = btSel && btSel.t === best.t ? null : { ...best };
+  btSelDraw(); btSelInfo();
+}
+function btSelDraw() {
+  const A = window.__btAct, g = A && document.querySelector(`#${A.svgId} #btSelG`); if (!g) return;
+  if (!btSel || btSel.t1 < A.t0 || btSel.t0 > A.t1) { g.innerHTML = ''; return; }
+  const X = t => A.xa + Math.max(0, Math.min(1, (t - A.t0) / (A.t1 - A.t0))) * (A.xb - A.xa);
+  const xa = X(btSel.t0), w = Math.max(1.2, X(btSel.t1) - xa), xt = X(btSel.t);
+  let h = `<rect x="${xa.toFixed(1)}" y="${A.ya}" width="${w.toFixed(1)}" height="${A.yb - A.ya}" fill="#fbbf24" fill-opacity="0.16" stroke="#fbbf24" stroke-opacity="0.7" stroke-width="0.6" pointer-events="none"/>`;
+  h += `<line x1="${xt.toFixed(1)}" y1="${A.ya}" x2="${xt.toFixed(1)}" y2="${A.yb}" stroke="#fbbf24" stroke-width="0.8" stroke-dasharray="2,2" pointer-events="none"/>`;
+  if (A.actH) h += `<rect x="${xa.toFixed(1)}" y="${A.actTop + 6}" width="${w.toFixed(1)}" height="${BT_ACT_H - 30}" fill="#fbbf24" fill-opacity="0.18" stroke="#fbbf24" stroke-opacity="0.7" stroke-width="0.6" pointer-events="none"/>`;
+  g.innerHTML = h;
+}
+function btSelInfo() {
+  const el = document.getElementById('btSelInfo'), A = window.__btAct; if (!el || !A) return;
+  const f = n => n.toLocaleString('tr-TR'), dur = ms => { const d = ms / 86400e3; return d < 1 ? `${(d * 24).toFixed(1).replace('.', ',')} saat` : d < 365 ? `${d.toFixed(d < 10 ? 1 : 0).replace('.', ',')} gün` : `${(d / 365.25).toFixed(1).replace('.', ',')} yıl`; };
+  const sp = A.ser.map(q => q.t1 - q.t0).filter(v => Number.isFinite(v) && v >= 0).sort((a, b) => a - b);
+  const span = sp.length ? `Sabit ${A.NW} olaylık pencerelerin zaman genişliği: medyan <b>${dur(sp[Math.floor(sp.length / 2)])}</b> (en kısa ${dur(sp[0])}, en uzun ${dur(sp[sp.length - 1])}).` : '';
+  if (!btSel) { el.innerHTML = `<span style="color:#9ab0c5">${span} 💡 Bir b noktasına tıklayın → o pencerenin zaman aralığı iki panelde de işaretlenir.</span>`; return; }
+  const inW = (list) => list.filter(e => { const t = e.time.getTime(); return t >= btSel.t0 && t <= btSel.t1; }).length;
+  const o = btActOpts(), sel = btActEvents(A.evAll, A.Mc, A.cs, o), nAll = inW(A.evAll), nThr = inW(sel.ev), days = Math.max((btSel.t1 - btSel.t0) / 86400e3, 1 / 24);
+  const dd = t => new Date(t).toISOString().slice(0, 16).replace('T', ' ');
+  el.innerHTML = `<span style="color:#fbbf24">▮ Seçili pencere</span>: ${dd(btSel.t0)} → ${dd(btSel.t1)} UTC (<b>${dur(btSel.t1 - btSel.t0)}</b>) · b = <b>${(+btSel.b).toFixed(2)}</b>${Number.isFinite(btSel.err) ? ` ± ${(+btSel.err).toFixed(2)}` : ''}` +
+    ` · bu aralıkta ${f(nAll)} olay (tümü), ${f(nThr)} olay (${sel.txt}) · ortalama ${(nThr / days).toFixed(nThr / days < 10 ? 2 : 0).replace('.', ',')} olay/gün` +
+    `<br><span style="color:#888">${span} Aktivite paneli yalnız görseldir; aktivite artışı tek başına fiziksel bir b değişiminin kanıtı değildir, tamlık (Mc(t) şeridi) ayrıca değerlendirilmelidir. Seçimi kaldırmak için aynı noktaya yeniden tıklayın.</span>`;
+}
+
 function renderBvalueTS(evList, Mc, cs, o = {}) {
   const STEPB = o.step || btDefaultStep(), STORE = o.store !== false, NW = BT_WIN_N;
   if (!o.svgId) { const sa = document.getElementById('tmSvgA'), ta = document.getElementById('tmStatsA'); if (sa) sa.innerHTML = ''; if (ta) ta.textContent = '—'; lastAts = null; lastMcUyari = null; lastTurUyari = null; }
@@ -3397,7 +3514,8 @@ function renderBvalueTS(evList, Mc, cs, o = {}) {
   // değişmedi (aşağıdaki bMin/bMax/computeBvalueTimeSeries mantığı aynı).
   const W=660, H_MAIN=350, PAD_L=40, PAD_B=22, PAD_T=10, PAD_R=14;
   const STRIP = mcSeries.length >= 2 ? 78 : 0;   // (c) Mc(t) şeridi yüksekliği
-  const H = H_MAIN + STRIP;
+  const ACT = btActOn() ? BT_ACT_H : 0;   // (d) aktivite paneli (2026-11-28)
+  const H = H_MAIN + STRIP + ACT;
   svgB.setAttribute('viewBox', `0 0 ${W} ${H}`);
   const plotW = W-PAD_L-PAD_R, plotH = H_MAIN-PAD_T-PAD_B;
   // Eksen, nominal secili pencereye (hours) DEGIL, pencerelerin gercek zaman
@@ -3493,6 +3611,13 @@ function renderBvalueTS(evList, Mc, cs, o = {}) {
     st += `<text x="${PAD_L + 4}" y="${sT + sH + 13}" fill="#888" font-size="8">Mc(t): <tspan fill="#22d3ee">━ veri (maks. eğrilik +0.2, ${MC_WIN} olay kayan pencere)</tspan>  <tspan fill="#f59e0b">━ ${cs ? 'tamlık basamakları' : 'kullanılan Mc'}</tspan>${fixed ? `  <tspan fill="#d1d5db">┄ sabit Mc=${fixed.mc.toFixed(1)}</tspan>` : ''}</text>`;
     strip = st;
   }
+  // (d) Aktivite paneli: aynı x(t) ölçeği, Mc(t) şeridinin altında (yalnız görsel)
+  let actSvg = '';
+  if (ACT) { const A = btActivityStrip({ evList, Mc, cs, t0, t1, x, top: H_MAIN + STRIP, W, PAD_L, PAD_R, plotW, ticks: timeAxisTicks(t0, t1) });
+    actSvg = A.svg; }
+  window.__btAct = { svgId: svgB.id, t0, t1, xa: PAD_L, xb: PAD_L + plotW, ya: PAD_T, yb: PAD_T + plotH, actTop: H_MAIN + STRIP, actH: ACT, hMain: H_MAIN,
+    ser: series.map(q => ({ t: q.t, b: q.b, err: q.err, lo: q.lo, hi: q.hi, t0: q.t0 ?? (q.t - (q.span || 0)), t1: q.t1 ?? (q.t + (q.span || 0)) })),
+    evAll: evList, Mc, cs, NW };
 
   let yTicks = '';
   for (let b = Math.ceil(bMin/B_STEP)*B_STEP; b <= bMax + 1e-9; b += B_STEP) {
@@ -3569,6 +3694,8 @@ function renderBvalueTS(evList, Mc, cs, o = {}) {
     ${fixedDots}
     ${fixedLine}
     ${strip}
+    ${actSvg}
+    <g id="btSelG"></g>
     ${clsRibbon}
     ${clsLegend}
     <line x1="${PAD_L}" y1="${PAD_T+plotH}" x2="${W-PAD_R}" y2="${PAD_T+plotH}" stroke="#555" stroke-width="1"/>
@@ -3583,6 +3710,8 @@ function renderBvalueTS(evList, Mc, cs, o = {}) {
               adaptive: AD.on, dispStep: STEPD, nWinDisp: ser.length, raw: rawOn, cls: clsCount, ser: series.map(q => { const t0 = q.t0 ?? (q.t - (q.span || 0)), t1 = q.t1 ?? (q.t + (q.span || 0));
                 return { t: q.t, b: q.b, err: q.err, lo: q.lo, hi: q.hi, ciM: q.ciM, t0, t1, inc: !cs && Number.isFinite(Mc) && mcSeries.some(m => m.t >= t0 && m.t <= t1 && m.mc > Mc + 0.1 + 1e-9) }; }), msWin };   // inc: pencere süresinde veri Mc(t) > kullanılan Mc + 0,1 (eksik kayıt kuşkusu)
   if (STORE) lastBts = btsObj;
+  btSelDraw(); btSelInfo();
+  if (!svgB.dataset.btClick) { svgB.dataset.btClick = '1'; svgB.addEventListener('click', btSelClick); }
   let yillikMc = null;
   if (cs) { const by = {}; evList.forEach(e => { const y = e.time.getUTCFullYear(); (by[y] = by[y] || []).push(e); });
     yillikMc = Object.keys(by).map(Number).filter(y => by[y].length >= CS_QC.minEvents).map(y => ({ y, n: by[y].length, mc: computeMc(by[y]), t0: Date.UTC(y, 0, 1), t1: Date.UTC(y + 1, 0, 1) })).filter(q => q.mc !== null); }
@@ -4840,6 +4969,8 @@ function svgToEN(xml) {
     .replace(/ \/yıl/g, ' /yr').replace(/(N = \d+) olay/g, '$1 events').replace(/TÜM SINIFLAR/g, 'ALL CLASSES')
     .replace(/EĞRİ {9}/g, 'CURVE        ').replace(/EN İYİ TAHMİN/g, 'BEST ESTIMATE').replace(/ÜST EĞRİ {5}/g, 'UPPER CURVE  ').replace(/ALT EĞRİ {5}/g, 'LOWER CURVE  ')
     .replace(/Yetersiz veri:/g, 'Insufficient data:')
+    .replace(/Olay sayısı \/ (gün|hafta|ay)/g, (m, u) => 'Event count / ' + ({ gün: 'day', hafta: 'week', ay: 'month' })[u]).replace(/>N\/(gün|hafta|ay)</g, (m, u) => '>N/' + ({ gün: 'day', hafta: 'week', ay: 'month' })[u] + '<')
+    .replace(/Büyüklük–zaman \(/g, 'Magnitude–time (').replace(/tüm olaylar/g, 'all events').replace(/ · log ölçek/g, ' · log scale').replace(/ · en çok (\d+)/g, ' · max $1').replace(/M ≥ Mc\(t\) basamakları/g, 'M ≥ Mc(t) steps')
     .replace(/>b-değeri</g, '>b-value<').replace(/>birikimli N\(≥M\)</g, '>cumulative N(≥M)<').replace(/>bin-içi N</g, '>per-bin N<').replace(/>G–R uyumu \(Aki 1965\)</g, '>G–R fit (Aki 1965)<').replace(/>Büyüklük M</g, '>Magnitude M<').replace(/>Olay sayısı N</g, '>Number of events N<')
     .replace(/>Yıllık oran N\/T \(yıl⁻¹\)</g, '>Annual rate N/T (yr⁻¹)<').replace(/>Yıllık oran \(\/yıl\)</g, '>Annual rate (/yr)<').replace(/>Yoğunluk \(\/10⁶ km²\/yıl\)</g, '>Density (/10⁶ km²/yr)<')
     .replace(/(\d+) yıl · n = /g, '$1 yr · n = ').replace(/p \(küme korumalı\)/g, 'p (cluster-preserving)').replace(/Σ√E \(göreli, t_f = 1\)/g, 'Σ√E (relative, t_f = 1)')
