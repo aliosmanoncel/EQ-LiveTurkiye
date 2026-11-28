@@ -217,7 +217,7 @@ function cmpHtml(cmp, gkReady) {
 }
 
 // Kapının kısa adı ve kullanıcıya önerisi (düğmede ve özet satırında; ayrıntı "Uygunluk kapıları" altında)
-const GATE_HINT = { K0: 'öz-sınama geçmedi', K1: 'sorgu sınırına takıldı — Limit\'i artırın', K2: 'birden çok kaynak', K3: 'geçersiz alanlar %5\'i aşıyor',
+const GATE_HINT = { K0: 'öz-sınama geçmedi', K1: 'sorgu sınırına takıldı — Limit\'i artırın ya da Parçalı (20.000 sınırını aş, USGS/EMSC) seçeneğini açın', K2: 'birden çok kaynak', K3: 'geçersiz alanlar %5\'i aşıyor',
   K4: 'yinelenen kayıt', K5: 'Mc tahmin edilemedi ya da xmeff Mc\'nin altında', K6: 'M ≥ xmeff olay sayısı 50\'nin altında — dönemi/bölgeyi genişletin' };
 
 // S/R/D tablosu: birbirini dışlayan üç küme + türetilmiş kataloglar (Aşama 1, yalnız rapor)
