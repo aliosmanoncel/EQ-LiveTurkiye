@@ -1,7 +1,7 @@
 # Aşama 5 — Bağımlı kataloglar için zamana bağlı Mc: bilimsel ve teknik plan
 
 Tarih: 2026-11-28 · Durum: **PLAN — kod yok.** Bu belge yöntem seçimi ve kapsam onayı içindir.
-İlgili PR'lar: #31 (analiz kataloğu seçimi), #32 (dışa aktarımlar).
+İlgili PR'lar: #31 (analiz kataloğu seçimi), #32 (dışa aktarımlar). Güncelleme 2026-11-29: Iwata & Nanjo (2024) dönemsel Mc örneği (§2 C2, alt aşama 5e). Parçacık süzgeci kestiricisi ayrı belgede: `analysis/2026-11-29_parcacik_suzgeci_b/TASARIM.md`.
 
 ## 0. Sorun
 
@@ -67,6 +67,27 @@ Mc(t, M) = M − 4,5 − 0,75 · log₁₀ t  (t: ana olaydan geçen süre, gün
 - T_c, A'dan türetilir: Mc(T_c, M) = Mc_ref  ⇒  T_c = 10^((M − 4,5 − Mc_ref)/0,75) gün.
 - Basit ve şeffaftır, ama veri kaybı vardır (en yoğun dönem atılır).
 - Duyarlılık şart: T_c × {0,5; 1; 2}.
+
+### C2. Kullanıcı tanımlı dönemsel Mc — yayımlanmış örnek: Iwata & Nanjo (2024)
+
+Iwata & Nanjo (2024, Sci. Rep. 14, 4630), JMA kataloğunda (2000–2022) Mc'yi EMR yöntemiyle **dönemlere göre parçalı** belirlemiş:
+
+| Bölge | Mc |
+|---|---|
+| Tohoku | 11 Mart 2011'den önce 2,5 · 26 Mart–10 Mayıs 2011 arası 3,5 · 10 Mayıs 2011'den sonra 3,0 |
+| Kumamoto | 14 Nisan 2016'dan önce ve 20 Nisan 2016'dan sonra 2,0 · 14–20 Nisan 2016 arası 2,3 |
+
+- Kısa süreli eksiklik için tarif ettikleri tek işlem bu ana şok çevresindeki Mc pencereleri. Duyarlılık için analizi tek sabit Mc ile (Tohoku 2,5, Kumamoto 2,0) de tekrarlamışlar.
+- Tohoku'da 11–26 Mart 2011 aralığı için değer verilmemiş. Bu aralığın dışlanıp dışlanmadığı tam metinden doğrulanmalı.
+
+**EQ-Live için karar (2026-11-29):** Bu yaklaşım otomatik bir "ana şok sonrası Mc'yi yükselt" kuralı olarak **uygulanmayacak**. Kullanıcının tanımladığı zaman aralıklarında Mc değişimini **sınamaya yönelik bir seçenek** olarak ele alınacak:
+
+- **Araç:** mevcut "Tamlık basamakları" (elle Mc(t) basamakları + Weichert) zaten kullanıcı tanımlı. Eksik olanlar:
+  - (i) bitiş tarihi olan aralıklar (bir aralığın Mc'si sonraki basamağa kadar değil, verilen bitişe kadar geçerli olsun);
+  - (ii) dışlama aralıkları (ör. ana şoktan hemen sonraki saatler/günler analize hiç girmesin);
+  - (iii) bu aralıkların bağımlı ve bağımsız kataloglara **aynı biçimde** uygulanması (§3 ilkesi).
+- **Sınama çıktısı:** aynı katalogda tek Mc ile dönemsel Mc arasındaki b farkı (Δb) ve Utsu testi; atılan olay sayısı; aralık sınırlarına duyarlılık (sınırları ± birkaç gün kaydırarak).
+- **Kullanıcıya öneri:** Mc(t) şeridi (veri Mc'si) ve §2A'daki parametrik eğri, aralık seçimine yardımcı **gösterge** olarak verilir. Aralığı kullanıcı seçer; uygulama aralık seçmez.
 
 ### D. STAI'ye dayanıklı kestirici: b-positive (van der Elst 2021) ve türevleri
 
@@ -137,6 +158,7 @@ Mc(t, M) = M − 4,5 − 0,75 · log₁₀ t  (t: ana olaydan geçen süre, gün
 | 5b | Sitede tanı: Mc_eff(t) eğrisi ve etkilenen olay sayısı (yalnızca gösterim) | Görsel |
 | 5c | Üç katalog tablosuna düzeltilmiş b ve Δb_STAI (kapılı); dışa aktarım metinleri | Rapor tablosu |
 | 5d | b-positive alternatif kestirici (küme içi / ham sıra seçenekli) | Rapor tablosu |
+| 5e | Kullanıcı tanımlı dönemsel Mc sınaması (§2 C2): tamlık basamaklarına bitiş tarihi ve dışlama aralığı; tek Mc ile karşılaştırma ve Utsu testi | Seçenek + rapor |
 
 Analiz kataloğunun kendisi (N, Mc, b'nin ana ekranı) hiçbir alt aşamada varsayılan olarak değişmez. Düzeltme açık bir seçenek olur.
 
@@ -145,7 +167,8 @@ Analiz kataloğunun kendisi (N, Mc, b'nin ana ekranı) hiçbir alt aşamada vars
 1. **Varsayılan düzeltme:** Mc_eff(t) süzgeci (A) mı, zaman kesmesi (C) mi? Ya da yalnızca rapor sütunu mu?
 2. **Katsayılar:** literatür (HKJ 4,5 / 0,75) ile başlanıp 5a'da yerel kalibrasyon mu yapılsın, yoksa doğrudan yerel kalibrasyon mu?
 3. **b-positive (5d)** bu kapsamda olsun mu? Olacaksa "ardışık" tanımı: küme içi mi, ham sıra mı?
-4. **Kalibrasyon dizileri:** İzmit 1999, Düzce 1999, Van 2011, Elazığ 2020, Kahramanmaraş 2023 uygun mu? Kaynak EMSC mi, AFAD mı?
+4. **Dönemsel Mc (C2):** tamlık basamaklarını mı genişletelim, yoksa ayrı bir "Mc sınama aralıkları" aracı mı olsun?
+5. **Kalibrasyon dizileri:** İzmit 1999, Düzce 1999, Van 2011, Elazığ 2020, Kahramanmaraş 2023 uygun mu? Kaynak EMSC mi, AFAD mı?
 
 ## Kaynaklar
 
@@ -153,6 +176,7 @@ Analiz kataloğunun kendisi (N, Mc, b'nin ana ekranı) hiçbir alt aşamada vars
 - Hainzl, S. (2016). Rate-dependent incompleteness of earthquake catalogs. Seismol. Res. Lett. 87(2A), 337–344.
 - Hainzl, S. (2022). ETAS-approach accounting for short-term incompleteness of earthquake catalogs. Bull. Seismol. Soc. Am. 112, 494–507.
 - Helmstetter, A., Kagan, Y. Y. & Jackson, D. D. (2006). Comparison of short-term and time-independent earthquake forecast models for southern California. Bull. Seismol. Soc. Am. 96(1), 90–106.
+- Iwata, D. & Nanjo, K. Z. (2024). Adaptive estimation of the Gutenberg–Richter b value using a state space model and particle filtering. Sci. Rep. 14, 4630. doi:10.1038/s41598-024-54576-x.
 - Kagan, Y. Y. (2004). Short-term properties of earthquake catalogs and models of earthquake source. Bull. Seismol. Soc. Am. 94(4), 1207–1228.
 - Lippiello, E. & Petrillo, G. (2024). b-more-incomplete and b-more-positive: insights on a robust estimator of magnitude distribution. J. Geophys. Res. Solid Earth.
 - Lippiello, E., Godano, C. & Petrillo, G. (2025). Improve the estimate of the b-value in regional catalogs by means of the b-more-positive method (arXiv:2504.04663).
