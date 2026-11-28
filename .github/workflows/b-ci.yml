@@ -12,6 +12,7 @@ on:
       - 'scripts/test_bt_adaptive.js'
       - 'scripts/test_mc_grid.js'
       - 'scripts/test_bt_window.js'
+      - 'scripts/test_bt_leak.js'
       - '.github/workflows/b-ci.yml'
   workflow_dispatch:
 
@@ -34,5 +35,7 @@ jobs:
         run: node scripts/test_bt_adaptive.js && node scripts/test_mc_grid.js
       - name: Seçilebilir b(t) penceresi (N = 100/50/30/20)
         run: node scripts/test_bt_window.js
+      - name: Zamansal Pencere Uyarısı (taşan pencereler; Adıyaman P3 yeniden üretimi)
+        run: node scripts/test_bt_leak.js
       - name: b(t) ve Mc–ızgara testleri (eski kip, ?bci=normal)
         run: BCI=normal node scripts/test_bt_adaptive.js && BCI=normal node scripts/test_mc_grid.js
