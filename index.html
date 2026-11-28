@@ -9569,7 +9569,7 @@ function catPick(which, v) {
 function onCatChange() {
   catMethod = document.getElementById('catMethodSel').value;
   catKind = document.getElementById('catKindSel').value;
-  catRefresh();
+  catRefresh(); regionStateURL();
 }
 // Seçim ya da Reasenberg sonucu değişince bütün analizleri seçili katalogla yeniden çiz
 function catRefresh() {
@@ -10786,7 +10786,7 @@ async function toggleRegionDecluster() {
     setStatus('GK74 kapalı — ham veri');
   }
   try { renderRegionInfo(); redrawRegionMarkers(); if (tmAnyOpen()) renderTimeMag(regionEvents); }
-  finally { gkBusy = false; syncDeclusterBtn(); }
+  finally { gkBusy = false; syncDeclusterBtn(); regionStateURL(); }
 }
 
 /* URL'de bölge seçimini kalıcı kıl — paylaşılan link açıldığında aynı bölge
@@ -10825,9 +10825,33 @@ function syncRegionURL(bounds, opt) {
   history.replaceState(null, '', url);
 }
 
+/* 2026-11-29: kümesizleştirme ve katalog durumu da bağlantıda (kullanıcı geri bildirimi: Reasenberg sonucu yeni sekmede yoktu).
+   rgk=1 → GK74 açık · rrb=1 → dinamik Reasenberg açık (yeni sekmede kendiliğinden çalışır) · rcat=<yöntem>-<tür> (varsayılan gk74-ind
+   yazılmaz) · rview=raw,ind,dep,links,lag (yalnız görsel). Varsayılanlar değişmedi: parametre yoksa hepsi kapalı / gk74-ind. */
+const REGION_STATE_KEYS = ['rgk', 'rrb', 'rcat', 'rview'];
+function regionStateURL() {
+  try {
+    const url = new URL(location.href);
+    if (!regionRect) { REGION_STATE_KEYS.forEach(k => url.searchParams.delete(k)); history.replaceState(null, '', url); return; }
+    const set = (k, v) => v ? url.searchParams.set(k, v) : url.searchParams.delete(k);
+    set('rgk', regionDeclusterOn ? '1' : '');
+    set('rrb', window.__rbDyn && window.__rbDyn.on ? '1' : '');
+    set('rcat', catMethod === 'gk74' && catKind === 'ind' ? '' : `${catMethod}-${catKind}`);
+    const V = window.__catView && window.__catView.V;
+    set('rview', V ? ['raw', 'ind', 'dep'].filter(k => V.on[k]).concat(V.links ? ['links'] : [], V.lag ? ['lag'] : []).join(',') : '');
+    history.replaceState(null, '', url);
+  } catch (e) { console.warn('[regionStateURL]', e); }
+}
+function restoreRegionStateFromURL(p) {
+  if (p.get('rgk') === '1') { regionDeclusterOn = true; try { syncDeclusterBtn(); } catch (e) {} }
+  const m = /^(gk74|rb)-(raw|ind|dep)$/.exec(p.get('rcat') || '');
+  if (m) { catMethod = m[1]; catKind = m[2]; const a = document.getElementById('catMethodSel'), b = document.getElementById('catKindSel'); if (a) a.value = m[1]; if (b) b.value = m[2]; }
+  // rrb ve rview modüllerde okunur (site_rb.mjs, cat_view.mjs)
+}
+
 function clearRegionURL() {
   const url = new URL(location.href);
-  ['rminlat','rmaxlat','rminlon','rmaxlon','rlimit','rorder','rsource','rmagmin','rmagmax','rdepmin','rdepmax','rchunk','rfrom','rto','rcirc','rpoly']
+  ['rminlat','rmaxlat','rminlon','rmaxlon','rlimit','rorder','rsource','rmagmin','rmagmax','rdepmin','rdepmax','rchunk','rfrom','rto','rcirc','rpoly', ...REGION_STATE_KEYS]
     .forEach(k => url.searchParams.delete(k));
   history.replaceState(null, '', url);
 }
@@ -10858,6 +10882,7 @@ function restoreRegionFromURL() {
   if (p.has('rdepmin')) document.getElementById('regionDepMin').value = p.get('rdepmin');
   if (p.has('rdepmax')) document.getElementById('regionDepMax').value = p.get('rdepmax');
   if (p.get('rchunk') === '1' && document.getElementById('regionChunked')) document.getElementById('regionChunked').checked = true;
+  restoreRegionStateFromURL(p);   // 2026-11-29: GK74 / katalog seçimi, veri gelmeden önce
   const dfI = document.getElementById('regionDateFrom'), dtI = document.getElementById('regionDateTo');
   if (dfI && /^\d{4}-\d{2}-\d{2}$/.test(p.get('rfrom') || '')) dfI.value = p.get('rfrom');
   if (dtI && /^\d{4}-\d{2}-\d{2}$/.test(p.get('rto') || '')) dtI.value = p.get('rto');

@@ -287,8 +287,9 @@ function render(g, res, ms, inp, cmp, gkReady, buf, part) {
   const x = $('rbXmeff'); if (x) x.onchange = () => evaluate(true);
 }
 
+const urlState = () => { try { if (typeof window.regionStateURL === 'function') window.regionStateURL(); } catch (e) {} };   // 2026-11-29: rrb=1 bağlantıda
 async function toggle() {
-  S.on = !S.on;
+  S.on = !S.on; urlState();
   if (!S.on) { setBtn('🧪 Reasenberg (dinamik): KAPALI'); const r = $('rbReport'); if (r) r.style.display = 'none'; refreshCatalog(); return; }
   await evaluate(true);
   const r = $('rbReport'); if (r && r.style.display !== 'none') r.scrollIntoView({ block: 'nearest', behavior: 'smooth' });   // panel içinde görünür alana getir
@@ -310,6 +311,11 @@ function init() {
       const r = orig.apply(this, a);
       setTimeout(() => evaluate(false), 0); return r; };
   }
+  // 2026-11-29: bağlantıda rrb=1 (ve bölge) varsa Reasenberg kendiliğinden açılır; bölge verisi gelince renderRegionInfo
+  // kancası değerlendirmeyi başlatır. Veri zaten yüklendiyse hemen çalıştırılır. Parametre yoksa varsayılan KAPALI.
+  try { const p = new URLSearchParams(location.search);
+    if (p.get('rrb') === '1' && p.has('rminlat')) { S.on = true; setBtn('⏳ Reasenberg: bağlantıdan açılıyor…', 'gkBusy');
+      if (typeof regionEvents !== 'undefined' && regionEvents && regionEvents.length && !(typeof regionLoading !== 'undefined' && regionLoading)) setTimeout(() => evaluate(true), 0); } } catch (e) {}
 
 }
 init();
