@@ -1,0 +1,14 @@
+{
+ "not": "Canlı EMSC; analiz kullanıcının Chrome'unda p3_core.mjs + lab/pf-b/pf_core.mjs ile (aynı kod) çalıştırıldı; tarayıcı çıktısı 4 anlamlı basamağa yuvarlandı. Seri (şekil) tarayıcıda çizildi: p3_emsc_marmara_canli.png",
+ "katalog": {"ad": "emsc_marmara_canli", "kaynak": "https://www.seismicportal.eu/fdsnws/event/1/query?format=text&orderby=time-asc&limit=20000&minlat=40.300&maxlat=41.200&minlon=26.800&maxlon=29.600&starttime=2013-01-01T00:00:00&endtime=2026-11-29T00:00:00&minmagnitude=0",
+   "indirme": "2026-11-28T22:04:47.108Z", "sha256": "34858c5f1e25cad44aec4ce4207321dfad9086c05715edfa894148bb0b20e1cc", "satir": 5478,
+   "buyukluk_turleri": {"ml": 5426, "mw": 26, "mb": 17, "m": 9}},
+ "nTum": 5478, "Mc": 2.2, "n": 2340, "pfMs": 8479, "nPart": 2000, "sigmas": [0.002, 0.005, 0.01], "seeds": [1, 2, 3],
+ "uyum": {"0.002": {"ortFark": -0.01693, "rmsFark": 0.1156, "r": 0.8012}, "0.005": {"ortFark": -0.008816, "rmsFark": 0.06453, "r": 0.9478}, "0.01": {"ortFark": 0.002741, "rmsFark": 0.05968, "r": 0.9437}},
+ "kararlilik": {"pencere": {"adimMedAbs": 0.005942, "sd100": 0.2023}, "pf0.002": {"adimMedAbs": 0.00232, "sd100": 0.06994}, "pf0.005": {"adimMedAbs": 0.005562, "sd100": 0.1296}, "pf0.01": {"adimMedAbs": 0.01128, "sd100": 0.1931}},
+ "belirsizlik": {"pencere95": 0.3312, "pf0.002_50": 0.07728, "pf0.002_95": 0.2205, "pf0.005_50": 0.1206, "pf0.005_95": 0.3496, "pf0.01_50": 0.1698, "pf0.01_95": 0.4985},
+ "mcYayilim": 0.004356,
+ "ana": {"tarih": "2025-04-23", "M": 6.2, "indeks": 1783, "tabanMed": 0.7619, "esik": 0.661, "sizanPencere": 97, "sizanEnErkenGun": -171.4,
+   "kaliciDususGun": {"pencere_nedensel": 0.03058, "pencere_ortalama": -92.39, "pf0.002": null, "pf0.005": null, "pf0.01": 0.008233},
+   "onceki50ort": {"pencere_nedensel": 1.043, "pencere_ortalama": 0.5156, "pf0.002": 0.8675, "pf0.005": 0.9727, "pf0.01": 1.072}}
+}
