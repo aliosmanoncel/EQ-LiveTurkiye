@@ -7144,7 +7144,10 @@ function renderTimeMag(evList) {
     : `${srcName} · ${winLabel} · M≥${minMag} · N=${evList.length}${sampleNote}`;
   const mMax = Math.max(...mags).toFixed(1);
   const convStatsStr = mcConversionMode === 'none' ? '' : ` &nbsp;|&nbsp; Magnitude Conversion: <b>${convEntry.label}</b>`;
-  statsEl.innerHTML = `N = <b>${evList.length}</b> &nbsp;|&nbsp; Mmax = <b>${mMax}</b> &nbsp;|&nbsp; Mc = <b>${Mc !== null ? Mc : '—'}</b>${mcIsManual ? ' (elle)' : ''}${convStatsStr}` +
+  // 2026-11-28 (Aşama 1, N tutarlılığı): N'in hangi katalogdan geldiği etikette yazılı. Dinamik Reasenberg
+  // yalnız rapor üretir; seçimi bu grafiğe uygulanmaz (regionEvents ham kalır, yalnız GK74 süzgeci uygulanır).
+  const catTag = usingRegion ? (regionDeclusterOn ? 'GK74 bağımsız' : 'ham katalog') : '';
+  statsEl.innerHTML = `N = <b>${evList.length}</b>${catTag ? ` <span style="color:#9ab0c5" title="Bu grafik ve istatistikler bu katalogdan hesaplandı. Dinamik Reasenberg sonucu yalnız raporlanır.">(${catTag})</span>` : ''} &nbsp;|&nbsp; Mmax = <b>${mMax}</b> &nbsp;|&nbsp; Mc = <b>${Mc !== null ? Mc : '—'}</b>${mcIsManual ? ' (elle)' : ''}${convStatsStr}` +
     (cs ? ` &nbsp;|&nbsp; <span style="color:#f59e0b">Tamlık dönemleri: ${cs.periods.map(csLabel).join('; ')} · analize giren N=<b>${cs.kept.length}</b> (${cs.nExcluded} olay basamak altında, soluk)</span>` : '');
 
   if (bGridNote()) statsEl.innerHTML += `<div style="color:#f59e0b;font-size:.85em" title="RAPOR §16: karma çözünürlükte ortak sınıflama b'yi yansız, %95 aralığı nominal tutar. ?bgrid=ham ile eski hesap.">ℹ ${bGridNote()}</div>`;

@@ -11,6 +11,7 @@
 
 import { initReasenberg, runReasenberg, runSelfTest, windowOnly, PY_FILES } from './rb_core.mjs';
 import { evaluateGates, STATE_LABEL } from './gates.mjs';
+import { buildPartition } from './partition.mjs';
 
 const BASE = new URL('../../', import.meta.url).href;            // depo kökü (site kökü)
 const PYODIDE = new URL('vendor/pyodide/0.27.7/', BASE).href;
@@ -148,18 +149,24 @@ async function evaluate(force = false) {
     try { buf = await fetchBuffer(inp); } catch (e) { buf = { evs: [], days: 0, capped: false, reason: 'tampon alınamadı: ' + e.message }; }
     const g = evaluateGates({ events: inp.events, capped: inp.capped, limit: inp.limit, xmeff: inp.xmeff, mcEst: inp.mcEst,
       region: inp.region, selfTestPassed: S.selfTest.passed, windowStart: inp.windowStart, bufferDays: buf.days });
-    let res = null, ms = 0;
+    let res = null, ms = 0, part = null;
     if (g.state !== 'OFF') {
       const bufEvents = buf.evs.map((e, i) => ({ id: `b${i}`, time: e.time instanceof Date ? e.time.toISOString() : e.time,
         lat: e.lat, lon: e.lon, dep: e.dep, mag: e.mag, mtype: e.mtype, src: e.src || inp.srcName }));
-      const out = await runRb(bufEvents.concat(inp.events), inp.xmeff);
+      const all = bufEvents.concat(inp.events);
+      const out = await runRb(all, inp.xmeff);
       res = windowOnly(out.res); ms = out.ms;
+      // S/R/D veri modeli (Aşama 1): tam sonuçtan (tampon dahil), raporda yalnız pencere olayları
+      const tMs = new Map(all.map(e => [e.id, Date.parse(e.time)]));
+      part = buildPartition(out.res, id => tMs.get(id));
     }
     S.lastSrc = inp.evs; S.lastKey = key;
     S.result = { gates: g, res, ms, buf: { n: buf.evs.length, days: buf.days, capped: buf.capped, reason: buf.reason },
-                 inp: { n: inp.events.length, xmeff: inp.xmeff, mc: inp.mcEst.mc } };
+                 inp: { n: inp.events.length, xmeff: inp.xmeff, mc: inp.mcEst.mc }, partition: part };
+    // Sonraki aşamalar için: pencere olaylarının S/R/D rolü, regionEvents nesnesine bağlı
+    S.partition = part ? { ...part, events: part.roles.map(x => ({ ...x, e: inp.evs[+x.id.slice(1)] })) } : null;
     S.result.cmp = res && gkReady ? compareGk(res, inp.evs) : null;
-    render(g, res, ms, inp, S.result.cmp, gkReady, S.result.buf);
+    render(g, res, ms, inp, S.result.cmp, gkReady, S.result.buf, part);
   } catch (e) {
     S.result = { error: e.message };
     setBtn('⛔ Reasenberg: KAPALI (hata)', 'gkWarn');
@@ -205,7 +212,38 @@ function cmpHtml(cmp, gkReady) {
 const GATE_HINT = { K0: 'öz-sınama geçmedi', K1: 'sorgu sınırına takıldı — Limit\'i artırın', K2: 'birden çok kaynak', K3: 'geçersiz alanlar %5\'i aşıyor',
   K4: 'yinelenen kayıt', K5: 'Mc tahmin edilemedi ya da xmeff Mc\'nin altında', K6: 'M ≥ xmeff olay sayısı 50\'nin altında — dönemi/bölgeyi genişletin' };
 
-function render(g, res, ms, inp, cmp, gkReady, buf) {
+// S/R/D tablosu: birbirini dışlayan üç küme + türetilmiş kataloglar (Aşama 1, yalnız rapor)
+function partHtml(p) {
+  if (!p) return '';
+  const pc = x => p.N ? (100 * x / p.N).toFixed(1).replace('.', ',') : '0';
+  const row = (k, ad, v, col, tip) => `<tr title="${tip}"><td style="color:${col};padding-right:6px"><b>${k}</b></td><td>${ad}</td>` +
+    `<td style="text-align:right;padding-left:8px">${f(v)}</td><td style="color:#888;padding-left:6px">%${pc(v)}</td></tr>`;
+  const sub = `D⁻ ${f(p.Dm)} · D⁺ ${f(p.Dp)}${p.D0 ? ` · D⁰ ${f(p.D0)}` : ''}`;
+  return `<table style="font-size:.74rem;border-collapse:collapse;margin-top:4px">` +
+    row('S', 'Tekil olay', p.S, '#60a5fa', 'Hiçbir kümeye atanmamış') +
+    row('R', 'Küme temsilcisi', p.R, '#f87171', 'Kümenin en büyük olayı (eşitlikte en erken)') +
+    row('D', 'Bağımlı olay', p.D, '#fbbf24', 'Kümeye atanmış diğer olaylar; öncü de olabilir') +
+    `</table><div style="color:#9ab0c5">Bağımsız = S + R = <b>${f(p.independent)}</b> · Kümelenmiş = R + D = ${f(p.clustered)} · Ham = ${f(p.N)}` +
+    ` <span style="color:${p.ok ? '#4ade80' : '#f87171'}" title="${p.checks.map(c => `${c.id} ${c.ok ? '✓' : '✗'} ${c.label}: ${c.detail}`).join('\n')}">${p.ok ? '✓ bütünlük' : '✗ bütünlük hatası'}</span></div>` +
+    `<div style="color:#9ab0c5">D: ${sub} <span style="color:#888">(temsilciden önce/sonra; zaman sırası, fiziksel öncü/artçı kanıtı değil)</span></div>` +
+    (p.K > p.Kin ? `<div style="color:#fbbf24">${f(p.K - p.Kin)} kümenin temsilcisi pencere dışında (geri tampon): ${f(p.DrepOut)} bağımlı olayın R'si pencerede yok; R (${f(p.R)}) &lt; küme (${f(p.K)}).</div>` : '');
+}
+function partChecksHtml(p) {
+  return `<b>Veri bütünlüğü (S/R/D)</b><table style="font-size:.7rem;border-collapse:collapse">` +
+    p.checks.map(c => `<tr><td style="white-space:nowrap;vertical-align:top">${c.id}</td><td style="color:${c.ok ? '#4ade80' : '#f87171'}">${c.ok ? '✓' : '✗'}</td><td>${esc(c.label)}: ${esc(c.detail)}</td></tr>`).join('') +
+    `</table>`;
+}
+// Grafik ve istatistiklerin GERÇEKTE kullandığı katalog (Reasenberg seçimi analizlere uygulanmaz)
+function analysisLine(nRb) {
+  const raw = typeof regionEvents !== 'undefined' && regionEvents ? regionEvents.length : nRb;
+  const gk = typeof regionDeclusterOn !== 'undefined' && regionDeclusterOn && typeof applyGk74Filter === 'function';
+  const nA = gk ? applyGk74Filter(regionEvents).length : raw;
+  return `<div style="margin-top:3px;padding:3px 5px;border-left:3px solid #38bdf8;background:rgba(56,189,248,.08)">` +
+    `Grafik ve istatistiklerdeki katalog: <b>${gk ? 'GK74 bağımsız' : 'Ham'}</b>, N = <b>${f(nA)}</b>` +
+    `<span style="color:#888"> · Reasenberg sonucu bu analizlere uygulanmaz</span></div>`;
+}
+
+function render(g, res, ms, inp, cmp, gkReady, buf, part) {
   const col = { ELIGIBLE: '#4ade80', WARNING: '#fbbf24', OFF: '#f87171' }[g.state];
   const icon = { ELIGIBLE: '✅', WARNING: '⚠', OFF: '⛔' }[g.state];
   const rows = g.checks.map(c => `<tr><td style="white-space:nowrap;vertical-align:top">${c.id}</td><td style="color:${{ pass: '#4ade80', warn: '#fbbf24', fail: '#f87171' }[c.status]};vertical-align:top">${{ pass: '✓', warn: '!', fail: '✗' }[c.status]}</td><td>${esc(c.label)}: ${esc(c.detail)}</td></tr>`).join('');
@@ -220,11 +258,12 @@ function render(g, res, ms, inp, cmp, gkReady, buf) {
     const agree = cmp ? ` · GK74 ile uyum %${cmp.n ? (100 * (cmp.cat.both_indep + cmp.cat.both_dep) / cmp.n).toFixed(0) : 0}` : '';
     summary = `<div style="font-size:.86rem;margin:3px 0"><b>${f(n)}</b> olay → <b style="color:#4ade80">${f(n - dep)}</b> bağımsız</div>` +
       `<div>bağımlı ${f(dep)} (%${n ? (100 * dep / n).toFixed(0) : 0}) · küme ${f(res.n_clusters)}${agree}</div>` +
+      partHtml(part) + analysisLine(n) +
       (warns.length ? `<div style="color:#fbbf24">Uyarı: ${warns.map(w => w.id + ' ' + esc(w.label.toLowerCase())).join(', ')}</div>` : '');
-    more = `Tekil ${f(c('single'))} + küme temsilcisi ${f(c('representative'))}.<br>` +
+    more = (part ? partChecksHtml(part) : `Tekil ${f(c('single'))} + küme temsilcisi ${f(c('representative'))}.<br>`) +
       `<span style="color:#9ab0c5">Geri tampon: ${buf && buf.days ? `${f(buf.n)} olay, ${buf.days} gün${buf.capped ? ' (sorgu sınırına takıldı)' : ''} — yalnız girdi, raporda sayılmaz` : esc(buf?.reason || 'yok')}</span><br>` +
       `<span style="color:#888">Süre ${Math.round(ms)} ms${S.worker ? ' (arka planda)' : ''} · kural zmap · modül ${esc(S.meta.module_version)} (sha256 ${esc(S.meta.sha256.slice(0, 10))}…) · Pyodide 0.27.7</span><br>` +
-      `<span style="color:#9ab0c5">Sonuç yalnız raporlanır: harita, GK74 ve diğer analizler değişmez. Çalıştırılabilmesi, sonucun bilimsel olarak yorumlanabilir olduğu anlamına gelmez; sonuç bölgeye, döneme, kaynağa ve xmeff'e koşulludur.</span>` +
+      `<span style="color:#9ab0c5">Sonuç yalnız raporlanır: harita, GK74 ve diğer analizler değişmez (seçilebilir S/R/D katalogları sonraki aşamada). Çalıştırılabilmesi, sonucun bilimsel olarak yorumlanabilir olduğu anlamına gelmez; sonuç bölgeye, döneme, kaynağa ve xmeff'e koşulludur.</span>` +
       cmpHtml(cmp, gkReady);
   } else {
     const why = fails.map(c => GATE_HINT[c.id] || c.label).join('; ');

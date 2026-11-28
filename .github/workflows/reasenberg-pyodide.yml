@@ -59,7 +59,7 @@ jobs:
           done
           echo "depodaki Pyodide dosyaları resmi ${PYODIDE_VERSION} sürümüyle birebir aynı"
       - name: Uygunluk kapıları (birim testleri; Mc kopyası index.html ile aynı mı)
-        run: node --test scripts/reasenberg_tests/gates.test.mjs
+        run: node --test scripts/reasenberg_tests/gates.test.mjs scripts/reasenberg_tests/partition.test.mjs
       - name: Eşleşme — depodaki Pyodide ile; dondurulmuş referanslar + tam EMSC kataloğu (Pyodide = CPython)
         run: PYODIDE_DIR=vendor/pyodide/${PYODIDE_VERSION} node scripts/reasenberg_tests/pyodide_parity.mjs --out pyodide_parity.json
       - name: Geri tampon regresyonu — Kahramanmaraş senaryosu (dondurulmuş fikstür; tampon olayları raporda yok)
