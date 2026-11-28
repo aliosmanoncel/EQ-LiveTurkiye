@@ -51,6 +51,7 @@
     .tmPanel.fullscreen .tmCols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;align-items:start}
     .tmPanel.fullscreen .tmCol{max-height:calc(100vh - 80px);overflow-y:auto;padding-right:4px}
     .tmPanel.fullscreen .tmCol > div[style*="border-top"]{border-top:none !important;margin-top:0 !important;padding-top:0 !important}
+    .catSeg{display:inline-flex;border:1px solid #334;border-radius:5px;overflow:hidden}.catSeg button{background:#111;color:#bbb;border:0;border-right:1px solid #334;font-size:.72rem;padding:2px 7px;cursor:pointer}.catSeg button:last-child{border-right:0}.catSeg button.on{background:#1e3a8a;color:#fff;font-weight:600}.catSt{font-size:.66rem;opacity:.9}
     .tmPanel.fullscreen #tmSvg,.tmPanel.fullscreen #tmSvgB,.tmPanel.fullscreen #tmSvgGR{max-width:none !important}
     @media (max-width: 1100px){.tmPanel.fullscreen .tmCols{grid-template-columns:1fr}.tmPanel.fullscreen .tmCol{max-height:none}}
     .tmPanel.fullscreen{left:10px;right:10px;top:10px;bottom:10px;width:auto;max-width:none;
@@ -611,8 +612,13 @@
   <!-- 2026-11-28 (Aşama 3): analiz kataloğu seçimi — yöntem × tür; görünürlük denetimleri bundan ayrıdır (catView) -->
   <div id="regionCatRow" style="display:none;font-size:.74rem;color:#e2e8f0;background:rgba(20,20,20,.92);border:1px solid #1e40af;border-radius:6px;padding:6px 8px;width:260px;line-height:1.5">
     <b style="color:#38bdf8">📊 Analiz kataloğu</b> <span style="color:#888">(N, Mc, b, G–R, Zaman–M, yoğunluk)</span><br>
-    <select id="catMethodSel" onchange="onCatChange()" style="background:#111;color:#ddd;border:1px solid #444;border-radius:4px;font-size:.74rem"><option value="gk74">GK74</option><option value="rb">Reasenberg</option></select>
-    <select id="catKindSel" onchange="onCatChange()" style="background:#111;color:#ddd;border:1px solid #444;border-radius:4px;font-size:.74rem"><option value="raw">Ham</option><option value="ind" selected>Bağımsız</option><option value="dep">Bağımlı</option></select>
+    <select id="catMethodSel" onchange="onCatChange()" style="display:none;background:#111;color:#ddd;border:1px solid #444;border-radius:4px;font-size:.74rem"><option value="gk74">GK74</option><option value="rb">Reasenberg</option></select>
+    <select id="catKindSel" onchange="onCatChange()" style="display:none;background:#111;color:#ddd;border:1px solid #444;border-radius:4px;font-size:.74rem"><option value="raw">Ham</option><option value="ind" selected>Bağımsız</option><option value="dep">Bağımlı</option></select>
+    <!-- 2026-11-29: yöntem ve tür görünür düğmeler (açılır listeler gizli; değerleri onlar taşır). Kullanıcı geri bildirimi: Reasenberg seçeneği fark edilmiyordu -->
+    <div style="display:flex;gap:4px;align-items:center;margin-top:2px"><span style="color:#888;width:46px">Yöntem</span>
+      <div class="catSeg" id="catMethodBtns"><button type="button" data-v="gk74" onclick="catPick('m','gk74')">GK74 <span class="catSt" id="catStGk"></span></button><button type="button" data-v="rb" onclick="catPick('m','rb')">Reasenberg <span class="catSt" id="catStRb"></span></button></div></div>
+    <div style="display:flex;gap:4px;align-items:center;margin-top:3px"><span style="color:#888;width:46px">Katalog</span>
+      <div class="catSeg" id="catKindBtns"><button type="button" data-v="raw" onclick="catPick('k','raw')">Ham</button><button type="button" data-v="ind" onclick="catPick('k','ind')">Bağımsız</button><button type="button" data-v="dep" onclick="catPick('k','dep')">Bağımlı</button></div></div>
     <div id="catRowNote" style="color:#9ab0c5"></div>
     <div id="catCompare"></div>
     <div id="catView"></div>
@@ -9484,8 +9490,15 @@ function syncCatRow() {
   if (!vis) { if (window.__catView) window.__catView.clear(); return; }
   document.getElementById('catMethodSel').value = catMethod;
   document.getElementById('catKindSel').value = catKind;
+  // Görünür düğmeler: etkin seçim + her yöntemin hazır olup olmadığı
+  const gkReady = !!regionDeclusterOn, rbReady = !!rbPartitionFor(regionEvents);
+  document.querySelectorAll('#catMethodBtns button').forEach(b => b.classList.toggle('on', b.dataset.v === catMethod));
+  document.querySelectorAll('#catKindBtns button').forEach(b => b.classList.toggle('on', b.dataset.v === catKind));
+  const st = (id, ok, tip) => { const e = document.getElementById(id); if (e) { e.textContent = ok ? '✓' : '○'; e.style.color = ok ? '#4ade80' : '#888'; e.title = tip; } };
+  st('catStGk', gkReady, gkReady ? 'GK74 sonucu hazır' : 'GK74 kapalı (yukarıdaki GK74 düğmesi)');
+  st('catStRb', rbReady, rbReady ? 'Reasenberg sonucu hazır' : 'Reasenberg sonucu yok (aşağıdaki 🧪 Reasenberg düğmesi)');
   const c = regionCatalog(), n = regionEvents.length;
-  const need = catKind === 'raw' ? '' : catMethod === 'gk74' && !regionDeclusterOn ? 'GK74 kapalı: yukarıdaki GK74 düğmesini açın.'
+  const need = catKind === 'raw' ? '' : catMethod === 'gk74' && !regionDeclusterOn ? (rbReady ? 'GK74 kapalı. Reasenberg sonucu hazır: <a href="#" onclick="catPick(\'m\',\'rb\');return false" style="color:#38bdf8">Reasenberg\'e geç</a> ya da GK74 düğmesini açın.' : 'GK74 kapalı: yukarıdaki GK74 düğmesini açın.')
     : catMethod === 'rb' && !rbPartitionFor(regionEvents) ? 'Reasenberg sonucu yok: aşağıdaki 🧪 Reasenberg düğmesini açın.' : '';
   document.getElementById('catRowNote').innerHTML = `Uygulanan: <b style="color:${c.note || need ? '#fbbf24' : '#4ade80'}">${catLabel(c)}</b>, N = ${applyGk74Filter(regionEvents).length.toLocaleString('tr-TR')} / ham ${n.toLocaleString('tr-TR')}` +
     (need ? `<br><span style="color:#fbbf24">⚠ ${need} Şimdilik analizler ham katalogla.</span>` : '');
@@ -9548,6 +9561,10 @@ function renderCatCompare() {
     `<table style="font-size:.9em;border-collapse:collapse;width:100%"><tr style="color:#9ab0c5"><th style="text-align:left">Katalog</th><th>N</th><th>Mc</th><th>N≥Mc</th><th>b ± σ</th><th title="Ortak Mc'de b (karşılaştırma için)">b@Mc₀</th></tr>` +
     row('raw') + row('ind') + row('dep') + `</table>` + ut +
     `<div style="color:#888">Bölge satırıyla aynı hesap (büyüklük: kaynak M, 0,1 sınıfı) · Mc: maks. eğrilik · b: Aki–Utsu · σ: Shi & Bolt (1982) · Mc₀ = en büyük Mc. Kümesizleştirme b'yi yöntemsel olarak da değiştirebilir; fark doğrudan fiziksel değişim değildir.${catMethod === 'rb' ? ' Reasenberg bağımlı (D) öncü olayları da içerir.' : ''}</div></div>`;
+}
+function catPick(which, v) {
+  const sel = document.getElementById(which === 'm' ? 'catMethodSel' : 'catKindSel'); if (!sel) return;
+  sel.value = v; onCatChange();
 }
 function onCatChange() {
   catMethod = document.getElementById('catMethodSel').value;
