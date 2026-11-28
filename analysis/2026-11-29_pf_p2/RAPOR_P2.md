@@ -12,7 +12,7 @@ P1 dosyaları (`analysis/2026-11-29_parcacik_suzgeci_b/`) **değiştirilmedi.**
 | `analysis/2026-11-29_pf_p2/pf_ortak.py` | **Parite referansı:** JS ile aynı rastgele sayı akışını kullanan Python süzgeci |
 | `fikstur_uret.py`, `fixtures/*.json` | Sentetik kataloglar + Python çıktıları (senaryo başına ayrı) |
 | `scripts/pf_tests/pf_parity.test.mjs`, `.github/workflows/pf-b.yml` | CI: fikstür yeniden üretilebilirliği + olay sırasına göre parite |
-| `istatistik_esdeger.mjs` → `istatistik_esdeger.json` | P1 (numpy üreteci) ile istatistiksel eşdeğerlik |
+| `p1_katalog_dok.py` + `istatistik_esdeger.mjs` → `istatistik_esdeger.json` | P1 (numpy üreteci) ile istatistiksel eşdeğerlik (`python3 p1_katalog_dok.py /tmp/k.json && node istatistik_esdeger.mjs /tmp/k.json`) |
 | `worker_test.html` → `tarayici_sonuc.json` | Tarayıcıda Worker testi |
 
 ## Ortak sözleşme (olay sırasına göre eşleştirmenin dayanağı)
