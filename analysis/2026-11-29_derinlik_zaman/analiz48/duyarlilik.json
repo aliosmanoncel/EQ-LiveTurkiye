@@ -1,0 +1,6246 @@
+{
+ "tarih": "2026-11-29",
+ "v1": "derinlik-kalite/1.0.0 (2026-11-29)",
+ "v2": "derinlik-kalite/2.0.0-prototip (2026-11-29)",
+ "benzetim": {
+  "tekrar": 100,
+  "yanlisPozitif": {
+   "dar küme σ=0,7 | N=300 | p=0": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "dar küme σ=1,0 | N=300 | p=0": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "σ=1,5 | N=300 | p=0": {
+    "v1": 7,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 9
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 9
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 9
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "geniş σ=4 | N=300 | p=0": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 6
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 6
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 6
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "iki tepeli | N=300 | p=0": {
+    "v1": 4,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 12
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 12
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 12
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "dar küme σ=0,7 | N=300 | p=0.25": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "dar küme σ=1,0 | N=300 | p=0.25": {
+    "v1": 99,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 99
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 99
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 99
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "σ=1,5 | N=300 | p=0.25": {
+    "v1": 8,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 9
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 9
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 9
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "geniş σ=4 | N=300 | p=0.25": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 4
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 4
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 4
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "iki tepeli | N=300 | p=0.25": {
+    "v1": 9,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 18
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 18
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 18
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "dar küme σ=0,7 | N=300 | p=0.6": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "dar küme σ=1,0 | N=300 | p=0.6": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "σ=1,5 | N=300 | p=0.6": {
+    "v1": 11,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 17
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 17
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 17
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "geniş σ=4 | N=300 | p=0.6": {
+    "v1": 1,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 2
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 95
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 95
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 2
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 95
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 95
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 2
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 95
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 95
+     }
+    }
+   },
+   "iki tepeli | N=300 | p=0.6": {
+    "v1": 9,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 18
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 18
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 18
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "dar küme σ=0,7 | N=700 | p=0": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "dar küme σ=1,0 | N=700 | p=0": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "σ=1,5 | N=700 | p=0": {
+    "v1": 1,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 1
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 1
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 1
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 1
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 1
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 1
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "geniş σ=4 | N=700 | p=0": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "iki tepeli | N=700 | p=0": {
+    "v1": 1,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 2
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 2
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 2
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 2
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 2
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 2
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "dar küme σ=0,7 | N=700 | p=0.25": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "dar küme σ=1,0 | N=700 | p=0.25": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "σ=1,5 | N=700 | p=0.25": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "geniş σ=4 | N=700 | p=0.25": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "iki tepeli | N=700 | p=0.25": {
+    "v1": 3,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 3
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 3
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 3
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 3
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 3
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 3
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "dar küme σ=0,7 | N=700 | p=0.6": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "dar küme σ=1,0 | N=700 | p=0.6": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "σ=1,5 | N=700 | p=0.6": {
+    "v1": 4,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 5
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 5
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 5
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 5
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 5
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 5
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "geniş σ=4 | N=700 | p=0.6": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 84
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 84
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 84
+     }
+    }
+   },
+   "iki tepeli | N=700 | p=0.6": {
+    "v1": 9,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 12
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 12
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 12
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 12
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 12
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 12
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "dar küme σ=0,7 | N=2000 | p=0": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "dar küme σ=1,0 | N=2000 | p=0": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "σ=1,5 | N=2000 | p=0": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     }
+    }
+   },
+   "geniş σ=4 | N=2000 | p=0": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     }
+    }
+   },
+   "iki tepeli | N=2000 | p=0": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     }
+    }
+   },
+   "dar küme σ=0,7 | N=2000 | p=0.25": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "dar küme σ=1,0 | N=2000 | p=0.25": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "σ=1,5 | N=2000 | p=0.25": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     }
+    }
+   },
+   "geniş σ=4 | N=2000 | p=0.25": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     }
+    }
+   },
+   "iki tepeli | N=2000 | p=0.25": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     }
+    }
+   },
+   "dar küme σ=0,7 | N=2000 | p=0.6": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "dar küme σ=1,0 | N=2000 | p=0.6": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "σ=1,5 | N=2000 | p=0.6": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     }
+    }
+   },
+   "geniş σ=4 | N=2000 | p=0.6": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     }
+    }
+   },
+   "iki tepeli | N=2000 | p=0.6": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     }
+    }
+   },
+   "dar küme σ=0,7 | N=10000 | p=0": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "dar küme σ=1,0 | N=10000 | p=0": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "σ=1,5 | N=10000 | p=0": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     }
+    }
+   },
+   "geniş σ=4 | N=10000 | p=0": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     }
+    }
+   },
+   "iki tepeli | N=10000 | p=0": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     }
+    }
+   },
+   "dar küme σ=0,7 | N=10000 | p=0.25": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "dar küme σ=1,0 | N=10000 | p=0.25": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "σ=1,5 | N=10000 | p=0.25": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     }
+    }
+   },
+   "geniş σ=4 | N=10000 | p=0.25": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     }
+    }
+   },
+   "iki tepeli | N=10000 | p=0.25": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     }
+    }
+   },
+   "dar küme σ=0,7 | N=10000 | p=0.6": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "dar küme σ=1,0 | N=10000 | p=0.6": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100
+     }
+    }
+   },
+   "σ=1,5 | N=10000 | p=0.6": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     }
+    }
+   },
+   "geniş σ=4 | N=10000 | p=0.6": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     }
+    }
+   },
+   "iki tepeli | N=10000 | p=0.6": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0
+     }
+    }
+   }
+  },
+  "duyarlilik": {
+   "q=0.02 | N=300 | p=0": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 64,
+      "olcum": 36
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 64,
+      "olcum": 36
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 64,
+      "olcum": 36
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 64,
+      "olcum": 36
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 64,
+      "olcum": 36
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 64,
+      "olcum": 36
+     }
+    }
+   },
+   "q=0.05 | N=300 | p=0": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 7,
+      "olcum": 93
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 94,
+      "olcum": 6
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 94,
+      "olcum": 6
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 7,
+      "olcum": 93
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 94,
+      "olcum": 6
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 94,
+      "olcum": 6
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 7,
+      "olcum": 93
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 94,
+      "olcum": 6
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 94,
+      "olcum": 6
+     }
+    }
+   },
+   "q=0.1 | N=300 | p=0": {
+    "v1": 12,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 38,
+      "olcum": 62
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 38,
+      "olcum": 62
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 38,
+      "olcum": 62
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     }
+    }
+   },
+   "q=0.2 | N=300 | p=0": {
+    "v1": 91,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 95,
+      "olcum": 5
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 95,
+      "olcum": 5
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 95,
+      "olcum": 5
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     }
+    }
+   },
+   "q=0.02 | N=300 | p=0.25": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 60,
+      "olcum": 40
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 60,
+      "olcum": 40
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 60,
+      "olcum": 40
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 60,
+      "olcum": 40
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 60,
+      "olcum": 40
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 60,
+      "olcum": 40
+     }
+    }
+   },
+   "q=0.05 | N=300 | p=0.25": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 15,
+      "olcum": 85
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 97,
+      "olcum": 3
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 97,
+      "olcum": 3
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 15,
+      "olcum": 85
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 97,
+      "olcum": 3
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 97,
+      "olcum": 3
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 15,
+      "olcum": 85
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 97,
+      "olcum": 3
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 97,
+      "olcum": 3
+     }
+    }
+   },
+   "q=0.1 | N=300 | p=0.25": {
+    "v1": 39,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 66,
+      "olcum": 34
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 66,
+      "olcum": 34
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 66,
+      "olcum": 34
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     }
+    }
+   },
+   "q=0.2 | N=300 | p=0.25": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     }
+    }
+   },
+   "q=0.02 | N=300 | p=0.6": {
+    "v1": 1,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 6,
+      "olcum": 94
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 60,
+      "olcum": 40
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 60,
+      "olcum": 40
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 6,
+      "olcum": 94
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 60,
+      "olcum": 40
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 60,
+      "olcum": 40
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 6,
+      "olcum": 94
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 60,
+      "olcum": 40
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 60,
+      "olcum": 40
+     }
+    }
+   },
+   "q=0.05 | N=300 | p=0.6": {
+    "v1": 22,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 39,
+      "olcum": 61
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 99,
+      "olcum": 1
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 99,
+      "olcum": 1
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 39,
+      "olcum": 61
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 99,
+      "olcum": 1
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 99,
+      "olcum": 1
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 39,
+      "olcum": 61
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 99,
+      "olcum": 1
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 99,
+      "olcum": 1
+     }
+    }
+   },
+   "q=0.1 | N=300 | p=0.6": {
+    "v1": 88,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 4,
+      "belirsiz": 89,
+      "olcum": 7
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 4,
+      "belirsiz": 89,
+      "olcum": 7
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 4,
+      "belirsiz": 89,
+      "olcum": 7
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     }
+    }
+   },
+   "q=0.2 | N=300 | p=0.6": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 74,
+      "belirsiz": 26,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 74,
+      "belirsiz": 26,
+      "olcum": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 74,
+      "belirsiz": 26,
+      "olcum": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     }
+    }
+   },
+   "q=0.02 | N=700 | p=0": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 65,
+      "olcum": 35
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 65,
+      "olcum": 35
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 65,
+      "olcum": 35
+     }
+    }
+   },
+   "q=0.05 | N=700 | p=0": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 2,
+      "olcum": 98
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 2,
+      "olcum": 98
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 99,
+      "olcum": 1
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 2,
+      "olcum": 98
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 2,
+      "olcum": 98
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 99,
+      "olcum": 1
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 2,
+      "olcum": 98
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 2,
+      "olcum": 98
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 99,
+      "olcum": 1
+     }
+    }
+   },
+   "q=0.1 | N=700 | p=0": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 26,
+      "olcum": 74
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 26,
+      "olcum": 74
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 26,
+      "olcum": 74
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 26,
+      "olcum": 74
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 26,
+      "olcum": 74
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 26,
+      "olcum": 74
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     }
+    }
+   },
+   "q=0.2 | N=700 | p=0": {
+    "v1": 98,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     }
+    }
+   },
+   "q=0.02 | N=700 | p=0.25": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 67,
+      "olcum": 33
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 67,
+      "olcum": 33
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 67,
+      "olcum": 33
+     }
+    }
+   },
+   "q=0.05 | N=700 | p=0.25": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 10,
+      "olcum": 90
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 10,
+      "olcum": 90
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 10,
+      "olcum": 90
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 10,
+      "olcum": 90
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 10,
+      "olcum": 90
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 10,
+      "olcum": 90
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     }
+    }
+   },
+   "q=0.1 | N=700 | p=0.25": {
+    "v1": 14,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 71,
+      "olcum": 29
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 71,
+      "olcum": 29
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 71,
+      "olcum": 29
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 71,
+      "olcum": 29
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 71,
+      "olcum": 29
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 71,
+      "olcum": 29
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     }
+    }
+   },
+   "q=0.2 | N=700 | p=0.25": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 28,
+      "belirsiz": 72,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 28,
+      "belirsiz": 72,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 28,
+      "belirsiz": 72,
+      "olcum": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 28,
+      "belirsiz": 72,
+      "olcum": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 28,
+      "belirsiz": 72,
+      "olcum": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 28,
+      "belirsiz": 72,
+      "olcum": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     }
+    }
+   },
+   "q=0.02 | N=700 | p=0.6": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 2,
+      "olcum": 98
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 2,
+      "olcum": 98
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 66,
+      "olcum": 34
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 2,
+      "olcum": 98
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 2,
+      "olcum": 98
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 66,
+      "olcum": 34
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 2,
+      "olcum": 98
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 2,
+      "olcum": 98
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 66,
+      "olcum": 34
+     }
+    }
+   },
+   "q=0.05 | N=700 | p=0.6": {
+    "v1": 13,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 1,
+      "belirsiz": 31,
+      "olcum": 68
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 1,
+      "belirsiz": 31,
+      "olcum": 68
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 1,
+      "belirsiz": 31,
+      "olcum": 68
+     },
+     "F≥2 · N≥500": {
+      "sabit": 1,
+      "belirsiz": 31,
+      "olcum": 68
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 1,
+      "belirsiz": 31,
+      "olcum": 68
+     },
+     "F≥3 · N≥500": {
+      "sabit": 1,
+      "belirsiz": 31,
+      "olcum": 68
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     }
+    }
+   },
+   "q=0.1 | N=700 | p=0.6": {
+    "v1": 93,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 70,
+      "belirsiz": 27,
+      "olcum": 3
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 70,
+      "belirsiz": 27,
+      "olcum": 3
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 70,
+      "belirsiz": 27,
+      "olcum": 3
+     },
+     "F≥2 · N≥500": {
+      "sabit": 70,
+      "belirsiz": 27,
+      "olcum": 3
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 40,
+      "belirsiz": 57,
+      "olcum": 3
+     },
+     "F≥3 · N≥500": {
+      "sabit": 40,
+      "belirsiz": 57,
+      "olcum": 3
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     }
+    }
+   },
+   "q=0.2 | N=700 | p=0.6": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 98,
+      "belirsiz": 2,
+      "olcum": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 98,
+      "belirsiz": 2,
+      "olcum": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     }
+    }
+   },
+   "q=0.02 | N=2000 | p=0": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     }
+    }
+   },
+   "q=0.05 | N=2000 | p=0": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     }
+    }
+   },
+   "q=0.1 | N=2000 | p=0": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 44,
+      "olcum": 56
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 44,
+      "olcum": 56
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 44,
+      "olcum": 56
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 44,
+      "olcum": 56
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 44,
+      "olcum": 56
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 44,
+      "olcum": 56
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 44,
+      "olcum": 56
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 44,
+      "olcum": 56
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 44,
+      "olcum": 56
+     }
+    }
+   },
+   "q=0.2 | N=2000 | p=0": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     }
+    }
+   },
+   "q=0.02 | N=2000 | p=0.25": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     }
+    }
+   },
+   "q=0.05 | N=2000 | p=0.25": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 3,
+      "olcum": 97
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 3,
+      "olcum": 97
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 3,
+      "olcum": 97
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 3,
+      "olcum": 97
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 3,
+      "olcum": 97
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 3,
+      "olcum": 97
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 3,
+      "olcum": 97
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 3,
+      "olcum": 97
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 3,
+      "olcum": 97
+     }
+    }
+   },
+   "q=0.1 | N=2000 | p=0.25": {
+    "v1": 3,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 49,
+      "belirsiz": 40,
+      "olcum": 11
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 49,
+      "belirsiz": 40,
+      "olcum": 11
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 49,
+      "belirsiz": 40,
+      "olcum": 11
+     },
+     "F≥2 · N≥250": {
+      "sabit": 49,
+      "belirsiz": 40,
+      "olcum": 11
+     },
+     "F≥2 · N≥500": {
+      "sabit": 49,
+      "belirsiz": 40,
+      "olcum": 11
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 49,
+      "belirsiz": 40,
+      "olcum": 11
+     },
+     "F≥3 · N≥250": {
+      "sabit": 7,
+      "belirsiz": 74,
+      "olcum": 19
+     },
+     "F≥3 · N≥500": {
+      "sabit": 7,
+      "belirsiz": 74,
+      "olcum": 19
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 7,
+      "belirsiz": 74,
+      "olcum": 19
+     }
+    }
+   },
+   "q=0.2 | N=2000 | p=0.25": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 78,
+      "belirsiz": 22,
+      "olcum": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 78,
+      "belirsiz": 22,
+      "olcum": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 78,
+      "belirsiz": 22,
+      "olcum": 0
+     }
+    }
+   },
+   "q=0.02 | N=2000 | p=0.6": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     }
+    }
+   },
+   "q=0.05 | N=2000 | p=0.6": {
+    "v1": 2,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 58,
+      "belirsiz": 2,
+      "olcum": 40
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 58,
+      "belirsiz": 2,
+      "olcum": 40
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 58,
+      "belirsiz": 2,
+      "olcum": 40
+     },
+     "F≥2 · N≥250": {
+      "sabit": 25,
+      "belirsiz": 5,
+      "olcum": 70
+     },
+     "F≥2 · N≥500": {
+      "sabit": 25,
+      "belirsiz": 5,
+      "olcum": 70
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 25,
+      "belirsiz": 5,
+      "olcum": 70
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 9,
+      "olcum": 91
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 9,
+      "olcum": 91
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 9,
+      "olcum": 91
+     }
+    }
+   },
+   "q=0.1 | N=2000 | p=0.6": {
+    "v1": 99,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 27,
+      "belirsiz": 72,
+      "olcum": 1
+     },
+     "F≥3 · N≥500": {
+      "sabit": 27,
+      "belirsiz": 72,
+      "olcum": 1
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 27,
+      "belirsiz": 72,
+      "olcum": 1
+     }
+    }
+   },
+   "q=0.2 | N=2000 | p=0.6": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     }
+    }
+   },
+   "q=0.02 | N=10000 | p=0": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     }
+    }
+   },
+   "q=0.05 | N=10000 | p=0": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     }
+    }
+   },
+   "q=0.1 | N=10000 | p=0": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 49,
+      "olcum": 51
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 49,
+      "olcum": 51
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 49,
+      "olcum": 51
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 49,
+      "olcum": 51
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 49,
+      "olcum": 51
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 49,
+      "olcum": 51
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 49,
+      "olcum": 51
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 49,
+      "olcum": 51
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 49,
+      "olcum": 51
+     }
+    }
+   },
+   "q=0.2 | N=10000 | p=0": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 100,
+      "olcum": 0
+     }
+    }
+   },
+   "q=0.02 | N=10000 | p=0.25": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     }
+    }
+   },
+   "q=0.05 | N=10000 | p=0.25": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 68,
+      "belirsiz": 0,
+      "olcum": 32
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 68,
+      "belirsiz": 0,
+      "olcum": 32
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 68,
+      "belirsiz": 0,
+      "olcum": 32
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     }
+    }
+   },
+   "q=0.1 | N=10000 | p=0.25": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 91,
+      "belirsiz": 9,
+      "olcum": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 91,
+      "belirsiz": 9,
+      "olcum": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 91,
+      "belirsiz": 9,
+      "olcum": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 87,
+      "olcum": 13
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 87,
+      "olcum": 13
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 87,
+      "olcum": 13
+     }
+    }
+   },
+   "q=0.2 | N=10000 | p=0.25": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 97,
+      "belirsiz": 3,
+      "olcum": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 97,
+      "belirsiz": 3,
+      "olcum": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 97,
+      "belirsiz": 3,
+      "olcum": 0
+     }
+    }
+   },
+   "q=0.02 | N=10000 | p=0.6": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 0,
+      "olcum": 100
+     }
+    }
+   },
+   "q=0.05 | N=10000 | p=0.6": {
+    "v1": 0,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 4,
+      "belirsiz": 1,
+      "olcum": 95
+     },
+     "F≥2 · N≥500": {
+      "sabit": 4,
+      "belirsiz": 1,
+      "olcum": 95
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 4,
+      "belirsiz": 1,
+      "olcum": 95
+     },
+     "F≥3 · N≥250": {
+      "sabit": 0,
+      "belirsiz": 1,
+      "olcum": 99
+     },
+     "F≥3 · N≥500": {
+      "sabit": 0,
+      "belirsiz": 1,
+      "olcum": 99
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 0,
+      "belirsiz": 1,
+      "olcum": 99
+     }
+    }
+   },
+   "q=0.1 | N=10000 | p=0.6": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 10,
+      "belirsiz": 90,
+      "olcum": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 10,
+      "belirsiz": 90,
+      "olcum": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 10,
+      "belirsiz": 90,
+      "olcum": 0
+     }
+    }
+   },
+   "q=0.2 | N=10000 | p=0.6": {
+    "v1": 100,
+    "v2": {
+     "F≥1.5 · N≥250": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥500": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥1.5 · N≥1000": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥2 · N≥250": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥2 · N≥500": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥2 · N≥1000": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥3 · N≥250": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥3 · N≥500": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     },
+     "F≥3 · N≥1000": {
+      "sabit": 100,
+      "belirsiz": 0,
+      "olcum": 0
+     }
+    }
+   }
+  }
+ },
+ "gercek": {
+  "EMSC+ISC Türkiye": {
+   "n": 88333,
+   "v1": {
+    "olcum": 51293,
+    "olasi_sabit": 36558,
+    "sifir_belirsiz": 482
+   },
+   "rejim": {
+    "temel 10/15/5": {
+     "segmentler": [
+      "EMSC tamsayi 1998–2023",
+      "EMSC ondalikli 2024–2026",
+      "ISC tamsayi 1905–1964",
+      "ISC ondalikli 1965–1997"
+     ]
+    },
+    "dar 10/12/8": {
+     "segmentler": [
+      "EMSC tamsayi 1998–2006",
+      "EMSC ondalikli 2007–2009",
+      "EMSC tamsayi 2010–2023",
+      "EMSC ondalikli 2024–2026",
+      "ISC tamsayi 1905–1964",
+      "ISC ondalikli 1965–1989",
+      "ISC tamsayi 1990–1990",
+      "ISC ondalikli 1991–1995",
+      "ISC tamsayi 1996–1996",
+      "ISC ondalikli 1997–1997"
+     ]
+    },
+    "geniş 10/20/3": {
+     "segmentler": [
+      "EMSC tamsayi 1998–2023",
+      "EMSC ondalikli 2024–2026",
+      "ISC tamsayi 1905–1965",
+      "ISC ondalikli 1966–1997"
+     ]
+    },
+    "düşük 5/10/2": {
+     "segmentler": [
+      "EMSC ondalikli 1998–2011",
+      "EMSC tamsayi 2012–2023",
+      "EMSC ondalikli 2024–2026",
+      "ISC tamsayi 1905–1964",
+      "ISC ondalikli 1965–1997"
+     ]
+    }
+   },
+   "izgara": {
+    "temel 10/15/5 · F≥1.5 · N≥250": {
+     "sayac": {
+      "olcum": 46538,
+      "olasi_sabit": 4051,
+      "sifir_belirsiz": 482,
+      "belirlenemez": 37262
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=73411): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=7135): 5→S(F2.8) 7→S(F2.3) 10→S(F1.76)",
+      "ISC tamsayi 1905–1964 (n=173): 10→B 15→B 35→B",
+      "ISC ondalikli 1965–1997 (n=7132): 1→S(F3.46) 5→S(F3.07) 10→S(F5.04) 35→S(F4.7)"
+     ]
+    },
+    "temel 10/15/5 · F≥1.5 · N≥500": {
+     "sayac": {
+      "olcum": 46538,
+      "olasi_sabit": 4051,
+      "sifir_belirsiz": 482,
+      "belirlenemez": 37262
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=73411): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=7135): 5→S(F2.8) 7→S(F2.3) 10→S(F1.76)",
+      "ISC tamsayi 1905–1964 (n=173): 10→B 15→B 35→B",
+      "ISC ondalikli 1965–1997 (n=7132): 1→S(F3.46) 5→S(F3.07) 10→S(F5.04) 35→S(F4.7)"
+     ]
+    },
+    "temel 10/15/5 · F≥1.5 · N≥1000": {
+     "sayac": {
+      "olcum": 46538,
+      "olasi_sabit": 4051,
+      "sifir_belirsiz": 482,
+      "belirlenemez": 37262
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=73411): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=7135): 5→S(F2.8) 7→S(F2.3) 10→S(F1.76)",
+      "ISC tamsayi 1905–1964 (n=173): 10→B 15→B 35→B",
+      "ISC ondalikli 1965–1997 (n=7132): 1→S(F3.46) 5→S(F3.07) 10→S(F5.04) 35→S(F4.7)"
+     ]
+    },
+    "temel 10/15/5 · F≥2 · N≥250": {
+     "sayac": {
+      "olcum": 46538,
+      "olasi_sabit": 3522,
+      "belirlenemez": 37791,
+      "sifir_belirsiz": 482
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=73411): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=7135): 5→S(F2.8) 7→S(F2.3) 10→B(F1.76)",
+      "ISC tamsayi 1905–1964 (n=173): 10→B 15→B 35→B",
+      "ISC ondalikli 1965–1997 (n=7132): 1→S(F3.46) 5→S(F3.07) 10→S(F5.04) 35→S(F4.7)"
+     ]
+    },
+    "temel 10/15/5 · F≥2 · N≥500": {
+     "sayac": {
+      "olcum": 46538,
+      "olasi_sabit": 3522,
+      "belirlenemez": 37791,
+      "sifir_belirsiz": 482
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=73411): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=7135): 5→S(F2.8) 7→S(F2.3) 10→B(F1.76)",
+      "ISC tamsayi 1905–1964 (n=173): 10→B 15→B 35→B",
+      "ISC ondalikli 1965–1997 (n=7132): 1→S(F3.46) 5→S(F3.07) 10→S(F5.04) 35→S(F4.7)"
+     ]
+    },
+    "temel 10/15/5 · F≥2 · N≥1000": {
+     "sayac": {
+      "olcum": 46538,
+      "olasi_sabit": 3522,
+      "belirlenemez": 37791,
+      "sifir_belirsiz": 482
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=73411): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=7135): 5→S(F2.8) 7→S(F2.3) 10→B(F1.76)",
+      "ISC tamsayi 1905–1964 (n=173): 10→B 15→B 35→B",
+      "ISC ondalikli 1965–1997 (n=7132): 1→S(F3.46) 5→S(F3.07) 10→S(F5.04) 35→S(F4.7)"
+     ]
+    },
+    "temel 10/15/5 · F≥3 · N≥250": {
+     "sayac": {
+      "olcum": 46538,
+      "belirlenemez": 38961,
+      "sifir_belirsiz": 482,
+      "olasi_sabit": 2352
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=73411): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=7135): 5→B(F2.8) 7→B(F2.3) 10→B(F1.76)",
+      "ISC tamsayi 1905–1964 (n=173): 10→B 15→B 35→B",
+      "ISC ondalikli 1965–1997 (n=7132): 1→S(F3.46) 5→S(F3.07) 10→S(F5.04) 35→S(F4.7)"
+     ]
+    },
+    "temel 10/15/5 · F≥3 · N≥500": {
+     "sayac": {
+      "olcum": 46538,
+      "belirlenemez": 38961,
+      "sifir_belirsiz": 482,
+      "olasi_sabit": 2352
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=73411): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=7135): 5→B(F2.8) 7→B(F2.3) 10→B(F1.76)",
+      "ISC tamsayi 1905–1964 (n=173): 10→B 15→B 35→B",
+      "ISC ondalikli 1965–1997 (n=7132): 1→S(F3.46) 5→S(F3.07) 10→S(F5.04) 35→S(F4.7)"
+     ]
+    },
+    "temel 10/15/5 · F≥3 · N≥1000": {
+     "sayac": {
+      "olcum": 46538,
+      "belirlenemez": 38961,
+      "sifir_belirsiz": 482,
+      "olasi_sabit": 2352
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=73411): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=7135): 5→B(F2.8) 7→B(F2.3) 10→B(F1.76)",
+      "ISC tamsayi 1905–1964 (n=173): 10→B 15→B 35→B",
+      "ISC ondalikli 1965–1997 (n=7132): 1→S(F3.46) 5→S(F3.07) 10→S(F5.04) 35→S(F4.7)"
+     ]
+    },
+    "dar 10/12/8 · F≥1.5 · N≥500": {
+     "sayac": {
+      "olcum": 45706,
+      "olasi_sabit": 10215,
+      "sifir_belirsiz": 482,
+      "belirlenemez": 31930
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2006 (n=22419): 2→B 5→B 10→B",
+      "EMSC ondalikli 2007–2009 (n=14907): 2→S(F12.92) 5→S(F5.21) 8→B(F1.51) 10→S(F10.01) 30→S(F21.49)",
+      "EMSC tamsayi 2010–2023 (n=36085): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=7135): 5→S(F2.8) 7→S(F2.3) 10→S(F1.76)",
+      "ISC tamsayi 1905–1964 (n=173): 10→B 15→B 35→B",
+      "ISC ondalikli 1965–1989 (n=2368): 10→S(F5.14)",
+      "ISC tamsayi 1990–1990 (n=440): 1→B 10→B",
+      "ISC ondalikli 1991–1995 (n=1920): 5→B(F4.58) 10→S(F4.71)",
+      "ISC tamsayi 1996–1996 (n=1403): 1→B 5→B 10→B 29→B",
+      "ISC ondalikli 1997–1997 (n=1001): 5→B(F3.13) 10→S(F5.37)"
+     ]
+    },
+    "geniş 10/20/3 · F≥1.5 · N≥500": {
+     "sayac": {
+      "olcum": 46537,
+      "olasi_sabit": 4039,
+      "sifir_belirsiz": 482,
+      "belirlenemez": 37275
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=73411): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=7135): 5→S(F2.8) 7→S(F2.3) 10→S(F1.76)",
+      "ISC tamsayi 1905–1965 (n=229): 10→B 15→B 35→B",
+      "ISC ondalikli 1966–1997 (n=7076): 1→S(F3.46) 5→S(F3.08) 10→S(F5.01) 35→S(F4.59)"
+     ]
+    },
+    "düşük 5/10/2 · F≥1.5 · N≥500": {
+     "sayac": {
+      "olcum": 40433,
+      "olasi_sabit": 33597,
+      "sifir_belirsiz": 482,
+      "belirlenemez": 13821
+     },
+     "kararlar": [
+      "EMSC ondalikli 1998–2011 (n=46504): 2→S(F18.67) 5→S(F9.24) 8→S(F1.83) 10→S(F13.61) 15→S(F3.6) 30→S(F56.51) 40→S(F9.09)",
+      "EMSC tamsayi 2012–2023 (n=26907): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=7135): 5→S(F2.8) 7→S(F2.3) 10→S(F1.76)",
+      "ISC tamsayi 1905–1964 (n=173): 10→B 15→B 35→B",
+      "ISC ondalikli 1965–1997 (n=7132): 1→S(F3.46) 5→S(F3.07) 10→S(F5.04) 35→S(F4.7)"
+     ]
+    }
+   }
+  },
+  "Adıyaman fikstürü": {
+   "n": 4231,
+   "v1": {
+    "olcum": 2321,
+    "olasi_sabit": 1899,
+    "sifir_belirsiz": 11
+   },
+   "rejim": {
+    "temel 10/15/5": {
+     "segmentler": [
+      "EMSC tamsayi 1998–2023",
+      "EMSC ondalikli 2024–2026",
+      "ISC tamsayi 1905–1964",
+      "ISC ondalikli 1965–1997"
+     ]
+    },
+    "dar 10/12/8": {
+     "segmentler": [
+      "EMSC tamsayi 1998–2006",
+      "EMSC ondalikli 2007–2009",
+      "EMSC tamsayi 2010–2023",
+      "EMSC ondalikli 2024–2026",
+      "ISC tamsayi 1905–1964",
+      "ISC ondalikli 1965–1989",
+      "ISC tamsayi 1990–1990",
+      "ISC ondalikli 1991–1995",
+      "ISC tamsayi 1996–1996",
+      "ISC ondalikli 1997–1997"
+     ]
+    },
+    "geniş 10/20/3": {
+     "segmentler": [
+      "EMSC tamsayi 1998–2023",
+      "EMSC ondalikli 2024–2026",
+      "ISC tamsayi 1905–1965",
+      "ISC ondalikli 1966–1997"
+     ]
+    },
+    "düşük 5/10/2": {
+     "segmentler": [
+      "EMSC ondalikli 1998–2011",
+      "EMSC tamsayi 2012–2023",
+      "EMSC ondalikli 2024–2026",
+      "ISC tamsayi 1905–1964",
+      "ISC ondalikli 1965–1997"
+     ]
+    }
+   },
+   "izgara": {
+    "temel 10/15/5 · F≥1.5 · N≥250": {
+     "sayac": {
+      "olasi_sabit": 83,
+      "olcum": 1883,
+      "belirlenemez": 2254,
+      "sifir_belirsiz": 11
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=3751): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=390): 5→B(F3.7) 7→S(F3.94)",
+      "ISC tamsayi 1905–1964 (n=2): 10→B",
+      "ISC ondalikli 1965–1997 (n=77): 7→B 10→B"
+     ]
+    },
+    "temel 10/15/5 · F≥1.5 · N≥500": {
+     "sayac": {
+      "belirlenemez": 2337,
+      "olcum": 1883,
+      "sifir_belirsiz": 11
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=3751): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=390): 5→B 7→B",
+      "ISC tamsayi 1905–1964 (n=2): 10→B",
+      "ISC ondalikli 1965–1997 (n=77): 7→B 10→B"
+     ]
+    },
+    "temel 10/15/5 · F≥1.5 · N≥1000": {
+     "sayac": {
+      "belirlenemez": 2337,
+      "olcum": 1883,
+      "sifir_belirsiz": 11
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=3751): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=390): 5→B 7→B",
+      "ISC tamsayi 1905–1964 (n=2): 10→B",
+      "ISC ondalikli 1965–1997 (n=77): 7→B 10→B"
+     ]
+    },
+    "temel 10/15/5 · F≥2 · N≥250": {
+     "sayac": {
+      "olasi_sabit": 83,
+      "olcum": 1883,
+      "belirlenemez": 2254,
+      "sifir_belirsiz": 11
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=3751): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=390): 5→B(F3.7) 7→S(F3.94)",
+      "ISC tamsayi 1905–1964 (n=2): 10→B",
+      "ISC ondalikli 1965–1997 (n=77): 7→B 10→B"
+     ]
+    },
+    "temel 10/15/5 · F≥2 · N≥500": {
+     "sayac": {
+      "belirlenemez": 2337,
+      "olcum": 1883,
+      "sifir_belirsiz": 11
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=3751): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=390): 5→B 7→B",
+      "ISC tamsayi 1905–1964 (n=2): 10→B",
+      "ISC ondalikli 1965–1997 (n=77): 7→B 10→B"
+     ]
+    },
+    "temel 10/15/5 · F≥2 · N≥1000": {
+     "sayac": {
+      "belirlenemez": 2337,
+      "olcum": 1883,
+      "sifir_belirsiz": 11
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=3751): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=390): 5→B 7→B",
+      "ISC tamsayi 1905–1964 (n=2): 10→B",
+      "ISC ondalikli 1965–1997 (n=77): 7→B 10→B"
+     ]
+    },
+    "temel 10/15/5 · F≥3 · N≥250": {
+     "sayac": {
+      "olasi_sabit": 83,
+      "olcum": 1883,
+      "belirlenemez": 2254,
+      "sifir_belirsiz": 11
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=3751): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=390): 5→B(F3.7) 7→S(F3.94)",
+      "ISC tamsayi 1905–1964 (n=2): 10→B",
+      "ISC ondalikli 1965–1997 (n=77): 7→B 10→B"
+     ]
+    },
+    "temel 10/15/5 · F≥3 · N≥500": {
+     "sayac": {
+      "belirlenemez": 2337,
+      "olcum": 1883,
+      "sifir_belirsiz": 11
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=3751): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=390): 5→B 7→B",
+      "ISC tamsayi 1905–1964 (n=2): 10→B",
+      "ISC ondalikli 1965–1997 (n=77): 7→B 10→B"
+     ]
+    },
+    "temel 10/15/5 · F≥3 · N≥1000": {
+     "sayac": {
+      "belirlenemez": 2337,
+      "olcum": 1883,
+      "sifir_belirsiz": 11
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=3751): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=390): 5→B 7→B",
+      "ISC tamsayi 1905–1964 (n=2): 10→B",
+      "ISC ondalikli 1965–1997 (n=77): 7→B 10→B"
+     ]
+    },
+    "dar 10/12/8 · F≥1.5 · N≥500": {
+     "sayac": {
+      "belirlenemez": 2418,
+      "olcum": 1802,
+      "sifir_belirsiz": 11
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2006 (n=594): 2→B 5→B 10→B",
+      "EMSC ondalikli 2007–2009 (n=654): 2→B(F17.05) 5→B 8→B(F1.11) 10→B(F2.6)",
+      "EMSC tamsayi 2010–2023 (n=2503): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=390): 5→B 7→B",
+      "ISC tamsayi 1905–1964 (n=2): 10→B",
+      "ISC ondalikli 1965–1989 (n=41): 9→B",
+      "ISC ondalikli 1991–1995 (n=8): 7→B 11→B",
+      "ISC tamsayi 1996–1996 (n=16): 5→B 10→B 12→B 14→B",
+      "ISC ondalikli 1997–1997 (n=12): 5→B 6→B 8→B 10→B 14→B"
+     ]
+    },
+    "geniş 10/20/3 · F≥1.5 · N≥500": {
+     "sayac": {
+      "belirlenemez": 2337,
+      "olcum": 1883,
+      "sifir_belirsiz": 11
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=3751): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=390): 5→B 7→B",
+      "ISC tamsayi 1905–1965 (n=4): 10→B",
+      "ISC ondalikli 1966–1997 (n=75): 7→B 10→B"
+     ]
+    },
+    "düşük 5/10/2 · F≥1.5 · N≥500": {
+     "sayac": {
+      "belirlenemez": 2471,
+      "olcum": 1749,
+      "sifir_belirsiz": 11
+     },
+     "kararlar": [
+      "EMSC ondalikli 1998–2011 (n=1522): 2→B(F18.23) 5→B 8→B(F1.38) 10→B(F4.25)",
+      "EMSC tamsayi 2012–2023 (n=2229): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=390): 5→B 7→B",
+      "ISC tamsayi 1905–1964 (n=2): 10→B",
+      "ISC ondalikli 1965–1997 (n=77): 7→B 10→B"
+     ]
+    }
+   }
+  },
+  "İzmit-doğu fikstürü": {
+   "n": 2267,
+   "v1": {
+    "olcum": 906,
+    "olasi_sabit": 1357,
+    "sifir_belirsiz": 4
+   },
+   "rejim": {
+    "temel 10/15/5": {
+     "segmentler": [
+      "EMSC tamsayi 1998–2023",
+      "EMSC ondalikli 2024–2026",
+      "ISC tamsayi 1905–1964",
+      "ISC ondalikli 1965–1997"
+     ]
+    },
+    "dar 10/12/8": {
+     "segmentler": [
+      "EMSC tamsayi 1998–2006",
+      "EMSC ondalikli 2007–2009",
+      "EMSC tamsayi 2010–2023",
+      "EMSC ondalikli 2024–2026",
+      "ISC tamsayi 1905–1964",
+      "ISC ondalikli 1965–1989",
+      "ISC tamsayi 1990–1990",
+      "ISC ondalikli 1991–1995",
+      "ISC tamsayi 1996–1996",
+      "ISC ondalikli 1997–1997"
+     ]
+    },
+    "geniş 10/20/3": {
+     "segmentler": [
+      "EMSC tamsayi 1998–2023",
+      "EMSC ondalikli 2024–2026",
+      "ISC tamsayi 1905–1965",
+      "ISC ondalikli 1966–1997"
+     ]
+    },
+    "düşük 5/10/2": {
+     "segmentler": [
+      "EMSC ondalikli 1998–2011",
+      "EMSC tamsayi 2012–2023",
+      "EMSC ondalikli 2024–2026",
+      "ISC tamsayi 1905–1964",
+      "ISC ondalikli 1965–1997"
+     ]
+    }
+   },
+   "izgara": {
+    "temel 10/15/5 · F≥1.5 · N≥250": {
+     "sayac": {
+      "olcum": 883,
+      "belirlenemez": 1380,
+      "sifir_belirsiz": 4
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=2134): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=39): 7→B",
+      "ISC tamsayi 1905–1964 (n=7): 15→B 25→B 30→B 35→B",
+      "ISC ondalikli 1965–1997 (n=83): 7→B 11→B"
+     ]
+    },
+    "temel 10/15/5 · F≥1.5 · N≥500": {
+     "sayac": {
+      "olcum": 883,
+      "belirlenemez": 1380,
+      "sifir_belirsiz": 4
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=2134): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=39): 7→B",
+      "ISC tamsayi 1905–1964 (n=7): 15→B 25→B 30→B 35→B",
+      "ISC ondalikli 1965–1997 (n=83): 7→B 11→B"
+     ]
+    },
+    "temel 10/15/5 · F≥1.5 · N≥1000": {
+     "sayac": {
+      "olcum": 883,
+      "belirlenemez": 1380,
+      "sifir_belirsiz": 4
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=2134): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=39): 7→B",
+      "ISC tamsayi 1905–1964 (n=7): 15→B 25→B 30→B 35→B",
+      "ISC ondalikli 1965–1997 (n=83): 7→B 11→B"
+     ]
+    },
+    "temel 10/15/5 · F≥2 · N≥250": {
+     "sayac": {
+      "olcum": 883,
+      "belirlenemez": 1380,
+      "sifir_belirsiz": 4
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=2134): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=39): 7→B",
+      "ISC tamsayi 1905–1964 (n=7): 15→B 25→B 30→B 35→B",
+      "ISC ondalikli 1965–1997 (n=83): 7→B 11→B"
+     ]
+    },
+    "temel 10/15/5 · F≥2 · N≥500": {
+     "sayac": {
+      "olcum": 883,
+      "belirlenemez": 1380,
+      "sifir_belirsiz": 4
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=2134): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=39): 7→B",
+      "ISC tamsayi 1905–1964 (n=7): 15→B 25→B 30→B 35→B",
+      "ISC ondalikli 1965–1997 (n=83): 7→B 11→B"
+     ]
+    },
+    "temel 10/15/5 · F≥2 · N≥1000": {
+     "sayac": {
+      "olcum": 883,
+      "belirlenemez": 1380,
+      "sifir_belirsiz": 4
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=2134): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=39): 7→B",
+      "ISC tamsayi 1905–1964 (n=7): 15→B 25→B 30→B 35→B",
+      "ISC ondalikli 1965–1997 (n=83): 7→B 11→B"
+     ]
+    },
+    "temel 10/15/5 · F≥3 · N≥250": {
+     "sayac": {
+      "olcum": 883,
+      "belirlenemez": 1380,
+      "sifir_belirsiz": 4
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=2134): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=39): 7→B",
+      "ISC tamsayi 1905–1964 (n=7): 15→B 25→B 30→B 35→B",
+      "ISC ondalikli 1965–1997 (n=83): 7→B 11→B"
+     ]
+    },
+    "temel 10/15/5 · F≥3 · N≥500": {
+     "sayac": {
+      "olcum": 883,
+      "belirlenemez": 1380,
+      "sifir_belirsiz": 4
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=2134): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=39): 7→B",
+      "ISC tamsayi 1905–1964 (n=7): 15→B 25→B 30→B 35→B",
+      "ISC ondalikli 1965–1997 (n=83): 7→B 11→B"
+     ]
+    },
+    "temel 10/15/5 · F≥3 · N≥1000": {
+     "sayac": {
+      "olcum": 883,
+      "belirlenemez": 1380,
+      "sifir_belirsiz": 4
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=2134): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=39): 7→B",
+      "ISC tamsayi 1905–1964 (n=7): 15→B 25→B 30→B 35→B",
+      "ISC ondalikli 1965–1997 (n=83): 7→B 11→B"
+     ]
+    },
+    "dar 10/12/8 · F≥1.5 · N≥500": {
+     "sayac": {
+      "olcum": 797,
+      "belirlenemez": 1466,
+      "sifir_belirsiz": 4
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2006 (n=1643): 2→B 5→B 10→B",
+      "EMSC ondalikli 2007–2009 (n=192): 2→B 5→B 8→B 10→B",
+      "EMSC tamsayi 2010–2023 (n=299): 2→B 5→B 7→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=39): 7→B",
+      "ISC tamsayi 1905–1964 (n=7): 15→B 25→B 30→B 35→B",
+      "ISC ondalikli 1965–1989 (n=31): 9→B 11→B",
+      "ISC tamsayi 1990–1990 (n=4): 8→B 12→B",
+      "ISC ondalikli 1991–1995 (n=34): 5→B 7→B 10→B",
+      "ISC tamsayi 1996–1996 (n=7): 5→B 7→B 10→B 11→B 12→B 14→B",
+      "ISC ondalikli 1997–1997 (n=7): 5→B 10→B 13→B"
+     ]
+    },
+    "geniş 10/20/3 · F≥1.5 · N≥500": {
+     "sayac": {
+      "olcum": 883,
+      "belirlenemez": 1380,
+      "sifir_belirsiz": 4
+     },
+     "kararlar": [
+      "EMSC tamsayi 1998–2023 (n=2134): 2→B 5→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=39): 7→B",
+      "ISC tamsayi 1905–1965 (n=7): 15→B 25→B 30→B 35→B",
+      "ISC ondalikli 1966–1997 (n=83): 7→B 11→B"
+     ]
+    },
+    "düşük 5/10/2 · F≥1.5 · N≥500": {
+     "sayac": {
+      "olcum": 837,
+      "belirlenemez": 1426,
+      "sifir_belirsiz": 4
+     },
+     "kararlar": [
+      "EMSC ondalikli 1998–2011 (n=1903): 2→B(F4.7) 5→B 10→B(F12.27)",
+      "EMSC tamsayi 2012–2023 (n=231): 2→B 5→B 7→B 10→B",
+      "EMSC ondalikli 2024–2026 (n=39): 7→B",
+      "ISC tamsayi 1905–1964 (n=7): 15→B 25→B 30→B 35→B",
+      "ISC ondalikli 1965–1997 (n=83): 7→B 11→B"
+     ]
+    }
+   }
+  },
+  "EMSC Marmara (ayrı ürün)": {
+   "n": 25206,
+   "v1": {
+    "olcum": 21378,
+    "olasi_sabit": 3805,
+    "sifir_belirsiz": 23
+   },
+   "rejim": {
+    "temel 10/15/5": {
+     "segmentler": [
+      "EMSC-MARMARA tamsayi 1997–2006",
+      "EMSC-MARMARA ondalikli 2007–2011",
+      "EMSC-MARMARA tamsayi 2012–2022",
+      "EMSC-MARMARA ondalikli 2023–2025"
+     ]
+    },
+    "dar 10/12/8": {
+     "segmentler": [
+      "EMSC-MARMARA tamsayi 1997–2006",
+      "EMSC-MARMARA ondalikli 2007–2011",
+      "EMSC-MARMARA tamsayi 2012–2022",
+      "EMSC-MARMARA ondalikli 2023–2025"
+     ]
+    },
+    "geniş 10/20/3": {
+     "segmentler": [
+      "EMSC-MARMARA tamsayi 1997–2022",
+      "EMSC-MARMARA ondalikli 2023–2025"
+     ]
+    },
+    "düşük 5/10/2": {
+     "segmentler": [
+      "EMSC-MARMARA tamsayi 1997–2006",
+      "EMSC-MARMARA ondalikli 2007–2011",
+      "EMSC-MARMARA tamsayi 2012–2022",
+      "EMSC-MARMARA ondalikli 2023–2025"
+     ]
+    }
+   },
+   "izgara": {
+    "temel 10/15/5 · F≥1.5 · N≥250": {
+     "sayac": {
+      "olcum": 15792,
+      "belirlenemez": 5607,
+      "sifir_belirsiz": 23,
+      "olasi_sabit": 3784
+     },
+     "kararlar": [
+      "EMSC-MARMARA tamsayi 1997–2006 (n=5332): 2→B 5→B 10→B",
+      "EMSC-MARMARA ondalikli 2007–2011 (n=8311): 2→S(F5.35) 5→S(F5.66) 7→B(F0.31) 10→S(F9.69) 12→S(F4.47) 15→S(F4.7)",
+      "EMSC-MARMARA tamsayi 2012–2022 (n=9232): 5→B",
+      "EMSC-MARMARA ondalikli 2023–2025 (n=2308): 5→B(F1.14) 7→S(F2.57)"
+     ]
+    },
+    "temel 10/15/5 · F≥1.5 · N≥500": {
+     "sayac": {
+      "olcum": 15792,
+      "belirlenemez": 5607,
+      "sifir_belirsiz": 23,
+      "olasi_sabit": 3784
+     },
+     "kararlar": [
+      "EMSC-MARMARA tamsayi 1997–2006 (n=5332): 2→B 5→B 10→B",
+      "EMSC-MARMARA ondalikli 2007–2011 (n=8311): 2→S(F5.35) 5→S(F5.66) 7→B(F0.31) 10→S(F9.69) 12→S(F4.47) 15→S(F4.7)",
+      "EMSC-MARMARA tamsayi 2012–2022 (n=9232): 5→B",
+      "EMSC-MARMARA ondalikli 2023–2025 (n=2308): 5→B(F1.14) 7→S(F2.57)"
+     ]
+    },
+    "temel 10/15/5 · F≥1.5 · N≥1000": {
+     "sayac": {
+      "olcum": 15792,
+      "belirlenemez": 5607,
+      "sifir_belirsiz": 23,
+      "olasi_sabit": 3784
+     },
+     "kararlar": [
+      "EMSC-MARMARA tamsayi 1997–2006 (n=5332): 2→B 5→B 10→B",
+      "EMSC-MARMARA ondalikli 2007–2011 (n=8311): 2→S(F5.35) 5→S(F5.66) 7→B(F0.31) 10→S(F9.69) 12→S(F4.47) 15→S(F4.7)",
+      "EMSC-MARMARA tamsayi 2012–2022 (n=9232): 5→B",
+      "EMSC-MARMARA ondalikli 2023–2025 (n=2308): 5→B(F1.14) 7→S(F2.57)"
+     ]
+    },
+    "temel 10/15/5 · F≥2 · N≥250": {
+     "sayac": {
+      "olcum": 15792,
+      "belirlenemez": 5607,
+      "sifir_belirsiz": 23,
+      "olasi_sabit": 3784
+     },
+     "kararlar": [
+      "EMSC-MARMARA tamsayi 1997–2006 (n=5332): 2→B 5→B 10→B",
+      "EMSC-MARMARA ondalikli 2007–2011 (n=8311): 2→S(F5.35) 5→S(F5.66) 7→B(F0.31) 10→S(F9.69) 12→S(F4.47) 15→S(F4.7)",
+      "EMSC-MARMARA tamsayi 2012–2022 (n=9232): 5→B",
+      "EMSC-MARMARA ondalikli 2023–2025 (n=2308): 5→B(F1.14) 7→S(F2.57)"
+     ]
+    },
+    "temel 10/15/5 · F≥2 · N≥500": {
+     "sayac": {
+      "olcum": 15792,
+      "belirlenemez": 5607,
+      "sifir_belirsiz": 23,
+      "olasi_sabit": 3784
+     },
+     "kararlar": [
+      "EMSC-MARMARA tamsayi 1997–2006 (n=5332): 2→B 5→B 10→B",
+      "EMSC-MARMARA ondalikli 2007–2011 (n=8311): 2→S(F5.35) 5→S(F5.66) 7→B(F0.31) 10→S(F9.69) 12→S(F4.47) 15→S(F4.7)",
+      "EMSC-MARMARA tamsayi 2012–2022 (n=9232): 5→B",
+      "EMSC-MARMARA ondalikli 2023–2025 (n=2308): 5→B(F1.14) 7→S(F2.57)"
+     ]
+    },
+    "temel 10/15/5 · F≥2 · N≥1000": {
+     "sayac": {
+      "olcum": 15792,
+      "belirlenemez": 5607,
+      "sifir_belirsiz": 23,
+      "olasi_sabit": 3784
+     },
+     "kararlar": [
+      "EMSC-MARMARA tamsayi 1997–2006 (n=5332): 2→B 5→B 10→B",
+      "EMSC-MARMARA ondalikli 2007–2011 (n=8311): 2→S(F5.35) 5→S(F5.66) 7→B(F0.31) 10→S(F9.69) 12→S(F4.47) 15→S(F4.7)",
+      "EMSC-MARMARA tamsayi 2012–2022 (n=9232): 5→B",
+      "EMSC-MARMARA ondalikli 2023–2025 (n=2308): 5→B(F1.14) 7→S(F2.57)"
+     ]
+    },
+    "temel 10/15/5 · F≥3 · N≥250": {
+     "sayac": {
+      "olcum": 15792,
+      "belirlenemez": 5976,
+      "sifir_belirsiz": 23,
+      "olasi_sabit": 3415
+     },
+     "kararlar": [
+      "EMSC-MARMARA tamsayi 1997–2006 (n=5332): 2→B 5→B 10→B",
+      "EMSC-MARMARA ondalikli 2007–2011 (n=8311): 2→S(F5.35) 5→S(F5.66) 7→B(F0.31) 10→S(F9.69) 12→S(F4.47) 15→S(F4.7)",
+      "EMSC-MARMARA tamsayi 2012–2022 (n=9232): 5→B",
+      "EMSC-MARMARA ondalikli 2023–2025 (n=2308): 5→B(F1.14) 7→B(F2.57)"
+     ]
+    },
+    "temel 10/15/5 · F≥3 · N≥500": {
+     "sayac": {
+      "olcum": 15792,
+      "belirlenemez": 5976,
+      "sifir_belirsiz": 23,
+      "olasi_sabit": 3415
+     },
+     "kararlar": [
+      "EMSC-MARMARA tamsayi 1997–2006 (n=5332): 2→B 5→B 10→B",
+      "EMSC-MARMARA ondalikli 2007–2011 (n=8311): 2→S(F5.35) 5→S(F5.66) 7→B(F0.31) 10→S(F9.69) 12→S(F4.47) 15→S(F4.7)",
+      "EMSC-MARMARA tamsayi 2012–2022 (n=9232): 5→B",
+      "EMSC-MARMARA ondalikli 2023–2025 (n=2308): 5→B(F1.14) 7→B(F2.57)"
+     ]
+    },
+    "temel 10/15/5 · F≥3 · N≥1000": {
+     "sayac": {
+      "olcum": 15792,
+      "belirlenemez": 5976,
+      "sifir_belirsiz": 23,
+      "olasi_sabit": 3415
+     },
+     "kararlar": [
+      "EMSC-MARMARA tamsayi 1997–2006 (n=5332): 2→B 5→B 10→B",
+      "EMSC-MARMARA ondalikli 2007–2011 (n=8311): 2→S(F5.35) 5→S(F5.66) 7→B(F0.31) 10→S(F9.69) 12→S(F4.47) 15→S(F4.7)",
+      "EMSC-MARMARA tamsayi 2012–2022 (n=9232): 5→B",
+      "EMSC-MARMARA ondalikli 2023–2025 (n=2308): 5→B(F1.14) 7→B(F2.57)"
+     ]
+    },
+    "dar 10/12/8 · F≥1.5 · N≥500": {
+     "sayac": {
+      "olcum": 15792,
+      "belirlenemez": 5607,
+      "sifir_belirsiz": 23,
+      "olasi_sabit": 3784
+     },
+     "kararlar": [
+      "EMSC-MARMARA tamsayi 1997–2006 (n=5332): 2→B 5→B 10→B",
+      "EMSC-MARMARA ondalikli 2007–2011 (n=8311): 2→S(F5.35) 5→S(F5.66) 7→B(F0.31) 10→S(F9.69) 12→S(F4.47) 15→S(F4.7)",
+      "EMSC-MARMARA tamsayi 2012–2022 (n=9232): 5→B",
+      "EMSC-MARMARA ondalikli 2023–2025 (n=2308): 5→B(F1.14) 7→S(F2.57)"
+     ]
+    },
+    "geniş 10/20/3 · F≥1.5 · N≥500": {
+     "sayac": {
+      "olcum": 20263,
+      "belirlenemez": 4551,
+      "sifir_belirsiz": 23,
+      "olasi_sabit": 369
+     },
+     "kararlar": [
+      "EMSC-MARMARA tamsayi 1997–2022 (n=22875): 2→B 10→B",
+      "EMSC-MARMARA ondalikli 2023–2025 (n=2308): 5→B(F1.14) 7→S(F2.57)"
+     ]
+    },
+    "düşük 5/10/2 · F≥1.5 · N≥500": {
+     "sayac": {
+      "olcum": 15792,
+      "belirlenemez": 5607,
+      "sifir_belirsiz": 23,
+      "olasi_sabit": 3784
+     },
+     "kararlar": [
+      "EMSC-MARMARA tamsayi 1997–2006 (n=5332): 2→B 5→B 10→B",
+      "EMSC-MARMARA ondalikli 2007–2011 (n=8311): 2→S(F5.35) 5→S(F5.66) 7→B(F0.31) 10→S(F9.69) 12→S(F4.47) 15→S(F4.7)",
+      "EMSC-MARMARA tamsayi 2012–2022 (n=9232): 5→B",
+      "EMSC-MARMARA ondalikli 2023–2025 (n=2308): 5→B(F1.14) 7→S(F2.57)"
+     ]
+    }
+   }
+  },
+  "AFAD Marmara (örneklem)": {
+   "n": 2000,
+   "v1": {
+    "olcum": 1783,
+    "olasi_sabit": 216,
+    "sifir_belirsiz": 1
+   },
+   "rejim": {
+    "temel 10/15/5": {
+     "segmentler": [
+      "AFAD ondalikli 2001–2025"
+     ]
+    },
+    "dar 10/12/8": {
+     "segmentler": [
+      "AFAD ondalikli 2001–2025"
+     ]
+    },
+    "geniş 10/20/3": {
+     "segmentler": [
+      "AFAD ondalikli 2001–2025"
+     ]
+    },
+    "düşük 5/10/2": {
+     "segmentler": [
+      "AFAD ondalikli 2001–2025"
+     ]
+    }
+   },
+   "izgara": {
+    "temel 10/15/5 · F≥1.5 · N≥250": {
+     "sayac": {
+      "olcum": 1820,
+      "olasi_sabit": 179,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "AFAD ondalikli 2001–2025 (n=1999): 1→S(F6.49) 7→S(F1.59)"
+     ]
+    },
+    "temel 10/15/5 · F≥1.5 · N≥500": {
+     "sayac": {
+      "olcum": 1820,
+      "olasi_sabit": 179,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "AFAD ondalikli 2001–2025 (n=1999): 1→S(F6.49) 7→S(F1.59)"
+     ]
+    },
+    "temel 10/15/5 · F≥1.5 · N≥1000": {
+     "sayac": {
+      "olcum": 1820,
+      "olasi_sabit": 179,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "AFAD ondalikli 2001–2025 (n=1999): 1→S(F6.49) 7→S(F1.59)"
+     ]
+    },
+    "temel 10/15/5 · F≥2 · N≥250": {
+     "sayac": {
+      "olcum": 1820,
+      "olasi_sabit": 38,
+      "belirlenemez": 141,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "AFAD ondalikli 2001–2025 (n=1999): 1→S(F6.49) 7→B(F1.59)"
+     ]
+    },
+    "temel 10/15/5 · F≥2 · N≥500": {
+     "sayac": {
+      "olcum": 1820,
+      "olasi_sabit": 38,
+      "belirlenemez": 141,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "AFAD ondalikli 2001–2025 (n=1999): 1→S(F6.49) 7→B(F1.59)"
+     ]
+    },
+    "temel 10/15/5 · F≥2 · N≥1000": {
+     "sayac": {
+      "olcum": 1820,
+      "olasi_sabit": 38,
+      "belirlenemez": 141,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "AFAD ondalikli 2001–2025 (n=1999): 1→S(F6.49) 7→B(F1.59)"
+     ]
+    },
+    "temel 10/15/5 · F≥3 · N≥250": {
+     "sayac": {
+      "olcum": 1820,
+      "olasi_sabit": 38,
+      "belirlenemez": 141,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "AFAD ondalikli 2001–2025 (n=1999): 1→S(F6.49) 7→B(F1.59)"
+     ]
+    },
+    "temel 10/15/5 · F≥3 · N≥500": {
+     "sayac": {
+      "olcum": 1820,
+      "olasi_sabit": 38,
+      "belirlenemez": 141,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "AFAD ondalikli 2001–2025 (n=1999): 1→S(F6.49) 7→B(F1.59)"
+     ]
+    },
+    "temel 10/15/5 · F≥3 · N≥1000": {
+     "sayac": {
+      "olcum": 1820,
+      "olasi_sabit": 38,
+      "belirlenemez": 141,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "AFAD ondalikli 2001–2025 (n=1999): 1→S(F6.49) 7→B(F1.59)"
+     ]
+    },
+    "dar 10/12/8 · F≥1.5 · N≥500": {
+     "sayac": {
+      "olcum": 1820,
+      "olasi_sabit": 179,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "AFAD ondalikli 2001–2025 (n=1999): 1→S(F6.49) 7→S(F1.59)"
+     ]
+    },
+    "geniş 10/20/3 · F≥1.5 · N≥500": {
+     "sayac": {
+      "olcum": 1820,
+      "olasi_sabit": 179,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "AFAD ondalikli 2001–2025 (n=1999): 1→S(F6.49) 7→S(F1.59)"
+     ]
+    },
+    "düşük 5/10/2 · F≥1.5 · N≥500": {
+     "sayac": {
+      "olcum": 1820,
+      "olasi_sabit": 179,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "AFAD ondalikli 2001–2025 (n=1999): 1→S(F6.49) 7→S(F1.59)"
+     ]
+    }
+   }
+  },
+  "USGS yıllık": {
+   "n": 2000,
+   "v1": {
+    "olasi_sabit": 1152,
+    "olcum": 847,
+    "sifir_belirsiz": 1
+   },
+   "rejim": {
+    "temel 10/15/5": {
+     "segmentler": [
+      "USGS ondalikli 2025–2026"
+     ]
+    },
+    "dar 10/12/8": {
+     "segmentler": [
+      "USGS ondalikli 2025–2026"
+     ]
+    },
+    "geniş 10/20/3": {
+     "segmentler": [
+      "USGS ondalikli 2025–2026"
+     ]
+    },
+    "düşük 5/10/2": {
+     "segmentler": [
+      "USGS ondalikli 2025–2026"
+     ]
+    }
+   },
+   "izgara": {
+    "temel 10/15/5 · F≥1.5 · N≥250": {
+     "sayac": {
+      "olasi_sabit": 1150,
+      "olcum": 849,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "USGS ondalikli 2025–2026 (n=1999): 10→S(F35.12) 35→S(F15.18)"
+     ]
+    },
+    "temel 10/15/5 · F≥1.5 · N≥500": {
+     "sayac": {
+      "olasi_sabit": 1150,
+      "olcum": 849,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "USGS ondalikli 2025–2026 (n=1999): 10→S(F35.12) 35→S(F15.18)"
+     ]
+    },
+    "temel 10/15/5 · F≥1.5 · N≥1000": {
+     "sayac": {
+      "olasi_sabit": 1150,
+      "olcum": 849,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "USGS ondalikli 2025–2026 (n=1999): 10→S(F35.12) 35→S(F15.18)"
+     ]
+    },
+    "temel 10/15/5 · F≥2 · N≥250": {
+     "sayac": {
+      "olasi_sabit": 1150,
+      "olcum": 849,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "USGS ondalikli 2025–2026 (n=1999): 10→S(F35.12) 35→S(F15.18)"
+     ]
+    },
+    "temel 10/15/5 · F≥2 · N≥500": {
+     "sayac": {
+      "olasi_sabit": 1150,
+      "olcum": 849,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "USGS ondalikli 2025–2026 (n=1999): 10→S(F35.12) 35→S(F15.18)"
+     ]
+    },
+    "temel 10/15/5 · F≥2 · N≥1000": {
+     "sayac": {
+      "olasi_sabit": 1150,
+      "olcum": 849,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "USGS ondalikli 2025–2026 (n=1999): 10→S(F35.12) 35→S(F15.18)"
+     ]
+    },
+    "temel 10/15/5 · F≥3 · N≥250": {
+     "sayac": {
+      "olasi_sabit": 1150,
+      "olcum": 849,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "USGS ondalikli 2025–2026 (n=1999): 10→S(F35.12) 35→S(F15.18)"
+     ]
+    },
+    "temel 10/15/5 · F≥3 · N≥500": {
+     "sayac": {
+      "olasi_sabit": 1150,
+      "olcum": 849,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "USGS ondalikli 2025–2026 (n=1999): 10→S(F35.12) 35→S(F15.18)"
+     ]
+    },
+    "temel 10/15/5 · F≥3 · N≥1000": {
+     "sayac": {
+      "olasi_sabit": 1150,
+      "olcum": 849,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "USGS ondalikli 2025–2026 (n=1999): 10→S(F35.12) 35→S(F15.18)"
+     ]
+    },
+    "dar 10/12/8 · F≥1.5 · N≥500": {
+     "sayac": {
+      "olasi_sabit": 1150,
+      "olcum": 849,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "USGS ondalikli 2025–2026 (n=1999): 10→S(F35.12) 35→S(F15.18)"
+     ]
+    },
+    "geniş 10/20/3 · F≥1.5 · N≥500": {
+     "sayac": {
+      "olasi_sabit": 1150,
+      "olcum": 849,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "USGS ondalikli 2025–2026 (n=1999): 10→S(F35.12) 35→S(F15.18)"
+     ]
+    },
+    "düşük 5/10/2 · F≥1.5 · N≥500": {
+     "sayac": {
+      "olasi_sabit": 1150,
+      "olcum": 849,
+      "sifir_belirsiz": 1
+     },
+     "kararlar": [
+      "USGS ondalikli 2025–2026 (n=1999): 10→S(F35.12) 35→S(F15.18)"
+     ]
+    }
+   }
+  },
+  "ISC-GEM küresel": {
+   "n": 74159,
+   "v1": {
+    "olasi_sabit": 24559,
+    "dusuk_kalite": 11379,
+    "olcum": 38211,
+    "sifir_belirsiz": 10
+   },
+   "rejim": {
+    "temel 10/15/5": {
+     "segmentler": [
+      "ISCGEM tamsayi 1904–1951",
+      "ISCGEM ondalikli 1952–2021"
+     ]
+    },
+    "dar 10/12/8": {
+     "segmentler": [
+      "ISCGEM tamsayi 1904–1951",
+      "ISCGEM ondalikli 1952–1957",
+      "ISCGEM tamsayi 1958–1960",
+      "ISCGEM ondalikli 1961–2021"
+     ]
+    },
+    "geniş 10/20/3": {
+     "segmentler": [
+      "ISCGEM tamsayi 1904–1951",
+      "ISCGEM ondalikli 1952–2021"
+     ]
+    },
+    "düşük 5/10/2": {
+     "segmentler": [
+      "ISCGEM tamsayi 1904–1951",
+      "ISCGEM ondalikli 1952–2021"
+     ]
+    }
+   },
+   "izgara": {
+    "temel 10/15/5 · F≥1.5 · N≥250": {
+     "sayac": {
+      "belirlenemez": 5621,
+      "dusuk_kalite": 9098,
+      "olcum": 43646,
+      "olasi_sabit": 15784,
+      "sifir_belirsiz": 10
+     },
+     "kararlar": [
+      "ISCGEM tamsayi 1904–1951 (n=6572): 10→B 15→B 25→B 35→B",
+      "ISCGEM ondalikli 1952–2021 (n=67577): 10→S(F29.72) 15→S(F8.02) 20→S(F2.2) 25→S(F2.82) 30→S(F1.92) 35→S(F4.13)"
+     ]
+    },
+    "temel 10/15/5 · F≥1.5 · N≥500": {
+     "sayac": {
+      "belirlenemez": 5621,
+      "dusuk_kalite": 9098,
+      "olcum": 43646,
+      "olasi_sabit": 15784,
+      "sifir_belirsiz": 10
+     },
+     "kararlar": [
+      "ISCGEM tamsayi 1904–1951 (n=6572): 10→B 15→B 25→B 35→B",
+      "ISCGEM ondalikli 1952–2021 (n=67577): 10→S(F29.72) 15→S(F8.02) 20→S(F2.2) 25→S(F2.82) 30→S(F1.92) 35→S(F4.13)"
+     ]
+    },
+    "temel 10/15/5 · F≥1.5 · N≥1000": {
+     "sayac": {
+      "belirlenemez": 5621,
+      "dusuk_kalite": 9098,
+      "olcum": 43646,
+      "olasi_sabit": 15784,
+      "sifir_belirsiz": 10
+     },
+     "kararlar": [
+      "ISCGEM tamsayi 1904–1951 (n=6572): 10→B 15→B 25→B 35→B",
+      "ISCGEM ondalikli 1952–2021 (n=67577): 10→S(F29.72) 15→S(F8.02) 20→S(F2.2) 25→S(F2.82) 30→S(F1.92) 35→S(F4.13)"
+     ]
+    },
+    "temel 10/15/5 · F≥2 · N≥250": {
+     "sayac": {
+      "belirlenemez": 5621,
+      "dusuk_kalite": 9448,
+      "olcum": 43682,
+      "olasi_sabit": 15398,
+      "sifir_belirsiz": 10
+     },
+     "kararlar": [
+      "ISCGEM tamsayi 1904–1951 (n=6572): 10→B 15→B 25→B 35→B",
+      "ISCGEM ondalikli 1952–2021 (n=67577): 10→S(F29.72) 15→S(F8.02) 20→S(F2.2) 25→S(F2.82) 35→S(F4.13)"
+     ]
+    },
+    "temel 10/15/5 · F≥2 · N≥500": {
+     "sayac": {
+      "belirlenemez": 5621,
+      "dusuk_kalite": 9448,
+      "olcum": 43682,
+      "olasi_sabit": 15398,
+      "sifir_belirsiz": 10
+     },
+     "kararlar": [
+      "ISCGEM tamsayi 1904–1951 (n=6572): 10→B 15→B 25→B 35→B",
+      "ISCGEM ondalikli 1952–2021 (n=67577): 10→S(F29.72) 15→S(F8.02) 20→S(F2.2) 25→S(F2.82) 35→S(F4.13)"
+     ]
+    },
+    "temel 10/15/5 · F≥2 · N≥1000": {
+     "sayac": {
+      "belirlenemez": 5621,
+      "dusuk_kalite": 9448,
+      "olcum": 43682,
+      "olasi_sabit": 15398,
+      "sifir_belirsiz": 10
+     },
+     "kararlar": [
+      "ISCGEM tamsayi 1904–1951 (n=6572): 10→B 15→B 25→B 35→B",
+      "ISCGEM ondalikli 1952–2021 (n=67577): 10→S(F29.72) 15→S(F8.02) 20→S(F2.2) 25→S(F2.82) 35→S(F4.13)"
+     ]
+    },
+    "temel 10/15/5 · F≥3 · N≥250": {
+     "sayac": {
+      "belirlenemez": 5621,
+      "dusuk_kalite": 11106,
+      "olcum": 43845,
+      "olasi_sabit": 13577,
+      "sifir_belirsiz": 10
+     },
+     "kararlar": [
+      "ISCGEM tamsayi 1904–1951 (n=6572): 10→B 15→B 25→B 35→B",
+      "ISCGEM ondalikli 1952–2021 (n=67577): 10→S(F29.72) 15→S(F8.02) 35→S(F4.13)"
+     ]
+    },
+    "temel 10/15/5 · F≥3 · N≥500": {
+     "sayac": {
+      "belirlenemez": 5621,
+      "dusuk_kalite": 11106,
+      "olcum": 43845,
+      "olasi_sabit": 13577,
+      "sifir_belirsiz": 10
+     },
+     "kararlar": [
+      "ISCGEM tamsayi 1904–1951 (n=6572): 10→B 15→B 25→B 35→B",
+      "ISCGEM ondalikli 1952–2021 (n=67577): 10→S(F29.72) 15→S(F8.02) 35→S(F4.13)"
+     ]
+    },
+    "temel 10/15/5 · F≥3 · N≥1000": {
+     "sayac": {
+      "belirlenemez": 5621,
+      "dusuk_kalite": 11106,
+      "olcum": 43845,
+      "olasi_sabit": 13577,
+      "sifir_belirsiz": 10
+     },
+     "kararlar": [
+      "ISCGEM tamsayi 1904–1951 (n=6572): 10→B 15→B 25→B 35→B",
+      "ISCGEM ondalikli 1952–2021 (n=67577): 10→S(F29.72) 15→S(F8.02) 35→S(F4.13)"
+     ]
+    },
+    "dar 10/12/8 · F≥1.5 · N≥500": {
+     "sayac": {
+      "belirlenemez": 6444,
+      "dusuk_kalite": 9206,
+      "olcum": 43655,
+      "olasi_sabit": 14844,
+      "sifir_belirsiz": 10
+     },
+     "kararlar": [
+      "ISCGEM tamsayi 1904–1951 (n=6572): 10→B 15→B 25→B 35→B",
+      "ISCGEM ondalikli 1952–1957 (n=1416): 15→S(F73.93) 20→B 25→B(F5.71) 35→S(F23.27)",
+      "ISCGEM tamsayi 1958–1960 (n=874): 15→B 20→B 25→B 35→B",
+      "ISCGEM ondalikli 1961–2021 (n=65287): 10→S(F31.01) 15→S(F7.59) 20→S(F2.1) 25→S(F2.52) 30→S(F1.91) 35→S(F3.62)"
+     ]
+    },
+    "geniş 10/20/3 · F≥1.5 · N≥500": {
+     "sayac": {
+      "belirlenemez": 5621,
+      "dusuk_kalite": 9098,
+      "olcum": 43646,
+      "olasi_sabit": 15784,
+      "sifir_belirsiz": 10
+     },
+     "kararlar": [
+      "ISCGEM tamsayi 1904–1951 (n=6572): 10→B 15→B 25→B 35→B",
+      "ISCGEM ondalikli 1952–2021 (n=67577): 10→S(F29.72) 15→S(F8.02) 20→S(F2.2) 25→S(F2.82) 30→S(F1.92) 35→S(F4.13)"
+     ]
+    },
+    "düşük 5/10/2 · F≥1.5 · N≥500": {
+     "sayac": {
+      "belirlenemez": 5621,
+      "dusuk_kalite": 9098,
+      "olcum": 43646,
+      "olasi_sabit": 15784,
+      "sifir_belirsiz": 10
+     },
+     "kararlar": [
+      "ISCGEM tamsayi 1904–1951 (n=6572): 10→B 15→B 25→B 35→B",
+      "ISCGEM ondalikli 1952–2021 (n=67577): 10→S(F29.72) 15→S(F8.02) 20→S(F2.2) 25→S(F2.82) 30→S(F1.92) 35→S(F4.13)"
+     ]
+    }
+   },
+   "v1_depqA_sabit": 5676
+  }
+ }
+}

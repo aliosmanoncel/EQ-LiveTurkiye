@@ -1,0 +1,648 @@
+{
+ "gercek": {
+  "EMSC+ISC Türkiye": {
+   "n": 88333,
+   "v1": {
+    "olcum": 51293,
+    "olasi_sabit": 36558,
+    "sifir_belirsiz": 482
+   },
+   "v2": {
+    "olcum": 46538,
+    "olasi_sabit": 4051,
+    "sifir_belirsiz": 482,
+    "belirlenemez": 37262
+   },
+   "v2gruplar": [
+    {
+     "grup": "EMSC tamsayi 1998–2023",
+     "n": 73411,
+     "p": 0.053,
+     "kararlar": [
+      "2 km %17.3 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]",
+      "5 km %15.5 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]",
+      "10 km %17.9 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]"
+     ]
+    },
+    {
+     "grup": "EMSC ondalikli 2024–2026",
+     "n": 7135,
+     "p": 0.578,
+     "kararlar": [
+      "5 km %6.3 → olasi_sabit (F=2.8, z=11.59) [ondalik_fazlalik,yerel_tepe,onceden_gozlenen_kume]",
+      "7 km %10.0 → olasi_sabit (F=2.3, z=12.47) [ondalik_fazlalik,yerel_tepe]",
+      "10 km %7.4 → olasi_sabit (F=1.76, z=7.84) [ondalik_fazlalik,yerel_tepe,onceden_gozlenen_kume]"
+     ]
+    },
+    {
+     "grup": "ISC tamsayi 1905–1964",
+     "n": 173,
+     "p": 0.012,
+     "kararlar": [
+      "10 km %11.0 → belirlenemez [kucuk_grup,sik_tekrar,onceden_gozlenen_kume]",
+      "15 km %23.7 → belirlenemez [kucuk_grup,sik_tekrar]",
+      "35 km %36.4 → belirlenemez [kucuk_grup,sik_tekrar,onceden_gozlenen_kume]"
+     ]
+    },
+    {
+     "grup": "ISC ondalikli 1965–1997",
+     "n": 7132,
+     "p": 0.188,
+     "kararlar": [
+      "1 km %4.3 → olasi_sabit (F=3.46, z=5.15) [ondalik_fazlalik]",
+      "5 km %8.6 → olasi_sabit (F=3.07, z=6.89) [ondalik_fazlalik,yerel_tepe]",
+      "10 km %17.2 → olasi_sabit (F=5.04, z=11.72) [ondalik_fazlalik,yerel_tepe,onceden_gozlenen_kume]",
+      "35 km %2.9 → olasi_sabit (F=4.7, z=4.74) [ondalik_fazlalik,onceden_gozlenen_kume]"
+     ]
+    }
+   ]
+  },
+  "EMSC Marmara": {
+   "n": 25206,
+   "v1": {
+    "olcum": 21378,
+    "olasi_sabit": 3805,
+    "sifir_belirsiz": 23
+   },
+   "v2": {
+    "olcum": 15792,
+    "belirlenemez": 5607,
+    "sifir_belirsiz": 23,
+    "olasi_sabit": 3784
+   },
+   "v2gruplar": [
+    {
+     "grup": "EMSC tamsayi 1997–2006",
+     "n": 5332,
+     "p": 0.011,
+     "kararlar": [
+      "2 km %5.3 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]",
+      "5 km %14.4 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]",
+      "10 km %25.1 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]"
+     ]
+    },
+    {
+     "grup": "EMSC ondalikli 2007–2011",
+     "n": 8311,
+     "p": 0.167,
+     "kararlar": [
+      "2 km %7.8 → olasi_sabit (F=5.35, z=8.08) [ondalik_fazlalik,yerel_tepe,onceden_gozlenen_kume]",
+      "5 km %13.0 → olasi_sabit (F=5.66, z=10.58) [ondalik_fazlalik,yerel_tepe,onceden_gozlenen_kume]",
+      "7 km %18.9 → belirlenemez (F=0.31, z=-28.51) [yerel_tepe,ondalik_fazlalik_yok]",
+      "10 km %12.6 → olasi_sabit (F=9.69, z=11.41) [ondalik_fazlalik,yerel_tepe,onceden_gozlenen_kume]",
+      "12 km %4.5 → olasi_sabit (F=4.47, z=5.82) [ondalik_fazlalik]",
+      "15 km %3.2 → olasi_sabit (F=4.7, z=5.03) [ondalik_fazlalik]"
+     ]
+    },
+    {
+     "grup": "EMSC tamsayi 2012–2022",
+     "n": 9232,
+     "p": 0,
+     "kararlar": [
+      "5 km %16.6 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]"
+     ]
+    },
+    {
+     "grup": "EMSC ondalikli 2023–2025",
+     "n": 2308,
+     "p": 0.631,
+     "kararlar": [
+      "5 km %5.1 → belirlenemez (F=1.14, z=1.01) [yerel_tepe,ondalik_fazlalik_yok,onceden_gozlenen_kume]",
+      "7 km %16.0 → olasi_sabit (F=2.57, z=10.52) [ondalik_fazlalik,yerel_tepe]"
+     ]
+    }
+   ]
+  },
+  "AFAD Marmara (örneklem)": {
+   "n": 2000,
+   "v1": {
+    "olcum": 1783,
+    "olasi_sabit": 216,
+    "sifir_belirsiz": 1
+   },
+   "v2": {
+    "olcum": 1820,
+    "olasi_sabit": 179,
+    "sifir_belirsiz": 1
+   },
+   "v2gruplar": [
+    {
+     "grup": "AFAD ondalikli 2001–2025",
+     "n": 1999,
+     "p": 0.838,
+     "kararlar": [
+      "1 km %1.9 → olasi_sabit (F=6.49, z=7.23) [ondalik_fazlalik]",
+      "7 km %7.1 → olasi_sabit (F=1.59, z=4.43) [ondalik_fazlalik,yerel_tepe,onceden_gozlenen_kume]"
+     ]
+    }
+   ]
+  },
+  "USGS yıllık": {
+   "n": 2000,
+   "v1": {
+    "olasi_sabit": 1152,
+    "olcum": 847,
+    "sifir_belirsiz": 1
+   },
+   "v2": {
+    "olasi_sabit": 1150,
+    "olcum": 849,
+    "sifir_belirsiz": 1
+   },
+   "v2gruplar": [
+    {
+     "grup": "USGS ondalikli 2025–2026",
+     "n": 1999,
+     "p": 0.311,
+     "kararlar": [
+      "10 km %50.9 → olasi_sabit (F=35.12, z=18.12) [ondalik_fazlalik,yerel_tepe,bilinen_varsayilan]",
+      "35 km %6.6 → olasi_sabit (F=15.18, z=6.23) [ondalik_fazlalik,yerel_tepe]"
+     ]
+    }
+   ]
+  },
+  "ISC-GEM küresel": {
+   "n": 74159,
+   "v1": {
+    "olasi_sabit": 24559,
+    "dusuk_kalite": 11379,
+    "olcum": 38211,
+    "sifir_belirsiz": 10
+   },
+   "v2": {
+    "belirlenemez": 5621,
+    "dusuk_kalite": 9098,
+    "olcum": 43646,
+    "olasi_sabit": 15784,
+    "sifir_belirsiz": 10
+   },
+   "v2gruplar": [
+    {
+     "grup": "ISCGEM tamsayi 1904–1951",
+     "n": 6572,
+     "p": 0.014,
+     "kararlar": [
+      "10 km %9.6 → belirlenemez [yerel_tepe,cozunurluk_yetersiz]",
+      "15 km %52.1 → belirlenemez [yerel_tepe,cozunurluk_yetersiz]",
+      "25 km %7.3 → belirlenemez [yerel_tepe,cozunurluk_yetersiz]",
+      "35 km %21.1 → belirlenemez [yerel_tepe,cozunurluk_yetersiz]"
+     ]
+    },
+    {
+     "grup": "ISCGEM ondalikli 1952–2021",
+     "n": 67577,
+     "p": 0.523,
+     "kararlar": [
+      "10 km %14.1 → olasi_sabit (F=29.72, z=82.7) [ondalik_fazlalik,yerel_tepe]",
+      "15 km %12.3 → olasi_sabit (F=8.02, z=67.66) [ondalik_fazlalik,yerel_tepe]",
+      "20 km %3.0 → olasi_sabit (F=2.2, z=18.73) [ondalik_fazlalik]",
+      "25 km %3.1 → olasi_sabit (F=2.82, z=23.15) [ondalik_fazlalik]",
+      "30 km %1.7 → olasi_sabit (F=1.92, z=12.29) [ondalik_fazlalik]",
+      "35 km %2.6 → olasi_sabit (F=4.13, z=25.92) [ondalik_fazlalik]"
+     ]
+    }
+   ],
+   "olasiSabit_depqA": {
+    "v1": 5676,
+    "v2": 0
+   }
+  },
+  "Adıyaman fikstürü": {
+   "n": 4231,
+   "v1": {
+    "olcum": 2321,
+    "olasi_sabit": 1899,
+    "sifir_belirsiz": 11
+   },
+   "v2": {
+    "belirlenemez": 2373,
+    "olcum": 1847,
+    "sifir_belirsiz": 11
+   },
+   "v2gruplar": [
+    {
+     "grup": "EMSC ondalikli 1998–2000",
+     "n": 51,
+     "p": 0.02,
+     "kararlar": [
+      "2 km %19.6 → belirlenemez [kucuk_grup,sik_tekrar,onceden_gozlenen_kume]",
+      "5 km %13.7 → belirlenemez [kucuk_grup,sik_tekrar,onceden_gozlenen_kume]",
+      "8 km %7.8 → belirlenemez [kucuk_grup,sik_tekrar]",
+      "10 km %35.3 → belirlenemez [kucuk_grup,sik_tekrar,onceden_gozlenen_kume]"
+     ]
+    },
+    {
+     "grup": "EMSC tamsayi 2001–2008",
+     "n": 1033,
+     "p": 0.033,
+     "kararlar": [
+      "2 km %25.8 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]",
+      "5 km %22.0 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]",
+      "10 km %14.2 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]"
+     ]
+    },
+    {
+     "grup": "EMSC ondalikli 2009–2010",
+     "n": 307,
+     "p": 0.117,
+     "kararlar": [
+      "2 km %34.5 → belirlenemez [kucuk_grup,sik_tekrar,onceden_gozlenen_kume]",
+      "5 km %16.6 → belirlenemez [kucuk_grup,sik_tekrar,onceden_gozlenen_kume]",
+      "7 km %10.4 → belirlenemez [kucuk_grup,sik_tekrar]",
+      "10 km %8.1 → belirlenemez [kucuk_grup,sik_tekrar,onceden_gozlenen_kume]"
+     ]
+    },
+    {
+     "grup": "EMSC tamsayi 2011–2023",
+     "n": 2360,
+     "p": 0.029,
+     "kararlar": [
+      "2 km %8.6 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]",
+      "5 km %40.6 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]",
+      "10 km %7.0 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]"
+     ]
+    },
+    {
+     "grup": "EMSC ondalikli 2024–2026",
+     "n": 390,
+     "p": 0.6,
+     "kararlar": [
+      "5 km %10.0 → belirlenemez [kucuk_grup,sik_tekrar,onceden_gozlenen_kume]",
+      "7 km %21.3 → belirlenemez [kucuk_grup,sik_tekrar]"
+     ]
+    },
+    {
+     "grup": "ISC tamsayi 1905–1997",
+     "n": 79,
+     "p": 0.127,
+     "kararlar": [
+      "7 km %6.3 → belirlenemez [kucuk_grup,sik_tekrar]",
+      "10 km %31.6 → belirlenemez [kucuk_grup,sik_tekrar,onceden_gozlenen_kume]"
+     ]
+    }
+   ]
+  },
+  "Adıyaman (Türkiye rejimleriyle)": {
+   "n": 4231,
+   "v2": {
+    "belirlenemez": 2337,
+    "olcum": 1883,
+    "sifir_belirsiz": 11
+   },
+   "v2gruplar": [
+    {
+     "grup": "EMSC tamsayi 1998–2023",
+     "n": 3751,
+     "p": 0.037,
+     "kararlar": [
+      "2 km %15.6 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]",
+      "5 km %33.1 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]",
+      "10 km %9.5 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]"
+     ]
+    },
+    {
+     "grup": "EMSC ondalikli 2024–2026",
+     "n": 390,
+     "p": 0.6,
+     "kararlar": [
+      "5 km %10.0 → belirlenemez [kucuk_grup,sik_tekrar,onceden_gozlenen_kume]",
+      "7 km %21.3 → belirlenemez [kucuk_grup,sik_tekrar]"
+     ]
+    },
+    {
+     "grup": "ISC tamsayi 1905–1964",
+     "n": 2,
+     "p": 0,
+     "kararlar": [
+      "10 km %100.0 → belirlenemez [kucuk_grup,sik_tekrar,onceden_gozlenen_kume]"
+     ]
+    },
+    {
+     "grup": "ISC ondalikli 1965–1997",
+     "n": 77,
+     "p": 0.13,
+     "kararlar": [
+      "7 km %6.5 → belirlenemez [kucuk_grup,sik_tekrar]",
+      "10 km %29.9 → belirlenemez [kucuk_grup,sik_tekrar,onceden_gozlenen_kume]"
+     ]
+    }
+   ]
+  }
+ },
+ "segmentler_TR": [
+  {
+   "kaynak": "EMSC",
+   "rejim": "tamsayi",
+   "y0": 1998,
+   "y1": 2023
+  },
+  {
+   "kaynak": "EMSC",
+   "rejim": "ondalikli",
+   "y0": 2024,
+   "y1": 2026
+  },
+  {
+   "kaynak": "ISC",
+   "rejim": "tamsayi",
+   "y0": 1905,
+   "y1": 1964
+  },
+  {
+   "kaynak": "ISC",
+   "rejim": "ondalikli",
+   "y0": 1965,
+   "y1": 1997
+  }
+ ],
+ "yp": {
+  "σ=0,7 N=100 p=0": {
+   "v1_sabit": 1,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 1
+  },
+  "σ=0,7 N=100 p=0.25": {
+   "v1_sabit": 1,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 1
+  },
+  "σ=0,7 N=1000 p=0": {
+   "v1_sabit": 1,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 1
+  },
+  "σ=0,7 N=1000 p=0.25": {
+   "v1_sabit": 1,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 1
+  },
+  "σ=0,7 N=10000 p=0": {
+   "v1_sabit": 1,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 1
+  },
+  "σ=0,7 N=10000 p=0.25": {
+   "v1_sabit": 1,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 1
+  },
+  "σ=1,0 N=100 p=0": {
+   "v1_sabit": 0.98,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 1
+  },
+  "σ=1,0 N=100 p=0.25": {
+   "v1_sabit": 0.97,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 1
+  },
+  "σ=1,0 N=1000 p=0": {
+   "v1_sabit": 1,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 1
+  },
+  "σ=1,0 N=1000 p=0.25": {
+   "v1_sabit": 1,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 1
+  },
+  "σ=1,0 N=10000 p=0": {
+   "v1_sabit": 1,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 1
+  },
+  "σ=1,0 N=10000 p=0.25": {
+   "v1_sabit": 1,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 1
+  },
+  "σ=1,5 N=100 p=0": {
+   "v1_sabit": 0.13,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 1
+  },
+  "σ=1,5 N=100 p=0.25": {
+   "v1_sabit": 0.17,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 1
+  },
+  "σ=1,5 N=1000 p=0": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0
+  },
+  "σ=1,5 N=1000 p=0.25": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0
+  },
+  "σ=1,5 N=10000 p=0": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0
+  },
+  "σ=1,5 N=10000 p=0.25": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0
+  },
+  "σ=4 N=100 p=0": {
+   "v1_sabit": 0.13,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 1
+  },
+  "σ=4 N=100 p=0.25": {
+   "v1_sabit": 0.16,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 1
+  },
+  "σ=4 N=1000 p=0": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0
+  },
+  "σ=4 N=1000 p=0.25": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0
+  },
+  "σ=4 N=10000 p=0": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0
+  },
+  "σ=4 N=10000 p=0.25": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0
+  },
+  "lognormal N=100 p=0": {
+   "v1_sabit": 0.06,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 1
+  },
+  "lognormal N=100 p=0.25": {
+   "v1_sabit": 0.1,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 1
+  },
+  "lognormal N=1000 p=0": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0
+  },
+  "lognormal N=1000 p=0.25": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0
+  },
+  "lognormal N=10000 p=0": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0
+  },
+  "lognormal N=10000 p=0.25": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0
+  },
+  "iki tepeli N=100 p=0": {
+   "v1_sabit": 0.27,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 1
+  },
+  "iki tepeli N=100 p=0.25": {
+   "v1_sabit": 0.34,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 1
+  },
+  "iki tepeli N=1000 p=0": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0
+  },
+  "iki tepeli N=1000 p=0.25": {
+   "v1_sabit": 0.02,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0.02
+  },
+  "iki tepeli N=10000 p=0": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0
+  },
+  "iki tepeli N=10000 p=0.25": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0
+  }
+ },
+ "duyarlilik": {
+  "p=0 q=0.02 N=1000": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0
+  },
+  "p=0 q=0.02 N=10000": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0
+  },
+  "p=0 q=0.05 N=1000": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0.01
+  },
+  "p=0 q=0.05 N=10000": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0
+  },
+  "p=0 q=0.1 N=1000": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0.44
+  },
+  "p=0 q=0.1 N=10000": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0.44
+  },
+  "p=0 q=0.2 N=1000": {
+   "v1_sabit": 0.98,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 1
+  },
+  "p=0 q=0.2 N=10000": {
+   "v1_sabit": 1,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 1
+  },
+  "p=0.25 q=0.02 N=1000": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0
+  },
+  "p=0.25 q=0.02 N=10000": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0
+  },
+  "p=0.25 q=0.05 N=1000": {
+   "v1_sabit": 0,
+   "v2_sabit": 0,
+   "v2_belirlenemez": 0.06
+  },
+  "p=0.25 q=0.05 N=10000": {
+   "v1_sabit": 0,
+   "v2_sabit": 0.6,
+   "v2_belirlenemez": 0
+  },
+  "p=0.25 q=0.1 N=1000": {
+   "v1_sabit": 0.14,
+   "v2_sabit": 0.05,
+   "v2_belirlenemez": 0.65
+  },
+  "p=0.25 q=0.1 N=10000": {
+   "v1_sabit": 0,
+   "v2_sabit": 1,
+   "v2_belirlenemez": 0
+  },
+  "p=0.25 q=0.2 N=1000": {
+   "v1_sabit": 1,
+   "v2_sabit": 0.71,
+   "v2_belirlenemez": 0.29
+  },
+  "p=0.25 q=0.2 N=10000": {
+   "v1_sabit": 1,
+   "v2_sabit": 1,
+   "v2_belirlenemez": 0
+  }
+ },
+ "bagimsiz": {
+  "olcum": {
+   "n": 101,
+   "uyum": 0.248,
+   "ga95": [
+    0.174,
+    0.34
+   ]
+  },
+  "belirlenemez": {
+   "n": 24,
+   "uyum": 0.167,
+   "ga95": [
+    0.067,
+    0.359
+   ]
+  },
+  "olasi_sabit": {
+   "n": 5,
+   "uyum": 0.4,
+   "ga95": [
+    0.118,
+    0.769
+   ]
+  }
+ }
+}

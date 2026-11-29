@@ -1,0 +1,249 @@
+{
+ "v1": "derinlik-kalite/1.0.0 (2026-11-29)",
+ "v2": "derinlik-kalite/2.0.0-aday (2026-11-29)",
+ "esik": {
+  "sikPay": 0.05,
+  "tepeKat": 3,
+  "komsuKm": 3,
+  "enAzGrup": 500,
+  "rejimEsik": 0.1,
+  "rejimGir": 0.15,
+  "rejimCik": 0.05,
+  "rejimYilEnAz": 30,
+  "alfa": 0.001,
+  "fEnAz": 1.5,
+  "payEnAz": 0.01,
+  "vMaks": 60
+ },
+ "segmentler": {
+  "EMSC+ISC Türkiye": [
+   "EMSC tamsayi 1998–2023",
+   "EMSC ondalikli 2024–2026",
+   "ISC tamsayi 1905–1964",
+   "ISC ondalikli 1965–1997"
+  ],
+  "EMSC Marmara": [
+   "EMSC-MARMARA tamsayi 1997–2006",
+   "EMSC-MARMARA ondalikli 2007–2011",
+   "EMSC-MARMARA tamsayi 2012–2022",
+   "EMSC-MARMARA ondalikli 2023–2025"
+  ]
+ },
+ "kume": {
+  "Adıyaman (fikstür; EMSC+ISC)": {
+   "n": 4231,
+   "v1": {
+    "olcum": 2321,
+    "olasi_sabit": 1899,
+    "sifir_belirsiz": 11
+   },
+   "v2": {
+    "belirlenemez": 2337,
+    "olcum": 1883,
+    "sifir_belirsiz": 11
+   },
+   "gecis": {
+    "olcum → belirlenemez": 438,
+    "olcum → olcum": 1883,
+    "olasi_sabit → belirlenemez": 1899,
+    "sifir_belirsiz → sifir_belirsiz": 11
+   },
+   "v2kararlar": [
+    "EMSC tamsayi 1998–2023 (n=3751, ondalık %3.7): 2 km %15.6 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]; 5 km %33.1 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]; 10 km %9.5 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]",
+    "EMSC ondalikli 2024–2026 (n=390, ondalık %60.0): 5 km %10.0 → belirlenemez [kucuk_grup,sik_tekrar,onceden_gozlenen_kume]; 7 km %21.3 → belirlenemez [kucuk_grup,sik_tekrar]",
+    "ISC tamsayi 1905–1964 (n=2, ondalık %0.0): 10 km %100.0 → belirlenemez [kucuk_grup,sik_tekrar,onceden_gozlenen_kume]",
+    "ISC ondalikli 1965–1997 (n=77, ondalık %13.0): 7 km %6.5 → belirlenemez [kucuk_grup,sik_tekrar]; 10 km %29.9 → belirlenemez [kucuk_grup,sik_tekrar,onceden_gozlenen_kume]"
+   ]
+  },
+  "İzmit Doğusu (fikstür; EMSC+ISC)": {
+   "n": 2267,
+   "v1": {
+    "olcum": 906,
+    "olasi_sabit": 1357,
+    "sifir_belirsiz": 4
+   },
+   "v2": {
+    "olcum": 883,
+    "belirlenemez": 1380,
+    "sifir_belirsiz": 4
+   },
+   "gecis": {
+    "olcum → olcum": 871,
+    "olasi_sabit → belirlenemez": 1345,
+    "olasi_sabit → olcum": 12,
+    "olcum → belirlenemez": 35,
+    "sifir_belirsiz → sifir_belirsiz": 4
+   },
+   "v2kararlar": [
+    "EMSC tamsayi 1998–2023 (n=2134, ondalık %2.6): 2 km %12.2 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]; 5 km %19.7 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]; 10 km %30.3 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]",
+    "EMSC ondalikli 2024–2026 (n=39, ondalık %66.7): 7 km %25.6 → belirlenemez [kucuk_grup,sik_tekrar]",
+    "ISC tamsayi 1905–1964 (n=7, ondalık %0.0): 15 km %42.9 → belirlenemez [kucuk_grup,sik_tekrar]; 25 km %14.3 → belirlenemez [kucuk_grup,sik_tekrar]; 30 km %14.3 → belirlenemez [kucuk_grup,sik_tekrar]; 35 km %28.6 → belirlenemez [kucuk_grup,sik_tekrar,onceden_gozlenen_kume]",
+    "ISC ondalikli 1965–1997 (n=83, ondalık %9.6): 7 km %12.0 → belirlenemez [kucuk_grup,sik_tekrar]; 11 km %30.1 → belirlenemez [kucuk_grup,sik_tekrar]"
+   ]
+  },
+  "Marmara (EMSC ML ≥ 2,0; ayrı ürün)": {
+   "n": 25206,
+   "v1": {
+    "olcum": 21378,
+    "olasi_sabit": 3805,
+    "sifir_belirsiz": 23
+   },
+   "v2": {
+    "olcum": 15792,
+    "belirlenemez": 5607,
+    "sifir_belirsiz": 23,
+    "olasi_sabit": 3784
+   },
+   "gecis": {
+    "olcum → olcum": 15154,
+    "olasi_sabit → belirlenemez": 1619,
+    "olcum → belirlenemez": 3988,
+    "sifir_belirsiz → sifir_belirsiz": 23,
+    "olcum → olasi_sabit": 2236,
+    "olasi_sabit → olasi_sabit": 1548,
+    "olasi_sabit → olcum": 638
+   },
+   "v2kararlar": [
+    "EMSC-MARMARA tamsayi 1997–2006 (n=5332, ondalık %1.1): 2 km %5.3 → belirlenemez [yerel_tepe,cozunurluk_yetersiz]; 5 km %14.4 → belirlenemez [yerel_tepe,cozunurluk_yetersiz]; 10 km %25.1 → belirlenemez [yerel_tepe,cozunurluk_yetersiz]",
+    "EMSC-MARMARA ondalikli 2007–2011 (n=8311, ondalık %16.7): 2 km %7.8 → olasi_sabit (F=5.35, z=8.08) [ondalik_fazlalik,yerel_tepe]; 5 km %13.0 → olasi_sabit (F=5.66, z=10.58) [ondalik_fazlalik,yerel_tepe]; 7 km %18.9 → belirlenemez (F=0.31, z=-28.51) [yerel_tepe,ondalik_fazlalik_yok]; 10 km %12.6 → olasi_sabit (F=9.69, z=11.41) [ondalik_fazlalik,yerel_tepe]; 12 km %4.5 → olasi_sabit (F=4.47, z=5.82) [ondalik_fazlalik]; 15 km %3.2 → olasi_sabit (F=4.7, z=5.03) [ondalik_fazlalik]",
+    "EMSC-MARMARA tamsayi 2012–2022 (n=9232, ondalık %0.0): 5 km %16.6 → belirlenemez [yerel_tepe,cozunurluk_yetersiz]",
+    "EMSC-MARMARA ondalikli 2023–2025 (n=2308, ondalık %63.1): 5 km %5.1 → belirlenemez (F=1.14, z=1.01) [yerel_tepe,ondalik_fazlalik_yok]; 7 km %16.0 → olasi_sabit (F=2.57, z=10.52) [ondalik_fazlalik,yerel_tepe]"
+   ]
+  },
+  "EMSC+ISC Türkiye (tam)": {
+   "n": 88333,
+   "v1": {
+    "olcum": 51293,
+    "olasi_sabit": 36558,
+    "sifir_belirsiz": 482
+   },
+   "v2": {
+    "olcum": 46538,
+    "olasi_sabit": 4051,
+    "sifir_belirsiz": 482,
+    "belirlenemez": 37262
+   },
+   "gecis": {
+    "olcum → olcum": 46493,
+    "olcum → olasi_sabit": 1231,
+    "olasi_sabit → olasi_sabit": 2820,
+    "olasi_sabit → olcum": 45,
+    "sifir_belirsiz → sifir_belirsiz": 482,
+    "olasi_sabit → belirlenemez": 33693,
+    "olcum → belirlenemez": 3569
+   },
+   "v2kararlar": [
+    "EMSC tamsayi 1998–2023 (n=73411, ondalık %5.3): 2 km %17.3 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]; 5 km %15.5 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]; 10 km %17.9 → belirlenemez [yerel_tepe,cozunurluk_yetersiz,onceden_gozlenen_kume]",
+    "EMSC ondalikli 2024–2026 (n=7135, ondalık %57.8): 5 km %6.3 → olasi_sabit (F=2.8, z=11.59) [ondalik_fazlalik,yerel_tepe,onceden_gozlenen_kume]; 7 km %10.0 → olasi_sabit (F=2.3, z=12.47) [ondalik_fazlalik,yerel_tepe]; 10 km %7.4 → olasi_sabit (F=1.76, z=7.84) [ondalik_fazlalik,yerel_tepe,onceden_gozlenen_kume]",
+    "ISC tamsayi 1905–1964 (n=173, ondalık %1.2): 10 km %11.0 → belirlenemez [kucuk_grup,sik_tekrar,onceden_gozlenen_kume]; 15 km %23.7 → belirlenemez [kucuk_grup,sik_tekrar]; 35 km %36.4 → belirlenemez [kucuk_grup,sik_tekrar,onceden_gozlenen_kume]",
+    "ISC ondalikli 1965–1997 (n=7132, ondalık %18.8): 1 km %4.3 → olasi_sabit (F=3.46, z=5.15) [ondalik_fazlalik]; 5 km %8.6 → olasi_sabit (F=3.07, z=6.89) [ondalik_fazlalik,yerel_tepe]; 10 km %17.2 → olasi_sabit (F=5.04, z=11.72) [ondalik_fazlalik,yerel_tepe,onceden_gozlenen_kume]; 35 km %2.9 → olasi_sabit (F=4.7, z=4.74) [ondalik_fazlalik,onceden_gozlenen_kume]"
+   ]
+  },
+  "USGS yıllık": {
+   "n": 2000,
+   "v1": {
+    "olasi_sabit": 1152,
+    "olcum": 847,
+    "sifir_belirsiz": 1
+   },
+   "v2": {
+    "olasi_sabit": 1150,
+    "olcum": 849,
+    "sifir_belirsiz": 1
+   },
+   "gecis": {
+    "olasi_sabit → olasi_sabit": 1150,
+    "olcum → olcum": 847,
+    "olasi_sabit → olcum": 2,
+    "sifir_belirsiz → sifir_belirsiz": 1
+   },
+   "v2kararlar": [
+    "USGS ondalikli 2025–2026 (n=1999, ondalık %31.1): 10 km %50.9 → olasi_sabit (F=35.12, z=18.12) [ondalik_fazlalik,yerel_tepe,bilinen_varsayilan]; 35 km %6.6 → olasi_sabit (F=15.18, z=6.23) [ondalik_fazlalik,yerel_tepe]"
+   ],
+   "usgs10": {
+    "n": 1018,
+    "v1": [
+     "olasi_sabit"
+    ],
+    "v2": [
+     "olasi_sabit"
+    ],
+    "gerekce": [
+     "ondalik_fazlalik",
+     "yerel_tepe",
+     "bilinen_varsayilan"
+    ]
+   }
+  },
+  "ISC-GEM küresel": {
+   "n": 74159,
+   "v1": {
+    "olasi_sabit": 24559,
+    "dusuk_kalite": 11379,
+    "olcum": 38211,
+    "sifir_belirsiz": 10
+   },
+   "v2": {
+    "belirlenemez": 5621,
+    "dusuk_kalite": 9098,
+    "olcum": 43646,
+    "olasi_sabit": 15784,
+    "sifir_belirsiz": 10
+   },
+   "gecis": {
+    "olasi_sabit → belirlenemez": 5621,
+    "dusuk_kalite → dusuk_kalite": 9098,
+    "olasi_sabit → olcum": 5676,
+    "olcum → olcum": 37970,
+    "olasi_sabit → olasi_sabit": 13262,
+    "dusuk_kalite → olasi_sabit": 2281,
+    "olcum → olasi_sabit": 241,
+    "sifir_belirsiz → sifir_belirsiz": 10
+   },
+   "v2kararlar": [
+    "ISCGEM tamsayi 1904–1951 (n=6572, ondalık %1.4): 10 km %9.6 → belirlenemez [yerel_tepe,cozunurluk_yetersiz]; 15 km %52.1 → belirlenemez [yerel_tepe,cozunurluk_yetersiz]; 25 km %7.3 → belirlenemez [yerel_tepe,cozunurluk_yetersiz]; 35 km %21.1 → belirlenemez [yerel_tepe,cozunurluk_yetersiz]",
+    "ISCGEM ondalikli 1952–2021 (n=67577, ondalık %52.3): 10 km %14.1 → olasi_sabit (F=29.72, z=82.7) [ondalik_fazlalik,yerel_tepe]; 15 km %12.3 → olasi_sabit (F=8.02, z=67.66) [ondalik_fazlalik,yerel_tepe]; 20 km %3.0 → olasi_sabit (F=2.2, z=18.73) [ondalik_fazlalik]; 25 km %3.1 → olasi_sabit (F=2.82, z=23.15) [ondalik_fazlalik]; 30 km %1.7 → olasi_sabit (F=1.92, z=12.29) [ondalik_fazlalik]; 35 km %2.6 → olasi_sabit (F=4.13, z=25.92) [ondalik_fazlalik]"
+   ],
+   "depq": {
+    "dep_q=C": {
+     "n": 29252,
+     "v1": {
+      "olasi_sabit": 17873,
+      "dusuk_kalite": 11379
+     },
+     "v2": {
+      "belirlenemez": 5437,
+      "dusuk_kalite": 9098,
+      "olasi_sabit": 14717
+     }
+    },
+    "dep_q=A": {
+     "n": 42232,
+     "v1": {
+      "olasi_sabit": 5676,
+      "olcum": 36555,
+      "sifir_belirsiz": 1
+     },
+     "v2": {
+      "olcum": 42231,
+      "sifir_belirsiz": 1
+     }
+    },
+    "dep_q=B": {
+     "n": 2675,
+     "v1": {
+      "olcum": 1656,
+      "olasi_sabit": 1010,
+      "sifir_belirsiz": 9
+     },
+     "v2": {
+      "olcum": 1415,
+      "belirlenemez": 184,
+      "olasi_sabit": 1067,
+      "sifir_belirsiz": 9
+     }
+    }
+   }
+  }
+ }
+}
