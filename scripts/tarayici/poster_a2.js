@@ -31,7 +31,7 @@ const secim = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys
       return { secim: posterMsKey || '(yok)', kutu: ((document.querySelector('#tmStatsB .btLeakBox') || {}).innerText || '').slice(0, 260), etiket: (document.querySelector('#tmSvgB .btLeakLbl') || {}).textContent || null,
         yorum: (document.getElementById('posterYorum').textContent || '').slice(0, 1500) }; });
     const uret = async (sen, dil) => { await p.evaluate(d => { const e = document.getElementById('posterLang'); e.value = d; e.dispatchEvent(new Event('change')); }, dil);
-      const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 120000 }), p.evaluate(() => exportPosterAGU(1))]); await dl.saveAs(path.join(SP, `a2_${nm}_${sen}_${dil}.png`)); };
+      const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 120000 }), p.evaluate(() => exportPosterAGU(1))]); await dl.saveAs(path.join(SP, `a2_${nm}_${sen}_${dil}.png`)); R['qc_' + sen + '_' + dil] = await p.evaluate(() => window.lastPosterQC || null); };
     const R = SONUC[nm] = {};
     R.secimsiz = await durum(); await uret('secimsiz', 'tr'); await uret('secimsiz', 'en');
     await p.evaluate(() => { posterMsFill(); const el = document.getElementById('posterMsSel'); el.value = el.options[1].value; posterMsChange(); }); await p.waitForTimeout(2500);

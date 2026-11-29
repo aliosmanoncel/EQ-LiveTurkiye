@@ -2,7 +2,7 @@
 // çıkarılmış olgular (analysis/2026-11-29_poster_motoru/olgular/<bölge>.json = ana şok seçilmedi; <bölge>_anasok.json = kullanıcı seçti;
 // scripts/tarayici/poster_olgular.js) ve yapay değişiklikler. Kullanım (depo kökünde): node scripts/poster_motoru_tests/yorum_motoru.test.mjs
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
-import { yorumla, yasakliIddiaDenetimi, anaSokAdaylari, ESIK } from '../../lab/poster-motoru/yorum_motoru.mjs';
+import { yorumla, yasakliIddiaDenetimi, anaSokAdaylari, butunlukKontrolu, ESIK } from '../../lab/poster-motoru/yorum_motoru.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const O = nm => JSON.parse(fs.readFileSync(path.join(ROOT, 'analysis/2026-11-29_poster_motoru/olgular', nm + '.json'), 'utf8'));
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('ok  ', m); } else { fail++; console.log('FAIL', m); } };
@@ -50,8 +50,19 @@ for (const nm of BOLGE) { const o = O(nm), r = yorumla(o, 'tr');
 // 8. Aday listesi: en büyük olaylar, hiçbiri otomatik seçilmez (yalnız liste)
 { const A = anaSokAdaylari([{ time: '2020-01-01T00:00:00Z', mag: 5.1 }, { time: '2021-01-01T00:00:00Z', mag: 6.2, mw: 6.4 }, { time: '2019-01-01T00:00:00Z', mag: 4 }, { time: null, mag: 9 }], 2);
   ok(A.length === 2 && A[0].m === 6.4 && A[1].m === 5.1, 'aday listesi: Mw öncelikli büyüklük sırası, zamansız olay yok'); }
+// 10. Aşama 3: bulgular üç bölümde; Bilimsel Bütünlük Kontrolü tüm gerçek senaryolarda temiz
+for (const nm of BOLGE) for (const sen of ['', '_anasok']) for (const dil of ['tr', 'en']) { const o = O(nm + sen), r = yorumla(o, dil), B = butunlukKontrolu(r, o);
+  ok(B.temiz && /^\*\*(Gözlem|Observations):\*\*/.test(r.posterBulgular[0]) && /^\*\*(Değerlendirme ve sınırlılıklar|Assessment and limitations):\*\*/.test(r.posterBulgular[1]),
+    `${nm}${sen}/${dil}: bütünlük temiz (${B.kontroller.length} kontrol), bölümler: ${r.posterBulgular.map(x => x.match(/^\*\*([^:]+)/)[1]).join(' / ')}`); }
+// 11. Bütünlük kontrolü çelişkiyi yakalar (motor çıktısı sonradan bozulursa ya da olgular değişirse)
+{ const o = O('adiyaman_anasok'), r = yorumla(o, 'tr'), o2 = JSON.parse(JSON.stringify(o)); o2.once.anlamli = false;
+  ok(!butunlukKontrolu(r, o2).temiz && butunlukKontrolu(r, o2).kontroller.some(k => k.id === 'A-anlamli-azalma' && !k.gecti), 'çelişki: anlamlı değilken "anlamlı azalma" metni → A-anlamli-azalma başarısız');
+  const r3 = JSON.parse(JSON.stringify(r)); r3.anaMesaj = 'Bölgede b-değeri azalması öncü depremi işaret eder.';
+  r3.denetim = yasakliIddiaDenetimi(r3.anaMesaj, 'tr'); const B3 = butunlukKontrolu(r3, O('adiyaman'));
+  ok(!B3.temiz && ['yasak-iddia', 'ana-sok-secimi'].every(id => B3.kontroller.some(k => k.id === id)) && B3.kontroller.some(k => k.id === 'yasak-iddia' && !k.gecti), 'çelişki: yasaklı iddia ve seçimsiz ana mesaj → başarısız');
+  const o4 = JSON.parse(JSON.stringify(O('adiyaman'))); o4.tasma.n = 0; ok(butunlukKontrolu(yorumla(O('adiyaman'), 'tr'), o4).kontroller.some(k => k.id === 'C-tasma' && !k.gecti), 'çelişki: taşma yokken taşma uyarısı → C-tasma başarısız'); }
 // 9. Yasaklı iddia denetimi
-{ const v = [['Bu b düşüşü depremin öncülüdür.', 'tr', false], ['Bu sonuçlar öncül deprem göstergesi olarak yorumlanmamalıdır.', 'tr', true], ['Düşük b gerilim birikimine işaret eder.', 'tr', false],
+{ const v = [['Bu b düşüşü depremin öncülüdür.', 'tr', false], ['Bu azalma öncü depremi işaret eder.', 'tr', false], ['Bu sonuçlar öncül deprem göstergesi olarak yorumlanmamalıdır.', 'tr', true], ['Düşük b gerilim birikimine işaret eder.', 'tr', false],
     ['Ana şok b düşüşüne neden olmuştur.', 'tr', false], ['The decrease is a precursor.', 'en', false], ['not to be interpreted as an earthquake precursor.', 'en', true], ['This predicts the next event.', 'en', false]];
-  ok(v.every(([m, d, beklenen]) => yasakliIddiaDenetimi(m, d).temiz === beklenen), 'yasaklı iddia denetimi: 7/7 örnek (olumsuzlama ayrımı)'); }
+  ok(v.every(([m, d, beklenen]) => yasakliIddiaDenetimi(m, d).temiz === beklenen), 'yasaklı iddia denetimi: 8/8 örnek (olumsuzlama ayrımı; Türkçe harf sınırı)'); }
 console.log(`\n${fail ? 'FAIL' : 'OK'}: ${pass} geçti, ${fail} kaldı`); process.exit(fail ? 1 : 0);

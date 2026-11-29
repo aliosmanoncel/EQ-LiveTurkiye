@@ -155,3 +155,33 @@ LB=<leaflet klasörü> SP=<çıktı> node scripts/tarayici/poster_ornek.js      
 **Testler:**
 - `scripts/poster_motoru_tests/yorum_motoru.test.mjs`: 36 test. Olgular sitenin `posterOlgular()` fonksiyonundan çıkarıldı (`olgular/<bölge>.json` seçimsiz, `<bölge>_anasok.json` seçili).
 - `scripts/tarayici/poster_a2.js`: uçtan uca tarayıcı testi. Metin alanlarına hiçbir şey yazılmaz; 4 bölge için seçimsiz TR/EN ve seçili TR posterler (`ornek_poster/`), panel uyarı kutusu ve ayrıntılı yorum alanı kontrol edilir.
+
+---
+
+## 11. Aşama 3 — akademik tasarım standardı ve kalite kontrol (2026-11-29)
+
+**Uygulananlar** (tek noktadan, bütün posterlere):
+
+| Standart | Uygulama |
+|---|---|
+| §1 Sola hizalı, justify yok | Metin çizici `rich()` artık varsayılan olarak sola hizalı. İki yana yaslama yalnızca `justify: true` ile açılabilir; hiçbir çağrı bunu kullanmıyor. |
+| §2 Bulgular paneli baskın değil | Ana mesaj kutusunun renkli dolgusu kaldırıldı; ince sol çizgi kaldı, yazı kalın değil. |
+| §4 Gözlem / istatistik / değerlendirme | Motor her kuralı üç parçaya ayırıyor (`bolumParcalari`). Poster Sonuçlar'ında üç madde: **Gözlem**, **Değerlendirme ve sınırlılıklar**, **İstatistik**. Küçük kutuda sondaki düştüğü için istatistik sona alındı; yorum sınırları düşmesin diye. İstatistik ayrıntısı Şekil 4'te ve uygulamada var. |
+| §7 Otomatik kalite kontrol | Her dışa aktarımda rapor: kesilen satır, sığma uyarıları, iki yana yaslanan satır, en küçük metin boyutu (A0 karşılığı mm), Kaynaklar kutusu, bulgu bölümleri. **Düzeltme yapılmaz, raporlanır** (`#posterQC`, `window.lastPosterQC`). |
+| Bilimsel Bütünlük Kontrolü | `butunlukKontrolu(r, olgular)`: yasaklı iddia; "anlamlı azalma/artış" iddiasının testle tutarlılığı; "değişim yok"; ana şok sonrası yön ve anlamlılık; taşma uyarısının yalnızca taşma varken yazılması; ana mesaj yönü; ana şok seçilmemişse posterde ana şok anılmaması; sayıların olgularla aynılığı; bölümlerin ayrılması. |
+
+**Yasaklı iddia denetiminde düzeltilen açık:** JS'deki `\b`, Türkçe harfleri kelime karakteri saymıyor. "öncü depremi" ve "öncülüdür" gibi ifadeler denetimden kaçıyordu. Kökler artık eksiz aranıyor; test eklendi.
+
+**Kalite kontrolünün Adıyaman örneğinde bulduğu, önceden var olan sorunlar** (`ornek_poster_a3/kalite_raporu_adiyaman.json`):
+- en küçük metin 10 px (alt sınır 11);
+- 2–3 satır kesiliyor (Veri ve Yöntem kutusu);
+- Sonuçlar'da 3 madde sığmıyor.
+
+Bunlar düzen sorunları ve bilinçli olarak düzeltilmedi; Aşama 4'ün girdisi.
+
+**Aşama 4 planı (onay gerektirir):**
+1. **Tasarım sistemi:** punto hiyerarşisi (başlık / panel başlığı / gövde / altyazı / kaynakça) ve çizgi kalınlıkları tek bir sabit tablosunda toplansın; renk körlüğüne uygun büyüklük sınıfı paleti (Okabe–Ito) seçeneği eklensin.
+2. **Format:** A4 / A3 / A0 ve PDF çıktısı; boyuta göre düzen (A4 dikey için tek sütun).
+3. **Taşmayı önleme:** metin küçültmek yerine kısa metin seçimi; kutu dolarsa düşen maddeler raporda listelensin.
+4. **Kaynakça:** DOI'ler, doğrulanmış künyelerle (uydurma DOI yok).
+5. **Bütünlük kontrolü başarısızsa:** dışa aktarımdan önce onay istensin.

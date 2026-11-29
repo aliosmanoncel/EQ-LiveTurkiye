@@ -1,0 +1,250 @@
+{
+ "qc_secimsiz_tr": {
+  "dil": "tr",
+  "olcek": 1,
+  "genislik": 1920,
+  "metrikler": {
+   "minYazi": 10,
+   "kesilenSatir": 2,
+   "yaslama": 0
+  },
+  "uyarilar": [
+   "Veri ve Yöntem metni kutuya tam sığmayabilir; Giriş veya Zaman–büyüklük bileşenini çıkarmayı düşünün.",
+   "Harita veya Şekil 2 küçüldü; daha büyük gösterim için \"Veri ve Yöntem\" kutusunu kaldırmayı düşünün.",
+   "Veri ve Yöntem metni 11 px'e küçültüldü (okunabilirlik alt sınırına yakın).",
+   "Harita altlığı yüklenemedi (ağ); harita altlıksız çizildi.",
+   "Şekil 3 panelleri küçüldü; Benioff veya AMR'den birini çıkarmayı düşünün.",
+   "⚠ 3 madde kutuya sığmadı; tam metin EQ-Live uygulamasında."
+  ],
+  "kalite": [
+   {
+    "id": "tasma",
+    "gecti": false,
+    "aciklama": "kesilen satır 2; sığma uyarıları 6"
+   },
+   {
+    "id": "yaslama",
+    "gecti": true,
+    "aciklama": "iki yana yaslanan satır 0"
+   },
+   {
+    "id": "okunabilirlik",
+    "gecti": false,
+    "aciklama": "en küçük metin 10 px (1920 px genişlik; A0 baskıda ≈ 4.3 mm harf yüksekliği)"
+   },
+   {
+    "id": "kaynakca",
+    "gecti": true,
+    "aciklama": "Kaynaklar kutusu var"
+   },
+   {
+    "id": "bulgu-bolumleri",
+    "gecti": true,
+    "aciklama": "bulgular gözlem / istatistik / değerlendirme olarak ayrı"
+   }
+  ],
+  "butunluk": {
+   "temiz": true,
+   "kontroller": [
+    {
+     "id": "yasak-iddia",
+     "gecti": true,
+     "aciklama": "öncül / nedensellik / mekanizma iddiası yalnız olumsuzlayan cümlede"
+    },
+    {
+     "id": "C-tasma",
+     "gecti": true,
+     "aciklama": "taşma uyarısı yalnız taşan pencere varsa ve damga nedensel değilse"
+    },
+    {
+     "id": "ana-mesaj-yon",
+     "gecti": true,
+     "aciklama": "ana mesajdaki azalma ifadesi A kuralına dayanır"
+    },
+    {
+     "id": "ana-sok-secimi",
+     "gecti": true,
+     "aciklama": "ana şok seçilmemişse posterde ana şok anılmaz"
+    },
+    {
+     "id": "bolumler",
+     "gecti": true,
+     "aciklama": "bulgular gözlem / istatistik / değerlendirme olarak ayrılmış"
+    }
+   ]
+  },
+  "motor": true
+ },
+ "qc_secimsiz_en": {
+  "dil": "en",
+  "olcek": 1,
+  "genislik": 1920,
+  "metrikler": {
+   "minYazi": 10,
+   "kesilenSatir": 5,
+   "yaslama": 0
+  },
+  "uyarilar": [
+   "Data and Methods text may not fit; consider removing the Introduction or Time–magnitude component.",
+   "The map or Figure 2 was reduced; consider removing the \"Data and Methods\" box for larger figures.",
+   "Data and Methods text reduced to 11 px (near the readability limit).",
+   "Basemap tiles could not be loaded; map drawn without a basemap.",
+   "Figure 3 panels became small; consider removing Benioff or AMR.",
+   "⚠ 3 items did not fit in the box; full text in the EQ-Live application."
+  ],
+  "kalite": [
+   {
+    "id": "tasma",
+    "gecti": false,
+    "aciklama": "truncated lines 5; fit warnings 6"
+   },
+   {
+    "id": "yaslama",
+    "gecti": true,
+    "aciklama": "justified lines 0"
+   },
+   {
+    "id": "okunabilirlik",
+    "gecti": false,
+    "aciklama": "smallest text 10 px (1920 px width; ≈ 4.3 mm cap height on A0)"
+   },
+   {
+    "id": "kaynakca",
+    "gecti": true,
+    "aciklama": "References box present"
+   },
+   {
+    "id": "bulgu-bolumleri",
+    "gecti": true,
+    "aciklama": "findings split into observations / statistics / assessment"
+   }
+  ],
+  "butunluk": {
+   "temiz": true,
+   "kontroller": [
+    {
+     "id": "yasak-iddia",
+     "gecti": true,
+     "aciklama": "öncül / nedensellik / mekanizma iddiası yalnız olumsuzlayan cümlede"
+    },
+    {
+     "id": "C-tasma",
+     "gecti": true,
+     "aciklama": "taşma uyarısı yalnız taşan pencere varsa ve damga nedensel değilse"
+    },
+    {
+     "id": "ana-mesaj-yon",
+     "gecti": true,
+     "aciklama": "ana mesajdaki azalma ifadesi A kuralına dayanır"
+    },
+    {
+     "id": "ana-sok-secimi",
+     "gecti": true,
+     "aciklama": "ana şok seçilmemişse posterde ana şok anılmaz"
+    },
+    {
+     "id": "bolumler",
+     "gecti": true,
+     "aciklama": "bulgular gözlem / istatistik / değerlendirme olarak ayrılmış"
+    }
+   ]
+  },
+  "motor": true
+ },
+ "qc_secili_tr": {
+  "dil": "tr",
+  "olcek": 1,
+  "genislik": 1920,
+  "metrikler": {
+   "minYazi": 10,
+   "kesilenSatir": 3,
+   "yaslama": 0
+  },
+  "uyarilar": [
+   "Veri ve Yöntem metni kutuya tam sığmayabilir; Giriş veya Zaman–büyüklük bileşenini çıkarmayı düşünün.",
+   "Harita veya Şekil 2 küçüldü; daha büyük gösterim için \"Veri ve Yöntem\" kutusunu kaldırmayı düşünün.",
+   "Veri ve Yöntem metni 11 px'e küçültüldü (okunabilirlik alt sınırına yakın).",
+   "Harita altlığı yüklenemedi (ağ); harita altlıksız çizildi.",
+   "Şekil 3 panelleri küçüldü; Benioff veya AMR'den birini çıkarmayı düşünün.",
+   "⚠ 3 madde kutuya sığmadı; tam metin EQ-Live uygulamasında."
+  ],
+  "kalite": [
+   {
+    "id": "tasma",
+    "gecti": false,
+    "aciklama": "kesilen satır 3; sığma uyarıları 6"
+   },
+   {
+    "id": "yaslama",
+    "gecti": true,
+    "aciklama": "iki yana yaslanan satır 0"
+   },
+   {
+    "id": "okunabilirlik",
+    "gecti": false,
+    "aciklama": "en küçük metin 10 px (1920 px genişlik; A0 baskıda ≈ 4.3 mm harf yüksekliği)"
+   },
+   {
+    "id": "kaynakca",
+    "gecti": true,
+    "aciklama": "Kaynaklar kutusu var"
+   },
+   {
+    "id": "bulgu-bolumleri",
+    "gecti": true,
+    "aciklama": "bulgular gözlem / istatistik / değerlendirme olarak ayrı"
+   }
+  ],
+  "butunluk": {
+   "temiz": true,
+   "kontroller": [
+    {
+     "id": "yasak-iddia",
+     "gecti": true,
+     "aciklama": "öncül / nedensellik / mekanizma iddiası yalnız olumsuzlayan cümlede"
+    },
+    {
+     "id": "A-anlamli-azalma",
+     "gecti": true,
+     "aciklama": "azalma ve anlamlılık iddiası: olgularda fark < 0 ve %95 testi anlamlı"
+    },
+    {
+     "id": "B-yon",
+     "gecti": true,
+     "aciklama": "ana şok sonrası düşüş: olgularda fark < 0"
+    },
+    {
+     "id": "B-anlamlilik",
+     "gecti": true,
+     "aciklama": "ana şok sonrası anlamlılık ifadesi testle aynı"
+    },
+    {
+     "id": "C-tasma",
+     "gecti": true,
+     "aciklama": "taşma uyarısı yalnız taşan pencere varsa ve damga nedensel değilse"
+    },
+    {
+     "id": "ana-mesaj-yon",
+     "gecti": true,
+     "aciklama": "ana mesajdaki azalma ifadesi A kuralına dayanır"
+    },
+    {
+     "id": "ana-sok-secimi",
+     "gecti": true,
+     "aciklama": "ana şok seçilmemişse posterde ana şok anılmaz"
+    },
+    {
+     "id": "sayilar",
+     "gecti": true,
+     "aciklama": "ilk ve son pencere b değerleri olgularla aynı"
+    },
+    {
+     "id": "bolumler",
+     "gecti": true,
+     "aciklama": "bulgular gözlem / istatistik / değerlendirme olarak ayrılmış"
+    }
+   ]
+  },
+  "motor": true
+ }
+}
