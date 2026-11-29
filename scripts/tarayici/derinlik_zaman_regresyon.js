@@ -7,7 +7,7 @@
 //     • derinliği bilinmeyen sayısı = listede bağımsız sayım (null/NaN); hiçbiri 0 km'de çizilmez
 //     • örneklemdeki her M ≥ 5 olay panelde (olay zamanıyla eşleştirme)
 //     • kalite biçimleri: ○ sayısı = örneklemde 'olasi_sabit', □ = 'belirlenemez', ◇ = 'sifir_belirsiz' (sitenin lastDerinlikSinif'inden bağımsız sayım)
-//     • renk uçları: en büyük olay #fde725, en küçük #440154 (viridis)
+//     • renk uçları: en büyük olay #f0f921, en küçük #b52f8c (alt ucu kırpılmış plasma; 2026-11-29 öncesi viridis #fde725 / #440154)
 //     • yıl etiketleri M–t ile aynı x'te (ortak eksen); metin çakışması ve tuval dışı metin 0; sayfa hatası 0
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const LB = process.env.LB, SP = process.env.SP, ROOT = path.join(__dirname, '..', '..'), PORT = +(process.env.PORT || 8775);
