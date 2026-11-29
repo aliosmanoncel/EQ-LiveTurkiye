@@ -5184,6 +5184,95 @@ function posterLoadQR() {
     sc.onload = () => res(window.qrcode || null); sc.onerror = () => { _qrLib = null; res(null); }; document.head.appendChild(sc); });
   return _qrLib;
 }
+// ══════════════════════════════════════════
+// DİNAMİK POSTER BAŞLIĞI (2026-11-29; kullanıcı kararı: önce A — başlık; zaman kapsamı figürü sonra). Kaynak: lab/zaman-kapsam/baslik.mjs
+// ve kapsam.mjs (arşiv dalı arsiv/zaman-kapsam-prototip). İlkeler: bölge adı UYDURULMAZ — sıra: kullanıcı ("Bölge adı") → seçili literatür
+// bölgesi → katalogdaki Flinn–Engdahl bölge adı (olayların ≥ %50'si) → seçim alanının koordinatları → ad yok (başlıkta bölge öneki olmaz). Adın kaynağı poster notlarında
+// yazılır. Katalog türü veriden: seyrek tarihsel dönem varsa "Tarihsel ve güncel", yoksa "Aletsel dönem". Alt başlıktaki sayılar sitenin kendi
+// değerleridir (yeniden hesap yok); Mc/b yalnız G-R'nin hesaplandığı küme (lastGrEvList) poster kataloğuyla olay olay aynıysa yazılır
+// (eşleme: kalıcı olay kimliği, yoksa zaman–konum anahtarı; b ızgarasının büyüklüğü yuvarlanmış kopyaları aynı olay sayılır). Kullanıcı alanları her zaman önceliklidir.
+const PB_FE_TR = { 'CENTRAL TURKEY': 'Orta Türkiye', 'WESTERN TURKEY': 'Batı Türkiye', 'EASTERN TURKEY': 'Doğu Türkiye', 'TURKEY': 'Türkiye',
+  'SEA OF MARMARA': 'Marmara Denizi', 'AEGEAN SEA': 'Ege Denizi', 'BLACK SEA': 'Karadeniz', 'TURKEY-SYRIA BORDER REGION': 'Türkiye–Suriye sınır bölgesi',
+  'TURKEY-IRAN BORDER REGION': 'Türkiye–İran sınır bölgesi', 'DODECANESE ISLANDS, GREECE': 'Onikiadalar (Yunanistan)', 'CYPRUS REGION': 'Kıbrıs bölgesi' };
+const PB_ALT_MAKS = 1500;   // alt satırın en büyük genişliği (px, 1920 genişlikli tuvalde)
+function pbBaslikHarf(s) { return s.toLowerCase().replace(/(^|[\s\-(,])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); }
+function pbFeAdi(evs) { const c = new Map(); let n = 0;
+  for (const e of evs) { const k = String(e.place || '').trim().toUpperCase(); if (!k) continue; n++; c.set(k, (c.get(k) || 0) + 1); }
+  if (!n) return null; const [k, v] = [...c.entries()].sort((a, b) => b[1] - a[1])[0]; return v / n >= 0.5 ? { fe: k, pay: v / n, tr: PB_FE_TR[k] || pbBaslikHarf(k), en: pbBaslikHarf(k) } : null; }
+// Yoğun kayıt başlangıcı (kapsam.mjs, maruziyet düzeltmeli): yıllık sayım seçim penceresiyle kesişen paya bölünür; payı < %25 kenar yılları ölçüt dışı.
+function pbYogunBaslangic(T, secim) { T = T.filter(Number.isFinite).sort((a, b) => a - b); if (!T.length) return null;
+  const yil = t => new Date(t).getUTCFullYear(), y0 = yil(T[0]), y1 = yil(T[T.length - 1]), say = new Map(); T.forEach(t => say.set(yil(t), (say.get(yil(t)) || 0) + 1));
+  const S = secim && Number.isFinite(secim.t0) && Number.isFinite(secim.t1) ? secim : null;
+  const kapsa = y => { if (!S) return 1; const a = Date.UTC(y, 0, 1), b = Date.UTC(y + 1, 0, 1); return Math.max(0, Math.min(b, S.t1) - Math.max(a, S.t0)) / (b - a); };
+  const uygun = y => kapsa(y) >= 0.25, oran = y => (say.get(y) || 0) / Math.max(kapsa(y), 1e-9);
+  const dolu = [...say.keys()].filter(uygun).map(oran).sort((a, b) => a - b), med = dolu.length ? dolu[dolu.length >> 1] : 0, k = Math.max(3, Math.ceil(0.1 * med));
+  for (let y = y0; y <= y1; y++) { if (!uygun(y)) continue; let iyi = 0, top = 0; for (let z = y; z <= y1; z++) if (uygun(z)) { top++; if (oran(z) >= k) iyi++; }
+    if (top && iyi / top >= 0.9 && oran(y) >= k) { let Y = y; while (Y - 1 >= y0 && !uygun(Y - 1)) Y--; return T.find(t => yil(t) >= Y); } }
+  return T[0]; }
+function pbSecim() { try {
+  if (historicalMode && histSelWindow && histSelWindow.start) return { t0: +histSelWindow.start, t1: +histSelWindow.end };
+  const a = document.getElementById('regionDateFrom'), b = document.getElementById('regionDateTo');
+  if (!historicalMode && a && a.value) return { t0: Date.parse(a.value + 'T00:00:00Z'), t1: b && b.value ? Date.parse(b.value + 'T23:59:59Z') : Date.now() };
+  } catch (e) {} return null; }
+function pbLiteraturAdi() { try { if (!litRegionLayer) return ''; const z = document.getElementById('litRegionZoneSel'), g = document.getElementById('litRegionGroupSel');
+  const zt = z && z.selectedIndex >= 0 && z.value ? z.options[z.selectedIndex].text : '', gt = g && g.selectedIndex >= 0 && g.value ? g.options[g.selectedIndex].text : ''; return (zt || gt || '').trim(); } catch (e) { return ''; } }
+// Koordinat yedeği (Flinn–Engdahl çoğunluğu yoksa): seçim alanının kendisi — daire: merkez ve yarıçap; dikdörtgen/çokgen: sınırlayıcı kutu.
+function pbKoordinatAdi(EN) { try { if (!regionRect) return null;
+  const f = v => EN ? Math.abs(v).toFixed(2) : Math.abs(v).toFixed(2).replace('.', ','), la = v => v < 0 ? (EN ? 'S' : 'G') : (EN ? 'N' : 'K'), lo = v => v < 0 ? (EN ? 'W' : 'B') : (EN ? 'E' : 'D');
+  const ara = (a, b, h) => h(a) === h(b) ? `${f(a)}–${f(b)}° ${h(a)}` : `${f(a)}° ${h(a)} – ${f(b)}° ${h(b)}`;
+  if (regionIsCircle && regionCircleCenter && Number.isFinite(+regionCircleRadiusKm)) { const c = regionCircleCenter;
+    return { ad: `${f(c.lat)}° ${la(c.lat)}, ${f(c.lng ?? c.lon)}° ${lo(c.lng ?? c.lon)} (R = ${regionCircleRadiusKm} km)`, kaynak: EN ? 'coordinates of the selected circle (centre, radius)' : 'seçilen dairenin koordinatları (merkez, yarıçap)' }; }
+  const b = regionRect.getBounds(); if (!b || !b.isValid()) return null; const S = b.getSouth(), N = b.getNorth(), W = b.getWest(), E = b.getEast();
+  if (![S, N, W, E].every(Number.isFinite)) return null;
+  return { ad: `${ara(S, N, la)}, ${ara(W, E, lo)}`, kaynak: regionIsPolygon ? (EN ? 'bounding box of the selected polygon' : 'seçilen çokgenin sınırlayıcı kutusu') : (EN ? 'coordinates of the selected rectangle' : 'seçilen dikdörtgenin koordinatları') };
+  } catch (e) { return null; } }
+// Olay anahtarı: kalıcı kimlik (kaynak + id/eid), yoksa zaman (ms) + konum (4 ondalık); ham büyüklük (ızgara öncesi, _mRaw) de anahtarda —
+// aynı kimlikli ama büyüklüğü farklı kayıt aynı olay SAYILMAZ. Anahtar kurulamayan olay varsa eşleme doğrulanmış sayılmaz (null).
+function pbOlayAnahtari(e) { if (!e) return null; const m = e._mRaw ?? e.mw ?? e.mag, mk = Number.isFinite(+m) ? (+m).toFixed(2) : 'x', id = e.id || e.eid || '';
+  if (id) return `i|${e.src || ''}|${id}|${mk}`; const t = +e.time;
+  return Number.isFinite(t) && Number.isFinite(+e.lat) && Number.isFinite(+e.lon) ? `k|${t}|${(+e.lat).toFixed(4)}|${(+e.lon).toFixed(4)}|${mk}` : null; }
+// İki olay listesi aynı olay kümesi mi (çoklu küme eşitliği: aynı sayı, her anahtar aynı kez)?
+function pbAyniKume(A, B) { if (!A || !B || !A.length || A.length !== B.length) return false; const say = new Map();
+  for (const e of A) { const k = pbOlayAnahtari(e); if (k === null) return false; say.set(k, (say.get(k) || 0) + 1); }
+  for (const e of B) { const k = pbOlayAnahtari(e), c = k === null ? 0 : say.get(k) || 0; if (!c) return false; say.set(k, c - 1); }
+  return true; }
+// evs: posterin ham kataloğu (bölge olayları); anaEvs: analiz kataloğu (GK74 vb. sonrası; N, Mmaks); EN: poster dili
+function posterDinamikBaslik(evs, anaEvs, EN) {
+  const L = (tr, en) => EN ? en : tr, f = (v, d) => EN ? (+v).toFixed(d) : (+v).toFixed(d).replace('.', ','), r = { ad: '', adKaynagi: '', adYontem: 'yok', altBaslik: '', altKisaltma: '', altGenislik: 0, tur: '', mcbKaynak: 'yok' };
+  if (!evs || !evs.length) return r;
+  const lit = pbLiteraturAdi(), fe = lit ? null : pbFeAdi(evs);
+  if (lit) { r.ad = lit; r.adYontem = 'literatur'; r.adKaynagi = L('seçili literatür bölgesi', 'selected literature region'); }
+  else if (fe) { r.ad = EN ? fe.en : fe.tr; r.adYontem = 'flinn-engdahl'; r.adKaynagi = L(`katalogdaki Flinn–Engdahl bölgesi "${fe.fe}" (olay payı %${Math.round(fe.pay * 100)})`, `catalogue Flinn–Engdahl region "${fe.fe}" (${Math.round(fe.pay * 100)}% of events)`); }
+  else { const k = pbKoordinatAdi(EN); if (k) { r.ad = k.ad; r.adYontem = 'koordinat'; r.adKaynagi = L(`Flinn–Engdahl çoğunluğu yok (< %50); ${k.kaynak}`, `no Flinn–Engdahl majority (< 50%); ${k.kaynak}`); } }
+  const T = evs.map(e => +e.time).filter(Number.isFinite), yil = t => new Date(t).getUTCFullYear(), t1 = Math.max(...T), yg = pbYogunBaslangic(T, pbSecim()), sy = T.filter(t => t < yg);
+  r.tur = sy.length ? L('Tarihsel ve güncel katalog', 'Historical and recent catalogue') : L('Aletsel dönem kataloğu', 'Instrumental-period catalogue');
+  // Katalog bölümü iki biçimde: tam ve kısa (sığma için; "katalog" sözcüğü ve seyrek kayıt sayısı düşer, dönemler kalır)
+  const turK = sy.length ? L('Tarihsel ve güncel', 'Historical and recent') : L('Aletsel dönem', 'Instrumental period');
+  const katTam = sy.length ? `${r.tur} (${L('seyrek', 'sparse')} ${yil(Math.min(...sy))}–${yil(Math.max(...sy))}: ${sy.length} ${L('kayıt', 'records')}; ${L('yoğun', 'dense')} ${yil(yg)}–${yil(t1)})` : `${r.tur} (${yil(Math.min(...T))}–${yil(t1)})`;
+  const katKisa = sy.length ? `${turK} (${L('seyrek', 'sparse')} ${yil(Math.min(...sy))}–${yil(Math.max(...sy))}; ${L('yoğun', 'dense')} ${yil(yg)}–${yil(t1)})` : `${turK} (${yil(Math.min(...T))}–${yil(t1)})`;
+  const p = [katTam];
+  let src = [...new Set(evs.map(e => e.src).filter(Boolean))].sort();
+  if (!src.length && !historicalMode && typeof regionSource !== 'undefined') src = [{ emsc: 'EMSC', usgs: 'USGS', afad: 'AFAD' }[regionSource] || String(regionSource).toUpperCase()];
+  const A = anaEvs && anaEvs.length ? anaEvs : evs, mOf = e => e.mw ?? e.mag, mx = A.reduce((a, e) => Number.isFinite(mOf(e)) && (!a || mOf(e) > mOf(a)) ? e : a, null);
+  p.push(`${src.length ? src.join(' + ') + ', ' : ''}N = ${A.length.toLocaleString(EN ? 'en-GB' : 'tr-TR')}`);
+  if (mx) p.push(`M${L('maks', 'max')} ${f(mOf(mx), 1)} (${yil(+mx.time)})`);
+  // Mc/b yalnız AYNI olay kümesinden geliyorsa yazılır (kullanıcı koşulu): lastGrSimple, renderGutenbergRichter'in son çağrısında
+  // lastGrEvList ile birlikte kurulur; bu küme posterin analiz kataloğuyla (A) olay olay aynı (pbAyniKume) değilse Mc/b yazılmaz.
+  // Tamlık basamakları etkinken site G-R'yi renderGutenbergRichterCS ile çizer ve lastGrSimple güncellenmez → Mc/b yazılmaz.
+  const gr = typeof lastGrSimple !== 'undefined' ? lastGrSimple : null, grL = typeof lastGrEvList !== 'undefined' ? lastGrEvList : null;
+  const cs = typeof csIsActive === 'function' && csIsActive(), ayni = !!(gr && grL && !cs && pbAyniKume(A, grL));
+  r.mcbKaynak = ayni ? 'ayni-kume' : cs ? 'tamlik-basamakli' : (gr ? 'farkli-kume' : 'yok');
+  if (ayni && Number.isFinite(gr.mc)) p.push(`Mc = ${f(gr.mc, 1)}`);
+  const bGA = ayni && Number.isFinite(gr.b) && Number.isFinite(gr.lo) && Number.isFinite(gr.hi) ? ` (${L('%95 GA', '95% CI')} ${f(gr.lo, 2)}–${f(gr.hi, 2)})` : '';
+  if (ayni && Number.isFinite(gr.b)) p.push(`b = ${f(gr.b, 2)}${bGA}`);
+  // Sığma (posterin alt satır yazısı: italic 21px Arial, ≤ PB_ALT_MAKS px): sırayla tam → kısa katalog bölümü → GA'sız b. Hiçbiri sığmazsa
+  // en kısa biçim kullanılır ve posterde uyarı verilir (altKisaltma = 'sigmiyor'). Hangi biçimin kullanıldığı altKisaltma'da izlenir.
+  const ol = (() => { try { const c = document.createElement('canvas').getContext('2d'); c.font = 'italic 21px Arial'; return t => c.measureText(t).width; } catch (e) { return null; } })();
+  const v1 = p.join(' · '), v2 = [katKisa, ...p.slice(1)].join(' · '), v3 = bGA ? v2.replace(bGA, '') : v2;
+  const aday = [[v1, ''], [v2, 'kisa-katalog'], [v3, 'kisa-katalog+GA-yok']];
+  let sec = aday[0]; if (ol) { sec = aday.find(([t]) => ol(t) <= PB_ALT_MAKS) || [v3, 'sigmiyor']; r.altGenislik = Math.round(ol(sec[0])); }
+  r.altBaslik = sec[0]; r.altKisaltma = sec[1]; return r; }
+
 function posterVal(id, def) { const el = document.getElementById(id); const v = el ? el.value.trim() : ''; return v || def; }
 // 2026-10-20: elle girilen şekil altyazısı (boşsa otomatik). "Şekil n." / "Figure n." öneki yoksa poster diline göre eklenir.
 function posterCapOv(n, def, en, bold) {
@@ -5342,10 +5431,15 @@ async function exportPosterAGU(scale, evt) {
       const yy = 163 + a; x === 180 ? c.moveTo(x, yy) : c.lineTo(x, yy); }
     c.stroke(); c.globalAlpha = 0.55; text('P', XP - 4, 146, 'bold 11px Arial', '#1e3a5f'); text('S', XS - 4, 146, 'bold 11px Arial', '#1e3a5f'); c.globalAlpha = 1; }
   // ── başlık bloğu
-  const region = posterVal('posterRegion', '');
   // Varsayılan başlık analize göre kurulur (2026-09-28): yöntem (tamlık basamakları / tek Mc),
   // GK74 durumu ve verinin yıl aralığı. "Başlık" alanı doluysa o kullanılır.
   const tEvs = (regionRect ? applyGk74Filter(regionEvents) : lastTmEvList) || [];
+  // 2026-11-29 dinamik başlık: "Bölge adı" boşsa ad literatür bölgesinden / Flinn–Engdahl'dan / seçim koordinatlarından gelir (uydurulmaz); "Olay" boşsa alt başlık otomatik.
+  const regionIn = posterVal('posterRegion', ''), PB = posterDinamikBaslik((regionRect ? regionEvents : lastTmEvList) || [], tEvs, EN);
+  const region = regionIn || PB.ad;
+  if (!posterVal('posterEvent', '') && PB.altKisaltma) PW.push(PB.altKisaltma === 'sigmiyor' ? L(`Otomatik alt satır ${PB.altGenislik} px; ${PB_ALT_MAKS} px'e sığmıyor — "Olay" alanına kısa bir satır yazın.`, `Automatic subtitle is ${PB.altGenislik} px and does not fit ${PB_ALT_MAKS} px — write a short line in the "Event" field.`)
+    : L(`Otomatik alt satır sığması için kısaltıldı (${PB.altKisaltma === 'kisa-katalog' ? 'katalog bölümü kısa' : 'katalog bölümü kısa, b için GA yazılmadı'}).`, `Automatic subtitle shortened to fit (${PB.altKisaltma === 'kisa-katalog' ? 'short catalogue part' : 'short catalogue part, no CI for b'}).`));
+  if (!regionIn && PB.ad) PW.push(L(`Bölge adı otomatik: ${PB.adKaynagi}. Değiştirmek için "Bölge adı" alanını doldurun.`, `Region name is automatic: ${PB.adKaynagi}. Fill in "Region name" to change it.`));
   let tYrs = '';
   if (tEvs.length) { let a = Infinity, b = -Infinity; tEvs.forEach(e => { const t = +e.time; if (t < a) a = t; if (t > b) b = t; });
     const y0 = new Date(a).getUTCFullYear(), y1 = new Date(b).getUTCFullYear(); tYrs = y0 === y1 ? `${y0}` : `${y0}–${y1}`; }
@@ -5362,7 +5456,7 @@ async function exportPosterAGU(scale, evt) {
   // Kimlik varsayılanı YOK: boşsa açıkça yer tutucu yazılır (kimse adına poster üretilmez)
   const authorIn = posterVal('posterAuthor', ''), affilIn = posterVal('posterAffil', '');
   const author = authorIn || L('Yazar Adı Soyadı', 'Author Name Surname'), affil = affilIn || L('Unvan · Kurum / Üniversite / Bölüm', 'Title · Institution / University / Department');
-  const eventLine = posterVal('posterEvent', '');
+  const eventLine = posterVal('posterEvent', '') || PB.altBaslik;   // 2026-11-29: boşsa dinamik alt başlık (katalog türü/dönemi, kaynak, N, Mmaks, Mc, b)
   let ty = 22;
   // Başlık: foto ile logo arasındaki genişliğe (≈1500 px) tek satır sığdır (40→34 px);
   // sığmazsa kelime sayısı dengeli iki satıra böl (tek kelimelik yetim satır oluşmaz).
