@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<!-- EQ-Live akademik poster — profil tabanlı içerik duyarlı yerleşim PROTOTİPİ (2026-11-29). SİTEYE BAĞLI DEĞİL.
+     Kullanım: poster.html?profil=SSA-2025|AGU-2023|AGU-2026&dil=tr|en
+               poster.html?profil=OZEL&g=120&y=90&birim=cm|mm|in&yon=yatay|dikey&kenar=2&dil=tr
+     İçerik: ornek/adiyaman_<dil>.json (Aşama 3.1 yorum motoru çıktısı; aynı içerik bütün profillerde). Yazı profil puntosunda sabit;
+     otomatik küçültme yok. Yerleşim: yerlesim.mjs (kutu toleransı %10, tuval rezervi %5, konferans sınırında %0 taşma).
+     Sonuç: window.__rapor (yerleşim, okunabilirlik, taşma, içerik özeti). PDF: tarayıcı yazdırma (@page profil ölçüsünde). -->
+<html lang="tr"><head><meta charset="utf-8"><title>EQ-Live poster prototipi</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; }
+  body { font-family: Arial, "Liberation Sans", Helvetica, sans-serif; color: #111827; }
+  #poster { position: relative; overflow: hidden; background: #fff; }
+  .kutu { position: absolute; box-sizing: border-box; border: 0.6mm solid #374151; padding: 6mm 7mm; background: #fff; }
+  .kutu h2 { margin: 0 0 4mm 0; font-weight: bold; }
+  .kutu p, .kutu li { margin: 0 0 2.5mm 0; line-height: 1.32; text-align: left; }
+  .kutu ul { margin: 0; padding-left: 1.2em; }
+  .kutu img { width: 100%; height: auto; display: block; margin: 0 0 3mm 0; }
+  .altyazi { font-style: italic; color: #374151; }
+  .sonuc-baslik { border-left: 1.2mm solid #4d7c0f; padding-left: 4mm; margin: 0 0 4mm 0; line-height: 1.3; }
+  #baslikSerit { position: absolute; left: 0; right: 0; top: 0; text-align: center; box-sizing: border-box; }
+  #baslikSerit h1 { margin: 0; font-weight: bold; line-height: 1.15; }
+  #baslikSerit .alt { font-style: italic; color: #1f2937; margin-top: 3mm; }
+  #olcum { position: absolute; left: -100000px; top: 0; visibility: hidden; }
+  .hata { font: 16pt Arial; padding: 20mm; color: #991b1b; }
+</style></head>
+<body><div id="poster"></div><div id="olcum"></div>
+<script type="module">
+import { yerlestir, dogrula, TOLERANS } from './yerlesim.mjs';
+const q = new URLSearchParams(location.search), dil = q.get('dil') || 'tr', profAd = q.get('profil') || 'SSA-2025';
+const [PROF, IC] = await Promise.all([fetch('./profiller.json').then(r => r.json()), fetch(`./ornek/adiyaman_${dil}.json`).then(r => r.json())]);
+const MM = 25.4, PX = 96 / 25.4, L = (tr, en) => dil === 'en' ? en : tr, esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const rapor = window.__rapor = { profil: profAd, dil, tamam: false };
+// ── Profil: kayıtlı (SSA/AGU, yıla göre) ya da OZEL (kullanıcı ölçüsü)
+let P;
+if (profAd === 'OZEL') { const b = q.get('birim') || 'cm', k = { mm: 1, cm: 10, in: MM }[b]; if (!k) throw new Error('birim: mm | cm | in');
+  let g = +q.get('g') * k, y = +q.get('y') * k; const yon = q.get('yon') || (g >= y ? 'yatay' : 'dikey');
+  if ((yon === 'yatay') !== (g >= y)) [g, y] = [y, g];
+  P = { kurum: 'Özel', yil: null, ad: `Özel ${q.get('g')} × ${q.get('y')} ${b} (${yon})`, genislik_in: g / MM, yukseklik_in: y / MM, kenar_in: (+(q.get('kenar') || (b === 'in' ? 1 : 2.5)) * k) / MM,
+    sutun: Math.max(2, Math.min(5, Math.round(g / MM / 16))), tipografi: g / MM < 50 ? PROF._kompakt_tipografi : PROF['AGU-2023'].tipografi, yerlesim: null, tasinabilir: ['zm', 'gr', 'kaynak'], dayanak: 'kullanıcı girişi' };
+} else P = PROF[profAd];
+const poster = document.getElementById('poster');
+if (!P || P.genislik_in == null || P.yukseklik_in == null) { rapor.hata = 'profil_olcusu_yok'; poster.innerHTML = `<div class="hata">${esc(L(`"${profAd}" profili için poster ölçüsü girilmemiş (${P ? P.dayanak : 'profil yok'}). Eski toplantı ölçüleri otomatik uygulanmaz.`, `No poster size defined for "${profAd}". Previous meeting sizes are not applied automatically.`))}</div>`; rapor.tamam = true; throw new Error(rapor.hata); }
+const T = P.tipografi, W = P.genislik_in * MM, H = P.yukseklik_in * MM, kenar = P.kenar_in * MM, gap = 10;
+const ns0 = P.sutun, sw0 = (W - 2 * kenar - 10 * (ns0 - 1)) / ns0;
+const st = document.createElement('style'); st.textContent = `@page { size: ${P.genislik_in}in ${P.yukseklik_in}in; margin: 0 } html, body { width: ${W}mm; height: ${H}mm; overflow: hidden } #poster { width: ${W}mm; height: ${H}mm } .kutu img { width: 100%; height: auto; max-height: ${(sw0 * 1.15).toFixed(1)}mm; object-fit: contain; margin: 0 auto 3mm }`; document.head.appendChild(st);   // şekil ölçeği en-boy oranıyla sınırlı (yazı değil)
+// ── Sütun ataması: profil tablosu; yoksa (özel) sıra ile dengeli
+const PANEL = ['giris', 'alan', 'yontem', 'zm', 'bt', 'gr', 'sonuc', 'tartisma', 'kaynak'];
+const ata = P.yerlesim || (n => { const s = { 2: [0, 0, 0, 0, 1, 1, 1, 1, 1], 3: [0, 0, 0, 0, 1, 1, 2, 2, 2], 4: [0, 0, 0, 1, 1, 2, 3, 3, 2], 5: [0, 0, 1, 1, 2, 3, 4, 4, 3] }[n]; return Object.fromEntries(PANEL.map((p, i) => [p, s[i]])); })(P.sutun);
+// ── İçerik (bütün profillerde AYNI; yalnız tipografi ve yerleşim profilden)
+const REF = ['Aki, K. (1965). Bull. Earthq. Res. Inst. 43, 237–239.', 'Gulia, L. & Wiemer, S. (2019). Nature 574, 193–199.', 'Öncel, A. O. & Wilson, T. H. (2007). Geophys. J. Int. 169(1), 259–270.', 'Wiemer, S. & Wyss, M. (2000). Bull. Seismol. Soc. Am. 90(4), 859–869.', 'Utsu, T. (1965). Geophys. Bull. Hokkaido Univ. 13, 99–103.'];
+const h2 = t => `<h2 style="font-size:${T.panelBaslik}pt">${t}</h2>`, gv = `font-size:${T.govde}pt`, ay = `font-size:${T.altyazi}pt`;
+const ICERIK = {
+  giris: h2(L('Giriş', 'Introduction')) + `<p style="${gv}">${esc(IC.giris)}</p>`,
+  alan: h2(L('Çalışma Alanı', 'Study Area')) + `<img src="ornek/sekil_harita.png" alt=""><p class="altyazi" style="${ay}">${esc(L('**Şekil 1.** Çalışma alanı ve olayların dış merkezleri (büyüklüğe göre).', '**Figure 1.** Study area and epicentres (by magnitude).'))}</p>`,
+  yontem: h2(L('Veri ve Yöntem', 'Data and Methods')) + `<ul>${IC.yontem.map(t => `<li style="${gv}">${esc(t)}</li>`).join('')}</ul>`,
+  zm: h2(L('Zaman–Büyüklük Dağılımı', 'Time–Magnitude Distribution')) + `<img src="ornek/sekil_zm.png" alt=""><p class="altyazi" style="${ay}">${esc(L('**Şekil 2.** Olayların zaman–büyüklük dağılımı.', '**Figure 2.** Time–magnitude distribution of events.'))}</p>`,
+  bt: h2(L('b-Değerinin Zamansal Değişimi', 'Temporal Variation of the b-Value')) + `<img src="ornek/sekil_bt.png" alt=""><p class="altyazi" style="${ay}">${esc(L('**Şekil 3.** b(t), 100 olaylık kayan pencere (Aki 1965), %95 güven bandı; Benioff gerinimi.', '**Figure 3.** b(t) in 100-event moving windows (Aki 1965) with 95% CI; Benioff strain.'))}</p>`,
+  gr: h2(L('Gutenberg–Richter Dağılımı', 'Gutenberg–Richter Distribution')) + `<img src="ornek/sekil_gr.png" alt=""><p class="altyazi" style="${ay}">${esc(L('**Şekil 4.** Frekans–büyüklük dağılımı ve G-R uyumu.', '**Figure 4.** Frequency–magnitude distribution and G-R fit.'))}</p>`,
+  sonuc: h2(L('Sonuçlar', 'Results')) + `<p class="sonuc-baslik" style="font-size:${T.govde + 4}pt">${esc(IC.sonucBaslik)}</p><ul>${IC.sonuclar.map(t => `<li style="${gv}">${esc(t)}</li>`).join('')}</ul>`,
+  tartisma: h2(L('Tartışma ve Sınırlılıklar', 'Discussion and Limitations')) + IC.tartisma.map(t => `<p style="${gv}">${esc(t)}</p>`).join(''),
+  kaynak: h2(L('Kaynaklar', 'References')) + REF.map(t => `<p style="font-size:${T.kaynakca}pt;padding-left:1.2em;text-indent:-1.2em">${esc(t)}</p>`).join(''),
+};
+// ── Başlık şeridi
+const serit = `<div id="baslikSerit" style="padding:${kenar + 8}mm ${kenar + 10}mm 0"><h1 style="font-size:${T.baslik}pt">${esc(IC.baslik)}</h1><div class="alt" style="font-size:${T.altBaslik}pt">${esc(IC.altBaslik)}</div></div>`;
+// ── Ölçüm: sabit puntoda, sütun genişliğinde (mm)
+const ns = P.sutun, sw = (W - 2 * kenar - gap * (ns - 1)) / ns, olc = document.getElementById('olcum');
+olc.innerHTML = `<div style="width:${W}mm;position:relative">${serit}</div>` + PANEL.map(id => `<div class="kutu" data-id="${id}" style="position:static;width:${sw}mm">${ICERIK[id]}</div>`).join('');
+await Promise.all([...olc.querySelectorAll('img')].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
+const ustMm = olc.querySelector('#baslikSerit').getBoundingClientRect().height / PX + 8 - kenar;
+const paneller = PANEL.map(id => ({ id, sutun: ata[id], tasarim: 0, gereken: Math.ceil(olc.querySelector(`[data-id="${id}"]`).getBoundingClientRect().height / PX * 10) / 10, tasinabilir: (P.tasinabilir || []).includes(id) }));
+olc.remove();   // ölçüm alanı belgeyi uzatmasın (tek sayfa PDF)
+// Tasarım tuvali = fiziksel yükseklik / (1 + rezerv): %5 rezerv konferans sınırının İÇİNDE kalır (sınırda %0 taşma)
+const Ken = { ad: P.ad, genislik: W, yukseklik: H, kenar: 0 };
+const sonuc = yerlestir(paneller, { genislik: W, yukseklik: H / (1 + TOLERANS.tuvalRezerv), sutun: ns, ust: ustMm, kenar, bosluk: gap, alt: 0 });
+const sinirAsildi = sonuc.ok && sonuc.tuval.yukseklik > H + 1e-6;
+Object.assign(rapor, { profilBilgi: { ad: P.ad, genislik_mm: +W.toFixed(1), yukseklik_mm: +H.toFixed(1), kenar_mm: +kenar.toFixed(1), sutun: ns, dayanak: P.dayanak }, yerlesim: sonuc, dogrulama: dogrula(sonuc, paneller), sinirAsildi });
+if (!sonuc.ok || sinirAsildi) { poster.innerHTML = `<div class="hata">${esc(L('İçerik seçilen fiziksel ölçüye sığmıyor; yazı küçültülmedi, içerik silinmedi. Alternatifler: ', 'Content does not fit the selected physical size; text was not reduced and nothing was removed. Alternatives: '))}${(sonuc.alternatifler || ['daha_buyuk_olcu']).join(', ')}</div>`; rapor.tamam = true; }
+else {
+  poster.innerHTML = serit + sonuc.kutular.map(k => `<div class="kutu" data-id="${k.id}" style="left:${k.x}mm;top:${k.y}mm;width:${k.w}mm;height:${k.h}mm">${ICERIK[k.id]}</div>`).join('');
+  await Promise.all([...poster.querySelectorAll('img')].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
+  // Okunabilirlik ve taşma denetimi (raporlanır)
+  const pt = el => parseFloat(getComputedStyle(el).fontSize) * 72 / 96, min = sel => Math.min(...[...poster.querySelectorAll(sel)].map(pt));
+  const A = PROF._okunabilirlik_alt_sinir_pt;
+  rapor.okunabilirlik = { govdePt: +min('.kutu:not([data-id="kaynak"]) li, .kutu:not([data-id="kaynak"]) p:not(.altyazi)').toFixed(1), altyaziPt: +min('.altyazi').toFixed(1), kaynakcaPt: +min('[data-id="kaynak"] p').toFixed(1), sinir: A };
+  rapor.okunabilirlik.gecti = rapor.okunabilirlik.govdePt >= A.govde && rapor.okunabilirlik.altyaziPt >= A.altyazi && rapor.okunabilirlik.kaynakcaPt >= A.kaynakca;
+  rapor.tasma = [...poster.querySelectorAll('.kutu')].filter(k => k.scrollHeight > k.clientHeight + 1).map(k => k.dataset.id);
+  const pr = poster.getBoundingClientRect(); rapor.posterDisi = [...poster.querySelectorAll('.kutu')].filter(k => k.getBoundingClientRect().bottom > pr.bottom + 1 || k.getBoundingClientRect().right > pr.right + 1).map(k => k.dataset.id);
+  rapor.icerikOzeti = [IC.baslik, IC.sonucBaslik, ...IC.sonuclar, ...IC.tartisma].join('\n');
+  rapor.tamam = true;
+}
+</script></body></html>
