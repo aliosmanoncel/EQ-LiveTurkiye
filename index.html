@@ -2190,6 +2190,17 @@ function timeBalancedSample(evList, cap) {
   for (let i = 0; i < cap; i++) out.push(sorted[Math.floor(i * step)]);
   return out;
 }
+// 2026-11-29: Harita görsel örneklemi — zaman dengeli örneklem + M >= GORSEL_KORU_M olayların TÜMÜ (#50'de M–t için uygulanan ilke).
+// Örneklem 3000 olay sınırında en büyük depremleri dışarıda bırakabiliyordu (Marmara: M ≥ 5 olan 30 olaydan 28'i). Aynı olay iki kez
+// çizilmez (Set; timeBalancedSample aynı nesne referanslarını döndürür); büyükler en üstte kalsın diye artan büyüklükle sona eklenir.
+// Yalnız ÇİZİM değişir — hiçbir hesap bu fonksiyonu kullanmaz. Geçersiz büyüklük (NaN/null) karşılaştırmada elenir.
+const GORSEL_KORU_M = 5.0;
+function gorselOrneklem(evList, cap = VISUAL_SAMPLE_CAP) {
+  const base = timeBalancedSample(evList, cap);
+  if (!evList || evList.length <= cap) return base;
+  const set = new Set(base);
+  return base.concat(evList.filter(e => (e.mw ?? e.mag) >= GORSEL_KORU_M && !set.has(e)).sort((a, b) => (a.mw ?? a.mag) - (b.mw ?? b.mag)));
+}
 
 /* ══════════════════════════════════════════
    SEISMICITY RENKLENDİRME MODU — Magnitude / Derinlik
@@ -2272,7 +2283,7 @@ function renderHeat(evList) {
 
   markLayer = L.layerGroup();
   eqMarkerList = [];
-  const visibleSample = timeBalancedSample(evList, VISUAL_SAMPLE_CAP);
+  const visibleSample = gorselOrneklem(evList);
   visibleSample.forEach(e=>{
     const mVal = e.mw ?? e.mag;
     const {c, f, r} = seismicityColorMode === 'depth' ? depthColorInfo(e.dep, mVal) : magColorInfo(mVal);
@@ -7465,7 +7476,7 @@ function renderTimeMag(evList) {
     ? `${new Date(Date.now() - hours*3600000).getFullYear()}–${new Date().getFullYear()}`
     : hours<24 ? hours+'s' : hours===168 ? '1 hafta' : hours/24+'g';
   const sampleNote = evList.length > VISUAL_SAMPLE_CAP
-    ? ` · Görsel: ${VISUAL_SAMPLE_CAP} olay örnekleniyor, Hesaplamalar: ${evList.length} olay` : '';
+    ? ` · Görsel: ${VISUAL_SAMPLE_CAP} olay örnekleniyor + M ≥ 5 olayların tümü, Hesaplamalar: ${evList.length} olay` : '';
 
   if (!evList.length) {
     svg.innerHTML = '';
@@ -10343,7 +10354,7 @@ async function fetchRegionEventsFromHistorical(bounds) {
   dkHesapla(evs);     // 2.0.0-aday derinlik kalite sınıfları (yalnız etiket; hesaplara girmez)
   if (regionLayer) map.removeLayer(regionLayer);
   regionLayer = L.layerGroup();
-  const visibleSample = timeBalancedSample(evs, VISUAL_SAMPLE_CAP); // sadece GÖRSEL çizim örneklenir
+  const visibleSample = gorselOrneklem(evs); // sadece GÖRSEL çizim örneklenir
   visibleSample.forEach(e => {
     const mVal = e.mw ?? e.mag;
     L.circleMarker([e.lat, e.lon], {
@@ -10361,7 +10372,7 @@ async function fetchRegionEventsFromHistorical(bounds) {
   // 2026-10-27: analiz penceresi = seçili tarihsel pencere(ler) (önceden tüm katalog: 1900 → katalog sonu)
   regionWindowStart = histSelWindow ? histSelWindow.start : historicalCache ? new Date(historicalCache.starttime) : null;
   regionWindowEnd   = histSelWindow ? histSelWindow.end   : historicalCache ? new Date(historicalCache.endtime)   : null;
-  const sampleNote = evs.length > VISUAL_SAMPLE_CAP ? ` (görsel: ${VISUAL_SAMPLE_CAP} örnekleniyor)` : '';
+  const sampleNote = evs.length > VISUAL_SAMPLE_CAP ? ` (görsel: ${VISUAL_SAMPLE_CAP} örnekleniyor + M ≥ ${GORSEL_KORU_M} olayların tümü)` : '';
   setStatus(`Bölgede ${evs.length} deprem — Tarihsel Katalog TAMAMI, limit yok${depNotu(dS)}${sampleNote}` + (histSelWindow && !histSelWindow.contiguous ? ' ⚠ Seçili pencereler bitişik değil: T, aradaki boşluğu da içerir' : ''), histSelWindow && !histSelWindow.contiguous);
   renderRegionInfo();
   if (tmAnyOpen()) renderTimeMag(regionEvents);
@@ -10428,7 +10439,7 @@ async function fetchRegionEventsFromHKLocal(bounds) {
     regionEvents = evs; // TAM küme — limit/cap yok, Mc/b tüm katalog aralığını yansıtır
     if (regionLayer) map.removeLayer(regionLayer);
     regionLayer = L.layerGroup();
-    const visibleSample = timeBalancedSample(evs, VISUAL_SAMPLE_CAP);
+    const visibleSample = gorselOrneklem(evs);
     visibleSample.forEach(e => {
       L.circleMarker([e.lat, e.lon], {
         radius: 3.5, color:'#a855f7', weight:1, fillColor:'#a855f7', fillOpacity:.7
@@ -10444,7 +10455,7 @@ async function fetchRegionEventsFromHKLocal(bounds) {
     regionOrderUsed = 'time';
     regionWindowStart = new Date(Date.UTC(hkLocalCache.meta.year_range[0], 0, 1));
     regionWindowEnd   = new Date(Date.UTC(hkLocalCache.meta.year_range[1], 8, 30));
-    const sampleNote = evs.length > VISUAL_SAMPLE_CAP ? ` (görsel: ${VISUAL_SAMPLE_CAP} örnekleniyor)` : '';
+    const sampleNote = evs.length > VISUAL_SAMPLE_CAP ? ` (görsel: ${VISUAL_SAMPLE_CAP} örnekleniyor + M ≥ ${GORSEL_KORU_M} olayların tümü)` : '';
     setStatus(`Bölgede ${evs.length} deprem — HK Yerel Katalog TAMAMI (ML, 1970-2011), limit yok${depNotu(dS)}${sampleNote}`);
     renderRegionInfo();
     if (tmAnyOpen()) renderTimeMag(regionEvents);
@@ -10492,7 +10503,7 @@ async function fetchRegionEventsFromHKHistorical(bounds) {
     regionEvents = evs; // TAM küme — limit/cap yok
     if (regionLayer) map.removeLayer(regionLayer);
     regionLayer = L.layerGroup();
-    const visibleSample = timeBalancedSample(evs, VISUAL_SAMPLE_CAP);
+    const visibleSample = gorselOrneklem(evs);
     visibleSample.forEach(e => {
       L.circleMarker([e.lat, e.lon], {
         radius: 3.5, color:'#f472b6', weight:1, fillColor:'#f472b6', fillOpacity:.7
@@ -10508,7 +10519,7 @@ async function fetchRegionEventsFromHKHistorical(bounds) {
     regionOrderUsed = 'time';
     regionWindowStart = new Date(Date.UTC(hkHistoricalCache.meta.year_range[0], 0, 1));
     regionWindowEnd   = new Date(Date.UTC(hkHistoricalCache.meta.year_range[1], 11, 31));
-    const sampleNote = evs.length > VISUAL_SAMPLE_CAP ? ` (görsel: ${VISUAL_SAMPLE_CAP} örnekleniyor)` : '';
+    const sampleNote = evs.length > VISUAL_SAMPLE_CAP ? ` (görsel: ${VISUAL_SAMPLE_CAP} örnekleniyor + M ≥ ${GORSEL_KORU_M} olayların tümü)` : '';
     setStatus(`Bölgede ${evs.length} deprem — HK Tarihsel Katalog TAMAMI (Mw≥5.0, 1067-2005), limit yok${depNotu(dS)}${sampleNote}`);
     renderRegionInfo();
     if (tmAnyOpen()) renderTimeMag(regionEvents);
@@ -10743,7 +10754,7 @@ async function fetchRegionEventsFromScedc(bounds) {
     regionEvents = evs;   // TAM küme — limit yok
     if (regionLayer) map.removeLayer(regionLayer);
     regionLayer = L.layerGroup();
-    timeBalancedSample(evs, VISUAL_SAMPLE_CAP).forEach(e => {
+    gorselOrneklem(evs).forEach(e => {
       L.circleMarker([e.lat, e.lon], { radius: 3.5, color: '#22c55e', weight: 1, fillColor: '#16a34a', fillOpacity: .7 }).bindPopup(
         `<b style="color:#22c55e">${e.mtype} ${e.mag.toFixed(2)}</b>` +
         `<br><span style="color:#aaa">SCEDC SCSN · olay ${e.id}</span>` +
@@ -10758,7 +10769,7 @@ async function fetchRegionEventsFromScedc(bounds) {
     scedcLastMeta = { snapshot: [...new Set(loaded.map(x => M.current[String(x.f.year)]))], doi: M.source.doi,
       files: loaded.map(x => ({ year: x.f.year, path: 'data/scedc/' + x.f.processed.path, sha256_gz: x.f.processed.sha256_gz, status: x.f.status })),
       partial: loaded.filter(x => x.f.status === 'partial').map(x => x.f.year), nonEqExcluded: nNonEq, magTypes: mtc, inArea };
-    const sampleNote = evs.length > VISUAL_SAMPLE_CAP ? ` (görsel: ${VISUAL_SAMPLE_CAP} örnekleniyor)` : '';
+    const sampleNote = evs.length > VISUAL_SAMPLE_CAP ? ` (görsel: ${VISUAL_SAMPLE_CAP} örnekleniyor + M ≥ ${GORSEL_KORU_M} olayların tümü)` : '';
     setStatus(inArea
       ? `Bölgede ${evs.length} deprem — SCEDC SCSN (statik arşiv, SHA-256 doğrulandı), limit yok${nNonEq ? ` · ${nNonEq} deprem dışı olay (qb vb.) hariç` : ''}${depNotu(dS)}${sampleNote}`
       : 'Seçilen bölge SCEDC SCSN kapsamı dışında (32–37° K, 122–114° B) — 0 olay', !inArea);
@@ -10846,7 +10857,7 @@ async function fetchRegionEventsLive(bounds, provider) {
     // Limit yüksek (5000+) seçilebildiği için marker/popup oluşturma DOM
     // maliyeti Tarihsel Katalog'da yaşanan donmayı burada da yaratabilir —
     // aynı zaman-dengeli örnekleme (sadece GÖRSEL çizim) uygulanır.
-    const visibleSample = timeBalancedSample(evs, VISUAL_SAMPLE_CAP);
+    const visibleSample = gorselOrneklem(evs);
     visibleSample.forEach(e => {
       L.circleMarker([e.lat, e.lon], {
         radius: 3.5, color: markerColor, weight:1, fillColor: markerFill, fillOpacity:.7
@@ -10866,7 +10877,7 @@ async function fetchRegionEventsLive(bounds, provider) {
     regionWindowEnd = endT;
     const orderLabel = orderby === 'magnitude' ? 'en büyük' : 'en yeni';
     const shapeLabel = regionIsPolygon ? `poligon (${evs.length}/${rawCount} bbox içinde)` : regionIsCircle ? `daire (${evs.length}/${rawCount} bbox içinde)` : `${evs.length}`;
-    const sampleNote = evs.length > VISUAL_SAMPLE_CAP ? ` · görsel: ${VISUAL_SAMPLE_CAP} örnekleniyor` : '';
+    const sampleNote = evs.length > VISUAL_SAMPLE_CAP ? ` · görsel: ${VISUAL_SAMPLE_CAP} örnekleniyor + M ≥ ${GORSEL_KORU_M} olayların tümü` : '';
     const limitNote = limit >= 20000 ? `· ${providerLabel} üst sınırı, artırılamaz` : '· limiti artırabilirsiniz';
     setStatus(regionCapped
       ? `Bölgede ${shapeLabel} deprem (${providerLabel}, canlı) — bbox ilk ${limit} (${orderLabel}) gösteriliyor ${limitNote}${sampleNote}`
@@ -10934,7 +10945,7 @@ async function fetchRegionEventsFromAfad(bounds) {
     regionEvents = evs; // statik dosya zaten AFAD'ın kendi minmag eşiğiyle sınırlı — ek limit/örnekleme yanlılığı yok
     if (regionLayer) map.removeLayer(regionLayer);
     regionLayer = L.layerGroup();
-    const visibleSample = timeBalancedSample(evs, VISUAL_SAMPLE_CAP);
+    const visibleSample = gorselOrneklem(evs);
     visibleSample.forEach(e => {
       L.circleMarker([e.lat, e.lon], {
         radius: 3.5, color:'#f59e0b', weight:1, fillColor:'#d97706', fillOpacity:.7
@@ -10971,7 +10982,7 @@ function redrawRegionMarkers() {
   map.removeLayer(regionLayer);
   regionLayer = L.layerGroup();
   const evs = applyGk74Filter(regionEvents);
-  const visibleSample = timeBalancedSample(evs, VISUAL_SAMPLE_CAP);
+  const visibleSample = gorselOrneklem(evs);
   if (historicalMode) {
     visibleSample.forEach(e => {
       const mVal = e.mw ?? e.mag;
