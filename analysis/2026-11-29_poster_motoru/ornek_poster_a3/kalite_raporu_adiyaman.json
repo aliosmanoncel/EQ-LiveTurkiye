@@ -4,7 +4,7 @@
   "olcek": 1,
   "genislik": 1920,
   "metrikler": {
-   "minYazi": 10,
+   "minYazi": 11,
    "kesilenSatir": 2,
    "yaslama": 0
   },
@@ -13,14 +13,13 @@
    "Harita veya Şekil 2 küçüldü; daha büyük gösterim için \"Veri ve Yöntem\" kutusunu kaldırmayı düşünün.",
    "Veri ve Yöntem metni 11 px'e küçültüldü (okunabilirlik alt sınırına yakın).",
    "Harita altlığı yüklenemedi (ağ); harita altlıksız çizildi.",
-   "Şekil 3 panelleri küçüldü; Benioff veya AMR'den birini çıkarmayı düşünün.",
-   "⚠ 3 madde kutuya sığmadı; tam metin EQ-Live uygulamasında."
+   "Şekil 3 panelleri küçüldü; Benioff veya AMR'den birini çıkarmayı düşünün."
   ],
   "kalite": [
    {
     "id": "tasma",
     "gecti": false,
-    "aciklama": "kesilen satır 2; sığma uyarıları 6"
+    "aciklama": "kesilen satır 2; sığma uyarıları 5"
    },
    {
     "id": "yaslama",
@@ -29,8 +28,8 @@
    },
    {
     "id": "okunabilirlik",
-    "gecti": false,
-    "aciklama": "en küçük metin 10 px (1920 px genişlik; A0 baskıda ≈ 4.3 mm harf yüksekliği)"
+    "gecti": true,
+    "aciklama": "en küçük metin 11 px (1920 px genişlik; A0 baskıda ≈ 4.8 mm harf yüksekliği)"
    },
    {
     "id": "kaynakca",
@@ -38,9 +37,9 @@
     "aciklama": "Kaynaklar kutusu var"
    },
    {
-    "id": "bulgu-bolumleri",
+    "id": "sonuc-tartisma",
     "gecti": true,
-    "aciklama": "bulgular gözlem / istatistik / değerlendirme olarak ayrı"
+    "aciklama": "Sonuçlar (nicel) ve Tartışma ve Sınırlılıklar ayrı bölümlerde"
    }
   ],
   "butunluk": {
@@ -59,7 +58,7 @@
     {
      "id": "ana-mesaj-yon",
      "gecti": true,
-     "aciklama": "ana mesajdaki azalma ifadesi A kuralına dayanır"
+     "aciklama": "ana mesajdaki yön ifadesi testle aynı"
     },
     {
      "id": "ana-sok-secimi",
@@ -67,9 +66,14 @@
      "aciklama": "ana şok seçilmemişse posterde ana şok anılmaz"
     },
     {
-     "id": "bolumler",
+     "id": "sonuc-saf",
      "gecti": true,
-     "aciklama": "bulgular gözlem / istatistik / değerlendirme olarak ayrılmış"
+     "aciklama": "Sonuçlar yalnız nicel gözlem ve istatistik (yorum, uyarı, yazılım ifadesi yok)"
+    },
+    {
+     "id": "tartisma-ayri",
+     "gecti": true,
+     "aciklama": "yorum ve sınırlılıklar Tartışma bölümünde"
     }
    ]
   },
@@ -80,8 +84,8 @@
   "olcek": 1,
   "genislik": 1920,
   "metrikler": {
-   "minYazi": 10,
-   "kesilenSatir": 5,
+   "minYazi": 11,
+   "kesilenSatir": 4,
    "yaslama": 0
   },
   "uyarilar": [
@@ -89,14 +93,13 @@
    "The map or Figure 2 was reduced; consider removing the \"Data and Methods\" box for larger figures.",
    "Data and Methods text reduced to 11 px (near the readability limit).",
    "Basemap tiles could not be loaded; map drawn without a basemap.",
-   "Figure 3 panels became small; consider removing Benioff or AMR.",
-   "⚠ 3 items did not fit in the box; full text in the EQ-Live application."
+   "Figure 3 panels became small; consider removing Benioff or AMR."
   ],
   "kalite": [
    {
     "id": "tasma",
     "gecti": false,
-    "aciklama": "truncated lines 5; fit warnings 6"
+    "aciklama": "truncated lines 4; fit warnings 5"
    },
    {
     "id": "yaslama",
@@ -105,8 +108,8 @@
    },
    {
     "id": "okunabilirlik",
-    "gecti": false,
-    "aciklama": "smallest text 10 px (1920 px width; ≈ 4.3 mm cap height on A0)"
+    "gecti": true,
+    "aciklama": "smallest text 11 px (1920 px width; ≈ 4.8 mm cap height on A0)"
    },
    {
     "id": "kaynakca",
@@ -114,9 +117,9 @@
     "aciklama": "References box present"
    },
    {
-    "id": "bulgu-bolumleri",
+    "id": "sonuc-tartisma",
     "gecti": true,
-    "aciklama": "findings split into observations / statistics / assessment"
+    "aciklama": "Results (quantitative) and Discussion/Limitations in separate sections"
    }
   ],
   "butunluk": {
@@ -135,7 +138,7 @@
     {
      "id": "ana-mesaj-yon",
      "gecti": true,
-     "aciklama": "ana mesajdaki azalma ifadesi A kuralına dayanır"
+     "aciklama": "ana mesajdaki yön ifadesi testle aynı"
     },
     {
      "id": "ana-sok-secimi",
@@ -143,9 +146,14 @@
      "aciklama": "ana şok seçilmemişse posterde ana şok anılmaz"
     },
     {
-     "id": "bolumler",
+     "id": "sonuc-saf",
      "gecti": true,
-     "aciklama": "bulgular gözlem / istatistik / değerlendirme olarak ayrılmış"
+     "aciklama": "Sonuçlar yalnız nicel gözlem ve istatistik (yorum, uyarı, yazılım ifadesi yok)"
+    },
+    {
+     "id": "tartisma-ayri",
+     "gecti": true,
+     "aciklama": "yorum ve sınırlılıklar Tartışma bölümünde"
     }
    ]
   },
@@ -166,13 +174,14 @@
    "Veri ve Yöntem metni 11 px'e küçültüldü (okunabilirlik alt sınırına yakın).",
    "Harita altlığı yüklenemedi (ağ); harita altlıksız çizildi.",
    "Şekil 3 panelleri küçüldü; Benioff veya AMR'den birini çıkarmayı düşünün.",
-   "⚠ 3 madde kutuya sığmadı; tam metin EQ-Live uygulamasında."
+   "⚠ 1 madde kutuya sığmadı; tam metin EQ-Live uygulamasında.",
+   "Tartışma metni kutuya tam sığmadı."
   ],
   "kalite": [
    {
     "id": "tasma",
     "gecti": false,
-    "aciklama": "kesilen satır 3; sığma uyarıları 6"
+    "aciklama": "kesilen satır 3; sığma uyarıları 7"
    },
    {
     "id": "yaslama",
@@ -190,9 +199,9 @@
     "aciklama": "Kaynaklar kutusu var"
    },
    {
-    "id": "bulgu-bolumleri",
+    "id": "sonuc-tartisma",
     "gecti": true,
-    "aciklama": "bulgular gözlem / istatistik / değerlendirme olarak ayrı"
+    "aciklama": "Sonuçlar (nicel) ve Tartışma ve Sınırlılıklar ayrı bölümlerde"
    }
   ],
   "butunluk": {
@@ -226,7 +235,7 @@
     {
      "id": "ana-mesaj-yon",
      "gecti": true,
-     "aciklama": "ana mesajdaki azalma ifadesi A kuralına dayanır"
+     "aciklama": "ana mesajdaki yön ifadesi testle aynı"
     },
     {
      "id": "ana-sok-secimi",
@@ -239,9 +248,14 @@
      "aciklama": "ilk ve son pencere b değerleri olgularla aynı"
     },
     {
-     "id": "bolumler",
+     "id": "sonuc-saf",
      "gecti": true,
-     "aciklama": "bulgular gözlem / istatistik / değerlendirme olarak ayrılmış"
+     "aciklama": "Sonuçlar yalnız nicel gözlem ve istatistik (yorum, uyarı, yazılım ifadesi yok)"
+    },
+    {
+     "id": "tartisma-ayri",
+     "gecti": true,
+     "aciklama": "yorum ve sınırlılıklar Tartışma bölümünde"
     }
    ]
   },

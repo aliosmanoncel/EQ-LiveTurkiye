@@ -185,3 +185,24 @@ Bunlar düzen sorunları ve bilinçli olarak düzeltilmedi; Aşama 4'ün girdisi
 3. **Taşmayı önleme:** metin küçültmek yerine kısa metin seçimi; kutu dolarsa düşen maddeler raporda listelensin.
 4. **Kaynakça:** DOI'ler, doğrulanmış künyelerle (uydurma DOI yok).
 5. **Bütünlük kontrolü başarısızsa:** dışa aktarımdan önce onay istensin.
+
+### 11.1 AGU/SSA akademik dil (kullanıcı kararı 2026-11-29 09:47)
+
+- **Sonuçlar:** başlık cümlesi ve yalnızca nicel gözlem ve istatistik, %95 GA'larla.
+  - Örnek başlık: "M7,8 ana şoku öncesinde uzun dönemli b-değeri azalması gözlenmiştir."
+  - Maddeler: uzun dönemli değişim; ana şok öncesi–sonrası karşılaştırması; istatistiksel anlamlılık; Gutenberg–Richter.
+- **Tartışma ve Sınırlılıklar** (sağ alt kutu; QR kutusu kapalıysa Sonuçlar'da ayrı madde): yorum, katalog etkileri, STAI, zamansal pencere ve sınırlılıklar. Bilimsel edilgen dil; uyarı ya da tavsiye yok.
+- **Kaldırılan yazılım ifadeleri:** posterdeki "… tam metin EQ-Live uygulamasında" notu (artık yalnızca kalite raporunda), "QR kodu tarayın" satırı ve girişteki "… iddia taşımaz" cümlesi.
+- **Bütünlük kontrolüne eklenenler:** `sonuc-saf` (Sonuçlar'da yorum, uyarı ya da yazılım ifadesi yok; her maddede sayı var) ve `tartisma-ayri`.
+- **#43'teki ana mesaj** ("… (öncül deprem göstergesi olarak yorumlanmamalıdır)") motor etkinken artık kullanılmıyor; yalnızca motor yüklenemezse devreye giren yedek metin olarak kalıyor.
+
+### 11.2 Kalan sığma sorunu → dinamik yerleşim (kullanıcı kararı 09:51–09:52)
+
+Bu dal sabit 1920×1080 düzenini değiştirmez. Kalite raporu taşmayı bildiriyor (Adıyaman: Veri ve Yöntem 2–4 satır kesik; ana şok seçiliyken Sonuçlar'da 1 madde ve Tartışma'da 1 satır). Çözüm, içeriğe uyan yerleşim motorudur; kurallar:
+- kutu büyüme toleransı %10;
+- yerleşim rezervi %5;
+- konferans sınırında taşma %0;
+- yazı küçültme yok;
+- içerik silinmez.
+
+Bu motor `lab/poster-yerlesim/` altında ayrı bir prototip olarak geliştirilir.

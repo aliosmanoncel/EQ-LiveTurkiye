@@ -12,7 +12,7 @@
 // İlke (kullanıcı kararı): veri tarafından desteklenmeyen öncül deprem göstergesi, fiziksel mekanizma ya da nedensellik iddiası
 // üretilmez. "öncül/precursor" sözcüğü yalnız olumsuzlayan cümlede geçebilir. Veri yetersizse ilgili sonuç yazılmaz, nedeni yazılır.
 
-export const SURUM = 'poster-motoru/3.0.0 (2026-11-29)';
+export const SURUM = 'poster-motoru/3.1.0 (2026-11-29)';
 // Eşikler (TASARIM.md §4; kullanıcı onayıyla değiştirilebilir)
 export const ESIK = {
   uzunSureYil: 3,          // ana şok öncesi ilk–son pencere arası ≥ 3 yıl → "uzun süreli"
@@ -94,8 +94,8 @@ export function yorumla(o, dil = 'tr') {
 
   // K1 giriş — nötr; tahmin, öncül arama ya da nedensellik çerçevesi yok (kararı 1)
   kurallar.push('K1-giris');
-  const girisTR = `**Soru:** ${ad} bölgesinde b-değeri ${D.analiz} döneminde nasıl değişti ve bu değişimin ne kadarı katalog özelliklerinden (tamlık, büyüklük türü, kümelenme) kaynaklanıyor olabilir?${ms && !msErken ? ` Seçilen ${M(ms.m)} depreminin (${tarih(ms.t)}) öncesi ve sonrası ayrı raporlanır.` : ''} **Amaç:** b-değerinin zaman içindeki değişimini belirsizlikleriyle birlikte betimlemek. Analiz geriye dönüktür; nedensellik ya da öngörü iddiası taşımaz.`;
-  const girisEN = `**Question:** How did the b-value in the ${ad} region change during ${D.analiz}, and how much of this change may arise from catalogue properties (completeness, magnitude type, clustering)?${ms && !msErken ? ` Windows before and after the selected ${M(ms.m)} earthquake (${tarih(ms.t)}) are reported separately.` : ''} **Aim:** to describe the temporal variation of the b-value with its uncertainties. The analysis is retrospective and makes no causal or forecasting claim.`;
+  const girisTR = `**Soru:** ${ad} bölgesinde b-değeri ${D.analiz} döneminde nasıl değişti ve bu değişimin ne kadarı katalog özelliklerinden (tamlık, büyüklük türü, kümelenme) kaynaklanıyor olabilir?${ms && !msErken ? ` Seçilen ${M(ms.m)} depreminin (${tarih(ms.t)}) öncesi ve sonrası ayrı raporlanır.` : ''} **Amaç:** b-değerinin zaman içindeki değişimini belirsizlikleriyle birlikte, geriye dönük olarak betimlemek.`;
+  const girisEN = `**Question:** How did the b-value in the ${ad} region change during ${D.analiz}, and how much of this change may arise from catalogue properties (completeness, magnitude type, clustering)?${ms && !msErken ? ` Windows before and after the selected ${M(ms.m)} earthquake (${tarih(ms.t)}) are reported separately.` : ''} **Aim:** to describe, retrospectively, the temporal variation of the b-value with its uncertainties.`;
   const giris = L(girisTR, girisEN);
 
   // Veri ve yöntem (posterin Veri ve Yöntem kutusuna "Dönemler" maddesi olarak; Sonuçlar'a girmez)
@@ -190,7 +190,7 @@ export function yorumla(o, dil = 'tr') {
   if (tur.karisik) sinir.push({ kural: 'S2-tur', kisa: L('karışık büyüklük türleri', 'mixed magnitude types'), metin: L(`Katalog karışık büyüklük türleri içerir (${tur.liste}); ölçek farkları b(t)'de basamak üretebilir.`, `The catalogue mixes magnitude types (${tur.liste}); scale differences can produce steps in b(t).`) });
   if (D.erken.length) { const ne = D.erken.reduce((a, x) => a + D.kd[x].n, 0), ey0 = Math.min(...D.erken.map(x => yil(D.kd[x].t0))), ey1 = Math.max(...D.erken.map(x => yil(D.kd[x].t1)));
     const ip = o.bt && o.bt.ilkPencereT0 && o.bt.ilkPencereT1 ? [yil(o.bt.ilkPencereT0), yil(o.bt.ilkPencereT1)] : null;
-    sinir.push({ kural: 'S5-erken', kisa: L(`${ey1 + 1} öncesi seyrek kayıt (${tam(ne)})`, `sparse records before ${ey1 + 1} (${tam(ne)})`),
+    sinir.push({ kural: 'S5-erken', kisa: L(`${ey1 + 1} öncesi seyrek kayıt`, `sparse records before ${ey1 + 1}`),
       metin: L(`${ey0}–${ey1} arasında yalnız ${tam(ne)} seyrek kayıt (${D.erken.join(', ')}) var${ip && ip[0] <= ey1 ? `; ilk b(t) pencereleri bu kayıtları içerir (ilk pencere ${ip[0]}–${ip[1]})` : ''}. Analiz dönemini yoğun kayıt dönemiyle (${D.yogun}) sınırlamak için zaman penceresi daraltılabilir.`,
         `Only ${tam(ne)} sparse records (${D.erken.join(', ')}) exist for ${ey0}–${ey1}${ip && ip[0] <= ey1 ? `; the first b(t) windows include them (first window ${ip[0]}–${ip[1]})` : ''}. The time window can be narrowed to the dense-recording period (${D.yogun}).`) }); }
   if (k.mwDonusumlu > 0) sinir.push({ kural: 'S3-donusum', kisa: L('Mw dönüşümü', 'Mw conversion'), metin: L(`${tam(k.mwDonusumlu)} olayın büyüklüğü Mw'ye dönüştürülmüştür; dönüşüm belirsizliği b'ye yansır.`, `${tam(k.mwDonusumlu)} magnitudes were converted to Mw; conversion uncertainty propagates into b.`) });
@@ -206,9 +206,39 @@ export function yorumla(o, dil = 'tr') {
   // Poster sırası: gözlem → değerlendirme ve sınırlılıklar → istatistik. Küçük kutuda sondaki düşer; yorum sınırları düşmesin diye
   // istatistik sona alındı (G-R istatistiği Şekil 4'te, ayrıntılar uygulamada da var).
   const posterBulgular = ['gozlem', 'degerlendirme', 'istatistik'].map(k => bolumler[k]).filter(Boolean);
+  // ── AGU/SSA akademik düzen (kullanıcı kararı 2026-11-29 09:47): SONUÇLAR yalnız gözlem ve istatistik (nicel, güven aralıklı);
+  // yorum, sınırlılık ve yöntem notları TARTIŞMA VE SINIRLILIKLAR'da. Uyarı, tavsiye, yazılım ifadesi postere girmez.
+  const ga = w => w && Number.isFinite(+w.lo) && Number.isFinite(+w.hi) ? L(` (%95 GA: ${s(w.lo)}–${s(w.hi)})`, ` (95% CI: ${s(w.lo)}–${s(w.hi)})`) : '';
+  const PS = [], PT = [];   // posterSonuc, posterTartisma
+  let baslikCumle = L(`${ad} bölgesinde b = ${s(o.gr.b)}${ga(o.gr)}, Mc = ${s(o.mc.deger, 1)} olarak hesaplanmıştır.`, `In the ${ad} region, b = ${s(o.gr.b)}${ga(o.gr)} with Mc = ${s(o.mc.deger, 1)}.`);
+  if (ms && on && !on.yetersiz && on.nPencere >= ESIK.enAzOncePencere) {
+    const dnm = `${yil(on.ilk.t)}–${yil(on.son.t)}`, uz = on.yil >= ESIK.uzunSureYil;
+    if (on.anlamli === true && on.fark < 0) baslikCumle = L(`${M(ms.m)} ana şoku öncesinde ${uz ? 'uzun dönemli ' : ''}b-değeri azalması gözlenmiştir.`, `A ${uz ? 'long-term ' : ''}b-value decrease was observed before the ${M(ms.m)} mainshock.`);
+    else if (on.anlamli === true && on.fark > 0) baslikCumle = L(`${M(ms.m)} ana şoku öncesinde b-değerinde artış gözlenmiştir.`, `A b-value increase was observed before the ${M(ms.m)} mainshock.`);
+    else baslikCumle = L(`${M(ms.m)} ana şoku öncesinde %95 güven düzeyinde anlamlı b-değeri değişimi gözlenmemiştir.`, `No b-value change significant at the 95% level was observed before the ${M(ms.m)} mainshock.`);
+    PS.push(L(`**${uz ? 'Uzun dönemli değişim' : 'Ana şok öncesi değişim'}:** ${dnm} döneminde b-değeri ${s(on.ilk.b)}${ga(on.ilk)} → ${s(on.son.b)}${ga(on.son)}.`,
+      `**${uz ? 'Long-term change' : 'Pre-mainshock change'}:** during ${dnm}, b changed from ${s(on.ilk.b)}${ga(on.ilk)} to ${s(on.son.b)}${ga(on.son)}.`));
+    if (so && so.ilk && so.oncekiSon) PS.push(L(`**Ana şok öncesi–sonrası karşılaştırması:** ana şok öncesi son pencerede b = ${s(so.oncekiSon.b)}${ga(so.oncekiSon)}, ana şok sonrası ilk pencerede b = ${s(so.ilk.b)}${ga(so.ilk)}.`,
+      `**Before–after comparison:** b = ${s(so.oncekiSon.b)}${ga(so.oncekiSon)} in the last pre-mainshock window and b = ${s(so.ilk.b)}${ga(so.ilk)} in the first post-mainshock window.`));
+    const a1 = on.anlamli === true, a2 = so && so.anlamli === true;
+    PS.push(L(`**İstatistiksel anlamlılık:** ilk ve son pencere arasındaki fark %95 güven aralıklarının birleşik genişliğini ${a1 ? 'aşmaktadır' : 'aşmamaktadır'}${so && so.ilk && so.oncekiSon ? `; ana şok öncesi–sonrası fark ${a2 ? 'da aşmaktadır' : 'aşmamaktadır'}` : ''}.`,
+      `**Statistical significance:** the first–last window difference ${a1 ? 'exceeds' : 'does not exceed'} the combined 95% confidence intervals${so && so.ilk && so.oncekiSon ? `; the before–after difference ${a2 ? 'also exceeds them' : 'does not'}` : ''}.`));
+    if (on.anlamli === true && on.fark < 0) PT.push(L(`Azalma, tamlık ve büyüklük türü değişimlerinden bağımsız sınanmadığından öncül süreç kanıtı olarak değerlendirilmemiştir.`, `Not tested independently of completeness and magnitude-type changes, the decrease is not treated as evidence of a precursory process.`));
+    if (on.anlamli === true && on.fark > 0) PT.push(L(`Artış, tamlık ve büyüklük türü değişimlerinden etkilenmiş olabilir.`, `The increase may reflect completeness and magnitude-type changes.`));
+    if (on.nOlayMc < ESIK.enAzOnceOlay) PT.push(L(`Ana şok öncesi veri sınırlıdır (${tam(on.nOlayMc)} olay).`, `Pre-mainshock data are limited (${tam(on.nOlayMc)} events).`));
+  } else if (ms) {
+    baslikCumle = L(`${M(ms.m)} ana şoku öncesi dönem için b(t) karşılaştırması yapılamamıştır (M ≥ ${s(o.mc.deger, 1)}: ${tam(on ? on.nOlayMc : 0)} olay).`, `No b(t) comparison was possible for the period before the ${M(ms.m)} mainshock (M ≥ ${s(o.mc.deger, 1)}: ${tam(on ? on.nOlayMc : 0)} events).`);
+    if (msErken) PT.push(L(`Seçilen ana şok seyrek kayıt döneminde yer almaktadır.`, `The selected mainshock lies in the sparse-record period.`));
+  } else PS.push(L(`**b(t):** ${D.analiz} döneminde ${tam(o.bt.nPencere)} pencere (N = ${o.bt.N} olay/pencere, adım ${o.bt.adim}).`, `**b(t):** ${tam(o.bt.nPencere)} windows over ${D.analiz} (N = ${o.bt.N} events per window, step ${o.bt.adim}).`));
+  PS.push(L(`**Gutenberg–Richter:** b = ${s(o.gr.b)}${ga(o.gr)}; Mc = ${s(o.mc.deger, 1)}; N(≥Mc) = ${tam(o.gr.n)}.`, `**Gutenberg–Richter:** b = ${s(o.gr.b)}${ga(o.gr)}; Mc = ${s(o.mc.deger, 1)}; N(≥Mc) = ${tam(o.gr.n)}.`));
+  if (ms && so && Number.isFinite(so.fark) && so.fark < 0) PT.push(L(`Ana şok sonrası düşük b, artçı kümelenmesi ve kısa süreli artçı eksikliği (STAI) ile uyumludur.`, `The low post-mainshock b is consistent with aftershock clustering and short-term aftershock incompleteness (STAI).`));
+  if (ts && ts.n > 0 && o.bt.damga !== 'end' && ref) PT.push(L(`Ortalama zaman damgalı ${ts.n} pencere ${ms ? 'ana şoku' : `en büyük olayı (${M(ref.m)})`} içerir (en erkeni ${tam(Math.round(ts.days))} gün önce); bu pencereler olay öncesini temsil etmez.`,
+    `${ts.n} mean-time windows contain ${ms ? 'the mainshock' : `the largest event (${M(ref.m)})`} (earliest ${tam(Math.round(ts.days))} days before) and do not represent the preceding period.`));
+  PT.push(L(`**Sınırlılıklar:** `, `**Limitations:** `) + sinir.map(x => x.kisa).join('; ') + '.');
+  if (ms) anaMesaj = baslikCumle; else anaMesaj = baslikCumle;
   sonuclar.sort((a, b) => a.oncelik - b.oncelik);
-  const cikti = { surum: SURUM, dil, baslik, altBaslik, giris, anaMesaj, posterBulgular, bolumParcalari: BL, sonuclar, veriYontem, sinirliliklar: sinir, buyukDepremler, donemler: { katalog: D.katalog, analiz: D.analiz, grafik: D.grafik, yogun: D.yogun }, kurallar };
-  cikti.denetim = yasakliIddiaDenetimi([baslik, altBaslik, giris, anaMesaj, ...posterBulgular, ...sonuclar.flatMap(x => [x.kisa, x.uzun]), ...veriYontem.flatMap(x => [x.kisa, x.uzun])].join(' '), dil);
+  const cikti = { surum: SURUM, dil, baslik, altBaslik, giris, anaMesaj, posterSonuc: PS, posterTartisma: PT, posterBulgular, bolumParcalari: BL, sonuclar, veriYontem, sinirliliklar: sinir, buyukDepremler, donemler: { katalog: D.katalog, analiz: D.analiz, grafik: D.grafik, yogun: D.yogun }, kurallar };
+  cikti.denetim = yasakliIddiaDenetimi([baslik, altBaslik, giris, anaMesaj, ...PS, ...PT, ...posterBulgular, ...sonuclar.flatMap(x => [x.kisa, x.uzun]), ...veriYontem.flatMap(x => [x.kisa, x.uzun])].join(' '), dil);
   return cikti;
 }
 
@@ -224,11 +254,13 @@ export function butunlukKontrolu(r, o) {
   const bSig = r.bolumParcalari.istatistik.find(x => x.kural === 'K6-B-artci');
   if (bSig) ekle('B-anlamlilik', !!so && /büyük|exceeds/.test(bSig.m) === (so.anlamli === true), 'ana şok sonrası anlamlılık ifadesi testle aynı');
   ekle('C-tasma', has('K7-C-tasma') === !!(ts && ts.n > 0 && o.bt.damga !== 'end' && (o.refOlay || o.anaSok)), 'taşma uyarısı yalnız taşan pencere varsa ve damga nedensel değilse');
-  ekle('ana-mesaj-yon', !/azalma|decrease/i.test(r.anaMesaj) || has('K5-A-azalma'), 'ana mesajdaki azalma ifadesi A kuralına dayanır');
+  ekle('ana-mesaj-yon', (!/azalma|decrease/i.test(r.anaMesaj) || has('K5-A-azalma')) && (!/artış|increase/i.test(r.anaMesaj) || has('K5-artis')), 'ana mesajdaki yön ifadesi testle aynı');
   ekle('ana-sok-secimi', o.anaSok ? true : !/ana şok|mainshock/i.test([r.baslik, r.altBaslik, r.giris, r.anaMesaj, ...r.posterBulgular].join(' ')), 'ana şok seçilmemişse posterde ana şok anılmaz');
   if (has('K5-A-azalma') || has('K5-artis') || has('K5-degisim-yok')) { const tr = r.dil === 'tr', f = v => tr ? v.toFixed(2).replace('.', ',') : v.toFixed(2);
     ekle('sayilar', !!(on && on.ilk && on.son) && tum.includes(f(on.ilk.b)) && tum.includes(f(on.son.b)), 'ilk ve son pencere b değerleri olgularla aynı'); }
-  ekle('bolumler', r.posterBulgular.length >= 2 && /^\*\*(Gözlem|Observations)/.test(r.posterBulgular[0]), 'bulgular gözlem / istatistik / değerlendirme olarak ayrılmış');
+  const YORUM = /değerlendiril|yorumlan|uyumlu|etkilen|sınırlılık|uyarı|öneril|EQ-Live|uygulama|interpret|consistent with|limitation|recommend|application|software/i;
+  ekle('sonuc-saf', r.posterSonuc.length >= 1 && r.posterSonuc.every(t => /\d/.test(t) && !YORUM.test(t)) && !YORUM.test(r.anaMesaj), 'Sonuçlar yalnız nicel gözlem ve istatistik (yorum, uyarı, yazılım ifadesi yok)');
+  ekle('tartisma-ayri', r.posterTartisma.length >= 1, 'yorum ve sınırlılıklar Tartışma bölümünde');
   return { temiz: K.every(x => x.gecti), kontroller: K };
 }
 
@@ -238,7 +270,7 @@ const YASAK = {
   tr: [/öncü/i, /habercisi/i, /tahmin/i, /öngör/i, /neden ol(muş|du|ur)/i, /yol aç(mış|tı|ar)/i, /tetikle/i, /gerilim (artışı|birikimi|birikti)/i, /mekanizma/i, /kanıtla/i, /gösterge/i],
   en: [/precursor/i, /\bforecast/i, /\bpredict/i, /\bcaused\b/i, /\btrigger/i, /stress (increase|accumulat|build)/i, /mechanism/i, /\bprove/i, /\bindicator\b/i],
 };
-const OLUMSUZ = { tr: /(yorumlanmamalı|değildir|taşımaz|içermez|yapılmamıştır|yoktur|değerlendirilmedi)/i, en: /(\bnot\b|\bno\b|\bnever\b|\bwithout\b)/i };
+const OLUMSUZ = { tr: /(yorumlanmamalı|değildir|taşımaz|içermez|yapılmamıştır|yoktur|değerlendirilmedi|değerlendirilmemiştir|sınanmamıştır)/i, en: /(\bnot\b|\bno\b|\bnever\b|\bwithout\b)/i };
 export function yasakliIddiaDenetimi(metin, dil = 'tr') {
   const cumleler = metin.replace(/\*\*/g, '').split(/(?<=[.!?])\s+/), ihlal = [];
   for (const c of cumleler) for (const r of YASAK[dil]) if (r.test(c) && !OLUMSUZ[dil].test(c)) ihlal.push({ desen: String(r), cumle: c });

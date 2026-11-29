@@ -5133,7 +5133,7 @@ async function posterYorumGoster(ac) {
   el.innerHTML = !r ? '<span style="color:#888">Bilimsel yorum için bölge seçip Time-Mag panelini açın (tek Mc analizi gerekir).</span>'
     : `<div style="color:#cbd5e1;font-weight:bold">${esc(r.baslik)}</div><div style="font-style:italic">${esc(r.altBaslik)}</div><p style="margin:4px 0">${esc(r.giris)}</p>`
       + `<div style="border-left:3px solid #65a30d;padding-left:6px;margin:4px 0;color:#d9f99d">${esc(r.anaMesaj)}</div>`
-      + (r.posterBulgular || []).map(t => `<div style="margin:2px 0">${esc(t)}</div>`).join('') + '<div style="color:#64748b;margin-top:4px">Ayrıntılı açıklama (kural kimlikleriyle):</div><ul style="margin:3px 0 3px 16px;padding:0">'
+      + '<div style="color:#cbd5e1;margin-top:3px">Sonuçlar</div>' + (r.posterSonuc || []).map(t => `<div style="margin:2px 0">${esc(t)}</div>`).join('') + '<div style="color:#cbd5e1;margin-top:3px">Tartışma ve sınırlılıklar</div>' + (r.posterTartisma || []).map(t => `<div style="margin:2px 0">${esc(t)}</div>`).join('') + '<div style="color:#64748b;margin-top:4px">Ayrıntılı açıklama (kural kimlikleriyle):</div><ul style="margin:3px 0 3px 16px;padding:0">'
       + [...r.sonuclar, ...r.veriYontem].map(x => `<li>${esc(x.uzun)} <code style="color:#64748b;font-size:.9em">${x.kural}</code></li>`).join('') + '</ul>'
       + (r.buyukDepremler.length ? `<div>Büyük depremler (M ≥ 6, bilgi amaçlı): ${esc(r.buyukDepremler.join(' · '))}</div>` : '')
       + `<div style="color:#64748b">Kurallar: ${r.kurallar.join(', ')} · yasaklı iddia denetimi: temiz · ${r.surum}. Posterde kısa metinler kullanılır.</div>`;
@@ -5724,13 +5724,14 @@ async function exportPosterAGU(scale, evt) {
         `**Data & methods:** ${srcM}${tYrs ? ', ' + tYrs : ''}; Mc = ${mcM} (max. curvature + 0.2); b: Aki (1965), ${bCiS('95% CI ±1.96·b/√N', '95% CI Tinti & Mulargia 1987 (asymmetric)')}, ${BT_WIN_N}-event windows${btWinNote(true) ? ' (' + btWinNote(true) + ')' : ''}${bGridNote(true) ? '; ' + bGridNote(true) : ''}; single Mc${!XC.legacy ? XC.meth.en : regionRect && !regionDeclusterOn ? ', not declustered' : ''}${AMR_ON ? `; AMR on pre-mainshock events only, R × start-time grid, significance from ${AP.nSim} cluster-preserving synthetic catalogues` : ''}.`)); }
     if (cs) rItems.push(posterQcSummary(qcObj, csQc, EN));   // kalite kontrol İLK madde, kesilmeden ve kısa/yapılandırılmış (seçenek A)
     // 2026-11-29 Poster motoru Aşama 2: bilimsel bulgular ve sınırlılıklar (kısa metin) QC'den hemen sonra; ayrıntısı uygulamada
-    if (PM) (PM.posterBulgular && PM.posterBulgular.length ? PM.posterBulgular : PM.sonuclar.map(x => x.kisa)).forEach(t => rItems.push(t));   // Aşama 3: gözlem / istatistik / değerlendirme
+    // AGU/SSA (2026-11-29): Sonuçlar yalnız nicel gözlem ve istatistik; yorum ve sınırlılıklar Tartışma'da (QR kutusu ya da, o yoksa, burada ayrı madde)
+    if (PM) { (PM.posterSonuc || []).forEach(t => rItems.push(t)); if (!INC.qr && PM.posterTartisma && PM.posterTartisma.length) rItems.push(L('**Tartışma ve sınırlılıklar:** ', '**Discussion and limitations:** ') + PM.posterTartisma.map(t => t.replace(/\*\*/g, '')).join(' ')); }
     if (gf) { const best = gf.curves[0], E = qcFlag ? P : V;   // metodoloji (i) ve (iv)
       const yr = L('yıl', 'yr');
       rItems.push(`**Weichert (1980)${qcFlag ? L(' — ⚠ yanlı olabilir', ' — ⚠ may be biased') : ''}:** ${E(`b = ${best.b.toFixed(3)} ± ${gf.sigB !== null ? gf.sigB.toFixed(3) : '—'}`)}${fitT ? ` (${fitT}; N = ${gf.N})` : ''}; ${E(`λ(M≥${gf.m0.toFixed(1)}) = ${best.rate0.toFixed(2)}/${yr}`)}${gf.nRef !== undefined ? `; ${E(`N${gf.mRef} = ${gf.nRef.toPrecision(3)} ± ${gf.nRefSd.toPrecision(2)}/${yr}`)}${gf.mRefExtrap ? L(' (gözlenen aralığın dışında: dışkestirim)', ' (outside the observed range: extrapolation)') : ''}` : ''} (N = ${gf.N}).` +
         (gf.fit && gf.all ? ` ${L('Karşılaştırma (tüm sınıflar)', 'Comparison (all classes)')}: b = ${gf.all.b.toFixed(3)} ± ${gf.all.sigma !== null ? gf.all.sigma.toFixed(3) : '—'}, N = ${gf.all.N}${gf.all.dPerDf !== null ? `, D/sd = ${gf.all.dPerDf.toFixed(1)}` : ''}.` : '') +
         (qcFlag && bt && bt.fixed ? L(` Karşılaştırma: sabit Mc = ${bt.fixed.mc.toFixed(1)} ile b(t) ortalaması ${bt.fixed.bAvg.toFixed(2)}.`, ` Comparison: mean b(t) with fixed Mc = ${bt.fixed.mc.toFixed(1)} is ${bt.fixed.bAvg.toFixed(2)}.`) : '')); }
-    if (!gf && gs) { rItems.push(`**G-R (${L('tek Mc', 'single Mc')}):** ${V(`Mc = ${DC(fmtM(gs.mc))}`)}; ${V(`b_GR = ${DC(gs.b.toFixed(2))}`)}; N(≥Mc) = ${gs.n.toLocaleString(NF)}${gs.gof !== null ? `; GoF = ${EN ? gs.gof.toFixed(1) + '%' : '%' + DC(gs.gof.toFixed(1))}` : ''}.`); }
+    if (!gf && gs && !PM) { rItems.push(`**G-R (${L('tek Mc', 'single Mc')}):** ${V(`Mc = ${DC(fmtM(gs.mc))}`)}; ${V(`b_GR = ${DC(gs.b.toFixed(2))}`)}; N(≥Mc) = ${gs.n.toLocaleString(NF)}${gs.gof !== null ? `; GoF = ${EN ? gs.gof.toFixed(1) + '%' : '%' + DC(gs.gof.toFixed(1))}` : ''}.`); }
     if (bt && !PRE) { rItems.push(EN ? `**b(t)${bt.fit ? ` (${fitT || 'fit range'})` : ''}:** mean ${V(bt.bAvg.toFixed(2))}, last window ${V(`${bt.bLast.toFixed(2)}${bt.err !== null ? bCiTxt({ ...bt, b: bt.bLast }) : ' ± —'}`)} (${bt.nWin} windows).` +
       (bt.fit && bt.all ? ` All classes: mean ${bt.all.bAvg.toFixed(2)}, last ${bt.all.bLast.toFixed(2)} (${bt.all.nWin} windows).` : '') + (bt.fixed && !(qcFlag && gf) ? ` With fixed Mc = ${bt.fixed.mc.toFixed(1)}, mean ${V(bt.fixed.bAvg.toFixed(2))}.` : '')
       : `**b(t)${bt.fit ? ` (${fitT || 'fit aralığı'})` : ''}:** ortalama ${V(bt.bAvg.toFixed(2))}, son pencere ${V(`${bt.bLast.toFixed(2)}${bt.err !== null ? bCiTxt({ ...bt, b: bt.bLast }) : ' ± —'}`)} (${bt.nWin} pencere).` +
@@ -5751,9 +5752,9 @@ async function exportPosterAGU(scale, evt) {
     if (document.getElementById('posterCaveat')?.checked) rItems.push(EN
       ? '**Interpretation limit:** b(t) variations are sensitive to window length, Mc and catalogue heterogeneity (magnitude types, network changes); on their own they are not a reliable precursor of a large earthquake.'
       : '**Yorum sınırı:** b(t) değişimleri pencere boyuna, Mc\'ye ve katalog heterojenliğine (büyüklük türleri, ağ değişimleri) duyarlıdır; tek başına büyük bir depremin güvenilir öncülü olarak yorumlanmamalıdır.');
-    if (!cs && !(MSX && !INC.meth)) rItems.push(EN ? '**Quality control:** no completeness steps were used; b and rates assume that a single Mc is valid for the whole period.' + (XC.legacy && regionRect && !regionDeclusterOn ? ' Aftershocks were not removed (GK74 off).' : '')
+    if (!cs && !(MSX && !INC.meth) && !PM) rItems.push(EN ? '**Quality control:** no completeness steps were used; b and rates assume that a single Mc is valid for the whole period.' + (XC.legacy && regionRect && !regionDeclusterOn ? ' Aftershocks were not removed (GK74 off).' : '')
       : '**Kalite kontrol:** tamlık basamakları kullanılmadı; b ve oranlar tek Mc\'nin tüm dönemde geçerli olduğu varsayımına dayanır.' + (XC.legacy && regionRect && !regionDeclusterOn ? ' Artçılar ayıklanmadı (GK74 kapalı).' : ''));
-    if (!XC.legacy && XC.caution.tr) rItems.push(L(XC.caution.tr, XC.caution.en));
+    if (!XC.legacy && XC.caution.tr) { if (PM && PM.posterTartisma) PM.posterTartisma.splice(PM.posterTartisma.length - 1, 0, L(XC.caution.tr, XC.caution.en)); else rItems.push(L(XC.caution.tr, XC.caution.en)); }   // AGU/SSA: katalog uyarısı Tartışma'da
   }
   // Sonuçlar kutusu (poster düzeltmesi iv; Patch 2b — madde bütünlüğü): punto 14,5 → 10 arasında küçültülür, küçük puntoda
   // madde aralığı daralır. 10 puntoda da sığmazsa HİÇBİR MADDE ORTASINDAN KESİLMEZ: sığmayan son maddeler bütün olarak
@@ -5778,7 +5779,7 @@ async function exportPosterAGU(scale, evt) {
       ml.forEach((l, i) => text(l, X3 + 28, y + 7 + i * lh, `${fs}px Arial`, INK)); QCM.minYazi = Math.min(QCM.minYazi, fs); }
     y = pl.y0;
     rItems.slice(0, pl.keep).forEach(t => { y = rich(t, X3 + 16, y, W3 - 32, { ...ro(pl.sz), maxY: bot }) + gap(pl.sz); });
-    if (pl.dropped || pl.mOmit) rich(noteTxt(pl.dropped, pl.mOmit), X3 + 16, y, W3 - 32, { ...noteO(pl.sz), maxY: bot + 6 });
+    // 2026-11-29 (AGU/SSA): sığmayan madde notu postere BASILMAZ; yalnız kalite raporuna (PW) yazılır
     if (pl.dropped || pl.mOmit) { console.warn('[poster] Sonuçlar:', noteTxt(pl.dropped, pl.mOmit)); PW.push(noteTxt(pl.dropped, pl.mOmit)); }
     else if (pl.sz <= 11.5) PW.push(L(`Sonuçlar metni ${pl.sz} px'e küçültüldü; "Sonuçlar" alanına daha kısa maddeler yazmayı düşünün.`, `Results text reduced to ${pl.sz} px; consider shorter items in the "Results" field.`)); }
 
@@ -5827,6 +5828,12 @@ async function exportPosterAGU(scale, evt) {
     c.save(); const ppm = QZ * SC / m; if (ppm >= 3) c.imageSmoothingEnabled = false; else { c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; } c.drawImage(qc, qzx, qzy, QZ, QZ); c.restore();
     qrDrawn = true; } catch (e) { qrDrawn = false; } }
   const eW = (qrDrawn ? qzx - 12 : X3 + W3 - 16) - (X3 + 16);
+  const TARTISMA = PM && PM.posterTartisma && PM.posterTartisma.length;   // 2026-11-29 AGU/SSA: Tartışma ve Sınırlılıklar bu kutuda
+  if (TARTISMA) { text(L('Tartışma ve Sınırlılıklar', 'Discussion and Limitations'), X3 + 16, BT + 12, 'bold 21px Arial', '#111827');
+    let ty2 = BT + 42; const tb = BT + BH - 6;
+    for (const sz of [13, 12, 11]) { const hh = PM.posterTartisma.reduce((a, t) => a + rich(t, X3 + 16, 0, eW, { size: sz, lh: Math.round(sz * 1.3), dry: true }) + 3, 0); if (ty2 + hh <= tb || sz === 11) {
+      PM.posterTartisma.forEach(t => { ty2 = rich(t, X3 + 16, ty2, eW, { size: sz, lh: Math.round(sz * 1.3), maxY: tb }) + 3; }); if (ty2 + 0 > tb) PW.push(L('Tartışma metni kutuya tam sığmadı.', 'Discussion text did not fully fit.')); break; } }
+  } else {
   text(L('Daha Fazla Bilgi', 'More Information'), X3 + 16, BT + 12, 'bold 21px Arial', '#111827');
   const srcShort = SRC(regionRect ? regionSourceLabel() : 'Canlı akış');
   const eLines = [[qrDrawn ? L('Canlı analiz ve etkileşimli harita: QR kodu tarayın', 'Live analysis and interactive map: scan the QR code') : L('Analiz bağlantısı:', 'Analysis link:'), 'bold 14px Arial', ACC],
@@ -5835,6 +5842,7 @@ async function exportPosterAGU(scale, evt) {
   if (!/^(localhost|127\.0\.0\.1|\[::1\])(:|$)/.test(location.host) && location.protocol !== 'file:') eLines.push([(location.host + location.pathname).replace(/index\.html$/, ''), 'bold 14px Arial', '#1d4ed8']);
   const contact = posterVal('posterContact', ''); if (contact) eLines.push([`${L('İletişim', 'Contact')}: ${contact}`, '13px Arial', INK]);
   eLines.forEach(([t, f, col], i) => { c.font = f; let tt = t; while (tt.length > 8 && c.measureText(tt).width > eW) tt = tt.slice(0, -2); text(tt === t ? t : tt + '…', X3 + 16, BT + 44 + i * (eLines.length > 3 ? 22 : 24), f, col); });
+  }
   }
 
   { const fn = document.getElementById('posterFitNote');
@@ -5847,7 +5855,7 @@ async function exportPosterAGU(scale, evt) {
       { id: 'yaslama', gecti: QCM.yaslama === 0, aciklama: L(`iki yana yaslanan satır ${QCM.yaslama}`, `justified lines ${QCM.yaslama}`) },
       { id: 'okunabilirlik', gecti: minPx === null || minPx >= 11, aciklama: L(`en küçük metin ${minPx} px (${W} px genişlik; A0 baskıda ≈ ${mmA0} mm harf yüksekliği)`, `smallest text ${minPx} px (${W} px width; ≈ ${mmA0} mm cap height on A0)`) },
       { id: 'kaynakca', gecti: !!INC.refs, aciklama: L(INC.refs ? 'Kaynaklar kutusu var' : 'Kaynaklar kutusu kapalı', INC.refs ? 'References box present' : 'References box off') },
-      { id: 'bulgu-bolumleri', gecti: !PM || (PM.posterBulgular || []).length >= 2, aciklama: L('bulgular gözlem / istatistik / değerlendirme olarak ayrı', 'findings split into observations / statistics / assessment') } ];
+      { id: 'sonuc-tartisma', gecti: !PM || ((PM.posterSonuc || []).length >= 1 && (PM.posterTartisma || []).length >= 1), aciklama: L('Sonuçlar (nicel) ve Tartışma ve Sınırlılıklar ayrı bölümlerde', 'Results (quantitative) and Discussion/Limitations in separate sections') } ];
     const rapor = { dil: EN ? 'en' : 'tr', olcek: SC, genislik: W, metrikler: { ...QCM, minYazi: minPx }, uyarilar: PW.slice(), kalite: K, butunluk: B, motor: !!PM };
     window.lastPosterQC = rapor;
     const qe = document.getElementById('posterQC');
