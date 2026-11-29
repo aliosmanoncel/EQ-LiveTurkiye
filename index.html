@@ -1341,6 +1341,7 @@
       <button onclick="exportPosterAGU(1, event)" style="background:none;border:1px solid #b45309;color:#fbbf24;border-radius:4px;cursor:pointer;padding:1px 8px;" title="Slayt 16:9 · 1920×1080 px">🎓 Slayt 16:9</button>
       <button onclick="exportPosterAGU(2, event)" style="background:none;border:1px solid #b45309;color:#fbbf24;border-radius:4px;cursor:pointer;padding:1px 8px;" title="Poster · 3840×2160 px (4K)">🖨 Poster 4K</button>
       <button onclick="exportPosterAGU(4, event)" title="Büyük baskı · 7680×4320 px (8K): 150 dpi'de ≈130×73 cm, 300 dpi'de ≈65×37 cm" style="background:none;border:1px solid #b45309;color:#fbbf24;border-radius:4px;cursor:pointer;padding:1px 8px;">🖨 Baskı 8K</button>
+      <button onclick="exportPosterAGU(4, event, 'pdf')" title="Baskı PDF'i: 8K poster görüntüsü (7680×4320, kayıpsız) seçilen baskı ölçüsündeki sayfaya yerleştirilir (SSA / AGU / kendi ölçüm). Matbaa / ozalit için." style="background:none;border:1px solid #b45309;color:#fbbf24;border-radius:4px;cursor:pointer;padding:1px 8px;">📄 Baskı PDF</button>
       <span style="color:#666">Grafikler ve metinler o anki analizden alınır; hesaplamayı değiştirmez.</span>
     </div>
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;" oninput="posterSavePrefs(); posterBaskiNotu()" onchange="posterSavePrefs(); posterBaskiNotu()">
@@ -5173,6 +5174,36 @@ function posterEskiGeriYukle() {
   posterBaglamBagla(); posterSavePrefs();
   posterBaglamNot('✓ Metinler geri yüklendi ve bu analize bağlandı; bir sonraki posterde kullanılacak.');
 }
+// 2026-11-30: GÖRÜNTÜ TABANLI BASKI PDF'İ (kullanıcı kararı). Tek sayfa; sayfa = seçilen baskı ölçüsü (BASKI.w × BASKI.h cm, 16:9).
+// Tuval pikselleri RGB 8 bit olarak FlateDecode ile KAYIPSIZ gömülür (JPEG yok); sıkıştırma tarayıcının CompressionStream('deflate')
+// akışıyla, 256 satırlık şeritler hâlinde yapılır (8K'da bellek tepesi düşük kalır). Dış kütüphane yok. PDF 1.4; sayfa ≤ 200 inç sınırı içinde.
+async function posterPdfYaz(cv, B, baslik) {
+  if (typeof CompressionStream === 'undefined') throw new Error('Bu tarayıcı CompressionStream desteklemiyor (güncel Chrome, Edge, Firefox ya da Safari gerekir)');
+  const W = cv.width, H = cv.height, ctx = cv.getContext('2d'), SER = 256; let row = 0;
+  const kaynak = new ReadableStream({ pull(ctl) {
+    if (row >= H) { ctl.close(); return; }
+    const h = Math.min(SER, H - row), d = ctx.getImageData(0, row, W, h).data, rgb = new Uint8Array(W * h * 3);
+    for (let i = 0, j = 0; i < d.length; i += 4, j += 3) { rgb[j] = d[i]; rgb[j + 1] = d[i + 1]; rgb[j + 2] = d[i + 2]; }   // tuval opak beyaz zemin üzerine çizilir; alfa atılır
+    row += h; ctl.enqueue(rgb); } });
+  const zipli = new Uint8Array(await new Response(kaynak.pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+  const pt = cm => +(cm / 2.54 * 72).toFixed(2), PW = pt(B.w), PH = pt(B.h);
+  const esc = t => String(t).replace(/[^\x20-\x7E]/g, ch => ({ 'ı': 'i', 'İ': 'I', 'ş': 's', 'Ş': 'S', 'ğ': 'g', 'Ğ': 'G', 'ü': 'u', 'Ü': 'U', 'ö': 'o', 'Ö': 'O', 'ç': 'c', 'Ç': 'C', '–': '-', '—': '-' })[ch] || '?').replace(/[\\()]/g, '\\$&');
+  const tarih = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+  const enc = new TextEncoder(), parcalar = [], ofs = []; let boy = 0;
+  const ekle = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parcalar.push(b); boy += b.length; };
+  const nesne = (n, govde) => { ofs[n] = boy; ekle(`${n} 0 obj\n`); govde(); ekle('\nendobj\n'); };
+  ekle('%PDF-1.4\n'); ekle(new Uint8Array([0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]));   // ikinci satır: ikili içerik işareti
+  nesne(1, () => ekle('<< /Type /Catalog /Pages 2 0 R >>'));
+  nesne(2, () => ekle('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+  nesne(3, () => ekle(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /TrimBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im1 4 0 R >> >> /Contents 5 0 R >>`));
+  nesne(4, () => { ekle(`<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length ${zipli.length} >>\nstream\n`); ekle(zipli); ekle('\nendstream'); });
+  const icerik = `q ${PW} 0 0 ${PH} 0 0 cm /Im1 Do Q`;
+  nesne(5, () => ekle(`<< /Length ${icerik.length} >>\nstream\n${icerik}\nendstream`));
+  nesne(6, () => ekle(`<< /Title (${esc((baslik ? baslik + ' - ' : '') + 'EQ-Live poster')}) /Creator (EQ-Live Turkiye) /Producer (EQ-Live posterPdfYaz) /Subject (${esc(`${B.ad} ${B.w.toFixed(1)} x ${B.h.toFixed(1)} cm, ${W} x ${H} px, ${Math.round(W / (B.w / 2.54))} dpi`)}) /CreationDate (D:${tarih}Z) >>`));
+  const xref = boy; let x = 'xref\n0 7\n0000000000 65535 f \n'; for (let n = 1; n <= 6; n++) x += String(ofs[n]).padStart(10, '0') + ' 00000 n \n';
+  ekle(x + `trailer\n<< /Size 7 /Root 1 0 R /Info 6 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parcalar, { type: 'application/pdf' });
+}
 function posterLoadPrefs() {
   try { const o = JSON.parse(localStorage.getItem('eqlivePoster') || '{}'); POSTER_KEYS.forEach(k => { const el = document.getElementById(k); if (el && o[k] !== undefined && o[k] !== '') el.value = o[k]; });
     const cv = document.getElementById('posterCaveat'); if (cv) cv.checked = o.posterCaveat === '1';
@@ -5443,17 +5474,18 @@ function posterMainshock() {
   const big = ev.reduce((a, e) => (e.time && (!a || (e.mw ?? e.mag) > (a.mw ?? a.mag))) ? e : a, null);
   return big && (big.mw ?? big.mag) >= 6 ? { t: +big.time, m: big.mw ?? big.mag, lat: big.lat, lon: big.lon, place: big.place || '', amr: false } : null;
 }
-async function exportPosterAGU(scale, evt) {
+async function exportPosterAGU(scale, evt, bicim) {
   if (!showTimeMag) { alert('Önce Time-Mag panelini açın (📈 Time-Mag).'); return; }
   // 2026-10-17: "Her ikisi" → aynı analiz ve düzenle önce TR, sonra EN posteri üretilir (iki ayrı dosya: …png ve …-EN.png)
   const langEl = document.getElementById('posterLang');
   if (langEl && langEl.value === 'both') {
     const btn0 = evt && evt.currentTarget ? evt.currentTarget : null, lab0 = btn0 ? btn0.textContent : null;
     if (btn0) { btn0.textContent = '⏳…'; btn0.disabled = true; }
-    try { langEl.value = 'tr'; await exportPosterAGU(scale, null); langEl.value = 'en'; await exportPosterAGU(scale, null); }
+    try { langEl.value = 'tr'; await exportPosterAGU(scale, null, bicim); langEl.value = 'en'; await exportPosterAGU(scale, null, bicim); }
     finally { langEl.value = 'both'; posterSavePrefs(); if (btn0) { btn0.textContent = lab0; btn0.disabled = false; } }
     return;
   }
+  if (bicim === 'pdf') { const B0 = posterBaskiOlcu(); if (!B0 || B0.hata) { alert('Baskı PDF\'i için önce "🖨 baskı ölçüsü" seçin (SSA, AGU ya da kendi ölçümünüz).' + (B0 && B0.hata ? ' (' + B0.hata + ')' : '')); return; } }
   const ince = tmMode === 'ince', BT_ID = 'tmSvgB', BT_STEP = ince ? 1 : btDefaultStep();
   posterBaglamDenetle();   // 2026-11-30: başka bir analize ait elle girilmiş metinler bu posterde kullanılmaz
   posterSavePrefs();
@@ -6174,6 +6206,15 @@ async function exportPosterAGU(scale, evt) {
   { const fn = document.getElementById('posterFitNote');
     if (fn) fn.textContent = PW.length ? `${EN ? 'EN poster' : 'Poster'}: ${PW.join(' · ')}` : ''; }
   const BO = posterBaskiOlcu(), BASKI = BO && !BO.hata ? BO : null;
+  if (bicim === 'pdf' && BASKI) {   // 2026-11-30: görüntü tabanlı baskı PDF'i (kayıpsız); PNG yolu aşağıda aynen kalır
+    try { const blob = await posterPdfYaz(cv, BASKI, PB && PB.ad ? PB.ad : region);
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      const slug = (region || 'bolge').replace(/[İI]/g, 'i').toLowerCase().replace(/[ğüşıöç]/g, ch => ({ 'ğ': 'g', 'ü': 'u', 'ş': 's', 'ı': 'i', 'ö': 'o', 'ç': 'c' })[ch]).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'bolge';
+      a.href = url; a.download = `EQ-Live-${L('Baski', 'Print')}-${slug}${ince ? '-Adim1-Ince' : ''}-${BASKI.ad}-${Math.round(BASKI.w)}x${Math.round(BASKI.h)}cm-${new Date().toISOString().slice(0, 10)}${EN ? '-EN' : ''}.pdf`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 15000);
+    } catch (e) { alert('PDF oluşturulamadı: ' + e.message); }
+    done(); return;
+  }
   cv.toBlob(async blob0 => {
     if (!blob0) { alert('Poster oluşturulamadı (görüntü güvenlik kısıtı).'); done(); return; }
     // baskı ölçüsü seçiliyse PNG'ye fiziksel ölçü (pHYs) yazılır: genişlik cv.width px = BASKI.w cm
