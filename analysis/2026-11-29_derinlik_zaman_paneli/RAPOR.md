@@ -41,6 +41,22 @@ Kaynak: Konstantinou, K.I. (2022). Multiyear temporal variation of b-values at A
 - **Mobilde 2 metin çakışması:** "40"–"yok" ve "M"–"3.0". Yerleşim düzeltildi.
 - **Test hatası:** 1970 öncesi negatif zaman damgaları test ifadesinde yakalanmıyordu; düzeltildi.
 
+
+## Canlı EMSC doğrulaması (birleştirmeden; canlı sayfaya salt okunur ek)
+
+Ortam: kullanıcının Chrome'u. Site main \`0d2f01c\` (dosya değişmedi). Panel kodu PR'daki kodla birebir aynı ve yalnız o sekmeye eklendi.
+
+Sorgu: Adıyaman, EMSC, 2000-01-01 – 2026-11-28, M ≥ 2,5, parçalı sorgu → 12 654 olay.
+
+- **Hesaplar:** Panel açıldıktan sonra b(t) \`cfcbdb90:49213\`, istatistik \`a7c528f:49\`, G-R (Mc 3,0; b 1,0345; N 4 980), Benioff, M–t SVG ve harita işaretçisi (3 036) önceki değerlerle **birebir aynı**.
+- **Panel:**
+  - 3 036 nokta: 3 000 örneklem + M ≥ 5 olayların tümü; M ≥ 5 eksik 0.
+  - Derinlik ekseni 0–40 km; ▼ 6 olay.
+  - Derinliği bilinmeyen 0.
+  - Renk 2,5–7,8; yıl hizası 0 px (6 ortak etiket).
+- **Kalite sınıfları:** Canlı modda hesaplanmaz (#52 kapsamı); notta yazılı.
+- **Görüntü:** \`goruntu/canli_emsc_adiyaman.png\`. EMSC'nin tamsayı raporlama döneminde 5 ve 10 km yığılmaları görünür. Bu bir katalog özelliğidir; fiziksel yorum yapılmaz.
+
 ## Sınırlılıklar ve notlar
 
 - **Kontrast:** Viridis'in koyu mor alt ucu koyu arka planda düşük kontrastlı; küçük olaylar soluk görünür. Makale beyaz arka plan kullanır.
