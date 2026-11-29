@@ -1,0 +1,27 @@
+{
+ "posterTitle": "Saimbeyli: b-Değerinin Zamansal Değişimi ve Frekans–Büyüklük Dağılımı (1928–2026)",
+ "posterEvent": "Kullanıcının seçtiği ana şok: M7,8, 6 Şubat 2023 · betimleyici, geriye dönük analiz",
+ "posterIntro": "**Soru:** Saimbeyli bölgesinde b-değeri 1928–2026 döneminde nasıl değişti ve bu değişimin ne kadarı katalog özelliklerinden (tamlık, büyüklük türü, kümelenme) kaynaklanıyor olabilir? Seçilen M7,8 depreminin (6 Şubat 2023) öncesi ve sonrası ayrı raporlanır. **Amaç:** b-değerinin zaman içindeki değişimini belirsizlikleriyle birlikte betimlemek. Analiz geriye dönüktür; nedensellik ya da öngörü iddiası taşımaz.",
+ "posterMessage": "M7,8 öncesi dönemde uzun süreli b-değeri azalması gözlenmiştir (öncül deprem göstergesi olarak yorumlanmamalıdır).",
+ "posterResults": "**Ana şok öncesi b(t):** İncelenen dönemde (2003–2019, 15,4 yıl) b-değerinde uzun süreli azalma gözlenmiştir (1,62 [1,33–1,98] → 0,99 [0,81–1,21]; fark %95 aralıklarının birleşiminden büyük). Bu değişimin fiziksel kökeni, katalog tamlığı ve büyüklük türü değişimleri açısından ayrıca değerlendirilmelidir.\n**Zamansal pencere:** Ortalama zaman damgasıyla gösterilen bazı pencereler sonraki depremleri içermektedir (10 pencere M7,8 ana şokunu içerip ondan önceye çizildi; en erkeni 597 gün önce). Bu sonuçlar öncül deprem göstergesi olarak yorumlanmamalıdır.\n**Ana şok sonrası:** Ana şok sonrasında b-değerinde değişim gözlenmiştir (0,99 → 0,53; fark %95 aralıklarının birleşiminden büyük). Artçı deprem kümelenmesi ve küçük olayların eksik kaydedilmesi sonuçları etkileyebilir.\n**Sınırlılıklar:** Tek ve sabit Mc kullanıldı; tamlık zamanla değişirse b(t) yanlı olabilir. Katalog karışık büyüklük türleri içerir (ml %61, md %30, mb %6, m %2, diğer); ölçek farkları b(t)'de basamak üretebilir. 1928–1997 arasında yalnız 90 seyrek kayıt (ISC) var; ilk b(t) pencereleri bu kayıtları içerir (ilk pencere 1928–1998). Analiz dönemini yoğun kayıt dönemiyle (1998–2026) sınırlamak için zaman penceresi daraltılabilir. 287 olayın büyüklüğü Mw'ye dönüştürülmüştür; dönüşüm belirsizliği b'ye yansır. Kümesizleştirme uygulanmadı; artçı dizileri ve kısa süreli artçı eksikliği (STAI) b(t)'yi etkiler.",
+ "kurallar": [
+  "K0-baslik",
+  "K1-giris",
+  "K2-donem",
+  "K3-mc-b",
+  "K4-buyuk",
+  "K5-A-azalma",
+  "K6-B-artci",
+  "K7-C-tasma",
+  "S1-tamlik",
+  "S2-tur",
+  "S5-erken",
+  "S3-donusum",
+  "S4-kume",
+  "S-sinirliliklar"
+ ],
+ "denetim": {
+  "temiz": true,
+  "ihlal": []
+ }
+}

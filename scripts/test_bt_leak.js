@@ -19,7 +19,7 @@ const block = () => { const i = src.indexOf('\nfunction bConfidence95('), j = sr
 const opts = src.match(/^const BT_WIN_OPTS = [^\n]*$/m)[0], winN = src.slice(src.indexOf('let BT_WIN_N = '), src.indexOf('\nfunction btDefaultStep('));
 const ctx = { URLSearchParams, location: { search: '' }, localStorage: { getItem: () => null } }; vm.createContext(ctx);
 vm.runInContext(['var bTimeAnchor = "mean";', opts.replace('const ', 'var '), winN.replace('let ', 'var '),
-  ...['btDefaultStep', 'computeBvalue', 'bWinStart', 'bWinTime', 'computeBvalueTimeSeries', 'btLeakInfo', 'btLeakHtml'].map(fn), block(),
+  ...['btDefaultStep', 'computeBvalue', 'bWinStart', 'bWinTime', 'computeBvalueTimeSeries', 'btLeakInfo', 'btNoun', 'btLeakHtml'].map(fn), block(),
   'globalThis.__x = { computeBvalueTimeSeries, btLeakInfo, btLeakHtml, set A(v) { bTimeAnchor = v; } };'].join('\n'), ctx);
 const X = ctx.__x;
 let pass = 0, fail = 0;
