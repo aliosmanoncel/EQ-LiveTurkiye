@@ -45,17 +45,17 @@ Tarih: 2026-11-29. Taban: origin/main `9869da8` (site kodu `65ed391` ile aynı).
 
 **Öneri:** "7.8" etiketinin sağ kenar boşluğu artırılsın.
 
-**Ölçüm:** Etiket taşmıyor. Çubuğun sağ ucu x = 597; panel genişliği 660 (\`PAD_R\` 14). Görülen bulanıklığın nedenleri:
-- etiketlerin soluk (\`#888\`) ve küçük (8 px) olması;
+**Ölçüm:** Etiket taşmıyor. Çubuğun sağ ucu x = 597; panel genişliği 660 (`PAD_R` 14). Görülen bulanıklığın nedenleri:
+- etiketlerin soluk (`#888`) ve küçük (8 px) olması;
 - çubuğun 40 ayrı dikdörtgenden oluşması ve aralarında dikiş çizgileri görünmesi.
 
 **Değişiklik:**
-- Çubuk tek doğrusal gradyan oldu (\`dtCbarGrad\`). Duraklar \`DT_PALET\` ile aynı; renk ara değerlemesi \`dtRenk\` ile aynı (doğrusal RGB).
-- Ölçek etiketleri \`#b8c4d0\` rengine ve 9 px boyutuna getirildi.
+- Çubuk tek doğrusal gradyan oldu (`dtCbarGrad`). Duraklar `DT_PALET` ile aynı; renk ara değerlemesi `dtRenk` ile aynı (doğrusal RGB).
+- Ölçek etiketleri `#b8c4d0` rengine ve 9 px boyutuna getirildi.
 
 **Konum:** Etiketlerin konumu değişmedi; aşağı kaydırılsaydı 0 km'deki M ≥ 5 işaretçileriyle çakışabilirdi.
 
-**Görüntüler:** \`goruntu/renk_cubugu_once.png\`, \`goruntu/renk_cubugu_sonra.png\` (4× büyütme). Regresyon yeniden çalıştırıldı: 10/10.
+**Görüntüler:** `goruntu/renk_cubugu_once.png`, `goruntu/renk_cubugu_sonra.png` (4× büyütme). Regresyon yeniden çalıştırıldı: 10/10.
 
 ## SHA-256
 
