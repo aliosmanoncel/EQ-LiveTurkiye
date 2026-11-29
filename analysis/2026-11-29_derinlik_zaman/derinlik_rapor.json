@@ -1,0 +1,592 @@
+{
+ "adiyaman": {
+  "ad": "Adıyaman",
+  "kaynakOlay": 4231,
+  "referans": {
+   "nokta": 3000,
+   "stats": "N = 4231 (Ham katalog)  |  Mmax = 7.8  |  Mc = 3.2\nℹ karma büyüklük çözünürlüğü: 4231 büyüklüğün 45'i ΔM = 0,1 ızgarasının dışında; b hesabından önce bütün büyüklükler sınıf merkezlerine yuvarlandı (gösterimde ham değerler)",
+   "n": 4231
+  },
+  "prototip": {
+   "histogramSagda": false,
+   "histogram": [
+    {
+     "aralik": "0-5",
+     "olcum": 402,
+     "olasi_sabit": 479,
+     "dusuk_kalite": 0
+    },
+    {
+     "aralik": "5-10",
+     "olcum": 1255,
+     "olasi_sabit": 1149,
+     "dusuk_kalite": 0
+    },
+    {
+     "aralik": "10-15",
+     "olcum": 373,
+     "olasi_sabit": 271,
+     "dusuk_kalite": 0
+    },
+    {
+     "aralik": "15-20",
+     "olcum": 114,
+     "olasi_sabit": 0,
+     "dusuk_kalite": 0
+    },
+    {
+     "aralik": "20-30",
+     "olcum": 118,
+     "olasi_sabit": 0,
+     "dusuk_kalite": 0
+    },
+    {
+     "aralik": "30-50",
+     "olcum": 49,
+     "olasi_sabit": 0,
+     "dusuk_kalite": 0
+    },
+    {
+     "aralik": ">50",
+     "olcum": 10,
+     "olasi_sabit": 0,
+     "dusuk_kalite": 0
+    }
+   ],
+   "payda": {
+    "N": 4231,
+    "sinifToplam": 4231,
+    "tutarli": true,
+    "histogram": true
+   },
+   "surum": "derinlik-panel/0.1.0 (2026-11-29)",
+   "kalite": "derinlik-kalite/1.0.0 (2026-11-29)",
+   "n": 3000,
+   "nTum": 4231,
+   "sayacTum": {
+    "olcum": 2321,
+    "olasi_sabit": 1899,
+    "sifir_belirsiz": 11
+   },
+   "ayniOlaylar": true,
+   "mtNokta": 3000,
+   "eksen": {
+    "t0": "1905-12-02T00:49:25.018Z",
+    "t1": "2026-09-10T22:45:09.889Z"
+   },
+   "dmax": 40,
+   "sayac": {
+    "olcum": 1656,
+    "olasi_sabit": 1335,
+    "sifir_belirsiz": 9
+   },
+   "ozet": [
+    {
+     "kaynak": "EMSC",
+     "donem": "1998–2009",
+     "n": 1248,
+     "olasiSabit": [
+      {
+       "deger": 2,
+       "pay": 0.264,
+       "gerekce": [
+        "sik_tekrar",
+        "yerel_tepe",
+        "onceden_gozlenen_kume"
+       ]
+      },
+      {
+       "deger": 5,
+       "pay": 0.208,
+       "gerekce": [
+        "sik_tekrar",
+        "yerel_tepe",
+        "onceden_gozlenen_kume"
+       ]
+      },
+      {
+       "deger": 10,
+       "pay": 0.143,
+       "gerekce": [
+        "sik_tekrar",
+        "yerel_tepe",
+        "onceden_gozlenen_kume"
+       ]
+      }
+     ]
+    },
+    {
+     "kaynak": "EMSC",
+     "donem": "2010–2019",
+     "n": 772,
+     "olasiSabit": [
+      {
+       "deger": 2,
+       "pay": 0.194,
+       "gerekce": [
+        "sik_tekrar",
+        "yerel_tepe",
+        "onceden_gozlenen_kume"
+       ]
+      },
+      {
+       "deger": 10,
+       "pay": 0.089,
+       "gerekce": [
+        "sik_tekrar",
+        "yerel_tepe",
+        "onceden_gozlenen_kume"
+       ]
+      }
+     ]
+    },
+    {
+     "kaynak": "EMSC",
+     "donem": "2020+",
+     "n": 2121,
+     "olasiSabit": [
+      {
+       "deger": 5,
+       "pay": 0.419,
+       "gerekce": [
+        "sik_tekrar",
+        "yerel_tepe",
+        "onceden_gozlenen_kume"
+       ]
+      }
+     ]
+    },
+    {
+     "kaynak": "ISC",
+     "donem": "<1964",
+     "n": 1,
+     "olasiSabit": []
+    },
+    {
+     "kaynak": "ISC",
+     "donem": "1964–1997",
+     "n": 78,
+     "olasiSabit": [
+      {
+       "deger": 10,
+       "pay": 0.308,
+       "gerekce": [
+        "sik_tekrar",
+        "yerel_tepe",
+        "onceden_gozlenen_kume"
+       ]
+      }
+     ]
+    }
+   ],
+   "derinDisi": 10
+  },
+  "mtAyni": true,
+  "secim": {
+   "derinliktenMtYazisi": "📍 Seçili nokta: M6.8 · 04.12.1905 09:02",
+   "mttenHalka": 1,
+   "mtSonra": 647307,
+   "mtSecimdenSonraAyni": true
+  },
+  "hatalar_masaustu": [],
+  "tamekran": {
+   "n": 3000,
+   "ayniOlaylar": true,
+   "histogramSagda": false,
+   "mtAyni": true
+  },
+  "hatalar_tamekran": [],
+  "mobil": {
+   "n": 3000,
+   "ayniOlaylar": true,
+   "histogramSagda": false,
+   "mtAyni": true
+  },
+  "hatalar_mobil": []
+ },
+ "izmit_dogu": {
+  "ad": "İzmit-doğu",
+  "kaynakOlay": 2267,
+  "referans": {
+   "nokta": 2267,
+   "stats": "N = 2267 (Ham katalog)  |  Mmax = 7.4  |  Mc = 3.2\nℹ karma büyüklük çözünürlüğü: 2267 büyüklüğün 37'i ΔM = 0,1 ızgarasının dışında; b hesabından önce bütün büyüklükler sınıf merkezlerine yuvarlandı (gösterimde ham değerler)",
+   "n": 2267
+  },
+  "prototip": {
+   "histogramSagda": false,
+   "histogram": [
+    {
+     "aralik": "0-5",
+     "olcum": 43,
+     "olasi_sabit": 261,
+     "dusuk_kalite": 0
+    },
+    {
+     "aralik": "5-10",
+     "olcum": 551,
+     "olasi_sabit": 442,
+     "dusuk_kalite": 0
+    },
+    {
+     "aralik": "10-15",
+     "olcum": 185,
+     "olasi_sabit": 654,
+     "dusuk_kalite": 0
+    },
+    {
+     "aralik": "15-20",
+     "olcum": 55,
+     "olasi_sabit": 0,
+     "dusuk_kalite": 0
+    },
+    {
+     "aralik": "20-30",
+     "olcum": 40,
+     "olasi_sabit": 0,
+     "dusuk_kalite": 0
+    },
+    {
+     "aralik": "30-50",
+     "olcum": 27,
+     "olasi_sabit": 0,
+     "dusuk_kalite": 0
+    },
+    {
+     "aralik": ">50",
+     "olcum": 5,
+     "olasi_sabit": 0,
+     "dusuk_kalite": 0
+    }
+   ],
+   "payda": {
+    "N": 2267,
+    "sinifToplam": 2267,
+    "tutarli": true,
+    "histogram": true
+   },
+   "surum": "derinlik-panel/0.1.0 (2026-11-29)",
+   "kalite": "derinlik-kalite/1.0.0 (2026-11-29)",
+   "n": 2267,
+   "nTum": 2267,
+   "sayacTum": {
+    "olcum": 906,
+    "olasi_sabit": 1357,
+    "sifir_belirsiz": 4
+   },
+   "ayniOlaylar": true,
+   "mtNokta": 2267,
+   "eksen": {
+    "t0": "1939-09-16T00:17:58.173Z",
+    "t1": "2026-09-10T21:12:32.421Z"
+   },
+   "dmax": 40,
+   "sayac": {
+    "olcum": 906,
+    "olasi_sabit": 1357,
+    "sifir_belirsiz": 4
+   },
+   "ozet": [
+    {
+     "kaynak": "EMSC",
+     "donem": "1998–2009",
+     "n": 1835,
+     "olasiSabit": [
+      {
+       "deger": 2,
+       "pay": 0.113,
+       "gerekce": [
+        "sik_tekrar",
+        "yerel_tepe",
+        "onceden_gozlenen_kume"
+       ]
+      },
+      {
+       "deger": 5,
+       "pay": 0.189,
+       "gerekce": [
+        "sik_tekrar",
+        "yerel_tepe",
+        "onceden_gozlenen_kume"
+       ]
+      },
+      {
+       "deger": 10,
+       "pay": 0.343,
+       "gerekce": [
+        "sik_tekrar",
+        "yerel_tepe",
+        "onceden_gozlenen_kume"
+       ]
+      }
+     ]
+    },
+    {
+     "kaynak": "EMSC",
+     "donem": "2010–2019",
+     "n": 217,
+     "olasiSabit": [
+      {
+       "deger": 2,
+       "pay": 0.212,
+       "gerekce": [
+        "sik_tekrar",
+        "yerel_tepe",
+        "onceden_gozlenen_kume"
+       ]
+      },
+      {
+       "deger": 5,
+       "pay": 0.244,
+       "gerekce": [
+        "sik_tekrar",
+        "yerel_tepe",
+        "onceden_gozlenen_kume"
+       ]
+      }
+     ]
+    },
+    {
+     "kaynak": "EMSC",
+     "donem": "2020+",
+     "n": 121,
+     "olasiSabit": [
+      {
+       "deger": 2,
+       "pay": 0.066,
+       "gerekce": [
+        "sik_tekrar",
+        "yerel_tepe",
+        "onceden_gozlenen_kume"
+       ]
+      },
+      {
+       "deger": 5,
+       "pay": 0.182,
+       "gerekce": [
+        "sik_tekrar",
+        "yerel_tepe",
+        "onceden_gozlenen_kume"
+       ]
+      },
+      {
+       "deger": 7,
+       "pay": 0.165,
+       "gerekce": [
+        "sik_tekrar",
+        "yerel_tepe"
+       ]
+      }
+     ]
+    },
+    {
+     "kaynak": "ISC",
+     "donem": "<1964",
+     "n": 7,
+     "olasiSabit": []
+    },
+    {
+     "kaynak": "ISC",
+     "donem": "1964–1997",
+     "n": 83,
+     "olasiSabit": [
+      {
+       "deger": 11,
+       "pay": 0.301,
+       "gerekce": [
+        "sik_tekrar",
+        "yerel_tepe"
+       ]
+      }
+     ]
+    }
+   ],
+   "derinDisi": 8
+  },
+  "mtAyni": true,
+  "secim": {
+   "derinliktenMtYazisi": "📍 Seçili nokta: M3.0 · 10.09.2026 03:20",
+   "mttenHalka": 1,
+   "mtSonra": 488224,
+   "mtSecimdenSonraAyni": true
+  },
+  "hatalar_masaustu": [],
+  "tamekran": {
+   "n": 2267,
+   "ayniOlaylar": true,
+   "histogramSagda": false,
+   "mtAyni": true
+  },
+  "hatalar_tamekran": [],
+  "mobil": {
+   "n": 2267,
+   "ayniOlaylar": true,
+   "histogramSagda": false,
+   "mtAyni": true
+  },
+  "hatalar_mobil": []
+ },
+ "marmara": {
+  "ad": "Marmara (EMSC ML ≥ 2,0)",
+  "kaynakOlay": 25206,
+  "referans": {
+   "nokta": 3000,
+   "stats": "N = 25206 (Ham katalog)  |  Mmax = 6.3  |  Mc = 2.9",
+   "n": 25206
+  },
+  "prototip": {
+   "histogramSagda": false,
+   "histogram": [
+    {
+     "aralik": "0-5",
+     "olcum": 1189,
+     "olasi_sabit": 1240,
+     "dusuk_kalite": 0
+    },
+    {
+     "aralik": "5-10",
+     "olcum": 12536,
+     "olasi_sabit": 697,
+     "dusuk_kalite": 0
+    },
+    {
+     "aralik": "10-15",
+     "olcum": 4541,
+     "olasi_sabit": 1868,
+     "dusuk_kalite": 0
+    },
+    {
+     "aralik": "15-20",
+     "olcum": 1763,
+     "olasi_sabit": 0,
+     "dusuk_kalite": 0
+    },
+    {
+     "aralik": "20-30",
+     "olcum": 1167,
+     "olasi_sabit": 0,
+     "dusuk_kalite": 0
+    },
+    {
+     "aralik": "30-50",
+     "olcum": 172,
+     "olasi_sabit": 0,
+     "dusuk_kalite": 0
+    },
+    {
+     "aralik": ">50",
+     "olcum": 10,
+     "olasi_sabit": 0,
+     "dusuk_kalite": 0
+    }
+   ],
+   "payda": {
+    "N": 25206,
+    "sinifToplam": 25206,
+    "tutarli": true,
+    "histogram": true
+   },
+   "surum": "derinlik-panel/0.1.0 (2026-11-29)",
+   "kalite": "derinlik-kalite/1.0.0 (2026-11-29)",
+   "n": 3000,
+   "nTum": 25206,
+   "sayacTum": {
+    "olcum": 21378,
+    "olasi_sabit": 3805,
+    "sifir_belirsiz": 23
+   },
+   "ayniOlaylar": true,
+   "mtNokta": 3000,
+   "eksen": {
+    "t0": "1998-01-01T10:47:24.013Z",
+    "t1": "2026-01-01T04:34:13.990Z"
+   },
+   "dmax": 30,
+   "sayac": {
+    "olcum": 2540,
+    "olasi_sabit": 458,
+    "sifir_belirsiz": 2
+   },
+   "ozet": [
+    {
+     "kaynak": "EMSC",
+     "donem": "1998–2009",
+     "n": 9218,
+     "olasiSabit": [
+      {
+       "deger": 2,
+       "pay": 0.062,
+       "gerekce": [
+        "sik_tekrar",
+        "yerel_tepe",
+        "onceden_gozlenen_kume"
+       ]
+      },
+      {
+       "deger": 10,
+       "pay": 0.203,
+       "gerekce": [
+        "sik_tekrar",
+        "yerel_tepe",
+        "onceden_gozlenen_kume"
+       ]
+      }
+     ]
+    },
+    {
+     "kaynak": "EMSC",
+     "donem": "2010–2019",
+     "n": 12701,
+     "olasiSabit": [
+      {
+       "deger": 2,
+       "pay": 0.053,
+       "gerekce": [
+        "sik_tekrar",
+        "yerel_tepe",
+        "onceden_gozlenen_kume"
+       ]
+      }
+     ]
+    },
+    {
+     "kaynak": "EMSC",
+     "donem": "2020+",
+     "n": 3264,
+     "olasiSabit": [
+      {
+       "deger": 7,
+       "pay": 0.214,
+       "gerekce": [
+        "sik_tekrar",
+        "yerel_tepe"
+       ]
+      }
+     ]
+    }
+   ],
+   "derinDisi": 15
+  },
+  "mtAyni": true,
+  "secim": {
+   "derinliktenMtYazisi": "📍 Seçili nokta: M2.9 · 01.01.1998 03:02",
+   "mttenHalka": 1,
+   "mtSonra": 646427,
+   "mtSecimdenSonraAyni": true
+  },
+  "hatalar_masaustu": [],
+  "tamekran": {
+   "n": 3000,
+   "ayniOlaylar": true,
+   "histogramSagda": false,
+   "mtAyni": true
+  },
+  "hatalar_tamekran": [],
+  "mobil": {
+   "n": 3000,
+   "ayniOlaylar": true,
+   "histogramSagda": false,
+   "mtAyni": true
+  },
+  "hatalar_mobil": []
+ }
+}
