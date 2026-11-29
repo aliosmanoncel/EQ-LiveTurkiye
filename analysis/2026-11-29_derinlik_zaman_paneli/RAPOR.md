@@ -72,6 +72,18 @@ Sorgu: Adıyaman, EMSC, 2000-01-01 – 2026-11-28, M ≥ 2,5, parçalı sorgu �
 
 Regresyon düzenleme sonrası yeniden çalıştırıldı: **10/10**. Hesaplar ve sayımlar değişmedi.
 
+## İkinci değerlendirme notları (2026-11-29 21:19)
+
+| Öneri | Karar |
+|---|---|
+| Nokta boyutu %15–20 küçük | **Uygulandı.** r 1,8 → 1,5 (−%17). |
+| Opaklık 0,55–0,60 | **Uygulandı.** 0,58. |
+| M ≥ 5 için belirgin kenarlık veya sembol | **Uygulandı.** r 2,6, açık renk (#f8fafc) kenarlık, opaklık 0,9; kalite sınıfı biçimi korunur (□/○/◇ M ≥ 5'te kalın çizgi). Notta yazılı. |
+| 2000 sonrası yakınlaştırma görünümü | **Uygulanmadı.** Yalnız bu paneli yakınlaştırmak M–t ile ortak zaman eksenini bozar. İki paneli birlikte yakınlaştıran ayrı bir özellik olarak yapılabilir; notun sonucu da "yeni hesaplama veya süzgeç eklenmesin" diyor. |
+| 5 ve 10 km bantları fiziksel kümelenme olarak yorumlanmasın; kalite sınıfına dayalı yorum yapılmasın | **Zaten uygulanmıştı.** Notta "fiziksel yorum değildir" ve sürüm adı (derinlik-kalite/2.0.0-aday) var; sınıflar yalnız Tarihsel Katalog bölge analizinde hesaplanır. |
+
+Regresyon yeniden: **10/10**. Hesaplar, sayımlar, renk uçları ve eksen hizası değişmedi.
+
 ## Sınırlılıklar ve notlar
 
 - **Kontrast:** Viridis'in koyu mor alt ucu koyu arka planda düşük kontrastlı; küçük olaylar soluk görünür. Makale beyaz arka plan kullanır.
@@ -84,6 +96,6 @@ Regresyon düzenleme sonrası yeniden çalıştırıldı: **10/10**. Hesaplar ve
 | Dosya | SHA-256 |
 |---|---|
 | `index.html` (önce, origin/main `0d2f01c`) | `13e235b120412ed75c80c00629662ebcc29abd7a8f4789fc36180f2e16978fcf` |
-| `index.html` (sonra) | `bd3b10a6e1be89b7c1989253ff9242ef2391d7038d04675f6df0c054e91d3f22` |
+| `index.html` (sonra) | `873f6aed06a8a6e0bffb7cdb329bf271337c7a75fd71a9c1eb032c329697768b` |
 | `scripts/tarayici/derinlik_zaman_regresyon.js` | `ff5a0d22bbe7c17319ff3f7786896b894c1b622cb05fdc360e2d95c629df1ffb` |
-| `derinlik_zaman_rapor.json` | `55ffe33d10e08ee6fb1e926084dfd58c4ede86cd616e8c4f8f787a1496e18c1e` |
+| `derinlik_zaman_rapor.json` | `29f39c414fe6443b5cc5ff31f8e3c5b77b3928c0fc837d55a25aeaa99f464249` |

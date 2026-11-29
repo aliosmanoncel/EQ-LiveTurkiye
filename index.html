@@ -7673,12 +7673,14 @@ function renderDepthTime() {
     if (!Number.isFinite(e.dep)) { nBilOrn++; strip += `<line x1="${xx}" x2="${xx}" y1="${PAD_T + plotH + 8}" y2="${PAD_T + plotH + STRIP}" stroke="${c}" stroke-width="1.2" ${on}><title>${esc(ip)}</title></line>`; return; }
     const derin = e.dep > dBot, yy = (derin ? PAD_T + plotH - 2 : y(e.dep)).toFixed(1); if (derin) nDerin++;
     const k = S || 'olcum'; sayK[k] = (sayK[k] || 0) + 1; const tt = `<title>${esc(ip)}</title>`;
-    if (derin) pts += `<path d="M${xx} ${+yy + 2}l-3 -5h6z" fill="${c}" ${on}>${tt}</path>`;
-    else if (k === 'olasi_sabit') pts += `<circle cx="${xx}" cy="${yy}" r="2.4" fill="none" stroke="${c}" stroke-width="1" stroke-opacity="0.85" ${on}>${tt}</circle>`;
-    else if (k === 'belirlenemez') pts += `<rect x="${(+xx - 2.2).toFixed(1)}" y="${(+yy - 2.2).toFixed(1)}" width="4.4" height="4.4" fill="none" stroke="${c}" stroke-width="1" ${on}>${tt}</rect>`;
-    else if (k === 'sifir_belirsiz') pts += `<path d="M${xx} ${+yy - 3}l3 3-3 3-3-3z" fill="none" stroke="${c}" stroke-width="1" ${on}>${tt}</path>`;
-    else if (k === 'dusuk_kalite') pts += `<circle cx="${xx}" cy="${yy}" r="1.8" fill="${c}" fill-opacity="0.25" stroke="${c}" stroke-width="0.6" stroke-dasharray="1.2,1" ${on}>${tt}</circle>`;
-    else pts += `<circle cx="${xx}" cy="${yy}" r="1.8" fill="${c}" fill-opacity="0.65" ${on}>${tt}</circle>`; });   // küçük, yarı saydam: üst üste binen olaylar görünür
+    // M ≥ 5: daha büyük işaretçi + açık renk kenarlık → büyük olaylar yoğun küçük olaylar arasında kaybolmaz (biçim/kalite sınıfı korunur)
+    const B5 = Number.isFinite(m) && m >= GORSEL_KORU_M, kn = B5 ? ' stroke="#f8fafc" stroke-width="0.8"' : '', rr = B5 ? 2.6 : 1.5, sw = B5 ? 1.5 : 1;
+    if (derin) pts += `<path d="M${xx} ${+yy + 2}l-3 -5h6z" fill="${c}"${kn} ${on}>${tt}</path>`;
+    else if (k === 'olasi_sabit') pts += `<circle cx="${xx}" cy="${yy}" r="${rr + 0.6}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-opacity="0.85" ${on}>${tt}</circle>`;
+    else if (k === 'belirlenemez') pts += `<rect x="${(+xx - rr - 0.5).toFixed(1)}" y="${(+yy - rr - 0.5).toFixed(1)}" width="${(2 * rr + 1).toFixed(1)}" height="${(2 * rr + 1).toFixed(1)}" fill="none" stroke="${c}" stroke-width="${sw}" ${on}>${tt}</rect>`;
+    else if (k === 'sifir_belirsiz') pts += `<path d="M${xx} ${+yy - rr - 1}l${rr + 1} ${rr + 1}-${rr + 1} ${rr + 1}-${rr + 1}-${rr + 1}z" fill="none" stroke="${c}" stroke-width="${sw}" ${on}>${tt}</path>`;
+    else if (k === 'dusuk_kalite') pts += `<circle cx="${xx}" cy="${yy}" r="${rr}" fill="${c}" fill-opacity="0.25" stroke="${B5 ? '#f8fafc' : c}" stroke-width="${B5 ? 0.8 : 0.6}" stroke-dasharray="1.2,1" ${on}>${tt}</circle>`;
+    else pts += `<circle cx="${xx}" cy="${yy}" r="${rr}" fill="${c}" fill-opacity="${B5 ? 0.9 : 0.58}"${kn} ${on}>${tt}</circle>`; });   // küçük, yarı saydam (0,58): üst üste binen olaylar görünür
   // Renk çubuğu (üstte; çizim genişliği M–t ile aynı kalsın diye sağ kenar boşluğu değiştirilmez)
   const cbX = PAD_L + plotW * 0.52, cbW = plotW * 0.40, cbY = 9; let cbar = '';
   for (let i = 0; i < 40; i++) cbar += `<rect x="${(cbX + i * cbW / 40).toFixed(1)}" y="${cbY}" width="${(cbW / 40 + 0.4).toFixed(1)}" height="6" fill="${dtRenk(i / 39)}"/>`;
@@ -7692,7 +7694,7 @@ function renderDepthTime() {
   const KS = ['olcum', 'olasi_sabit', 'belirlenemez', 'sifir_belirsiz', 'dusuk_kalite'], IS = { olcum: '●', olasi_sabit: '○', belirlenemez: '□', sifir_belirsiz: '◇', dusuk_kalite: 'soluk ●' };
   note.innerHTML = `Katalog N = <b>${evList.length.toLocaleString('tr-TR')}</b> · çizilen N = <b>${ornek.length.toLocaleString('tr-TR')}</b>`
     + (ornek.length < evList.length ? ` (${VISUAL_SAMPLE_CAP} olaylık zaman dengeli örneklem + M ≥ ${GORSEL_KORU_M} olayların tümü; çizimdeki nokta yoğunluğu katalogdaki gerçek olay yoğunluğunu doğrudan temsil etmez)` : ' (tüm olaylar)')
-    + `<br>Renk: büyüklük (Mw varsa Mw), sürekli viridis ölçeği ${f1(mLo)}–${f1(mHi)} = listedeki en küçük–en büyük büyüklük (ölçek dışı olay yok) · Derinlik ekseni ${dTop}–${dBot} km (%99,5 yüzdelik)`
+    + `<br>Renk: büyüklük (Mw varsa Mw), sürekli viridis ölçeği ${f1(mLo)}–${f1(mHi)} = listedeki en küçük–en büyük büyüklük (ölçek dışı olay yok) · M ≥ ${GORSEL_KORU_M}: büyük, açık kenarlıklı işaretçi · Derinlik ekseni ${dTop}–${dBot} km (%99,5 yüzdelik)`
     + (nDerin ? ` · ▼ daha derin ${nDerin} olay alt kenarda` : '')
     + ` · derinliği bilinmeyen <b>${nBil}</b> olay${nBil ? ' (yalnız alt şeritte; saçılım grafiğine girmez, 0 km çizilmez)' : ''}`
     + '<br>' + (D ? `Derinlik kalitesi (${esc(D.surum)}): ` + KS.filter(k => sayK[k]).map(k => `${IS[k]} ${DK_SINIF_TR[k]} ${sayK[k]}`).join(' · ') + ' (çizilen noktalar) — fiziksel yorum değildir'
