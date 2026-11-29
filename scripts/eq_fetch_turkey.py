@@ -10,6 +10,7 @@ Kullanım:
 
 import json
 import sys
+import math
 import urllib.request
 import urllib.parse
 from datetime import datetime, timezone, timedelta
@@ -47,6 +48,19 @@ def parse_args():
         if arg == '--output' and i+1 < len(sys.argv): output = sys.argv[i+1]
         if arg == '--source' and i+1 < len(sys.argv): source = sys.argv[i+1].lower()
     return hours, minmag, output, source
+
+# ── Derinlik (2026-11-29): eksik derinlik None (JSON'da null) olarak korunur — 0 km'ye ÇEVRİLMEZ ──
+# Sitedeki depNum (PR #51) ile aynı kural: sayıya çevrilebilen sonlu değer → float; boş / None / NaN / ±inf → None.
+# Gerçek 0 km (kaynağın bildirdiği "0.0") geçerli bir değer olarak korunur. Önceden EMSC/USGS/KOERI satırında boş derinlik 0.0
+# yazılıyordu; AFAD'da derinlik null geldiğinde float(None) TypeError verip olay SESSİZCE atılıyordu.
+def dep_num(v):
+    if v is None:
+        return None
+    try:
+        x = float(str(v).strip())
+    except (TypeError, ValueError):
+        return None
+    return x if math.isfinite(x) else None
 
 # ── Scordilis (2006) büyüklük homojenleştirme → Mw ──────────────────
 NATIVE_MW = ('mw', 'mww', 'mwb', 'mwc', 'mwr', 'mwp')
@@ -102,10 +116,10 @@ def parse_fdsn_line(line):
             'time' : c[1],
             'lat'  : float(c[2]),
             'lon'  : float(c[3]),
-            'dep'  : float(c[4]) if c[4] else 0.0,
+            'dep'  : dep_num(c[4]),
             'mag'  : mag,
             'mtype': mtype,
-            'mw'   : to_mw(mag, mtype, float(c[4]) if c[4] else None),
+            'mw'   : to_mw(mag, mtype, dep_num(c[4])),
             'place': c[12] if len(c) > 12 else '',
         }
     except (ValueError, IndexError):
@@ -140,10 +154,10 @@ def parse_afad_event(e):
             'time'    : e.get('date', ''),
             'lat'     : float(e['latitude']),
             'lon'     : float(e['longitude']),
-            'dep'     : float(e.get('depth', 0)),
+            'dep'     : dep_num(e.get('depth')),
             'mag'     : mag,
             'mtype'   : mtype,
-            'mw'      : to_mw(mag, mtype, float(e['depth']) if e.get('depth') not in (None, '') else None),
+            'mw'      : to_mw(mag, mtype, dep_num(e.get('depth'))),
             'place'   : e.get('location', ''),
             'province': e.get('province', ''),
             'district': e.get('district', ''),
