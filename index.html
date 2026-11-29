@@ -7721,10 +7721,12 @@ function renderDepthTime() {
     else pts += `<circle cx="${xx}" cy="${yy}" r="${rr}" fill="${c}" fill-opacity="${B5 ? 0.9 : 0.85}"${kn} ${on}>${tt}</circle>`; });   // 2026-11-29: saydamlık 0,58 → 0,85 (koyu zeminde görünürlük); yoğun kümelerde üst üste binme sürer
   // Renk çubuğu (üstte; çizim genişliği M–t ile aynı kalsın diye sağ kenar boşluğu değiştirilmez)
   const cbX = PAD_L + plotW * 0.52, cbW = plotW * 0.40, cbY = 9; let cbar = '';
-  for (let i = 0; i < 40; i++) cbar += `<rect x="${(cbX + i * cbW / 40).toFixed(1)}" y="${cbY}" width="${(cbW / 40 + 0.4).toFixed(1)}" height="6" fill="${dtRenk(i / 39)}"/>`;
+  // 2026-11-29: renk çubuğu tek doğrusal gradyan (40 dikdörtgenin aralarındaki dikişler kalktı); duraklar DT_PALET ile aynı, dtRenk de aynı doğrusal RGB ara değerlemesini yapar
+  cbar += `<defs><linearGradient id="dtCbarGrad" x1="0" x2="1" y1="0" y2="0">${DT_PALET.map((c, i) => `<stop offset="${(i / (DT_PALET.length - 1)).toFixed(4)}" stop-color="${c}"/>`).join('')}</linearGradient></defs>`
+    + `<rect x="${cbX.toFixed(1)}" y="${cbY}" width="${cbW.toFixed(1)}" height="6" fill="url(#dtCbarGrad)"/>`;
   const f1 = v => v.toFixed(1);
-  cbar += `<text x="${(cbX - 10).toFixed(1)}" y="${cbY + 6}" fill="#9ab0c5" font-size="9" text-anchor="end">M</text><text x="${cbX.toFixed(1)}" y="${cbY + 17}" fill="#888" font-size="8" text-anchor="start">${f1(mLo)}</text>`
-    + `<text x="${(cbX + cbW / 2).toFixed(1)}" y="${cbY + 17}" fill="#888" font-size="8" text-anchor="middle">${f1((mLo + mHi) / 2)}</text><text x="${(cbX + cbW).toFixed(1)}" y="${cbY + 17}" fill="#888" font-size="8" text-anchor="end">${f1(mHi)}</text>`;
+  cbar += `<text x="${(cbX - 10).toFixed(1)}" y="${cbY + 6}" fill="#9ab0c5" font-size="9" text-anchor="end">M</text><text x="${cbX.toFixed(1)}" y="${cbY + 17}" fill="#b8c4d0" font-size="9" text-anchor="start">${f1(mLo)}</text>`
+    + `<text x="${(cbX + cbW / 2).toFixed(1)}" y="${cbY + 17}" fill="#b8c4d0" font-size="9" text-anchor="middle">${f1((mLo + mHi) / 2)}</text><text x="${(cbX + cbW).toFixed(1)}" y="${cbY + 17}" fill="#b8c4d0" font-size="9" text-anchor="end">${f1(mHi)}</text>`;
   const eks = `<text x="10" y="${(PAD_T + plotH / 2).toFixed(1)}" fill="#9ab0c5" font-size="9" transform="rotate(-90 10 ${(PAD_T + plotH / 2).toFixed(1)})" text-anchor="middle">Derinlik (km)</text>`
     + `<text x="${PAD_L - 4}" y="${PAD_T + plotH + STRIP - 1}" fill="#888" font-size="7" text-anchor="end">yok</text>`
     + `<text x="${PAD_L}" y="${cbY + 6}" fill="#9ab0c5" font-size="9">Derinlik–zaman</text>`;

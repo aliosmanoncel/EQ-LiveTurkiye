@@ -14,7 +14,7 @@ Tarih: 2026-11-29. Taban: origin/main `9869da8` (site kodu `65ed391` ile aynı).
   - Büyüklük medyanı M 3,4. Bu, 3,0–6,0 ölçeğinin en koyu %13'üne düşüyor; yani olayların çoğu en koyu renklerle çiziliyordu.
   - Saydamlık 0,58 ve r 1,5 görünürlüğü daha da azaltıyordu.
 
-## Değişiklik (yalnız görünüm; `index.html` 8 satır)
+## Değişiklik (yalnız görünüm)
 
 | | Önce | Sonra |
 |---|---|---|
@@ -41,14 +41,32 @@ Tarih: 2026-11-29. Taban: origin/main `9869da8` (site kodu `65ed391` ile aynı).
 - `goruntu/canli_veri_renk_karsilastirma.png`: Canlı sitede gerçek EMSC verisiyle mevcut, A ve B seçenekleri. Yalnız tarayıcı sekmesinde denendi; site değişmedi.
 - `goruntu/sonra_adiyaman_masaustu.png` ve `goruntu/sonra_adiyaman_mobil.png`: Bu dalın çizimi.
 
+## Ek ince ayar: renk çubuğu (kullanıcı önerisi, 22:16)
+
+**Öneri:** "7.8" etiketinin sağ kenar boşluğu artırılsın.
+
+**Ölçüm:** Etiket taşmıyor. Çubuğun sağ ucu x = 597; panel genişliği 660 (\`PAD_R\` 14). Görülen bulanıklığın nedenleri:
+- etiketlerin soluk (\`#888\`) ve küçük (8 px) olması;
+- çubuğun 40 ayrı dikdörtgenden oluşması ve aralarında dikiş çizgileri görünmesi.
+
+**Değişiklik:**
+- Çubuk tek doğrusal gradyan oldu (\`dtCbarGrad\`). Duraklar \`DT_PALET\` ile aynı; renk ara değerlemesi \`dtRenk\` ile aynı (doğrusal RGB).
+- Ölçek etiketleri \`#b8c4d0\` rengine ve 9 px boyutuna getirildi.
+
+**Konum:** Etiketlerin konumu değişmedi; aşağı kaydırılsaydı 0 km'deki M ≥ 5 işaretçileriyle çakışabilirdi.
+
+**Görüntüler:** \`goruntu/renk_cubugu_once.png\`, \`goruntu/renk_cubugu_sonra.png\` (4× büyütme). Regresyon yeniden çalıştırıldı: 10/10.
+
 ## SHA-256
 
 | Dosya | SHA-256 |
 |---|---|
 | `index.html` (önce, origin/main) | `39834bea46bdb1f831a8dce28a9a8cb5fcbc2e903f6e56ea446d987357632b80` |
-| `index.html` (sonra) | `a30c1a47429f895bf59ee67e81e12d5307674a7d8f4946ffa669117da83d2345` |
+| `index.html` (sonra) | `ebaf363c3dd82bd60f5969e0a5481268f328a337e3b2442c6f7a2b6dff724f21` |
 | `scripts/tarayici/derinlik_zaman_regresyon.js` | `556c0da33bdc42f5f2a3c4a203c75b3d16c21bd8a49b4ee08f529c3a8c2bd61d` |
 | `derinlik_zaman_rapor.json` | `40712fc64ea5cbd926c039c6c1c24c5502a204387486130a47d2adaa7c36d555` |
 | `goruntu/canli_veri_renk_karsilastirma.png` | `23c7432369c2728498bf15aa8147d89970c41fcb5e98661d056698ff19d38b80` |
-| `goruntu/sonra_adiyaman_masaustu.png` | `c40e35929fda434926e99904a6cc1449b72f7860358874d1240f7e61b2a830fc` |
-| `goruntu/sonra_adiyaman_mobil.png` | `6b573897e06c17cfa3ef2f32223b690c5bc816bbb27e83d09aca67987f873a71` |
+| `goruntu/sonra_adiyaman_masaustu.png` | `b1b3af9cf3bcf429d5f6f418c15964ebc7701fa10315afa5c3a202da10b1a127` |
+| `goruntu/sonra_adiyaman_mobil.png` | `3331df2cc6b2fd0e5cf5ec88bb05ba7f149bdffeba740195d1339b52208afbd8` |
+| `goruntu/renk_cubugu_once.png` | `70143b4cb0d03aa20258c7aaad8061336c2eb13b92948de9e8780fb44284819b` |
+| `goruntu/renk_cubugu_sonra.png` | `4397b494b97e60d2b252c53ba2908b2a3158cebbfc00f112e0543b322cafe25d` |
