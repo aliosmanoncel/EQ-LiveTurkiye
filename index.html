@@ -7761,14 +7761,14 @@ function renderTimeMag(evList) {
 // ══════════════════════════════════════════
 // DERİNLİK–ZAMAN PANELİ (2026-11-29). Konstantinou, K.I. (2022) Multiyear temporal variation of b-values at Alaskan volcanoes,
 // J. Volcanol. Geotherm. Res. 427, 107572 — Şekil 2 tarzı: hiposantr derinliği–zaman, derinlik aşağı doğru artar, renk = büyüklük
-// (sürekli ölçek; burada viridis, algısal olarak düzgün ve renk körlüğüne uygun). M–t ile ORTAK zaman ekseni (tmSharedAxis; aynı 660 px
+// (sürekli ölçek; 2026-11-29'dan beri alt ucu kırpılmış plasma: algısal olarak düzgün, renk körlüğüne uygun; en küçük M koyu zeminde (#111) kontrast ≥ 3:1 — eski viridis alt ucu 1,24:1 ile görünmüyordu). M–t ile ORTAK zaman ekseni (tmSharedAxis; aynı 660 px
 // genişlik ve yatay kenar boşlukları → yıllar alt alta hizalı). Derinlik kalitesi (2.0.0-aday, #52; yalnız Tarihsel Katalog + bölge)
 // işaretçi BİÇİMİYLE: ● ölçüm · ○ olası sabit · □ belirlenemez · ◇ 0 km (belirsiz) · soluk ● düşük kaliteli çözüm; derinliği bilinmeyen
 // olay alt şeritte kısa çizgi (asla 0 km çizilmez). Derinlik ekseni %99,5 yüzdelikte kesilir; daha derin olaylar alt kenarda ▼ ve sayılır.
 // Çizim örneklemi gorselOrneklem (zaman dengeli 3000 + M ≥ 5 tümü). YALNIZ GÖRSEL — hiçbir hesap bu paneli kullanmaz. Varsayılan kapalı.
-const DT_VIRIDIS = ['#440154', '#482878', '#3e4a89', '#31688e', '#26828e', '#1f9e89', '#35b779', '#6ece58', '#b5de2b', '#fde725'];
-function dtRenk(u) { u = Math.max(0, Math.min(1, Number.isFinite(u) ? u : 0)); const n = DT_VIRIDIS.length - 1, k = u * n, i = Math.min(n - 1, Math.floor(k)), f = k - i;
-  const h = c => [1, 3, 5].map(j => parseInt(c.substr(j, 2), 16)), a = h(DT_VIRIDIS[i]), b = h(DT_VIRIDIS[i + 1]);
+const DT_PALET = ['#b52f8c', '#c5407e', '#d35171', '#e16462', '#ec7853', '#f48c45', '#fa9f3a', '#fdb42f', '#fbd024', '#f0f921'];   // matplotlib plasma, u = 0,35–1,0 (alt ucu kırpılmış)
+function dtRenk(u) { u = Math.max(0, Math.min(1, Number.isFinite(u) ? u : 0)); const n = DT_PALET.length - 1, k = u * n, i = Math.min(n - 1, Math.floor(k)), f = k - i;
+  const h = c => [1, 3, 5].map(j => parseInt(c.substr(j, 2), 16)), a = h(DT_PALET[i]), b = h(DT_PALET[i + 1]);
   return '#' + a.map((v, j) => Math.round(v + (b[j] - v) * f).toString(16).padStart(2, '0')).join(''); }
 function dtChange() { const on = document.getElementById('dtOn').checked; document.getElementById('dtWrap').style.display = on ? '' : 'none'; if (on) renderDepthTime(); }
 function dtNiceStep(span) { return span <= 12 ? 2 : span <= 25 ? 5 : span <= 60 ? 10 : span <= 150 ? 25 : span <= 300 ? 50 : 100; }
@@ -7810,19 +7810,21 @@ function renderDepthTime() {
     const derin = e.dep > dBot, yy = (derin ? PAD_T + plotH - 2 : y(e.dep)).toFixed(1); if (derin) nDerin++;
     const k = S || 'olcum'; sayK[k] = (sayK[k] || 0) + 1; const tt = `<title>${esc(ip)}</title>`;
     // M ≥ 5: daha büyük işaretçi + açık renk kenarlık → büyük olaylar yoğun küçük olaylar arasında kaybolmaz (biçim/kalite sınıfı korunur)
-    const B5 = Number.isFinite(m) && m >= GORSEL_KORU_M, kn = B5 ? ' stroke="#f8fafc" stroke-width="0.8"' : '', rr = B5 ? 2.6 : 1.5, sw = B5 ? 1.5 : 1;
+    const B5 = Number.isFinite(m) && m >= GORSEL_KORU_M, kn = B5 ? ' stroke="#f8fafc" stroke-width="0.8"' : '', rr = B5 ? 2.6 : 1.9, sw = B5 ? 1.5 : 1;   // 2026-11-29: küçük nokta 1,5 → 1,9
     if (derin) pts += `<path d="M${xx} ${+yy + 2}l-3 -5h6z" fill="${c}"${kn} ${on}>${tt}</path>`;
     else if (k === 'olasi_sabit') pts += `<circle cx="${xx}" cy="${yy}" r="${rr + 0.6}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-opacity="0.85" ${on}>${tt}</circle>`;
     else if (k === 'belirlenemez') pts += `<rect x="${(+xx - rr - 0.5).toFixed(1)}" y="${(+yy - rr - 0.5).toFixed(1)}" width="${(2 * rr + 1).toFixed(1)}" height="${(2 * rr + 1).toFixed(1)}" fill="none" stroke="${c}" stroke-width="${sw}" ${on}>${tt}</rect>`;
     else if (k === 'sifir_belirsiz') pts += `<path d="M${xx} ${+yy - rr - 1}l${rr + 1} ${rr + 1}-${rr + 1} ${rr + 1}-${rr + 1}-${rr + 1}z" fill="none" stroke="${c}" stroke-width="${sw}" ${on}>${tt}</path>`;
     else if (k === 'dusuk_kalite') pts += `<circle cx="${xx}" cy="${yy}" r="${rr}" fill="${c}" fill-opacity="0.25" stroke="${B5 ? '#f8fafc' : c}" stroke-width="${B5 ? 0.8 : 0.6}" stroke-dasharray="1.2,1" ${on}>${tt}</circle>`;
-    else pts += `<circle cx="${xx}" cy="${yy}" r="${rr}" fill="${c}" fill-opacity="${B5 ? 0.9 : 0.58}"${kn} ${on}>${tt}</circle>`; });   // küçük, yarı saydam (0,58): üst üste binen olaylar görünür
+    else pts += `<circle cx="${xx}" cy="${yy}" r="${rr}" fill="${c}" fill-opacity="${B5 ? 0.9 : 0.85}"${kn} ${on}>${tt}</circle>`; });   // 2026-11-29: saydamlık 0,58 → 0,85 (koyu zeminde görünürlük); yoğun kümelerde üst üste binme sürer
   // Renk çubuğu (üstte; çizim genişliği M–t ile aynı kalsın diye sağ kenar boşluğu değiştirilmez)
   const cbX = PAD_L + plotW * 0.52, cbW = plotW * 0.40, cbY = 9; let cbar = '';
-  for (let i = 0; i < 40; i++) cbar += `<rect x="${(cbX + i * cbW / 40).toFixed(1)}" y="${cbY}" width="${(cbW / 40 + 0.4).toFixed(1)}" height="6" fill="${dtRenk(i / 39)}"/>`;
+  // 2026-11-29: renk çubuğu tek doğrusal gradyan (40 dikdörtgenin aralarındaki dikişler kalktı); duraklar DT_PALET ile aynı, dtRenk de aynı doğrusal RGB ara değerlemesini yapar
+  cbar += `<defs><linearGradient id="dtCbarGrad" x1="0" x2="1" y1="0" y2="0">${DT_PALET.map((c, i) => `<stop offset="${(i / (DT_PALET.length - 1)).toFixed(4)}" stop-color="${c}"/>`).join('')}</linearGradient></defs>`
+    + `<rect x="${cbX.toFixed(1)}" y="${cbY}" width="${cbW.toFixed(1)}" height="6" fill="url(#dtCbarGrad)"/>`;
   const f1 = v => v.toFixed(1);
-  cbar += `<text x="${(cbX - 10).toFixed(1)}" y="${cbY + 6}" fill="#9ab0c5" font-size="9" text-anchor="end">M</text><text x="${cbX.toFixed(1)}" y="${cbY + 17}" fill="#888" font-size="8" text-anchor="start">${f1(mLo)}</text>`
-    + `<text x="${(cbX + cbW / 2).toFixed(1)}" y="${cbY + 17}" fill="#888" font-size="8" text-anchor="middle">${f1((mLo + mHi) / 2)}</text><text x="${(cbX + cbW).toFixed(1)}" y="${cbY + 17}" fill="#888" font-size="8" text-anchor="end">${f1(mHi)}</text>`;
+  cbar += `<text x="${(cbX - 10).toFixed(1)}" y="${cbY + 6}" fill="#9ab0c5" font-size="9" text-anchor="end">M</text><text x="${cbX.toFixed(1)}" y="${cbY + 17}" fill="#b8c4d0" font-size="9" text-anchor="start">${f1(mLo)}</text>`
+    + `<text x="${(cbX + cbW / 2).toFixed(1)}" y="${cbY + 17}" fill="#b8c4d0" font-size="9" text-anchor="middle">${f1((mLo + mHi) / 2)}</text><text x="${(cbX + cbW).toFixed(1)}" y="${cbY + 17}" fill="#b8c4d0" font-size="9" text-anchor="end">${f1(mHi)}</text>`;
   const eks = `<text x="10" y="${(PAD_T + plotH / 2).toFixed(1)}" fill="#9ab0c5" font-size="9" transform="rotate(-90 10 ${(PAD_T + plotH / 2).toFixed(1)})" text-anchor="middle">Derinlik (km)</text>`
     + `<text x="${PAD_L - 4}" y="${PAD_T + plotH + STRIP - 1}" fill="#888" font-size="7" text-anchor="end">yok</text>`
     + `<text x="${PAD_L}" y="${cbY + 6}" fill="#9ab0c5" font-size="9">Derinlik–zaman</text>`;
@@ -7830,7 +7832,7 @@ function renderDepthTime() {
   const KS = ['olcum', 'olasi_sabit', 'belirlenemez', 'sifir_belirsiz', 'dusuk_kalite'], IS = { olcum: '●', olasi_sabit: '○', belirlenemez: '□', sifir_belirsiz: '◇', dusuk_kalite: 'soluk ●' };
   note.innerHTML = `Katalog N = <b>${evList.length.toLocaleString('tr-TR')}</b> · çizilen N = <b>${ornek.length.toLocaleString('tr-TR')}</b>`
     + (ornek.length < evList.length ? ` (${VISUAL_SAMPLE_CAP} olaylık zaman dengeli örneklem + M ≥ ${GORSEL_KORU_M} olayların tümü; çizimdeki nokta yoğunluğu katalogdaki gerçek olay yoğunluğunu doğrudan temsil etmez)` : ' (tüm olaylar)')
-    + `<br>Renk: büyüklük (Mw varsa Mw), sürekli viridis ölçeği ${f1(mLo)}–${f1(mHi)} = listedeki en küçük–en büyük büyüklük (ölçek dışı olay yok) · M ≥ ${GORSEL_KORU_M}: büyük, açık kenarlıklı işaretçi · Derinlik ekseni ${dTop}–${dBot} km (%99,5 yüzdelik)`
+    + `<br>Renk: büyüklük (Mw varsa Mw), sürekli plasma ölçeği (alt ucu kırpılmış) ${f1(mLo)}–${f1(mHi)} = listedeki en küçük–en büyük büyüklük (ölçek dışı olay yok) · M ≥ ${GORSEL_KORU_M}: büyük, açık kenarlıklı işaretçi · Derinlik ekseni ${dTop}–${dBot} km (%99,5 yüzdelik)`
     + (nDerin ? ` · ▼ daha derin ${nDerin} olay alt kenarda` : '')
     + ` · derinliği bilinmeyen <b>${nBil}</b> olay${nBil ? ' (yalnız alt şeritte; saçılım grafiğine girmez, 0 km çizilmez)' : ''}`
     + '<br>' + (D ? `Derinlik kalitesi (${esc(D.surum)}): ` + KS.filter(k => sayK[k]).map(k => `${IS[k]} ${DK_SINIF_TR[k]} ${sayK[k]}`).join(' · ') + ' (çizilen noktalar) — fiziksel yorum değildir'
