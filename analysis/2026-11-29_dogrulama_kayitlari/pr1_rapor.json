@@ -1,0 +1,233 @@
+{
+ "T1": {
+  "adiyaman|masaustu": {
+   "ayni": [
+    "durum"
+   ],
+   "n": 4231,
+   "hata": []
+  },
+  "adiyaman|mobil": {
+   "ayni": [
+    "durum"
+   ],
+   "n": 4231,
+   "hata": []
+  },
+  "izmit_dogu|masaustu": {
+   "ayni": [],
+   "n": 2267,
+   "hata": []
+  },
+  "izmit_dogu|mobil": {
+   "ayni": [],
+   "n": 2267,
+   "hata": []
+  },
+  "marmara|masaustu": {
+   "ayni": [],
+   "n": 25206,
+   "hata": []
+  },
+  "marmara|mobil": {
+   "ayni": [],
+   "n": 25206,
+   "hata": []
+  }
+ },
+ "T2": {
+  "ref|masaustu": {
+   "kapali": {
+    "n": 4239,
+    "yapayNull": 5,
+    "yapaySifir": 3,
+    "durum": "Bölgede 4239 deprem — Tarihsel Katalog TAMAMI, limit yok (görsel: 3000 örnekleniyor)"
+   },
+   "acik": {
+    "n": 4197,
+    "yapayNull": 5,
+    "yapaySifir": 3,
+    "durum": "Bölgede 4197 deprem — Tarihsel Katalog TAMAMI, limit yok (görsel: 3000 örnekleniyor)"
+   },
+   "ana": {
+    "acik": "4197 / 4239",
+    "kapali": ""
+   },
+   "hata": []
+  },
+  "pr1|masaustu": {
+   "kapali": {
+    "n": 4239,
+    "yapayNull": 5,
+    "yapaySifir": 3,
+    "durum": "Bölgede 4239 deprem — Tarihsel Katalog TAMAMI, limit yok (görsel: 3000 örnekleniyor)"
+   },
+   "acik": {
+    "n": 4192,
+    "yapayNull": 0,
+    "yapaySifir": 3,
+    "durum": "Bölgede 4192 deprem — Tarihsel Katalog TAMAMI, limit yok · derinliği bilinmeyen 5 olay derinlik süzgeci dışında (görsel: 3000 örnekleniyor)"
+   },
+   "ana": {
+    "acik": "4192 / 4239 · derinliği bilinmeyen 5 hariç",
+    "kapali": ""
+   },
+   "hata": []
+  },
+  "ref|mobil": {
+   "kapali": {
+    "n": 4239,
+    "yapayNull": 5,
+    "yapaySifir": 3,
+    "durum": "Bölgede 4239 deprem — Tarihsel Katalog TAMAMI, limit yok (görsel: 3000 örnekleniyor)"
+   },
+   "acik": {
+    "n": 4197,
+    "yapayNull": 5,
+    "yapaySifir": 3,
+    "durum": "Bölgede 4197 deprem — Tarihsel Katalog TAMAMI, limit yok (görsel: 3000 örnekleniyor)"
+   },
+   "ana": {
+    "acik": "4197 / 4239",
+    "kapali": ""
+   },
+   "hata": []
+  },
+  "pr1|mobil": {
+   "kapali": {
+    "n": 4239,
+    "yapayNull": 5,
+    "yapaySifir": 3,
+    "durum": "Bölgede 4239 deprem — Tarihsel Katalog TAMAMI, limit yok (görsel: 3000 örnekleniyor)"
+   },
+   "acik": {
+    "n": 4192,
+    "yapayNull": 0,
+    "yapaySifir": 3,
+    "durum": "Bölgede 4192 deprem — Tarihsel Katalog TAMAMI, limit yok · derinliği bilinmeyen 5 olay derinlik süzgeci dışında (görsel: 3000 örnekleniyor)"
+   },
+   "ana": {
+    "acik": "4192 / 4239 · derinliği bilinmeyen 5 hariç",
+    "kapali": ""
+   },
+   "hata": []
+  }
+ },
+ "T3": {
+  "emsc": [
+   null,
+   0,
+   12.5
+  ],
+  "usgs": [
+   null,
+   0,
+   7.2
+  ],
+  "depNum": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   0,
+   0,
+   5.5,
+   5.5
+  ],
+  "depTxt": [
+   "bilinmiyor",
+   "0 km",
+   "12 km"
+  ],
+  "hata": []
+ },
+ "T4": {
+  "ref": {
+   "dep": [
+    0,
+    0,
+    9
+   ],
+   "popup": [
+    "0 km",
+    "0 km",
+    "9 km"
+   ],
+   "hata": []
+  },
+  "pr1": {
+   "dep": [
+    null,
+    0,
+    9
+   ],
+   "popup": [
+    "0 km",
+    "9 km",
+    "bilinmiyor"
+   ],
+   "hata": []
+  }
+ },
+ "T5": {
+  "ref|süzgeç kapalı": {
+   "olaylar": [
+    "NORMAL:9",
+    "YAPAY-NULL:0",
+    "YAPAY-SIFIR:0"
+   ],
+   "durum": "Bölgede 3 deprem (AFAD, önceden çekilmiş — saatlik güncellenir) · ⚠ AFAD'da 1 yıllık veri yok, 1 ay penceresi gösteriliyor",
+   "hata": []
+  },
+  "ref|süzgeç 0–30": {
+   "olaylar": [
+    "NORMAL:9",
+    "YAPAY-NULL:0",
+    "YAPAY-SIFIR:0"
+   ],
+   "durum": "Bölgede 3 deprem (AFAD, önceden çekilmiş — saatlik güncellenir) · ⚠ AFAD'da 1 yıllık veri yok, 1 ay penceresi gösteriliyor",
+   "hata": []
+  },
+  "pr1|süzgeç kapalı": {
+   "olaylar": [
+    "NORMAL:9",
+    "YAPAY-NULL:null",
+    "YAPAY-SIFIR:0"
+   ],
+   "durum": "Bölgede 3 deprem (AFAD, önceden çekilmiş — saatlik güncellenir) · ⚠ AFAD'da 1 yıllık veri yok, 1 ay penceresi gösteriliyor",
+   "hata": []
+  },
+  "pr1|süzgeç 0–30": {
+   "olaylar": [
+    "NORMAL:9",
+    "YAPAY-SIFIR:0"
+   ],
+   "durum": "Bölgede 2 deprem (AFAD, önceden çekilmiş — saatlik güncellenir) · ⚠ AFAD'da 1 yıllık veri yok, 1 ay penceresi gösteriliyor · derinliği bilinmeyen 1 olay derinlik süzgeci dışında",
+   "hata": []
+  }
+ },
+ "T6": {
+  "ref": {
+   "eklendi": 1,
+   "dep": [
+    0
+   ],
+   "popup": [
+    "0 km"
+   ],
+   "hata": []
+  },
+  "pr1": {
+   "eklendi": 1,
+   "dep": [
+    null
+   ],
+   "popup": [
+    "bilinmiyor"
+   ],
+   "hata": []
+  }
+ }
+}

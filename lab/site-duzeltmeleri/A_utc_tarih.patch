@@ -1,0 +1,15 @@
+--- a/index.html
++++ b/index.html
+@@ -10541,8 +10541,10 @@
+   const dateFromVal = document.getElementById('regionDateFrom')?.value;
+   const dateToVal   = document.getElementById('regionDateTo')?.value;
+   const now = new Date();
+-  const s   = dateFromVal ? new Date(dateFromVal + 'T00:00:00') : new Date(now - hours*3600000);
+-  const endT = dateToVal ? new Date(dateToVal + 'T23:59:59') : now;
++  // 2026-11-29 (A): tarih kutusu değeri UTC takvim günü olarak yorumlanır ('Z'). Önceden yerel saat olarak yorumlanıyordu;
++  // İstanbul'da '2000-01-01' sorgusu 1999-12-31T22:00:00Z'de başlıyor (2000'de UTC+2), önceki yıla taşıyordu. SCEDC yolu zaten UTC kullanıyor.
++  const s   = dateFromVal ? new Date(dateFromVal + 'T00:00:00Z') : new Date(now - hours*3600000);
++  const endT = dateToVal ? new Date(dateToVal + 'T23:59:59Z') : now;
+   const fmt = d => d.toISOString().slice(0,19);
+   const south = bounds.getSouth().toFixed(3), north = bounds.getNorth().toFixed(3);
+   const west  = bounds.getWest().toFixed(3),  east  = bounds.getEast().toFixed(3);
