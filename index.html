@@ -5276,7 +5276,10 @@ async function pbFeYukle() {
   const yukle = async yol => { try { const r = await fetch(yol); return r.ok ? await r.json() : false; } catch (e) { return false; } };
   const [F, T] = await Promise.all([PB_FE1995 === null ? yukle('lab/flinn-engdahl/fe1995.json') : PB_FE1995,
                                     PB_FE_TR_TAM === null ? yukle('lab/flinn-engdahl/fe1995_tr.json') : PB_FE_TR_TAM]);
-  PB_FE1995 = F; PB_FE_TR_TAM = T && T.tr ? T.tr : false; return PB_FE1995; }
+  // 2026-11-30 düzeltme: ikinci çağrıda T, zaten açılmış tablo (PB_FE_TR_TAM) olur; yalnız ilk yüklemede JSON'un .tr alanı alınır.
+  // Önceden ikinci çağrı tabloyu false yapıyordu: oturumdaki ilk Türkçe posterden sonrakiler (ve "Her ikisi" çıktısı) İngilizce ad yazıyordu.
+  if (PB_FE_TR_TAM === null) PB_FE_TR_TAM = T && T.tr ? T.tr : false;
+  PB_FE1995 = F; return PB_FE1995; }
 // Türkçe ad: önce sitenin el yapımı PB_FE_TR'si (EMSC Türkiye adları değişmesin), sonra tam tablo, yoksa başlık harfli İngilizce ad
 function pbFeTr(fe) { return PB_FE_TR[fe] || (PB_FE_TR_TAM && PB_FE_TR_TAM[fe]) || pbBaslikHarf(fe); }
 function pbFeNo(lon, lat) { const F = PB_FE1995; if (!F || !(lon >= -180 && lon <= 180 && lat >= -90 && lat <= 90)) return null; if (lon === -180) lon = 180;
