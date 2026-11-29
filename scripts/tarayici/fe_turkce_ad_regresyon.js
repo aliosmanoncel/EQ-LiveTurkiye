@@ -3,6 +3,7 @@
 // Beklenen: Türkçe başlık tam tablodan ("Southern California" → "Güney Kaliforniya"); İngilizce başlık DEĞİŞMEZ; el yapımı PB_FE_TR adları
 // (EMSC "Doğu Türkiye") DEĞİŞMEZ; katalog FE adı da tablodan çevrilir ("SOUTHERN GREECE" → "Güney Yunanistan"); Türkçe tablo yüklenemezse
 // eski davranış (İngilizce ad); coğrafi tablo yüklenemezse koordinat (eski davranış). Hesaplar ref ile birebir aynı.
+// 2026-11-30: her senaryoda aynı oturumdaki İKİNCİ poster başlığı da ölçülür ("ikinci"); birinciyle aynı olmalı.
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const LB = process.env.LB, SP = process.env.SP, ROOT = path.join(__dirname, '..', '..'), PORT = +(process.env.PORT || 8777);
 const iso = t => (/[zZ]$/.test(t) ? t : t.replace(' ', 'T') + 'Z');
@@ -29,9 +30,11 @@ async function kos(b, s, k, engel = null) { const ctx = await ortam(b, engel), p
     regionIsCircle = false; regionIsPolygon = false; const bnd = L.latLngBounds([bb[0], bb[2]], [bb[1], bb[3]]); regionRect = L.rectangle(bnd).addTo(map); return fetchRegionEvents(bnd); }, { ev, bb });
   await p.evaluate(() => { if (!showTimeMag) toggleTimeMag(); }); await p.waitForFunction(() => lastTmEvList.length > 0 && window.lastBenioff, null, { timeout: 90000 }); await p.waitForTimeout(1200);
   const r = await p.evaluate(async () => { if (typeof pbFeYukle === 'function') await pbFeYukle(); const tEvs = applyGk74Filter(regionEvents), TR = posterDinamikBaslik(regionEvents, tEvs, false), EN = posterDinamikBaslik(regionEvents, tEvs, true);
+    // 2026-11-30: aynı oturumda İKİNCİ poster (pbFeYukle ikinci kez) — #60'taki hata burada görünüyordu
+    if (typeof pbFeYukle === 'function') await pbFeYukle(); const TR2 = posterDinamikBaslik(regionEvents, tEvs, false), EN2 = posterDinamikBaslik(regionEvents, tEvs, true);
     const hsh = s => { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0).toString(16) + ':' + s.length; };
     const b = regionRect.getBounds(), ara = typeof pbAraMetni === 'function' ? [pbAraMetni(b.getSouth(), b.getNorth(), 'lat', true) + ', ' + pbAraMetni(b.getWest(), b.getEast(), 'lon', true), pbAraMetni(b.getSouth(), b.getNorth(), 'lat', false) + ', ' + pbAraMetni(b.getWest(), b.getEast(), 'lon', false)] : null;
-    return { tr: { ad: TR.ad, yontem: TR.adYontem, kaynak: TR.adKaynagi, alt: TR.altBaslik }, en: { ad: EN.ad, yontem: EN.adYontem, kaynak: EN.adKaynagi }, ara, hesap: { ser: hsh(JSON.stringify((lastBts.ser || lastBts.series).map(q => [q.t, q.b]))), gr: JSON.stringify(lastGrSimple), ben: lastBenioff.total, mt: hsh(document.getElementById('tmSvg').innerHTML) } }; });
+    return { ikinci: { tr: TR2.ad, en: EN2.ad }, tr: { ad: TR.ad, yontem: TR.adYontem, kaynak: TR.adKaynagi, alt: TR.altBaslik }, en: { ad: EN.ad, yontem: EN.adYontem, kaynak: EN.adKaynagi }, ara, hesap: { ser: hsh(JSON.stringify((lastBts.ser || lastBts.series).map(q => [q.t, q.b]))), gr: JSON.stringify(lastGrSimple), ben: lastBenioff.total, mt: hsh(document.getElementById('tmSvg').innerHTML) } }; });
   await ctx.close(); return { ...r, hata: errs }; }
 (async () => { const b = await chromium.launch(), OUT = {};
   for (const k of Object.keys(SEN)) { OUT[k] = { ref: await kos(b, 'ref', k), F: await kos(b, 'F', k) }; console.log(k, 'tamam'); }

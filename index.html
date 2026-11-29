@@ -1310,7 +1310,8 @@
   </div>
   <details id="posterPanel" style="font-size:.72rem;color:#9ab0c5;margin-bottom:6px;border:1px solid #2a2a3a;border-radius:6px;padding:4px 7px;">
     <summary style="cursor:pointer;color:#cbd5e1;">🎓 Akademik poster / ders slaydı (AGU poster örneğinden esinlenen düzen; resmî AGU şablonu değildir)</summary>
-    <div style="display:grid;grid-template-columns:auto 1fr;gap:3px 6px;align-items:center;margin-top:4px;" oninput="posterSavePrefs(); posterIdCheck()">
+    <div style="display:grid;grid-template-columns:auto 1fr;gap:3px 6px;align-items:center;margin-top:4px;" oninput="posterSavePrefs(event); posterIdCheck()">
+      <div id="posterBaglamNote" style="grid-column:1/-1;display:none;background:#3b2f0b;border:1px solid #b45309;color:#fde68a;border-radius:4px;padding:4px 7px;font-size:.85em;"></div>
       <label for="posterRegion">Bölge adı</label><input id="posterRegion" placeholder="ör. Oklahoma, ABD" style="background:#111;border:1px solid #334;color:#e2e8f0;border-radius:3px;font-size:.95em;padding:1px 4px;">
       <label for="posterTitle">Başlık</label><input id="posterTitle" placeholder="boş: “Bölge: Zamana Bağlı Tamlık ile b-Değeri ve Deprem Tekrarlanma Analizi”" style="background:#111;border:1px solid #334;color:#e2e8f0;border-radius:3px;font-size:.95em;padding:1px 4px;">
       <label for="posterEvent">Alt satır</label><input id="posterEvent" placeholder="alt başlık, ör. A retrospective, protocol-based test of b-value, Benioff strain and AMR (isteğe bağlı)" style="background:#111;border:1px solid #334;color:#e2e8f0;border-radius:3px;font-size:.95em;padding:1px 4px;">
@@ -5125,6 +5126,53 @@ function pngPhysEkle(buf, ppm) {
     if (tip !== 'pHYs') out.push(u.slice(i, son)); i = son; }
   return new Blob(out, { type: 'image/png' });
 }
+// 2026-11-30: ANALİZE ÖZGÜ elle girilen poster metinleri yazıldıkları analizin bağlamına (bölge geometrisi, katalog kaynağı, tarih aralığı)
+// bağlanır. Önceden bu alanlar tarayıcıda bölgeden bağımsız saklanıyordu: başka bir bölgenin Giriş/altyazı/Sonuçlar metni yeni bölgenin
+// posterine taşınıyordu (kullanıcı bildirimi: Güney Kaliforniya posterinde "Northern Mid-Atlantic Ridge, R = 1500 km, Mc 4,6, b 1,502").
+// Bağlam değişmişse bu metinler posterde KULLANILMAZ (otomatik metin kullanılır), silinmez: 'eqlivePosterEski'ye alınır ve geri yüklenebilir.
+// Kimlik/biçim alanları (yazar, kurum, iletişim, tema, dil, teşekkür, harita, ön ayar) bölgeden bağımsızdır, eskisi gibi saklanır.
+const POSTER_BAGLAM_KEYS = ['posterRegion', 'posterTitle', 'posterEvent', 'posterIntro', 'posterResults', 'posterMessage', 'posterCap1', 'posterCap2', 'posterCap3', 'posterCap4'];
+const POSTER_BAGLAM_LS = 'eqlivePosterBaglam', POSTER_ESKI_LS = 'eqlivePosterEski';
+function posterBaglam() {
+  if (typeof regionRect === 'undefined' || !regionRect) return null;
+  const y = v => Math.round(+v * 100) / 100, dv = id => ((document.getElementById(id) || {}).value || '').trim();
+  let g;
+  if (regionIsCircle && regionCircleCenter) g = ['daire', y(regionCircleCenter.lat), y(regionCircleCenter.lon ?? regionCircleCenter.lng), Math.round(+regionCircleRadiusKm)];
+  else { const B = regionRect.getBounds(); g = [regionIsPolygon ? 'poligon' : 'dikdortgen', y(B.getSouth()), y(B.getNorth()), y(B.getWest()), y(B.getEast())]; }
+  const hw = historicalMode && histSelWindow ? [histSelWindow.start, histSelWindow.end].map(d => d ? new Date(d).toISOString().slice(0, 10) : '') : null;
+  return JSON.stringify({ g, kaynak: historicalMode ? 'tarihsel' : (typeof regionSource !== 'undefined' ? regionSource : ''), t0: dv('regionDateFrom'), t1: dv('regionDateTo'), hw });
+}
+function posterBaglamBagla() { try { localStorage.setItem(POSTER_BAGLAM_LS, posterBaglam() || 'bolgesiz'); } catch (e) {} }
+function posterBaglamNot(html) { const el = document.getElementById('posterBaglamNote'); if (!el) return; el.innerHTML = html || ''; el.style.display = html ? 'block' : 'none'; }
+// Poster üretilmeden önce: doldurulmuş analiz metinleri BAŞKA bir bağlama aitse kenara alınır. Kayıt yoksa (bu düzeltmeden önce
+// yazılmış metin) bağlam bilinmez → yine kenara alınır (geri yüklenebilir). 'bolgesiz' = bölge seçilmeden yazılmış → ilk posterde bağlanır.
+function posterBaglamDenetle() {
+  const cur = posterBaglam(); if (!cur) return [];
+  const dolu = POSTER_BAGLAM_KEYS.filter(k => posterVal(k, ''));
+  let kayit = null; try { kayit = localStorage.getItem(POSTER_BAGLAM_LS); } catch (e) {}
+  if (!dolu.length) { posterBaglamBagla(); return []; }
+  if (kayit === cur) return [];
+  if (kayit === 'bolgesiz') { posterBaglamBagla(); return []; }
+  const deg = {}; dolu.forEach(k => { deg[k] = document.getElementById(k).value; document.getElementById(k).value = ''; });
+  posterEskiYaz(posterEskiOku().concat([{ baglam: kayit, degerler: deg, tarih: new Date().toISOString() }]).slice(-5));   // yığın: son 5 kenara alma korunur
+  posterBaglamBagla(); posterSavePrefs();
+  const AD = { posterRegion: 'Bölge adı', posterTitle: 'Başlık', posterEvent: 'Alt satır', posterIntro: 'Giriş', posterResults: 'Sonuçlar', posterMessage: 'Ana mesaj', posterCap1: 'Şekil 1', posterCap2: 'Şekil 2', posterCap3: 'Şekil 3', posterCap4: 'Şekil 4' };
+  posterBaglamNot(`⚠ Elle girilmiş şu metinler başka bir analiz (bölge, katalog ya da tarih aralığı) için yazılmıştı ve bu posterde <b>kullanılmadı</b>; yerlerine otomatik metin kondu: ${dolu.map(k => AD[k]).join(', ')}. `
+    + `<button type="button" onclick="posterEskiGeriYukle()" style="background:#111;color:#fde68a;border:1px solid #b45309;border-radius:3px;font-size:.95em;cursor:pointer;">bu analiz için geri yükle</button> `
+    + `<button type="button" onclick="posterBaglamNot('')" style="background:#111;color:#cbd5e1;border:1px solid #475569;border-radius:3px;font-size:.95em;cursor:pointer;">kapat</button>`);
+  return dolu;
+}
+function posterEskiOku() { try { const o = JSON.parse(localStorage.getItem(POSTER_ESKI_LS) || '[]'); return Array.isArray(o) ? o : (o && o.degerler ? [o] : []); } catch (e) { return []; } }
+function posterEskiYaz(a) { try { if (a.length) localStorage.setItem(POSTER_ESKI_LS, JSON.stringify(a)); else localStorage.removeItem(POSTER_ESKI_LS); } catch (e) {} }
+// En son kenara alınan metinleri geri yükler (yığından çıkarır); daha eskiler yığında kalır
+function posterEskiGeriYukle() {
+  const a = posterEskiOku(), o = a.pop();
+  if (!o || !o.degerler) { posterBaglamNot(''); return; }
+  Object.entries(o.degerler).forEach(([k, v]) => { const el = document.getElementById(k); if (el) el.value = v; });
+  posterEskiYaz(a);
+  posterBaglamBagla(); posterSavePrefs();
+  posterBaglamNot('✓ Metinler geri yüklendi ve bu analize bağlandı; bir sonraki posterde kullanılacak.');
+}
 function posterLoadPrefs() {
   try { const o = JSON.parse(localStorage.getItem('eqlivePoster') || '{}'); POSTER_KEYS.forEach(k => { const el = document.getElementById(k); if (el && o[k] !== undefined && o[k] !== '') el.value = o[k]; });
     const cv = document.getElementById('posterCaveat'); if (cv) cv.checked = o.posterCaveat === '1';
@@ -5183,7 +5231,8 @@ function posterIdCheck() {
   if (!im.foto) miss.push('fotoğraf'); if (!im.logo) miss.push('logo');
   el.textContent = miss.length ? `⚠ Eksik kimlik bilgisi: ${miss.join(', ')}. Boş ad/kurum posterde yer tutucu olarak yazılır; fotoğraf/logo yoksa çizilmez.` : '';
 }
-function posterSavePrefs() {
+function posterSavePrefs(ev) {
+  if (ev && ev.target && POSTER_BAGLAM_KEYS.includes(ev.target.id)) posterBaglamBagla();
   try { const o = {}; POSTER_KEYS.forEach(k => { const el = document.getElementById(k); if (el) o[k] = el.value; });
     const cv = document.getElementById('posterCaveat'); if (cv) o.posterCaveat = cv.checked ? '1' : '';
     const sc2 = document.getElementById('posterShortCap'); if (sc2) o.posterShortCap = sc2.checked ? '1' : '0';
@@ -5269,7 +5318,10 @@ async function pbFeYukle() {
   const yukle = async yol => { try { const r = await fetch(yol); return r.ok ? await r.json() : false; } catch (e) { return false; } };
   const [F, T] = await Promise.all([PB_FE1995 === null ? yukle('lab/flinn-engdahl/fe1995.json') : PB_FE1995,
                                     PB_FE_TR_TAM === null ? yukle('lab/flinn-engdahl/fe1995_tr.json') : PB_FE_TR_TAM]);
-  PB_FE1995 = F; PB_FE_TR_TAM = T && T.tr ? T.tr : false; return PB_FE1995; }
+  // 2026-11-30 düzeltme: ikinci çağrıda T, zaten açılmış tablo (PB_FE_TR_TAM) olur; yalnız ilk yüklemede JSON'un .tr alanı alınır.
+  // Önceden ikinci çağrı tabloyu false yapıyordu: oturumdaki ilk Türkçe posterden sonrakiler (ve "Her ikisi" çıktısı) İngilizce ad yazıyordu.
+  if (PB_FE_TR_TAM === null) PB_FE_TR_TAM = T && T.tr ? T.tr : false;
+  PB_FE1995 = F; return PB_FE1995; }
 // Türkçe ad: önce sitenin el yapımı PB_FE_TR'si (EMSC Türkiye adları değişmesin), sonra tam tablo, yoksa başlık harfli İngilizce ad
 function pbFeTr(fe) { return PB_FE_TR[fe] || (PB_FE_TR_TAM && PB_FE_TR_TAM[fe]) || pbBaslikHarf(fe); }
 function pbFeNo(lon, lat) { const F = PB_FE1995; if (!F || !(lon >= -180 && lon <= 180 && lat >= -90 && lat <= 90)) return null; if (lon === -180) lon = 180;
@@ -5398,6 +5450,7 @@ async function exportPosterAGU(scale, evt) {
     return;
   }
   const ince = tmMode === 'ince', BT_ID = 'tmSvgB', BT_STEP = ince ? 1 : btDefaultStep();
+  posterBaglamDenetle();   // 2026-11-30: başka bir analize ait elle girilmiş metinler bu posterde kullanılmaz
   posterSavePrefs();
   const btn = evt && evt.currentTarget ? evt.currentTarget : null, oldLabel = btn ? btn.textContent : null;
   if (btn) { btn.textContent = '⏳…'; btn.disabled = true; }
@@ -9924,7 +9977,7 @@ function catExportInfo() {
   const par = { tr: `dinamik, zmap kuralı, τ 1–10 gün, p 0,95, x_k 0,5, r_fact 10, xmeff = ${x != null ? (+x).toFixed(2).replace('.', ',') : '—'}, modül ${S.meta ? S.meta.module_version : '—'}`,
                 en: `dynamic, zmap rule, τ 1–10 d, p 0.95, x_k 0.5, r_fact 10, xmeff = ${x != null ? (+x).toFixed(2) : '—'}, module ${S.meta ? S.meta.module_version : '—'}` };
   if (c.kind === 'ind') {
-    out.title = t(', Reasenberg Bağımsız Katalog (S+R)', ', Reasenberg Independent Catalogue (S+R)');
+    out.title = t(', Bağımsız Katalog', ', Independent Catalogue');   // 2026-11-30 kullanıcı kararı: başlıkta yöntem adı yok; Reasenberg (1985) yöntem satırı ve Kaynaklar'da
     out.line = { tr: `; Reasenberg (1985) bağımsız katalog S + R (tekil ${nf()(P.S)} + küme temsilcisi ${nf()(P.R)}; bağımlı D ${nf()(P.D)} çıkarıldı; ham N = ${nf()(nRaw)}); ${par.tr}.`,
                  en: `; Reasenberg (1985) independent catalogue S + R (singles ${nf(1)(P.S)} + cluster representatives ${nf(1)(P.R)}; dependent D ${nf(1)(P.D)} excluded; raw N = ${nf(1)(nRaw)}); ${par.en}.` };
     out.meth = t(', Reasenberg bağımsız (S+R)', ', Reasenberg independent (S+R)');
