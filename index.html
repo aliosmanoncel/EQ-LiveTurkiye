@@ -5214,8 +5214,31 @@ const PB_FE_TR = { 'CENTRAL TURKEY': 'Orta Türkiye', 'WESTERN TURKEY': 'Batı T
 const PB_ALT_MAKS = 1500;   // alt satırın en büyük genişliği (px, 1920 genişlikli tuvalde)
 function pbBaslikHarf(s) { return s.toLowerCase().replace(/(^|[\s\-(,])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); }
 function pbFeAdi(evs) { const c = new Map(); let n = 0;
-  for (const e of evs) { const k = String(e.place || '').trim().toUpperCase(); if (!k) continue; n++; c.set(k, (c.get(k) || 0) + 1); }
+  // 2026-11-29: göreli yer tarifleri (USGS "8 km NW of Malibu, CA") Flinn–Engdahl bölge adı değildir → sayılmaz
+  for (const e of evs) { const k = String(e.place || '').trim().toUpperCase(); if (!k || /^\d+(\.\d+)?\s*KM\b|\bKM\s+[NSEW]{1,3}\s+OF\b/.test(k)) continue; n++; c.set(k, (c.get(k) || 0) + 1); }
   if (!n) return null; const [k, v] = [...c.entries()].sort((a, b) => b[1] - a[1])[0]; return v / n >= 0.5 ? { fe: k, pay: v / n, tr: PB_FE_TR[k] || pbBaslikHarf(k), en: pbBaslikHarf(k) } : null; }
+// 2026-11-29: Flinn–Engdahl COĞRAFİ bölgesi (FE 1995; Young vd. 1996, Phys. Earth Planet. Inter. 96, 223–297). Katalog "place" alanında
+// FE bölge adı yoksa (ör. USGS "8 km NW of Malibu, CA"; AFAD/ISC) ad zinciri koordinata düşmesin diye dış merkezlerin FE bölgesi standart
+// 1° tablodan bulunur (lab/flinn-engdahl/fe1995.json; USGS FE 1995 dağıtımı; ObsPy test kümesiyle 7200/7200 doğrulandı). Ad UYDURULMAZ:
+// olayların ≥ %50'si aynı FE bölgesindeyse o ad; değilse seçim alanının merkezinin FE bölgesi — kaynak ve yöntem posterde yazılır.
+let PB_FE1995 = null;   // null: yüklenmedi · false: yüklenemedi · nesne: tablo
+async function pbFeYukle() { if (PB_FE1995 !== null) return PB_FE1995;
+  try { const r = await fetch('lab/flinn-engdahl/fe1995.json'); PB_FE1995 = r.ok ? await r.json() : false; } catch (e) { PB_FE1995 = false; } return PB_FE1995; }
+function pbFeNo(lon, lat) { const F = PB_FE1995; if (!F || !(lon >= -180 && lon <= 180 && lat >= -90 && lat <= 90)) return null; if (lon === -180) lon = 180;
+  const a = F.q[(lat >= 0 ? 'n' : 's') + (lon >= 0 ? 'e' : 'w')][Math.trunc(Math.abs(lat))], L0 = Math.trunc(Math.abs(lon)); let fe = null;
+  for (let i = 0; i < a.length; i += 2) { if (a[i] > L0) break; fe = a[i + 1]; } return fe; }
+function pbFeCografi(evs) { const F = PB_FE1995; if (!F) return null; const c = new Map(); let n = 0;
+  for (const e of evs) { const k = pbFeNo(+e.lon, +e.lat); if (!k) continue; n++; c.set(k, (c.get(k) || 0) + 1); }
+  const ad = k => { const fe = F.adlar[k - 1]; return { fe, tr: PB_FE_TR[fe] || pbBaslikHarf(fe), en: pbBaslikHarf(fe) }; };
+  if (n) { const [k, v] = [...c.entries()].sort((a, b) => b[1] - a[1])[0]; if (v / n >= 0.5) return { ...ad(k), pay: v / n, yontem: 'olay' }; }
+  let la = null, lo = null;
+  try { if (regionIsCircle && regionCircleCenter) { la = +regionCircleCenter.lat; lo = +(regionCircleCenter.lng ?? regionCircleCenter.lon); }
+    else if (regionRect) { const m = regionRect.getBounds().getCenter(); la = m.lat; lo = m.lng; } } catch (e) {}
+  const k = Number.isFinite(la) && Number.isFinite(lo) ? pbFeNo(lo, la) : null; return k ? { ...ad(k), pay: null, yontem: 'merkez', lat: la, lon: lo } : null; }
+// Yarımküre harfli koordinat (işaretsiz büyüklük + K/G/D/B ya da N/S/E/W); posterde "-118.72–-118.00°E" gibi karışık yazımı önler
+function pbKoord(v, eksen, EN, d = 2) { const h = eksen === 'lat' ? (v < 0 ? (EN ? 'S' : 'G') : (EN ? 'N' : 'K')) : (v < 0 ? (EN ? 'W' : 'B') : (EN ? 'E' : 'D'));
+  const t = Math.abs(v).toFixed(d); return { t: EN ? t : t.replace('.', ','), h }; }
+function pbAraMetni(a, b, eksen, EN) { const A = pbKoord(a, eksen, EN), B = pbKoord(b, eksen, EN); return A.h === B.h ? `${A.t}–${B.t}° ${A.h}` : `${A.t}° ${A.h} – ${B.t}° ${B.h}`; }
 // Yoğun kayıt başlangıcı (kapsam.mjs, maruziyet düzeltmeli): yıllık sayım seçim penceresiyle kesişen paya bölünür; payı < %25 kenar yılları ölçüt dışı.
 function pbYogunBaslangic(T, secim) { T = T.filter(Number.isFinite).sort((a, b) => a - b); if (!T.length) return null;
   const yil = t => new Date(t).getUTCFullYear(), y0 = yil(T[0]), y1 = yil(T[T.length - 1]), say = new Map(); T.forEach(t => say.set(yil(t), (say.get(yil(t)) || 0) + 1));
@@ -5260,7 +5283,13 @@ function posterDinamikBaslik(evs, anaEvs, EN) {
   const lit = pbLiteraturAdi(), fe = lit ? null : pbFeAdi(evs);
   if (lit) { r.ad = lit; r.adYontem = 'literatur'; r.adKaynagi = L('seçili literatür bölgesi', 'selected literature region'); }
   else if (fe) { r.ad = EN ? fe.en : fe.tr; r.adYontem = 'flinn-engdahl'; r.adKaynagi = L(`katalogdaki Flinn–Engdahl bölgesi "${fe.fe}" (olay payı %${Math.round(fe.pay * 100)})`, `catalogue Flinn–Engdahl region "${fe.fe}" (${Math.round(fe.pay * 100)}% of events)`); }
-  else { const k = pbKoordinatAdi(EN); if (k) { r.ad = k.ad; r.adYontem = 'koordinat'; r.adKaynagi = L(`Flinn–Engdahl çoğunluğu yok (< %50); ${k.kaynak}`, `no Flinn–Engdahl majority (< 50%); ${k.kaynak}`); } }
+  else { const fc = pbFeCografi(evs), f2 = v => EN ? v.toFixed(2) : v.toFixed(2).replace('.', ',');
+    if (fc) { r.ad = EN ? fc.en : fc.tr; r.adYontem = 'flinn-engdahl-cografi'; r.feCografi = fc;
+      r.adKaynagi = fc.yontem === 'olay'
+        ? L(`Flinn–Engdahl coğrafi bölgesi "${fc.fe}" (FE 1995; Young vd. 1996) — bu bölgedeki dış merkez payı %${Math.round(fc.pay * 100)}`, `Flinn–Engdahl geographic region "${fc.fe}" (FE 1995; Young et al. 1996) — ${Math.round(fc.pay * 100)}% of epicentres lie in it`)
+        : L(`Flinn–Engdahl coğrafi bölgesi "${fc.fe}" (FE 1995; Young vd. 1996) — seçim alanının merkezi (${pbKoord(fc.lat, 'lat', false).t}° ${pbKoord(fc.lat, 'lat', false).h}, ${pbKoord(fc.lon, 'lon', false).t}° ${pbKoord(fc.lon, 'lon', false).h}); olaylarda %50 çoğunluk yok`,
+            `Flinn–Engdahl geographic region "${fc.fe}" (FE 1995; Young et al. 1996) — centre of the selected area (${pbKoord(fc.lat, 'lat', true).t}° ${pbKoord(fc.lat, 'lat', true).h}, ${pbKoord(fc.lon, 'lon', true).t}° ${pbKoord(fc.lon, 'lon', true).h}); no 50% majority among events`); }
+    else { const k = pbKoordinatAdi(EN); if (k) { r.ad = k.ad; r.adYontem = 'koordinat'; r.adKaynagi = L(`Flinn–Engdahl çoğunluğu yok (< %50); ${k.kaynak}`, `no Flinn–Engdahl majority (< 50%); ${k.kaynak}`); } } }
   const T = evs.map(e => +e.time).filter(Number.isFinite), yil = t => new Date(t).getUTCFullYear(), t1 = Math.max(...T), yg = pbYogunBaslangic(T, pbSecim()), sy = T.filter(t => t < yg);
   r.tur = sy.length ? L('Tarihsel ve güncel katalog', 'Historical and recent catalogue') : L('Aletsel dönem kataloğu', 'Instrumental-period catalogue');
   // Katalog bölümü iki biçimde: tam ve kısa (sığma için; "katalog" sözcüğü ve seyrek kayıt sayısı düşer, dönemler kalır)
@@ -5452,6 +5481,7 @@ async function exportPosterAGU(scale, evt) {
   // GK74 durumu ve verinin yıl aralığı. "Başlık" alanı doluysa o kullanılır.
   const tEvs = (regionRect ? applyGk74Filter(regionEvents) : lastTmEvList) || [];
   // 2026-11-29 dinamik başlık: "Bölge adı" boşsa ad literatür bölgesinden / Flinn–Engdahl'dan / seçim koordinatlarından gelir (uydurulmaz); "Olay" boşsa alt başlık otomatik.
+  if (!posterVal('posterRegion', '')) await pbFeYukle();   // FE 1995 coğrafi bölge tablosu (yalnız ad gerekiyorsa; bir kez)
   const regionIn = posterVal('posterRegion', ''), PB = posterDinamikBaslik((regionRect ? regionEvents : lastTmEvList) || [], tEvs, EN);
   const region = regionIn || PB.ad;
   if (!posterVal('posterEvent', '') && PB.altKisaltma) PW.push(PB.altKisaltma === 'sigmiyor' ? L(`Otomatik alt satır ${PB.altGenislik} px; ${PB_ALT_MAKS} px'e sığmıyor — "Olay" alanına kısa bir satır yazın.`, `Automatic subtitle is ${PB.altGenislik} px and does not fit ${PB_ALT_MAKS} px — write a short line in the "Event" field.`)
@@ -5540,8 +5570,9 @@ async function exportPosterAGU(scale, evt) {
   const fitT = gf && gf.fit ? `M ${gf.fit.lo.toFixed(1)}–${gf.fit.hi.toFixed(1)}` : null;   // fit aralığı [M_min, M_max) (2026-09-29)
   const d = t => t ? new Date(t).toISOString().slice(0, 10) : '—';
   const evs = (regionRect ? applyGk74Filter(regionEvents) : lastTmEvList) || [];
-  const shape = regionIsCircle && regionCircleCenter ? `${L('daire, merkez', 'circle, centre')} ${regionCircleCenter.lat.toFixed(2)}°, ${regionCircleCenter.lon.toFixed(2)}°, R = ${regionCircleRadiusKm} km`
-    : regionRect ? (() => { const b = regionRect.getBounds(); return `${regionIsPolygon ? L('poligon', 'polygon') : L('dikdörtgen', 'rectangle')} ${b.getSouth().toFixed(2)}–${b.getNorth().toFixed(2)}°${L('K', 'N')}, ${b.getWest().toFixed(2)}–${b.getEast().toFixed(2)}°${L('D', 'E')}`; })() : L('görünür harita alanı', 'visible map area');
+  // 2026-11-29: yarımküre harfli koordinat (önceden batı boylamı "-118.72–-118.00°E" gibi işaretli + "E" yazılıyordu)
+  const shape = regionIsCircle && regionCircleCenter ? (() => { const a = pbKoord(+regionCircleCenter.lat, 'lat', EN), o = pbKoord(+(regionCircleCenter.lon ?? regionCircleCenter.lng), 'lon', EN); return `${L('daire, merkez', 'circle, centre')} ${a.t}° ${a.h}, ${o.t}° ${o.h}, R = ${regionCircleRadiusKm} km`; })()
+    : regionRect ? (() => { const b = regionRect.getBounds(); return `${regionIsPolygon ? L('poligon', 'polygon') : L('dikdörtgen', 'rectangle')} ${pbAraMetni(b.getSouth(), b.getNorth(), 'lat', EN)}, ${pbAraMetni(b.getWest(), b.getEast(), 'lon', EN)}`; })() : L('görünür harita alanı', 'visible map area');
 
   // ── Sütun 1: çalışma alanı haritası
   const X1 = 40, W1 = 560, X2 = 620, W2 = 680, X3 = 1320, W3 = 560, TOP = 172, MID = 905;
@@ -5959,6 +5990,7 @@ async function exportPosterAGU(scale, evt) {
     'Hardebeck, J. L., Felzer, K. R. & Michael, A. J. (2008). J. Geophys. Res. 113(B8), B08310.');
   if (INC.bt && bt && bt.cls) refs.push('Gulia, L. & Wiemer, S. (2019). Nature 574, 193–199.', 'Gulia, L., Wiemer, S., Biondini, E., Enescu, B. & Vannucci, G. (2024). Seismol. Res. Lett. 95(6), 3579–3592.');
   XC.refs.forEach(r => { if (!refs.includes(r)) refs.push(r); });   // Aşama 4: seçili yöntemin kaynağı
+  if (!regionIn && PB.adYontem === 'flinn-engdahl-cografi') refs.push('Young, J. B., Presgrave, B. W., Aichele, H., Wiens, D. A. & Flinn, E. A. (1996). Phys. Earth Planet. Inter. 96, 223–297.');
   refs.sort((a, b) => a.localeCompare(b, 'tr'));
   // Sütun sayısı ve punto: kaynaklar kutuya sığana dek 2 → 3 → 4 sütun denenir; yükseklik rich(..., dry) ile ölçülür, sütunlar satır sayısına göre dengelenir
   const RSZ = refs.length > 8 ? 10.5 : refs.length > 6 ? 12 : 14, RLH = refs.length > 8 ? 12.5 : Math.round(RSZ * 1.3), RGAP = refs.length > 8 ? 2 : 4, RHANG = refs.length > 8 ? 14 : 22;
