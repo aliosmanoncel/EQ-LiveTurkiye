@@ -57,6 +57,21 @@ Sorgu: Adıyaman, EMSC, 2000-01-01 – 2026-11-28, M ≥ 2,5, parçalı sorgu �
 - **Kalite sınıfları:** Canlı modda hesaplanmaz (#52 kapsamı); notta yazılı.
 - **Görüntü:** \`goruntu/canli_emsc_adiyaman.png\`. EMSC'nin tamsayı raporlama döneminde 5 ve 10 km yığılmaları görünür. Bu bir katalog özelliğidir; fiziksel yorum yapılmaz.
 
+## Değerlendirme notlarına göre düzenleme (2026-11-29 21:10)
+
+| Öneri | Karar |
+|---|---|
+| Daha küçük, yarı saydam noktalar (alpha 0,55–0,70) | **Uygulandı.** Ölçüm noktası r 2,2 → 1,8, opaklık 0,85 → 0,65; düşük kalite 0,25; ○ çizgi opaklığı 0,85. |
+| Katalog N ile çizilen N ayrı yazılsın; örneklemin gerçek yoğunluğu temsil etmediği belirtilsin | **Uygulandı.** Not: "Katalog N = … · çizilen N = … (3000 örneklem + M ≥ 5 tümü; nokta yoğunluğu gerçek olay yoğunluğunu doğrudan temsil etmez)". |
+| Renk ölçeği sınırları ve ölçek dışı olaylar açıkça yazılsın | **Uygulandı.** "Listedeki en küçük–en büyük büyüklük (ölçek dışı olay yok)". |
+| Derinliği bilinmeyen olaylar saçılım grafiğinden ayrı | **Zaten böyleydi.** Alt şerit ve sayı; not metni netleştirildi ("saçılım grafiğine girmez, 0 km çizilmez"). |
+| Viridis / cividis | **Viridis korunuyor** (kullanıcı kararı; öneriyle uyumlu). |
+| İki panelde ortak renk ölçeği | **Uygulanmadı.** Canlıdaki M–t grafiğinin (dört sınıflı renk) değiştirilmesini gerektirir; "mevcut sistemi değiştirme" kuralı gereği ayrı bir karar konusudur. |
+| "Sarı küçük depremler kalabalık" gözlemi | **Bu panel için geçerli değil.** Panelde küçük olaylar mor, büyükler sarı. Gözlem M–t grafiğine ait. |
+| "Derinlik dağılımının zamansal evrimi" paneli (kayan medyan, dilim histogramları) | **Sonraya bırakıldı** (ayrı geliştirme). Uyarı: 5 ve 10 km bantları EMSC'nin tamsayı raporlama dönemine ait katalog özellikleridir (#48 analizi). Kayan medyan yalnız "ölçüm" sınıfıyla hesaplanmazsa bu yığılmalar fiziksel kümelenme gibi okunabilir. |
+
+Regresyon düzenleme sonrası yeniden çalıştırıldı: **10/10**. Hesaplar ve sayımlar değişmedi.
+
 ## Sınırlılıklar ve notlar
 
 - **Kontrast:** Viridis'in koyu mor alt ucu koyu arka planda düşük kontrastlı; küçük olaylar soluk görünür. Makale beyaz arka plan kullanır.
@@ -69,6 +84,6 @@ Sorgu: Adıyaman, EMSC, 2000-01-01 – 2026-11-28, M ≥ 2,5, parçalı sorgu �
 | Dosya | SHA-256 |
 |---|---|
 | `index.html` (önce, origin/main `0d2f01c`) | `13e235b120412ed75c80c00629662ebcc29abd7a8f4789fc36180f2e16978fcf` |
-| `index.html` (sonra) | `132a2f2442f3eda97b01dd91bb44ae9b1f7d2c6c0adea8c7db704fd4a91ce892` |
+| `index.html` (sonra) | `bd3b10a6e1be89b7c1989253ff9242ef2391d7038d04675f6df0c054e91d3f22` |
 | `scripts/tarayici/derinlik_zaman_regresyon.js` | `ff5a0d22bbe7c17319ff3f7786896b894c1b622cb05fdc360e2d95c629df1ffb` |
-| `derinlik_zaman_rapor.json` | `36cc74c51faea4ad28a632068c338dbe8b912c0135bfcc0c717bfbb0747c69e2` |
+| `derinlik_zaman_rapor.json` | `55ffe33d10e08ee6fb1e926084dfd58c4ede86cd616e8c4f8f787a1496e18c1e` |

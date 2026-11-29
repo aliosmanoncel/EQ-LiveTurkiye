@@ -7674,11 +7674,11 @@ function renderDepthTime() {
     const derin = e.dep > dBot, yy = (derin ? PAD_T + plotH - 2 : y(e.dep)).toFixed(1); if (derin) nDerin++;
     const k = S || 'olcum'; sayK[k] = (sayK[k] || 0) + 1; const tt = `<title>${esc(ip)}</title>`;
     if (derin) pts += `<path d="M${xx} ${+yy + 2}l-3 -5h6z" fill="${c}" ${on}>${tt}</path>`;
-    else if (k === 'olasi_sabit') pts += `<circle cx="${xx}" cy="${yy}" r="2.6" fill="none" stroke="${c}" stroke-width="1.1" ${on}>${tt}</circle>`;
+    else if (k === 'olasi_sabit') pts += `<circle cx="${xx}" cy="${yy}" r="2.4" fill="none" stroke="${c}" stroke-width="1" stroke-opacity="0.85" ${on}>${tt}</circle>`;
     else if (k === 'belirlenemez') pts += `<rect x="${(+xx - 2.2).toFixed(1)}" y="${(+yy - 2.2).toFixed(1)}" width="4.4" height="4.4" fill="none" stroke="${c}" stroke-width="1" ${on}>${tt}</rect>`;
     else if (k === 'sifir_belirsiz') pts += `<path d="M${xx} ${+yy - 3}l3 3-3 3-3-3z" fill="none" stroke="${c}" stroke-width="1" ${on}>${tt}</path>`;
-    else if (k === 'dusuk_kalite') pts += `<circle cx="${xx}" cy="${yy}" r="2.2" fill="${c}" fill-opacity="0.3" stroke="${c}" stroke-width="0.6" stroke-dasharray="1.2,1" ${on}>${tt}</circle>`;
-    else pts += `<circle cx="${xx}" cy="${yy}" r="2.2" fill="${c}" fill-opacity="0.85" ${on}>${tt}</circle>`; });
+    else if (k === 'dusuk_kalite') pts += `<circle cx="${xx}" cy="${yy}" r="1.8" fill="${c}" fill-opacity="0.25" stroke="${c}" stroke-width="0.6" stroke-dasharray="1.2,1" ${on}>${tt}</circle>`;
+    else pts += `<circle cx="${xx}" cy="${yy}" r="1.8" fill="${c}" fill-opacity="0.65" ${on}>${tt}</circle>`; });   // küçük, yarı saydam: üst üste binen olaylar görünür
   // Renk çubuğu (üstte; çizim genişliği M–t ile aynı kalsın diye sağ kenar boşluğu değiştirilmez)
   const cbX = PAD_L + plotW * 0.52, cbW = plotW * 0.40, cbY = 9; let cbar = '';
   for (let i = 0; i < 40; i++) cbar += `<rect x="${(cbX + i * cbW / 40).toFixed(1)}" y="${cbY}" width="${(cbW / 40 + 0.4).toFixed(1)}" height="6" fill="${dtRenk(i / 39)}"/>`;
@@ -7690,10 +7690,11 @@ function renderDepthTime() {
     + `<text x="${PAD_L}" y="${cbY + 6}" fill="#9ab0c5" font-size="9">Derinlik–zaman</text>`;
   svg.innerHTML = `<rect x="${PAD_L}" y="${PAD_T}" width="${plotW}" height="${plotH}" fill="none" stroke="#333" stroke-width="0.6"/>` + g + pts + strip + cbar + eks;
   const KS = ['olcum', 'olasi_sabit', 'belirlenemez', 'sifir_belirsiz', 'dusuk_kalite'], IS = { olcum: '●', olasi_sabit: '○', belirlenemez: '□', sifir_belirsiz: '◇', dusuk_kalite: 'soluk ●' };
-  note.innerHTML = `Renk: büyüklük (Mw varsa Mw), sürekli ölçek ${f1(mLo)}–${f1(mHi)} · Derinlik ekseni ${dTop}–${dBot} km (%99,5 yüzdelik)`
+  note.innerHTML = `Katalog N = <b>${evList.length.toLocaleString('tr-TR')}</b> · çizilen N = <b>${ornek.length.toLocaleString('tr-TR')}</b>`
+    + (ornek.length < evList.length ? ` (${VISUAL_SAMPLE_CAP} olaylık zaman dengeli örneklem + M ≥ ${GORSEL_KORU_M} olayların tümü; çizimdeki nokta yoğunluğu katalogdaki gerçek olay yoğunluğunu doğrudan temsil etmez)` : ' (tüm olaylar)')
+    + `<br>Renk: büyüklük (Mw varsa Mw), sürekli viridis ölçeği ${f1(mLo)}–${f1(mHi)} = listedeki en küçük–en büyük büyüklük (ölçek dışı olay yok) · Derinlik ekseni ${dTop}–${dBot} km (%99,5 yüzdelik)`
     + (nDerin ? ` · ▼ daha derin ${nDerin} olay alt kenarda` : '')
-    + ` · derinliği bilinmeyen <b>${nBil}</b> olay${nBil ? ' (alt şerit; 0 km çizilmez)' : ''}`
-    + (ornek.length < evList.length ? ` · çizim: ${VISUAL_SAMPLE_CAP} olaylık zaman dengeli örneklem + M ≥ ${GORSEL_KORU_M} olayların tümü (${ornek.length}/${evList.length})` : '')
+    + ` · derinliği bilinmeyen <b>${nBil}</b> olay${nBil ? ' (yalnız alt şeritte; saçılım grafiğine girmez, 0 km çizilmez)' : ''}`
     + '<br>' + (D ? `Derinlik kalitesi (${esc(D.surum)}): ` + KS.filter(k => sayK[k]).map(k => `${IS[k]} ${DK_SINIF_TR[k]} ${sayK[k]}`).join(' · ') + ' (çizilen noktalar) — fiziksel yorum değildir'
       : 'Derinlik kalite sınıfları yalnız Tarihsel Katalog bölge analizinde hesaplanır; burada bütün noktalar ● ile çizilir.')
     + ' · Kaynak: Konstantinou (2022, JVGR 427, 107572), Şekil 2 tarzı.';
