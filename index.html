@@ -5216,20 +5216,26 @@ function pbBaslikHarf(s) { return s.toLowerCase().replace(/(^|[\s\-(,])(\p{L})/g
 function pbFeAdi(evs) { const c = new Map(); let n = 0;
   // 2026-11-29: göreli yer tarifleri (USGS "8 km NW of Malibu, CA") Flinn–Engdahl bölge adı değildir → sayılmaz
   for (const e of evs) { const k = String(e.place || '').trim().toUpperCase(); if (!k || /^\d+(\.\d+)?\s*KM\b|\bKM\s+[NSEW]{1,3}\s+OF\b/.test(k)) continue; n++; c.set(k, (c.get(k) || 0) + 1); }
-  if (!n) return null; const [k, v] = [...c.entries()].sort((a, b) => b[1] - a[1])[0]; return v / n >= 0.5 ? { fe: k, pay: v / n, tr: PB_FE_TR[k] || pbBaslikHarf(k), en: pbBaslikHarf(k) } : null; }
+  if (!n) return null; const [k, v] = [...c.entries()].sort((a, b) => b[1] - a[1])[0]; return v / n >= 0.5 ? { fe: k, pay: v / n, tr: pbFeTr(k), en: pbBaslikHarf(k) } : null; }
 // 2026-11-29: Flinn–Engdahl COĞRAFİ bölgesi (FE 1995; Young vd. 1996, Phys. Earth Planet. Inter. 96, 223–297). Katalog "place" alanında
 // FE bölge adı yoksa (ör. USGS "8 km NW of Malibu, CA"; AFAD/ISC) ad zinciri koordinata düşmesin diye dış merkezlerin FE bölgesi standart
 // 1° tablodan bulunur (lab/flinn-engdahl/fe1995.json; USGS FE 1995 dağıtımı; ObsPy test kümesiyle 7200/7200 doğrulandı). Ad UYDURULMAZ:
 // olayların ≥ %50'si aynı FE bölgesindeyse o ad; değilse seçim alanının merkezinin FE bölgesi — kaynak ve yöntem posterde yazılır.
 let PB_FE1995 = null;   // null: yüklenmedi · false: yüklenemedi · nesne: tablo
-async function pbFeYukle() { if (PB_FE1995 !== null) return PB_FE1995;
-  try { const r = await fetch('lab/flinn-engdahl/fe1995.json'); PB_FE1995 = r.ok ? await r.json() : false; } catch (e) { PB_FE1995 = false; } return PB_FE1995; }
+let PB_FE_TR_TAM = null;   // 2026-11-29: 757 FE adının Türkçe karşılıkları (lab/flinn-engdahl/fe1995_tr.json; kaynak fe1995_tr.txt). Yüklenemezse eski davranış
+async function pbFeYukle() {
+  const yukle = async yol => { try { const r = await fetch(yol); return r.ok ? await r.json() : false; } catch (e) { return false; } };
+  const [F, T] = await Promise.all([PB_FE1995 === null ? yukle('lab/flinn-engdahl/fe1995.json') : PB_FE1995,
+                                    PB_FE_TR_TAM === null ? yukle('lab/flinn-engdahl/fe1995_tr.json') : PB_FE_TR_TAM]);
+  PB_FE1995 = F; PB_FE_TR_TAM = T && T.tr ? T.tr : false; return PB_FE1995; }
+// Türkçe ad: önce sitenin el yapımı PB_FE_TR'si (EMSC Türkiye adları değişmesin), sonra tam tablo, yoksa başlık harfli İngilizce ad
+function pbFeTr(fe) { return PB_FE_TR[fe] || (PB_FE_TR_TAM && PB_FE_TR_TAM[fe]) || pbBaslikHarf(fe); }
 function pbFeNo(lon, lat) { const F = PB_FE1995; if (!F || !(lon >= -180 && lon <= 180 && lat >= -90 && lat <= 90)) return null; if (lon === -180) lon = 180;
   const a = F.q[(lat >= 0 ? 'n' : 's') + (lon >= 0 ? 'e' : 'w')][Math.trunc(Math.abs(lat))], L0 = Math.trunc(Math.abs(lon)); let fe = null;
   for (let i = 0; i < a.length; i += 2) { if (a[i] > L0) break; fe = a[i + 1]; } return fe; }
 function pbFeCografi(evs) { const F = PB_FE1995; if (!F) return null; const c = new Map(); let n = 0;
   for (const e of evs) { const k = pbFeNo(+e.lon, +e.lat); if (!k) continue; n++; c.set(k, (c.get(k) || 0) + 1); }
-  const ad = k => { const fe = F.adlar[k - 1]; return { fe, tr: PB_FE_TR[fe] || pbBaslikHarf(fe), en: pbBaslikHarf(fe) }; };
+  const ad = k => { const fe = F.adlar[k - 1]; return { fe, tr: pbFeTr(fe), en: pbBaslikHarf(fe) }; };
   if (n) { const [k, v] = [...c.entries()].sort((a, b) => b[1] - a[1])[0]; if (v / n >= 0.5) return { ...ad(k), pay: v / n, yontem: 'olay' }; }
   let la = null, lo = null;
   try { if (regionIsCircle && regionCircleCenter) { la = +regionCircleCenter.lat; lo = +(regionCircleCenter.lng ?? regionCircleCenter.lon); }
