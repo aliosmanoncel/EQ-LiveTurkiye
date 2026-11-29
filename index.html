@@ -3613,7 +3613,7 @@ function btActivityStrip({ evList, Mc, cs, t0, t1, x, top, W, PAD_L, PAD_R, plot
   }
   ticks.forEach((tk, i) => { const xc = x(tk.t).toFixed(1), an = i === 0 ? 'start' : i === ticks.length - 1 ? 'end' : 'middle';
     g += `<text x="${xc}" y="${(base + 10).toFixed(1)}" fill="#888" font-size="8" text-anchor="${an}">${tk.label}</text>`; });
-  g += `<text x="${PAD_L + 4}" y="${(base + 20).toFixed(1)}" fill="#888" font-size="8">${cap}</text>`;
+  g += `<text x="${PAD_L + 4}" y="${(base + 20).toFixed(1)}" fill="#888" font-size="8" data-rol="serit-baslik">${cap}</text>`;
   return { svg: g, n: ev.length };
 }
 // Seçili pencere: b noktasına tıklama → en yakın pencere; aynı noktaya ikinci tıklama seçimi kaldırır
@@ -5247,6 +5247,11 @@ let _qrLib = null;
 function svgBoostAxisText(xml, target) {
   // target: SVG biriminde hedef punto; küçük etiketler bu boyuta çıkarılır (büyükler küçültülmez)
   return xml.replace(/<text\b([^>]*)>([\s\S]*?)<\/text>/g, (m, at, body) => {
+    // 2026-11-30: olay sayısı şeridinin alt başlığı yıl etiketlerinin 10 birim altındadır; ikisi de hedef boyuta (ör. 19) büyütülünce
+    // üst üste biniyordu (Şekil 3). Bu başlık en çok 12 birime büyütülür ve 1,5 birim aşağı alınır (rakamların alt uzantısı yoktur).
+    if (/data-rol="serit-baslik"/.test(at)) { if (!target) return m;
+      return '<text' + at.replace(/font-size="([0-9.]+)"/, (q, f) => `font-size="${Math.min(12, Math.max(+f, target)).toFixed(1)}"`)
+        .replace(/ y="([0-9.]+)"/, (q, v) => ` y="${(+v + 1.5).toFixed(1)}"`) + '>' + body + '</text>'; }
     if (!/fill="#888"/.test(at) || /<tspan/.test(body)) return m;
     return '<text' + at.replace(/font-size="([0-9.]+)"/, (q, f) => `font-size="${Math.max(+f, target).toFixed(1)}"`) + '>' + body + '</text>'; });
 }
@@ -5665,7 +5670,20 @@ async function exportPosterAGU(scale, evt) {
       L.line.forEach(({ wd, wW }) => { wd.forEach(pc => { c.font = font(pc); c.fillStyle = pc.col; c.textAlign = 'left'; c.fillText(pc.s, cx, y); cx += c.measureText(pc.s).width; }); cx += gap; });
       y += lh; });
     return y; };
-  const caption = (t, x, y, w, maxY) => rich(t.replace(/^((?:Şekil|Figure) \d+\.)/, '**$1**'), x, y, w, { size: 16, lh: 20, italic: true, col: '#374151', maxY, justify: false });
+  // 2026-11-30: altyazı kutuya sığmazsa sessizce kesilmez: 16 → 12 px kademeli küçültülür (satır aralığı oranı 20/16 korunur);
+  // 12 px'te de sığmazsa son sözcükler "…" ile kısaltılır ve uyarı verilir. Sığan altyazı önceki gibi 16/20 px çizilir (birebir aynı).
+  const capKayit = window.__posterAltyazi = [];
+  const caption = (t, x, y, w, maxY) => { t = t.replace(/^((?:Şekil|Figure) \d+\.)/, '**$1**');
+    const no = (t.match(/^\*\*(?:Şekil|Figure) (\d+)\./) || [])[1] || '?', o = sz => ({ size: sz, lh: Math.round(sz * 1.25), italic: true, col: '#374151', maxY, justify: false });
+    if (!maxY) return rich(t, x, y, w, o(16));
+    for (const sz of [16, 15, 14, 13, 12]) if (rich(t, x, y, w, { ...o(sz), dry: true }) <= maxY) {
+      capKayit.push({ no, sz, sigdi: true, kisaltildi: false });
+      if (sz < 16) PW.push(L(`Şekil ${no} altyazısı ${sz} px'e küçültülerek sığdırıldı.`, `Figure ${no} caption reduced to ${sz} px to fit.`));
+      return rich(t, x, y, w, o(sz)); }
+    const ws = t.split(' '); let n = ws.length; while (n > 1 && rich(ws.slice(0, n).join(' ') + ' …', x, y, w, { ...o(12), dry: true }) > maxY) n--;
+    capKayit.push({ no, sz: 12, sigdi: false, kisaltildi: true, atilan: ws.length - n });
+    PW.push(L(`Şekil ${no} altyazısı 12 px'te de sığmadı; son ${ws.length - n} sözcük "…" ile kısaltıldı. Daha kısa bir altyazı yazmayı düşünün.`, `Figure ${no} caption did not fit even at 12 px; the last ${ws.length - n} words were shortened with "…". Consider a shorter caption.`));
+    return rich(ws.slice(0, n).join(' ') + ' …', x, y, w, o(12)); };
 
   const cs = lastCs, gf = lastCs ? lastGrFit : null, gs = lastCs ? null : lastGrSimple, bt = ince ? lastBtsInce : typeof lastBts !== 'undefined' ? lastBts : null;
   const fitT = gf && gf.fit ? `M ${gf.fit.lo.toFixed(1)}–${gf.fit.hi.toFixed(1)}` : null;   // fit aralığı [M_min, M_max) (2026-09-29)
@@ -5684,7 +5702,19 @@ async function exportPosterAGU(scale, evt) {
   // Veri ve Yöntem metnine göre ayarlanır; 2. sütun tamamen b(t) (üstte) + Benioff (altta, aynı genişlik → zaman eksenleri hizalı).
   // G(h): kutu yüksekliği + 12 px aralık; çıkarılan bileşen (h = 0) yer kaplamaz
   const G = h => h > 0 ? h + 12 : 0;
-  let GH = !INC.intro ? 0 : STACK_ON ? 104 : 124, MAPH = INC.map ? 183 : 0, MB = INC.map ? 44 + MAPH + 46 : 0, VY = G(GH) + G(MB), METH_SZ = 15;
+  // Ana şok: AMR testindeki ana şok; yoksa haritadaki en büyük olay (yıldızla gösterilir, altyazıda adı ve tarihi yazılır)
+  const MS = (() => { const am = window.lastAmr && window.lastAmr.ms; const big = evs.filter(e => isFinite(e.lat) && isFinite(e.lon)).reduce((a2, e) => (!a2 || (e.mw ?? e.mag) > (a2.mw ?? a2.mag)) ? e : a2, null);
+    if (am && AMR_ON) { const near = evs.find(e => e.time && Math.abs(e.time.getTime() - am.t) < 120000); return { lat: am.lat, lon: am.lon, m: am.m, t: am.t, place: near ? near.place : '' }; }
+    return big ? { lat: big.lat, lon: big.lon, m: big.mw ?? big.mag, t: big.time ? big.time.getTime() : null, place: big.place || '' } : null; })();
+  const msTxt = MS ? `M${DC(MS.m.toFixed(1))}${MS.t ? ', ' + new Date(MS.t).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : ''}${MS.place ? ', ' + String(MS.place).replace(/[{}*]/g, '') : ''}` : '';
+  // 2026-11-30: altyazı payları. Şekil 1 (46 px) ve Şekil 2 (50 px) altyazısı 16 px'te sığıyorsa pay aynen kalır (düzen değişmez);
+  // sığmıyorsa pay 14 px'lik metne göre büyütülür (en çok 130 px) ve harita / Şekil 2 o kadar küçülür (sütun hesabı aşağıda).
+  const CAP1_T = posterCapOv(1, CMP_ON ? L(`Şekil 1. Karşılaştırılan bölgeler: ${CMP.map((r, k) => `${r.name} (${r.shape})`).join('; ')}; ${CMP.reduce((s2, r) => s2 + (r.pts || []).length, 0).toLocaleString(NF)} olayın dış merkezleri, büyüklüğe göre.`, `Figure 1. Compared regions: ${CMP.map(r => `${r.name} (${r.shape})`).join('; ')}; epicentres of ${CMP.reduce((s2, r) => s2 + (r.pts || []).length, 0).toLocaleString(NF)} events, by magnitude.`) : L(`Şekil 1. Çalışma alanı (${shape}); ${evs.length.toLocaleString(NF)} olayın dış merkezleri, büyüklüğe göre.${msTxt ? ` Yıldız: ${AMR_ON ? 'ana şok' : 'en büyük olay'} (${msTxt}).` : ''}`, `Figure 1. Study area (${shape}); epicentres of ${evs.length.toLocaleString(NF)} events, by magnitude.${msTxt ? ` Star: ${AMR_ON ? 'mainshock' : 'largest event'} (${msTxt}).` : ''}`), EN);
+  const capPay = (t, w, taban) => { if (!t) return taban; const h16 = rich(t.replace(/^((?:Şekil|Figure) \d+\.)/, '**$1**'), 0, 0, w, { size: 16, lh: 20, italic: true, dry: true });
+    if (h16 <= taban - 2) return taban;
+    return Math.min(130, Math.max(taban, rich(t.replace(/^((?:Şekil|Figure) \d+\.)/, '**$1**'), 0, 0, w, { size: 14, lh: 18, italic: true, dry: true }) + 6)); };
+  let CAP1 = INC.map ? capPay(CAP1_T, W1 - 32, 46) : 46;
+  let GH = !INC.intro ? 0 : STACK_ON ? 104 : 124, MAPH = INC.map ? 183 : 0, MB = INC.map ? 44 + MAPH + CAP1 : 0, VY = G(GH) + G(MB), METH_SZ = 15;
   let TMH = STACK_ON && INC.tm ? 250 : 0;   // 2026-10-18: Şekil 2 büyütüldü (660×200 SVG, sütun genişliğinde ≈ 160 px yükseklik)
   const introEvt = AMS ? L(`**Soru:** M${String(AMS.m.toFixed(1)).replace('.', ',')} ${amsPlace ? amsPlace + ' ' : ''}depreminden (${amsDate}) önceki sismisitede b-değeri, Benioff gerinimi${AMR_ON ? ' ve moment salımı' : ''} istatistiksel olarak anlamlı bir değişim ya da hızlanma gösteriyor mu? Düşük b yüksek gerilimle ilişkilendirilir, ancak bu ilişki evrensel değildir; öncü örüntüler katalog tamlığı, kümelenme ve rastlantısal değişkenlikten de doğabilir (Hardebeck vd. 2008). **Amaç:** göstergeleri belirsizlikleriyle ve önceden tanımlanmış bir protokolle, geriye dönük olarak sınamak.`,
     `**Question:** Do the b-value, Benioff strain${AMR_ON ? ' and moment release' : ''} show a statistically significant change or acceleration before the M${AMS.m.toFixed(1)} ${amsPlace ? amsPlace + ' ' : ''}earthquake (${amsDate})? Low b-values are often linked to high differential stress, but the link is not universal, and apparent precursory patterns can arise from catalogue incompleteness, clustering or chance (Hardebeck et al. 2008). **Aim:** to test these indicators retrospectively, with uncertainties and a predefined protocol.`) : '';
@@ -5728,39 +5758,41 @@ async function exportPosterAGU(scale, evt) {
   const tmCapT = cs ? L('Şekil 2. Olayların zaman–büyüklük dağılımı; turuncu basamak eğrisi zamana bağlı tamlık eşiği (soluk noktalar eşik altında).', 'Figure 2. Time–magnitude distribution of events; the orange step curve is the time-dependent completeness threshold (faded points lie below it).')
     : L('Şekil 2. Olayların zaman–büyüklük dağılımı; renkler büyüklük sınıflarını gösterir (tamlık basamağı kullanılmadı).', 'Figure 2. Time–magnitude distribution of events; colours show magnitude classes (no completeness steps used).');
   const tmCap = posterCapOv(2, tmCapT, EN);
+  // 2026-11-30: Şekil 2 altyazı payı (taban 50 px); büyürse kutu da o kadar uzar, harita / Veri ve Yöntem aşağıdaki hesapla yer açar
+  let CAP2 = STACK_ON && INC.tm ? capPay(tmCap, W1 - 32, 50) : 50; const TMH0 = TMH;   // TMH0: altyazı payı eklenmeden önceki Şekil 2 kutusu
   if (STACK_ON) {
     const mH = sz => mItems.reduce((a, t) => a + (rich(t, X1 + 16, 0, W1 - 32, { size: sz, lh: Math.round(sz * 1.33), bullet: true, dry: true }) + 5), 0);
     const need = sz => INC.meth ? 44 + 54 + 12 + mH(sz) + 8 : 0;
-    // Öncelik: metin hiç kesilmesin. Önce punto (15 → 12) harita ≥ 120 px kalacak şekilde; olmazsa harita 90 px'e,
-    // punto 11'e ve son çare olarak Şekil 2 kutusu 150 px'e iner.
-    // harita çıkarıldıysa (INC.map = false) haritaya ayrılan sabit pay (44 + 46 + 12) ve en küçük yükseklik 0 olur
-    const mapFix = INC.map ? 44 + 46 + 12 : 0, mapMin = INC.map ? 120 : 0, mapMin2 = INC.map ? 90 : 0, mapMin3 = INC.map ? 75 : 0;
-    const room = () => MID1 - TOP - (G(GH) + mapFix + G(TMH));
-    let ok = false;
-    for (const sz of [15, 14, 13, 12]) { METH_SZ = sz; if (room() - need(sz) >= mapMin) { ok = true; break; } }
-    if (!ok) for (const sz of [12, 11]) { METH_SZ = sz; if (room() - need(sz) >= mapMin2) { ok = true; break; } }
-    if (!ok && TMH) TMH = Math.max(170, TMH - Math.max(0, mapMin2 - (room() - need(11))));
-    // Şekil 2 yoksa harita boşalan alanı alabilir (en çok 300 px)
+    const mapMin = INC.map ? 120 : 0, mapMin2 = INC.map ? 90 : 0, mapMin3 = INC.map ? 75 : 0;
     const grow = MID1 - MID + (INC.meth ? 0 : 220);   // Kaynaklar ya da Veri ve Yöntem çıkarıldıysa harita daha büyük olabilir
-    MAPH = INC.map ? Math.max(75, Math.min((INC.tm ? 183 : 300) + grow, room() - need(METH_SZ))) : 0;
-    // harita yoksa Şekil 2 boşalan alanı alır (en çok 260 px: şekil sütun genişliğini doldurur)
-    if (!INC.map && TMH) TMH += Math.max(0, Math.min(room() - need(METH_SZ), 260 - TMH));
-    if (room() - need(METH_SZ) < mapMin3) { console.warn('[poster] Veri ve Yöntem metni kutuya tam sığmayabilir');
+    // 2026-11-30: sütun hesabı, altyazı paylarına (c1: Şekil 1, c2: Şekil 2) göre işlev olarak yapılır. c1 = 46, c2 = 50 eski hesapla birebir aynıdır.
+    // Öncelik (eski): metin hiç kesilmesin. Önce punto (15 → 12) harita ≥ 120 px kalacak şekilde; olmazsa harita 90 px'e,
+    // punto 11'e ve son çare olarak Şekil 2 kutusu küçülür. Harita çıkarıldıysa haritanın sabit payı ve en küçük yüksekliği 0 olur.
+    const yerlesim = (c1, c2) => { let tmh = TMH0 ? TMH0 + c2 - 50 : 0, msz = 15, ok = false; const mapFix = INC.map ? 44 + c1 + 12 : 0;
+      const room = () => MID1 - TOP - (G(GH) + mapFix + G(tmh));
+      for (const sz of [15, 14, 13, 12]) { msz = sz; if (room() - need(sz) >= mapMin) { ok = true; break; } }
+      if (!ok) for (const sz of [12, 11]) { msz = sz; if (room() - need(sz) >= mapMin2) { ok = true; break; } }
+      if (!ok && tmh) tmh = Math.max(170 + c2 - 50, tmh - Math.max(0, mapMin2 - (room() - need(11))));
+      const maph = INC.map ? Math.max(75, Math.min((INC.tm ? 183 : 300) + grow, room() - need(msz))) : 0;   // Şekil 2 yoksa harita boşalan alanı alabilir (en çok 300 px)
+      if (!INC.map && tmh) tmh += Math.max(0, Math.min(room() - need(msz), 260 - tmh));   // harita yoksa Şekil 2 boşalan alanı alır (en çok 260 px)
+      return { c1, c2, tmh, msz, maph, tasma: Math.max(0, mapMin3 - (room() - need(msz))) }; };
+    // Altyazı payı yalnız haritanın küçültülebilir payından alınır: Veri ve Yöntem'in puntosu ve taşması eski hesaptan kötü olamaz,
+    // harita en çok min(eski yükseklik, 120 px)'e iner. Olmuyorsa pay %75 / %50 / %25 denenir, sonra eski paya döner (altyazı küçültülür / kısaltılır).
+    const R0 = yerlesim(46, 50); let RS = R0;
+    if (CAP1 > 46 || CAP2 > 50) for (const f of [1, 0.75, 0.5, 0.25]) { const X = yerlesim(46 + Math.round((CAP1 - 46) * f), 50 + Math.round((CAP2 - 50) * f));
+      if (X.msz >= R0.msz && X.tasma <= R0.tasma && X.maph >= Math.min(R0.maph, 120)) { RS = X; break; } }
+    CAP1 = RS.c1; CAP2 = RS.c2; TMH = RS.tmh; METH_SZ = RS.msz; MAPH = RS.maph;
+    if (RS.tasma > 0) { console.warn('[poster] Veri ve Yöntem metni kutuya tam sığmayabilir');
       PW.push(L('Veri ve Yöntem metni kutuya tam sığmayabilir; Giriş veya Zaman–büyüklük bileşenini çıkarmayı düşünün.', 'Data and Methods text may not fit; consider removing the Introduction or Time–magnitude component.')); }
-    if (INC.meth && ((INC.tm && TMH < 250) || (INC.map && MAPH < 150))) PW.push(L('Harita veya Şekil 2 küçüldü; daha büyük gösterim için "Veri ve Yöntem" kutusunu kaldırmayı düşünün.', 'The map or Figure 2 was reduced; consider removing the "Data and Methods" box for larger figures.'));
+    if (INC.meth && ((INC.tm && TMH < 250 + CAP2 - 50) || (INC.map && MAPH < 150))) PW.push(L('Harita veya Şekil 2 küçüldü; daha büyük gösterim için "Veri ve Yöntem" kutusunu kaldırmayı düşünün.', 'The map or Figure 2 was reduced; consider removing the "Data and Methods" box for larger figures.'));
     if (METH_SZ <= 12) PW.push(L(`Veri ve Yöntem metni ${METH_SZ} px'e küçültüldü (okunabilirlik alt sınırına yakın).`, `Data and Methods text reduced to ${METH_SZ} px (near the readability limit).`));
-    MB = INC.map ? 44 + MAPH + 46 : 0; VY = G(GH) + G(MB) + G(TMH);
+    MB = INC.map ? 44 + MAPH + CAP1 : 0; VY = G(GH) + G(MB) + G(TMH);
   } else if (INC.map) {   // düzen B: harita, Veri ve Yöntem yoksa ya da sütun uzadıysa büyür
-    const free = MID1 - TOP - G(GH) - 44 - 46 - 12;
+    const free = MID1 - TOP - G(GH) - 44 - CAP1 - 12;
     MAPH = INC.meth ? Math.min(183 + (MID1 - MID), Math.max(183, free - 330)) : free;   // Veri ve Yöntem yoksa harita sütunun altına kadar uzar
-    MB = 44 + MAPH + 46; VY = G(GH) + G(MB);
+    MB = 44 + MAPH + CAP1; VY = G(GH) + G(MB);
   }
   if (!INC.intro && !INC.map && !INC.meth && !(STACK_ON && INC.tm)) PW.push(L('1. sütun boş: Giriş, harita veya Veri ve Yöntem\'den birini seçin.', 'Column 1 is empty: select the introduction, map or data and methods.'));
-  // Ana şok: AMR testindeki ana şok; yoksa haritadaki en büyük olay (yıldızla gösterilir, altyazıda adı ve tarihi yazılır)
-  const MS = (() => { const am = window.lastAmr && window.lastAmr.ms; const big = evs.filter(e => isFinite(e.lat) && isFinite(e.lon)).reduce((a2, e) => (!a2 || (e.mw ?? e.mag) > (a2.mw ?? a2.mag)) ? e : a2, null);
-    if (am && AMR_ON) { const near = evs.find(e => e.time && Math.abs(e.time.getTime() - am.t) < 120000); return { lat: am.lat, lon: am.lon, m: am.m, t: am.t, place: near ? near.place : '' }; }
-    return big ? { lat: big.lat, lon: big.lon, m: big.mw ?? big.mag, t: big.time ? big.time.getTime() : null, place: big.place || '' } : null; })();
-  const msTxt = MS ? `M${DC(MS.m.toFixed(1))}${MS.t ? ', ' + new Date(MS.t).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : ''}${MS.place ? ', ' + String(MS.place).replace(/[{}*]/g, '') : ''}` : '';
   if (INC.map) {
   y = box(X1, TOP + G(GH), W1, MB, L('Çalışma Alanı', 'Study Area'));
   await (async function drawMap(x, y0, w, h) {
@@ -5835,16 +5867,13 @@ async function exportPosterAGU(scale, evt) {
     // ölçek çubuğu ve kuzey oku
     const latC = (S + N) / 2, kmPerPx = 40075.017 * Math.cos(latC * Math.PI / 180) / sc;
     const nice = [10, 20, 50, 100, 200, 500, 1000].find(v => v / kmPerPx > w * 0.18) || 1000, bl = nice / kmPerPx;
-    c.fillStyle = dark ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.75)'; c.fillRect(x + w - bl - 28, y0 + h - 44, bl + 16, 30);
-    c.fillStyle = '#1f2937'; c.fillRect(x + w - bl - 20, y0 + h - 22, bl, 4); text(`${nice} km`, x + w - 20 - bl / 2, y0 + h - 40, '12px Arial', '#1f2937', 'center');
+    // 2026-11-30: ölçek kutusu 8 px yukarı (altına atıf satırı zeminiyle sığar); kuzey okuna yarı saydam zemin
+    const SBY = tilesOk ? 8 : 0;
+    c.fillStyle = dark ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.75)'; c.fillRect(x + w - bl - 28, y0 + h - 44 - SBY, bl + 16, 30);
+    c.fillStyle = '#1f2937'; c.fillRect(x + w - bl - 20, y0 + h - 22 - SBY, bl, 4); text(`${nice} km`, x + w - 20 - bl / 2, y0 + h - 40 - SBY, '12px Arial', '#1f2937', 'center');
+    if (h >= 130) { c.fillStyle = dark ? 'rgba(15,23,42,.55)' : 'rgba(255,255,255,.8)'; c.fillRect(x + w - 44, y0 + 8, 28, 44); }   // küçük haritada ölçek kutusuyla çakışmasın
     c.fillStyle = dark ? '#fff' : '#1f2937';
     c.beginPath(); c.moveTo(x + w - 30, y0 + 14); c.lineTo(x + w - 38, y0 + 34); c.lineTo(x + w - 22, y0 + 34); c.closePath(); c.fill(); text(L('K', 'N'), x + w - 30, y0 + 36, 'bold 12px Arial', dark ? '#fff' : '#1f2937', 'center');
-    // lejant (beyaz zemin üzerinde)
-    const LG = [['M<3', '#0891b2'], ['3–4', '#eab308'], ['4–5', '#f97316'], ['≥5', '#ef4444']];
-    c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(x + 4, y0 + 4, LG.length * 58 + (MS ? 92 : 6), 22);
-    LG.forEach(([t, cc], i) => { c.fillStyle = cc; c.beginPath(); c.arc(x + 14 + i * 58, y0 + 15, 5, 0, 2 * Math.PI); c.fill(); text(t, x + 22 + i * 58, y0 + 9, '11px Arial', '#1f2937'); });
-    if (MS) { const lx = x + 14 + LG.length * 58; c.fillStyle = '#facc15'; c.beginPath(); for (let i = 0; i < 10; i++) { const rr = i % 2 ? 2.7 : 6, an = -Math.PI / 2 + i * Math.PI / 5; i ? c.lineTo(lx + rr * Math.cos(an), y0 + 15 + rr * Math.sin(an)) : c.moveTo(lx + rr * Math.cos(an), y0 + 15 + rr * Math.sin(an)); } c.closePath(); c.fill(); c.strokeStyle = '#111'; c.lineWidth = 1; c.stroke();
-      text(L('ana şok', 'mainshock'), lx + 9, y0 + 9, '11px Arial', '#1f2937'); }
     // konum eki: daha geniş bölge (yaklaşık 12× alan), çalışma alanı kırmızı çerçeve
     if (LAYERS.length && tilesOk) {
       const iw = Math.round(w * 0.28), ih = Math.round(iw * 0.72), ix = x + 6, iy = y0 + h - ih - 6;
@@ -5855,15 +5884,25 @@ async function exportPosterAGU(scale, evt) {
       c.strokeStyle = '#ef4444'; c.lineWidth = 2; c.strokeRect(ix + (x0 - ix0) * is, iy + (yA - iy0) * is, Math.max(3, (x1 - x0) * is), Math.max(3, (yB - yA) * is));
       c.restore(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.strokeRect(ix, iy, iw, ih);
     }
-    if (tilesOk) { c.textAlign = 'right'; halo(BM === 'uydu' ? '© Esri, Maxar, Earthstar Geographics' : '© Esri, HERE, Garmin, OSM, USGS', x + w - 4, y0 + h - 11, '9px Arial', dark ? '#e5e7eb' : '#4b5563'); c.textAlign = 'left'; }
+    // lejant (beyaz zemin üzerinde; 2026-11-30: konum ekinden SONRA çizilir, küçük haritada ek lejantı örtmesin)
+    const LG = [['M<3', '#0891b2'], ['3–4', '#eab308'], ['4–5', '#f97316'], ['≥5', '#ef4444']];
+    c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(x + 4, y0 + 4, LG.length * 58 + (MS ? 92 : 6), 22);
+    c.strokeStyle = 'rgba(100,116,139,.55)'; c.lineWidth = 1; c.strokeRect(x + 4.5, y0 + 4.5, LG.length * 58 + (MS ? 92 : 6) - 1, 21);   // 2026-11-30: ince çerçeve
+    LG.forEach(([t, cc], i) => { c.fillStyle = cc; c.beginPath(); c.arc(x + 14 + i * 58, y0 + 15, 5, 0, 2 * Math.PI); c.fill(); text(t, x + 22 + i * 58, y0 + 9, '11px Arial', '#1f2937'); });
+    if (MS) { const lx = x + 14 + LG.length * 58; c.fillStyle = '#facc15'; c.beginPath(); for (let i = 0; i < 10; i++) { const rr = i % 2 ? 2.7 : 6, an = -Math.PI / 2 + i * Math.PI / 5; i ? c.lineTo(lx + rr * Math.cos(an), y0 + 15 + rr * Math.sin(an)) : c.moveTo(lx + rr * Math.cos(an), y0 + 15 + rr * Math.sin(an)); } c.closePath(); c.fill(); c.strokeStyle = '#111'; c.lineWidth = 1; c.stroke();
+      text(L('ana şok', 'mainshock'), lx + 9, y0 + 9, '11px Arial', '#1f2937'); }
+    // 2026-11-30: atıf satırı alt çerçeveden uzaklaştırıldı (alt boşluk ≈ 6 px) ve yarı saydam zemin üzerine yazılır
+    if (tilesOk) { const AT = BM === 'uydu' ? '© Esri, Maxar, Earthstar Geographics' : '© Esri, HERE, Garmin, OSM, USGS'; c.font = '9px Arial'; const aw = c.measureText(AT).width;
+      c.fillStyle = dark ? 'rgba(15,23,42,.6)' : 'rgba(255,255,255,.8)'; c.fillRect(x + w - aw - 10, y0 + h - 20, aw + 8, 14);
+      c.textAlign = 'right'; halo(AT, x + w - 6, y0 + h - 18, '9px Arial', dark ? '#e5e7eb' : '#4b5563'); c.textAlign = 'left'; }
     c.restore();
   })(X1 + 14, y, W1 - 28, MAPH);
-  caption(posterCapOv(1, CMP_ON ? L(`Şekil 1. Karşılaştırılan bölgeler: ${CMP.map((r, k) => `${r.name} (${r.shape})`).join('; ')}; ${CMP.reduce((s2, r) => s2 + (r.pts || []).length, 0).toLocaleString(NF)} olayın dış merkezleri, büyüklüğe göre.`, `Figure 1. Compared regions: ${CMP.map(r => `${r.name} (${r.shape})`).join('; ')}; epicentres of ${CMP.reduce((s2, r) => s2 + (r.pts || []).length, 0).toLocaleString(NF)} events, by magnitude.`) : L(`Şekil 1. Çalışma alanı (${shape}); ${evs.length.toLocaleString(NF)} olayın dış merkezleri, büyüklüğe göre.${msTxt ? ` Yıldız: ${AMR_ON ? 'ana şok' : 'en büyük olay'} (${msTxt}).` : ''}`, `Figure 1. Study area (${shape}); epicentres of ${evs.length.toLocaleString(NF)} events, by magnitude.${msTxt ? ` Star: ${AMR_ON ? 'mainshock' : 'largest event'} (${msTxt}).` : ''}`), EN), X1 + 16, y + MAPH + 4, W1 - 32, TOP + G(GH) + MB + 1);
+  caption(CAP1_T, X1 + 16, y + MAPH + 4, W1 - 32, TOP + G(GH) + MB + 1);
   }
   if (STACK_ON && INC.tm) {   // Şekil 2, 1. sütunda (harita ile Veri ve Yöntem arasında)
     const tmY = TOP + G(GH) + G(MB);
     y = box(X1, tmY, W1, TMH, L('Zaman–Büyüklük Dağılımı', 'Time–Magnitude Distribution'));
-    y = figure(imgs[0], X1 + 16, y, W1 - 32, TMH - 44 - 50);
+    y = figure(imgs[0], X1 + 16, y, W1 - 32, TMH - 44 - CAP2);
     caption(tmCap, X1 + 16, y, W1 - 32, tmY + TMH - 2);
   }
   if (INC.meth) {
