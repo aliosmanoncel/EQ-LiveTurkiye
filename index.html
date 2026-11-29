@@ -1909,6 +1909,21 @@ function getSourceChain(hours, preferSource) {
 /* EMSC text formatı: # ile başlayan header satırları atla
    Sütun sırası: EventID|Time|Lat|Lon|Depth|Author|Catalog|Contributor|ContributorID|MagType|Magnitude|MagAuthor|EventLocationName
 */
+// 2026-11-29 (PR-1): eksik derinlik NULL olarak korunur — 0 km'ye ÇEVRİLMEZ. Gerçek 0 km geçerli bir ölçümdür ve korunur.
+// depNum: sayıya çevrilebilen değer → sayı; boş / null / NaN → null.  depTxt: gösterim (null → "bilinmiyor").
+function depNum(v) { const x = typeof v === 'number' ? v : (v === null || v === undefined || String(v).trim() === '' ? NaN : parseFloat(v)); return Number.isFinite(x) ? x : null; }
+function depTxt(d, n = 0, bos = 'bilinmiyor') { return Number.isFinite(d) ? d.toFixed(n) + ' km' : bos; }
+// Derinlik süzgeci (PR-1, kullanıcı kararı (b)): süzgeç ETKİNSE derinliği bilinmeyen olay hariç tutulur ve sayılır (f.bilinmeyen);
+// süzgeç KAPALIYSA hiçbir olay derinlik nedeniyle elenmez. f(dep) sayar; f.test(dep) saymadan sınar. Koşul zincirinin SONUNA konur
+// ki yalnız öteki koşulları geçen olaylar sayılsın.
+function depSuzgec(depMinStr, depMaxStr) {
+  const sayi = v => (v === '' || v == null) ? null : +v, dMin = sayi(depMinStr), dMax = sayi(depMaxStr), aktif = dMin != null || dMax != null;
+  const test = dep => !aktif || (Number.isFinite(dep) && (dMin == null || dep >= dMin) && (dMax == null || dep <= dMax));
+  const f = dep => { if (aktif && !Number.isFinite(dep)) { f.bilinmeyen++; return false; } return test(dep); };
+  f.aktif = aktif; f.bilinmeyen = 0; f.test = test; return f;
+}
+function depNotu(f) { return f && f.aktif && f.bilinmeyen ? ` · derinliği bilinmeyen ${f.bilinmeyen} olay derinlik süzgeci dışında` : ''; }
+
 function parseEMSCText(text) {
   return text.split('\n')
     .filter(l => l.trim() && !l.startsWith('#') && l.includes('|'))
@@ -1916,7 +1931,7 @@ function parseEMSCText(text) {
       const c = l.split('|');
       if (c.length < 11) return null;
       const lat = parseFloat(c[2]), lon = parseFloat(c[3]);
-      const dep = parseFloat(c[4]) || 0;
+      const dep = depNum(c[4]);   // PR-1: boş derinlik null (önceden 0)
       const mag = parseFloat(c[10]);
       if (isNaN(lat)||isNaN(lon)||isNaN(mag)) return null;
       return { eid: (c[0]||'').trim() || null, lat, lon, dep, mag, mtype: (c[9]||'').trim(), place: (c[12]||'').trim(), time: new Date(c[1].trim()) };   // eid: EMSC EventID (2026-11-28, parçalı sorguda tekilleştirme)
@@ -1932,7 +1947,7 @@ function parseGeoJSON(data) {
     // eid (2026-09-27): USGS eventid — parçalı sorguda tekilleştirme için.
     // ('id' yerine 'eid': GK74 2026-09-28'den beri kimlik eşleştirmesi
     // kullanmıyor, olaylar üzerinde hesaplanıyor; alan adı geriye uyum için.)
-    return { eid: f.id || null, lat, lon, dep:dep||0, mag:parseFloat(p.mag||0), mtype:(p.magType||'').trim(), place:p.place||p.flynn_region||'', time:new Date(p.time||Date.now()) };
+    return { eid: f.id || null, lat, lon, dep:depNum(dep), mag:parseFloat(p.mag||0), mtype:(p.magType||'').trim(), place:p.place||p.flynn_region||'', time:new Date(p.time||Date.now()) };
   }).filter(e=>!isNaN(e.mag)&&e.mag>0);
 }
 
@@ -1994,20 +2009,26 @@ let eqMarkerList = []; // [{e, marker}] — Görünen Depremler paneli için, re
 ══════════════════════════════════════════ */
 let filterMagMin = null, filterMagMax = null;
 let filterDepMin = null, filterDepMax = null;
+let filterDepBilinmeyen = 0;   // PR-1: derinlik süzgeci etkinken hariç tutulan derinliği bilinmeyen olay sayısı
 let filterTimeStart = null, filterTimeEnd = null;
 
 function applyRangeFilters(evList) {
+  filterDepBilinmeyen = 0;
   if (filterMagMin==null && filterMagMax==null && filterDepMin==null && filterDepMax==null && !filterTimeStart && !filterTimeEnd) return evList;
   return evList.filter(e => {
     const m = e.mw ?? e.mag;
     if (filterMagMin!=null && m < filterMagMin) return false;
     if (filterMagMax!=null && m > filterMagMax) return false;
-    // e.dep===null → derinlik bilinmeyen tarihsel (1003-1899) kayıt: derinlik
-    // filtresi uygulanmaz (yok sayılır), "0 km sığ" gibi yanlış bir eşleşme olmasın
-    if (filterDepMin!=null && e.dep!=null && e.dep < filterDepMin) return false;
-    if (filterDepMax!=null && e.dep!=null && e.dep > filterDepMax) return false;
     if (filterTimeStart && e.time < filterTimeStart) return false;
     if (filterTimeEnd && e.time > filterTimeEnd) return false;
+    // PR-1 (2026-11-29, kullanıcı kararı (b)): derinlik süzgeci ETKİNSE derinliği bilinmeyen (null) olay — ör. 1003–1899
+    // tarihsel kayıtlar — hariç tutulur ve sayısı filterCount'ta gösterilir; süzgeç kapalıysa derinlik nedeniyle eleme yok.
+    // Gerçek 0 km geçerli ölçümdür. (Önceden null olaylar süzgeçten geçiyordu.)
+    if (filterDepMin!=null || filterDepMax!=null) {
+      if (!Number.isFinite(e.dep)) { filterDepBilinmeyen++; return false; }
+      if (filterDepMin!=null && e.dep < filterDepMin) return false;
+      if (filterDepMax!=null && e.dep > filterDepMax) return false;
+    }
     return true;
   });
 }
@@ -2099,7 +2120,7 @@ function renderHeat(evList) {
   evList = applyRangeFilters(evList);
   const filterOn = rawTotal !== evList.length || filterMagMin!=null || filterMagMax!=null || filterDepMin!=null || filterDepMax!=null || filterTimeStart || filterTimeEnd;
   const cntEl = document.getElementById('filterCount');
-  if (cntEl) cntEl.textContent = filterOn ? `${evList.length} / ${rawTotal}` : '';
+  if (cntEl) cntEl.textContent = filterOn ? `${evList.length} / ${rawTotal}` + (filterDepBilinmeyen ? ` · derinliği bilinmeyen ${filterDepBilinmeyen} hariç` : '') : '';
 
   if (heatLayer)  { map.removeLayer(heatLayer);  heatLayer  = null; }
   if (markLayer)  { map.removeLayer(markLayer);  markLayer  = null; }
@@ -8339,7 +8360,7 @@ async function loadData(sourceName, h) {
     const all    = (json.events || []).map(e => ({
       lat     : e.lat,
       lon     : e.lon,
-      dep     : e.dep      || 0,
+      dep     : depNum(e.dep),   // PR-1
       mag     : e.mag      || 0,
       mw      : e.mw       || e.mag || 0,
       mtype   : e.mtype    || 'mw',
@@ -8537,7 +8558,7 @@ function filterHistoricalWindow(cat, epicaCache, startYear, endYear, epicaOnlySr
   const end   = endYear ? new Date(`${endYear}-12-31T23:59:59.999Z`) : null; // endYear yoksa üst sınır yok, katalog sonuna kadar
   let winEvents = (cat.events || [])
     .map(e => ({
-      lat: e.lat, lon: e.lon, dep: e.dep || 0, mag: e.mag || 0,
+      lat: e.lat, lon: e.lon, dep: depNum(e.dep), mag: e.mag || 0,   // PR-1: dep null korunur
       mw: e.mw || e.mag || 0, mtype: e.mtype || 'mw',
       place: e.place || '', province: '', district: '',
       src: e.src || '', time: new Date(e.time), id: e.id || ''
@@ -8740,7 +8761,7 @@ function connectWS() {
 
       const ev = {
         lat, lon,
-        dep:   parseFloat(info.depth||0),
+        dep:   depNum(info.depth),   // PR-1
         mag,
         place: info.flynn_region||info.region||'',
         time:  new Date(info.time||Date.now())
@@ -8754,7 +8775,7 @@ function connectWS() {
       const m = L.circleMarker([lat,lon],{
         radius:Math.max(5,mag*2.2), color:col, fillColor:col, fillOpacity:.9, weight:2,
         className:'new-eq'
-      }).bindPopup(`<b style="color:${col}">🔴 YENİ — M${mag.toFixed(1)}</b><br>${ev.place}<br>${ev.dep.toFixed(0)} km<br>${ev.time.toLocaleString('tr-TR')}`);
+      }).bindPopup(`<b style="color:${col}">🔴 YENİ — M${mag.toFixed(1)}</b><br>${ev.place}<br>${depTxt(ev.dep)}<br>${ev.time.toLocaleString('tr-TR')}`);
       m.addTo(liveMarkers).openPopup();
 
       // heat map'i de güncelle
@@ -10083,6 +10104,7 @@ async function fetchRegionEventsFromHistorical(bounds) {
   const magMax = document.getElementById('regionMagMax').value;
   const depMin = document.getElementById('regionDepMin').value;
   const depMax = document.getElementById('regionDepMax').value;
+  const dS = depSuzgec(depMin, depMax);   // PR-1: derinlik süzgeci (kural b)
   const polys = regionPolys();   // İP-1: tüm parçalar ve delikler
   const circleActive = regionIsCircle && regionCircleCenter;
 
@@ -10090,14 +10112,14 @@ async function fetchRegionEventsFromHistorical(bounds) {
     e.lat >= bounds.getSouth() && e.lat <= bounds.getNorth() &&
     e.lon >= bounds.getWest()  && e.lon <= bounds.getEast() &&
     (!magMin || (e.mw??e.mag) >= +magMin) && (!magMax || (e.mw??e.mag) <= +magMax) &&
-    (!depMin || e.dep >= +depMin) && (!depMax || e.dep <= +depMax) &&
     (!polys || pointInPolys(e.lat, e.lon, polys)) &&
-    (!circleActive || pointInCircle(e.lat, e.lon, regionCircleCenter.lat, regionCircleCenter.lon, regionCircleRadiusKm))
+    (!circleActive || pointInCircle(e.lat, e.lon, regionCircleCenter.lat, regionCircleCenter.lon, regionCircleRadiusKm)) &&
+    dS(e.dep)   // PR-1: derinlik süzgeci (kural b) — zincirin sonunda, yalnız öteki koşulları geçenler sayılır
   );
 
   regionPolyCounts = polys ? (n => ({ bbox: n, ic: evs.length, dis: n - evs.length }))(events.filter(e =>
     e.lat >= bounds.getSouth() && e.lat <= bounds.getNorth() && e.lon >= bounds.getWest() && e.lon <= bounds.getEast() &&
-    (!magMin || (e.mw??e.mag) >= +magMin) && (!magMax || (e.mw??e.mag) <= +magMax) && (!depMin || e.dep >= +depMin) && (!depMax || e.dep <= +depMax)).length) : null;
+    (!magMin || (e.mw??e.mag) >= +magMin) && (!magMax || (e.mw??e.mag) <= +magMax) && dS.test(e.dep)).length) : null;
   regionEvents = evs; // TAM küme — limit/cap yok, Mc/b tüm yüzyılı yansıtır
   if (regionLayer) map.removeLayer(regionLayer);
   regionLayer = L.layerGroup();
@@ -10120,7 +10142,7 @@ async function fetchRegionEventsFromHistorical(bounds) {
   regionWindowStart = histSelWindow ? histSelWindow.start : historicalCache ? new Date(historicalCache.starttime) : null;
   regionWindowEnd   = histSelWindow ? histSelWindow.end   : historicalCache ? new Date(historicalCache.endtime)   : null;
   const sampleNote = evs.length > VISUAL_SAMPLE_CAP ? ` (görsel: ${VISUAL_SAMPLE_CAP} örnekleniyor)` : '';
-  setStatus(`Bölgede ${evs.length} deprem — Tarihsel Katalog TAMAMI, limit yok${sampleNote}` + (histSelWindow && !histSelWindow.contiguous ? ' ⚠ Seçili pencereler bitişik değil: T, aradaki boşluğu da içerir' : ''), histSelWindow && !histSelWindow.contiguous);
+  setStatus(`Bölgede ${evs.length} deprem — Tarihsel Katalog TAMAMI, limit yok${depNotu(dS)}${sampleNote}` + (histSelWindow && !histSelWindow.contiguous ? ' ⚠ Seçili pencereler bitişik değil: T, aradaki boşluğu da içerir' : ''), histSelWindow && !histSelWindow.contiguous);
   renderRegionInfo();
   if (tmAnyOpen()) renderTimeMag(regionEvents);
 }
@@ -10162,6 +10184,7 @@ async function fetchRegionEventsFromHKLocal(bounds) {
   const magMax = document.getElementById('regionMagMax').value;
   const depMin = document.getElementById('regionDepMin').value;
   const depMax = document.getElementById('regionDepMax').value;
+  const dS = depSuzgec(depMin, depMax);   // PR-1: derinlik süzgeci (kural b)
   const polys = regionPolys();   // İP-1: tüm parçalar ve delikler
   const circleActive = regionIsCircle && regionCircleCenter;
   try {
@@ -10178,9 +10201,9 @@ async function fetchRegionEventsFromHKLocal(bounds) {
       e.lat >= bounds.getSouth() && e.lat <= bounds.getNorth() &&
       e.lon >= bounds.getWest()  && e.lon <= bounds.getEast() &&
       (!magMin || e.mag >= +magMin) && (!magMax || e.mag <= +magMax) &&
-      (!depMin || (e.dep!=null && e.dep >= +depMin)) && (!depMax || (e.dep!=null && e.dep <= +depMax)) &&
       (!polys || pointInPolys(e.lat, e.lon, polys)) &&
-      (!circleActive || pointInCircle(e.lat, e.lon, regionCircleCenter.lat, regionCircleCenter.lon, regionCircleRadiusKm))
+      (!circleActive || pointInCircle(e.lat, e.lon, regionCircleCenter.lat, regionCircleCenter.lon, regionCircleRadiusKm)) &&
+      dS(e.dep)   // PR-1: derinlik süzgeci (kural b)
     );
     regionEvents = evs; // TAM küme — limit/cap yok, Mc/b tüm katalog aralığını yansıtır
     if (regionLayer) map.removeLayer(regionLayer);
@@ -10202,7 +10225,7 @@ async function fetchRegionEventsFromHKLocal(bounds) {
     regionWindowStart = new Date(Date.UTC(hkLocalCache.meta.year_range[0], 0, 1));
     regionWindowEnd   = new Date(Date.UTC(hkLocalCache.meta.year_range[1], 8, 30));
     const sampleNote = evs.length > VISUAL_SAMPLE_CAP ? ` (görsel: ${VISUAL_SAMPLE_CAP} örnekleniyor)` : '';
-    setStatus(`Bölgede ${evs.length} deprem — HK Yerel Katalog TAMAMI (ML, 1970-2011), limit yok${sampleNote}`);
+    setStatus(`Bölgede ${evs.length} deprem — HK Yerel Katalog TAMAMI (ML, 1970-2011), limit yok${depNotu(dS)}${sampleNote}`);
     renderRegionInfo();
     if (tmAnyOpen()) renderTimeMag(regionEvents);
   } catch (err) {
@@ -10225,6 +10248,7 @@ async function fetchRegionEventsFromHKHistorical(bounds) {
   const magMax = document.getElementById('regionMagMax').value;
   const depMin = document.getElementById('regionDepMin').value;
   const depMax = document.getElementById('regionDepMax').value;
+  const dS = depSuzgec(depMin, depMax);   // PR-1: derinlik süzgeci (kural b)
   const polys = regionPolys();   // İP-1: tüm parçalar ve delikler
   const circleActive = regionIsCircle && regionCircleCenter;
   try {
@@ -10241,9 +10265,9 @@ async function fetchRegionEventsFromHKHistorical(bounds) {
       e.lat >= bounds.getSouth() && e.lat <= bounds.getNorth() &&
       e.lon >= bounds.getWest()  && e.lon <= bounds.getEast() &&
       (!magMin || e.mag >= +magMin) && (!magMax || e.mag <= +magMax) &&
-      (!depMin || (e.dep!=null && e.dep >= +depMin)) && (!depMax || (e.dep!=null && e.dep <= +depMax)) &&
       (!polys || pointInPolys(e.lat, e.lon, polys)) &&
-      (!circleActive || pointInCircle(e.lat, e.lon, regionCircleCenter.lat, regionCircleCenter.lon, regionCircleRadiusKm))
+      (!circleActive || pointInCircle(e.lat, e.lon, regionCircleCenter.lat, regionCircleCenter.lon, regionCircleRadiusKm)) &&
+      dS(e.dep)   // PR-1: derinlik süzgeci (kural b)
     );
     regionEvents = evs; // TAM küme — limit/cap yok
     if (regionLayer) map.removeLayer(regionLayer);
@@ -10265,7 +10289,7 @@ async function fetchRegionEventsFromHKHistorical(bounds) {
     regionWindowStart = new Date(Date.UTC(hkHistoricalCache.meta.year_range[0], 0, 1));
     regionWindowEnd   = new Date(Date.UTC(hkHistoricalCache.meta.year_range[1], 11, 31));
     const sampleNote = evs.length > VISUAL_SAMPLE_CAP ? ` (görsel: ${VISUAL_SAMPLE_CAP} örnekleniyor)` : '';
-    setStatus(`Bölgede ${evs.length} deprem — HK Tarihsel Katalog TAMAMI (Mw≥5.0, 1067-2005), limit yok${sampleNote}`);
+    setStatus(`Bölgede ${evs.length} deprem — HK Tarihsel Katalog TAMAMI (Mw≥5.0, 1067-2005), limit yok${depNotu(dS)}${sampleNote}`);
     renderRegionInfo();
     if (tmAnyOpen()) renderTimeMag(regionEvents);
   } catch (err) {
@@ -10462,6 +10486,7 @@ async function fetchRegionEventsFromScedc(bounds) {
   const magMax = document.getElementById('regionMagMax').value;
   const depMin = document.getElementById('regionDepMin').value;
   const depMax = document.getElementById('regionDepMax').value;
+  const dS = depSuzgec(depMin, depMax);   // PR-1: derinlik süzgeci (kural b)
   const polys = regionPolys();   // İP-1: tüm parçalar ve delikler
   const circleActive = regionIsCircle && regionCircleCenter;
   try {
@@ -10491,8 +10516,8 @@ async function fetchRegionEventsFromScedc(bounds) {
       if (circleActive && !pointInCircle(r.lat, r.lon, regionCircleCenter.lat, regionCircleCenter.lon, regionCircleRadiusKm)) continue;
       if (r.et !== 'eq') { nNonEq++; continue; }
       if ((magMin && r.mag < +magMin) || (magMax && r.mag > +magMax)) continue;
-      if ((depMin && r.dep < +depMin) || (depMax && r.dep > +depMax)) continue;
-      evs.push({ id: r.id, lat: r.lat, lon: r.lon, dep: r.dep, mag: r.mag, mtype: SCEDC_MT[r.mt] || r.mt, place: 'SCEDC SCSN', time: new Date(r.t) });
+      if (!dS(depNum(r.dep))) continue;   // PR-1: derinlik süzgeci (kural b)
+      evs.push({ id: r.id, lat: r.lat, lon: r.lon, dep: depNum(r.dep), mag: r.mag, mtype: SCEDC_MT[r.mt] || r.mt, place: 'SCEDC SCSN', time: new Date(r.t) });
     }
     evs.sort((a, b) => a.time - b.time);
     regionEvents = evs;   // TAM küme — limit yok
@@ -10502,7 +10527,7 @@ async function fetchRegionEventsFromScedc(bounds) {
       L.circleMarker([e.lat, e.lon], { radius: 3.5, color: '#22c55e', weight: 1, fillColor: '#16a34a', fillOpacity: .7 }).bindPopup(
         `<b style="color:#22c55e">${e.mtype} ${e.mag.toFixed(2)}</b>` +
         `<br><span style="color:#aaa">SCEDC SCSN · olay ${e.id}</span>` +
-        `<br>Depth: ${e.dep.toFixed(1)} km` +
+        `<br>Depth: ${depTxt(e.dep, 1)}` +
         `<br><span style="color:#666">${dfmt(e.time)}</span>`).addTo(regionLayer);
     });
     regionLayer.addTo(map);
@@ -10515,7 +10540,7 @@ async function fetchRegionEventsFromScedc(bounds) {
       partial: loaded.filter(x => x.f.status === 'partial').map(x => x.f.year), nonEqExcluded: nNonEq, magTypes: mtc, inArea };
     const sampleNote = evs.length > VISUAL_SAMPLE_CAP ? ` (görsel: ${VISUAL_SAMPLE_CAP} örnekleniyor)` : '';
     setStatus(inArea
-      ? `Bölgede ${evs.length} deprem — SCEDC SCSN (statik arşiv, SHA-256 doğrulandı), limit yok${nNonEq ? ` · ${nNonEq} deprem dışı olay (qb vb.) hariç` : ''}${sampleNote}`
+      ? `Bölgede ${evs.length} deprem — SCEDC SCSN (statik arşiv, SHA-256 doğrulandı), limit yok${nNonEq ? ` · ${nNonEq} deprem dışı olay (qb vb.) hariç` : ''}${depNotu(dS)}${sampleNote}`
       : 'Seçilen bölge SCEDC SCSN kapsamı dışında (32–37° K, 122–114° B) — 0 olay', !inArea);
     renderRegionInfo();
     if (tmAnyOpen()) renderTimeMag(regionEvents);
@@ -10608,7 +10633,7 @@ async function fetchRegionEventsLive(bounds, provider) {
       }).bindPopup(
         `<b style="color:${markerColor}">M ${e.mag.toFixed(1)}</b>` +
         `<br><span style="color:#aaa">${e.place||regionLabel}</span>` +
-        `<br>Depth: ${e.dep.toFixed(0)} km` +
+        `<br>Depth: ${depTxt(e.dep)}` +
         `<br><span style="color:#666">${dfmt(e.time)}</span>` +
         pmsrLinkHtml(e, provider)
       ).addTo(regionLayer);
@@ -10659,6 +10684,7 @@ async function fetchRegionEventsFromAfad(bounds) {
   const magMax = document.getElementById('regionMagMax').value;
   const depMin = document.getElementById('regionDepMin').value;
   const depMax = document.getElementById('regionDepMax').value;
+  const dS = depSuzgec(depMin, depMax);   // PR-1: derinlik süzgeci (kural b)
   const afadHours = hours > 720 ? 720 : hours;
   const clamped = afadHours !== hours;
   const url = getEqUrl('afad', afadHours);
@@ -10667,13 +10693,13 @@ async function fetchRegionEventsFromAfad(bounds) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
     let evs = (json.events || []).map(e => ({
-      lat: e.lat, lon: e.lon, dep: e.dep || 0, mag: e.mag || 0, mw: e.mw ?? e.mag,
+      lat: e.lat, lon: e.lon, dep: depNum(e.dep), mag: e.mag || 0, mw: e.mw ?? e.mag,   // PR-1
       mtype: e.mtype || '', place: e.place || '', time: new Date(e.time)
     })).filter(e =>
       e.lat >= bounds.getSouth() && e.lat <= bounds.getNorth() &&
       e.lon >= bounds.getWest()  && e.lon <= bounds.getEast() &&
       (!magMin || e.mag >= +magMin) && (!magMax || e.mag <= +magMax) &&
-      (!depMin || e.dep >= +depMin) && (!depMax || e.dep <= +depMax)
+      dS(e.dep)   // PR-1: derinlik süzgeci (kural b); AFAD'da sayım dikdörtgen içidir (poligon/daire öncesi)
     );
     regionPolyCounts = null;
     if (regionIsPolygon && regionRect) {
@@ -10695,7 +10721,7 @@ async function fetchRegionEventsFromAfad(bounds) {
       }).bindPopup(
         `<b style="color:#f59e0b">M ${e.mag.toFixed(1)}</b>` +
         `<br><span style="color:#aaa">${e.place||'AFAD'}</span>` +
-        `<br>Depth: ${e.dep.toFixed(0)} km` +
+        `<br>Depth: ${depTxt(e.dep)}` +
         `<br><span style="color:#666">${dfmt(e.time)}</span>`
       ).addTo(regionLayer);
     });
@@ -10707,7 +10733,7 @@ async function fetchRegionEventsFromAfad(bounds) {
     regionWindowEnd = genTime;
     const shapeLabel = regionIsPolygon ? `poligon (${evs.length} eşleşen)` : regionIsCircle ? `daire (${evs.length} eşleşen)` : `${evs.length}`;
     const clampNote = clamped ? ` · ⚠ AFAD'da 1 yıllık veri yok, ${HOURS_LABEL[afadHours]} penceresi gösteriliyor` : '';
-    setStatus(`Bölgede ${shapeLabel} deprem (AFAD, önceden çekilmiş — saatlik güncellenir)${clampNote}`);
+    setStatus(`Bölgede ${shapeLabel} deprem (AFAD, önceden çekilmiş — saatlik güncellenir)${clampNote}${depNotu(dS)}`);
     renderRegionInfo();
     if (tmAnyOpen()) renderTimeMag(regionEvents);
     syncRegionURL(bounds, { limit: evs.length, orderby:'time', magMin, magMax, depMin, depMax });
@@ -10745,7 +10771,7 @@ function redrawRegionMarkers() {
       }).bindPopup(
         `<b style="color:#f59e0b">M ${e.mag.toFixed(1)}</b>` +
         `<br><span style="color:#aaa">${e.place||'AFAD'}</span>` +
-        `<br>Depth: ${e.dep.toFixed(0)} km` +
+        `<br>Depth: ${depTxt(e.dep)}` +
         `<br><span style="color:#666">${dfmt(e.time)}</span>`
       ).addTo(regionLayer);
     });
@@ -10760,7 +10786,7 @@ function redrawRegionMarkers() {
       }).bindPopup(
         `<b style="color:${markerColor}">M ${e.mag.toFixed(1)}</b>` +
         `<br><span style="color:#aaa">${e.place||regionLabel}</span>` +
-        `<br>Depth: ${e.dep.toFixed(0)} km` +
+        `<br>Depth: ${depTxt(e.dep)}` +
         `<br><span style="color:#666">${dfmt(e.time)}</span>` +
         pmsrLinkHtml(e, provider)
       ).addTo(regionLayer);
@@ -14308,7 +14334,7 @@ async function loadForecastLayer() {
         `<b style="color:${clr};font-size:1.1rem">Mw${mw.toFixed(1)}</b>` +
         `<br><span style="color:#aaa">${e.place || ''}</span>` +
         `<br><span style="color:#f59e0b;font-size:.8rem">📅 ${date} · Test dönemi</span>` +
-        `<br>Depth: ${(e.dep||0).toFixed(0)} km`
+        `<br>Depth: ${depTxt(e.dep)}`
       ).addTo(forecastDotLayer);
     });
     if (showForecast) forecastDotLayer.addTo(map);
@@ -14359,7 +14385,7 @@ async function loadMarmaraForecastLayer() {
         `<b style="color:${clr};font-size:1.1rem">ML${m.toFixed(1)}</b>` +
         `<br><span style="color:#aaa">${e.place || ''}</span>` +
         `<br><span style="color:#f59e0b;font-size:.8rem">📅 ${date} · Prospektif Test</span>` +
-        `<br>Depth: ${(e.dep||0).toFixed(0)} km`
+        `<br>Depth: ${depTxt(e.dep)}`
       ).addTo(marFcDotLayer);
     });
     if (showMarForecast) marFcDotLayer.addTo(map);
@@ -14459,7 +14485,7 @@ async function searchLocation() {
       </table>
       <div style="margin-top:6px;padding-top:5px;border-top:1px solid #334;font-size:0.78rem">
         <b style="color:#f97316">Max: Mw${(top.mw??top.mag).toFixed(1)}</b>
-        · ${top.distKm.toFixed(0)} km · ${top.dep.toFixed(0)} km depth<br>
+        · ${top.distKm.toFixed(0)} km · ${depTxt(top.dep, 0, 'unknown')} depth<br>
         <span style="color:#94a3b8">${top.place||'EMSC Region'}</span>
       </div>`
     : '<div style="color:#64748b;font-size:0.78rem;margin-top:6px">No earthquakes within 100 km in current window</div>';
@@ -14525,7 +14551,7 @@ loadData(src, hours);
 // Annual JSON'u arka planda yükle (popup risk istatistikleri için)
 fetch(EQ_ANNUAL).then(r=>r.json()).then(json=>{
   annualEvents = (json.events||[]).map(e=>({
-    lat:e.lat, lon:e.lon, dep:e.dep||0,
+    lat:e.lat, lon:e.lon, dep:depNum(e.dep),
     mag:e.mag||0, mw:e.mw||e.mag||0, place:e.place||''
   }));
 }).catch(()=>{});
