@@ -7283,7 +7283,12 @@ function renderTimeMag(evList) {
   // SVG çizimi örneklenir (performans) — Mc (yukarıda) ve b-değeri (aşağıda
   // renderBvalueTS) HER ZAMAN tam evList üzerinden hesaplanır, bu örneklemeden
   // etkilenmez.
-  const dotSample = timeBalancedSample(evList, VISUAL_SAMPLE_CAP);
+  // 2026-11-29 (B): zaman dengeli örneklem büyük olayları dışarıda bırakabiliyordu (Adıyaman canlı EMSC: M7,8 ve M7,5 çizilmiyordu).
+  // Örnekleme ek olarak M >= TM_KORU_M olayların TÜMÜ çizilir; aynı olay iki kez çizilmez (Set); büyükler en üstte kalsın diye sona eklenir.
+  // Yalnız çizim değişir — Mc, b(t), G-R, Benioff tam evList'ten hesaplanır.
+  const TM_KORU_M = 5.0;
+  const dotBase = timeBalancedSample(evList, VISUAL_SAMPLE_CAP), dotSet = new Set(dotBase);
+  const dotSample = dotBase.concat(evList.filter(e => (e.mw ?? e.mag) >= TM_KORU_M && !dotSet.has(e)).sort((a, b) => (a.mw ?? a.mag) - (b.mw ?? b.mag)));
   let dots = '';
   dotSample.forEach(e => {
     const m = e.mw ?? e.mag;
