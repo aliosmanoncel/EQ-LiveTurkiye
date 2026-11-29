@@ -1924,6 +1924,130 @@ function depSuzgec(depMinStr, depMaxStr) {
 }
 function depNotu(f) { return f && f.aktif && f.bilinmeyen ? ` · derinliği bilinmeyen ${f.bilinmeyen} olay derinlik süzgeci dışında` : ''; }
 
+// ══════════════════════════════════════════
+// DERİNLİK KALİTE SINIFLANDIRMASI 2.0.0-aday (2026-11-29; kullanıcı kararı: küçük adım — etiket + bölge özeti, yalnız Tarihsel Katalog)
+// Kaynak: lab/derinlik-zaman/derinlik_kalite_v2.mjs (arşiv dalı arsiv/derinlik-2.0.0-aday) ile BİREBİR aynı gövde; BILINEN_VARSAYILANLAR 1.0.0'dan.
+// Parametreler: F ≥ 1,5 · N ≥ 500 · rejim %10/%15/%5 · rejim aynı kaynak/katalog ürününün TAM kapsamından (Tarihsel Katalog: events).
+// Sınıf yalnız derinlik DEĞERİNİN katalog kaynaklı yığılma olasılığını belirtir; fiziksel yorum değildir. Hiçbir derinlik değeri değiştirilmez;
+// hiçbir hesap (Mc, b, b(t), G-R, Benioff, GK74, Reasenberg) bu sınıfları kullanmaz.
+const DK = (() => {
+const BILINEN_VARSAYILANLAR = [
+  { kaynak: 'USGS', deger: 10, dayanak: 'yaygın', not: 'derinliği çözülemeyen sığ olaylarda sabit 10 km' },
+  { kaynak: 'ISC', deger: 33, dayanak: 'yaygın', not: 'eski bültenlerde standart ("normal") derinlik' },
+  { kaynak: 'ISC', deger: 10, dayanak: 'gözlenen', not: 'eq_historical ISC 1964–1997 %17' },
+  { kaynak: 'ISC', deger: 35, dayanak: 'gözlenen', not: 'eq_historical ISC <1964 %37' },
+  { kaynak: 'EMSC', deger: 10, dayanak: 'gözlenen', not: 'eq_historical EMSC 1998–2019 %17–18' },
+  { kaynak: 'EMSC', deger: 2, dayanak: 'gözlenen', not: 'eq_historical EMSC 2010–2019 %23' },
+  { kaynak: 'EMSC', deger: 5, dayanak: 'gözlenen', not: 'eq_historical EMSC %13–17' },
+  { kaynak: 'AFAD', deger: 7, dayanak: 'gözlenen', not: 'AFAD 2020+ %25; belgelenmiş varsayılan olduğu doğrulanmadı' },
+];
+const SURUM = 'derinlik-kalite/2.0.0-aday (2026-11-29)';
+const ESIK = { sikPay: 0.05, tepeKat: 3, komsuKm: 3, enAzGrup: 500, rejimEsik: 0.10, rejimGir: 0.15, rejimCik: 0.05, rejimYilEnAz: 30, alfa: 0.001, fEnAz: 1.5, payEnAz: 0.01, vMaks: 60 };
+const sayi = v => v !== null && v !== undefined && v !== '' && Number.isFinite(+v);
+const ondalik = d => Math.abs(d - Math.round(d)) > 1e-6;
+const yilOf = t => new Date(t).getUTCFullYear();
+// Standart normal üst kuyruk (Abramowitz–Stegun 26.2.17)
+function ustKuyruk(z) { if (z < 0) return 1 - ustKuyruk(-z); const t = 1 / (1 + 0.2316419 * z), d = 0.3989422804014327 * Math.exp(-z * z / 2);
+  return d * t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429)))); }
+
+// Ö1: kaynak başına yıllık ondalık payı → rejim segmentleri [{kaynak, rejim, y0, y1}]
+function rejimSegmentleri(olaylar, o = {}) {
+  const E = { ...ESIK, ...o }, Y = new Map();
+  olaylar.forEach(e => { if (!sayi(e.dep) || +e.dep === 0) return; const k = String(e.src || o.kaynak || 'katalog').toUpperCase(), y = yilOf(e.time);
+    if (!Y.has(k)) Y.set(k, new Map()); const m = Y.get(k); const c = m.get(y) || { n: 0, o: 0 }; c.n++; if (ondalik(+e.dep)) c.o++; m.set(y, c); });
+  const seg = [];
+  for (const [k, m] of Y) { const yillar = [...m.keys()].sort((a, b) => a - b); let onceki = null, s = null;
+    for (const y of yillar) { const c = m.get(y), q = c.o / c.n; let r;
+      if (onceki === null) r = q >= E.rejimEsik ? 'ondalikli' : 'tamsayi';
+      else if (c.n < E.rejimYilEnAz) r = onceki;
+      else r = onceki === 'tamsayi' ? (q >= E.rejimGir ? 'ondalikli' : 'tamsayi') : (q < E.rejimCik ? 'tamsayi' : 'ondalikli');
+      if (!s || s.rejim !== r) { s = { kaynak: k, rejim: r, y0: y, y1: y }; seg.push(s); } else s.y1 = y; onceki = r; } }
+  return seg;
+}
+const segAd = s => `${s.kaynak}|${s.rejim}|${s.y0}–${s.y1}`;
+
+function siniflandir(olaylar, o = {}) {
+  const E = { ...ESIK, ...o }, kaynakAdi = e => String(e.src || o.kaynak || 'katalog').toUpperCase();
+  const SEG = o.segmentler || rejimSegmentleri(olaylar, o), segBul = e => { const k = kaynakAdi(e), y = yilOf(e.time); return SEG.find(s => s.kaynak === k && y >= s.y0 && y <= s.y1) || null; };
+  const gruplar = new Map(), segOf = olaylar.map(e => (sayi(e.dep) && +e.dep !== 0) ? segBul(e) : null);
+  olaylar.forEach((e, i) => { const s = segOf[i]; if (!s) return; const g = segAd(s);
+    if (!gruplar.has(g)) gruplar.set(g, { ...s, n: 0, ond: 0, say: new Map(), dec: new Map() });
+    const G = gruplar.get(g), d = +e.dep; G.n++; if (ondalik(d)) { G.ond++; const v = Math.round(d); if (Math.abs(d - v) <= 0.4 + 1e-6) G.dec.set(v, (G.dec.get(v) || 0) + 1); }
+    else G.say.set(Math.round(d), (G.say.get(Math.round(d)) || 0) + 1); });
+  const ozet = [];
+  for (const [g, G] of gruplar) {
+    G.karar = new Map(); const p = G.ond / G.n, pay = v => (G.say.get(v) || 0) / G.n;
+    // Şekil adayları (pay ≥ sikPay, yerel tepe); Ö3: komşu ortancası öteki adaylar çıkarılarak
+    const yerelTepe = v => { const c = G.say.get(v) || 0; return c >= (G.say.get(v - 1) || 0) && c >= (G.say.get(v + 1) || 0); };
+    const adaylar = [...G.say.keys()].filter(v => pay(v) >= E.sikPay && yerelTepe(v)), adaySet = new Set(adaylar);
+    const sekil = v => { const kom = []; for (let d = 1; d <= E.komsuKm; d++) for (const u of [v - d, v + d]) if (!adaySet.has(u)) kom.push(G.say.get(u) || 0);
+      if (!kom.length) return true; const med = kom.slice().sort((a, b) => a - b)[kom.length >> 1]; return (G.say.get(v) || 0) >= E.tepeKat * Math.max(med, 1); };
+    const R0 = p > 0 ? ((1 - p) + 0.1 * p) / (0.8 * p) : null, pi0 = R0 ? R0 / (1 + R0) : null, alfa = E.alfa / E.vMaks;
+    const fazlalik = v => { const n0 = G.say.get(v) || 0, nd = G.dec.get(v) || 0, n = n0 + nd; if (!pi0 || n < 20) return null;
+      const z = (n0 / n - pi0) / Math.sqrt(pi0 * (1 - pi0) / n), F = nd > 0 ? (n0 / nd) / R0 : Infinity; return { n0, nd, z: +z.toFixed(2), pTek: ustKuyruk(z), F: Number.isFinite(F) ? +F.toFixed(2) : null, anlamli: ustKuyruk(z) < alfa && F >= E.fEnAz }; };
+    const bil = v => { const b = BILINEN_VARSAYILANLAR.filter(x => x.kaynak === G.kaynak && x.deger === v); return b.some(x => x.dayanak === 'yaygın') ? ['bilinen_varsayilan'] : b.length ? ['onceden_gozlenen_kume'] : []; };
+    for (const v of G.say.keys()) { if (v < 1 || v > E.vMaks) continue;
+      const sk = adaySet.has(v) && sekil(v);
+      if (G.n < E.enAzGrup) { if (adaySet.has(v)) G.karar.set(v, { sinif: 'belirlenemez', gerekce: ['kucuk_grup', 'sik_tekrar', ...bil(v)] }); continue; }
+      if (G.rejim === 'ondalikli') { const f = fazlalik(v);
+        if (f && f.anlamli && pay(v) >= E.payEnAz) G.karar.set(v, { sinif: 'olasi_sabit', gerekce: ['ondalik_fazlalik', ...(sk ? ['yerel_tepe'] : []), ...bil(v)], fazlalik: f });
+        else if (sk) G.karar.set(v, { sinif: 'belirlenemez', gerekce: ['yerel_tepe', 'ondalik_fazlalik_yok', ...bil(v)], fazlalik: f }); }
+      else if (sk) G.karar.set(v, { sinif: 'belirlenemez', gerekce: ['yerel_tepe', 'cozunurluk_yetersiz', ...bil(v)] }); }
+    ozet.push({ kaynak: G.kaynak, rejim: G.rejim, donem: `${G.y0}–${G.y1}`, n: G.n, ondalikPay: +p.toFixed(3),
+      kararlar: [...G.karar.entries()].sort((a, b) => a[0] - b[0]).map(([v, k]) => ({ deger: v, pay: +pay(v).toFixed(3), sinif: k.sinif, gerekce: k.gerekce, ...(k.fazlalik ? { F: k.fazlalik.F, z: k.fazlalik.z } : {}) })) });
+  }
+  const siniflar = olaylar.map((e, i) => {
+    const s = segOf[i], g = s ? segAd(s) : `${kaynakAdi(e)}|—`, dq = e.dep_q === 'C' ? ['dusuk_kalite_dep_q_C'] : [];
+    if (!sayi(e.dep)) return { sinif: 'eksik', gerekce: ['derinlik_yok'], grup: g };
+    if (+e.dep === 0) return { sinif: 'sifir_belirsiz', gerekce: ['tam_0_km', ...dq], grup: g };
+    if (e.dep_q === 'A') return { sinif: 'olcum', gerekce: ['katalog_kalite_A'], grup: g };   // Ö5
+    const G = gruplar.get(g), d = +e.dep, k = !ondalik(d) && G ? G.karar.get(Math.round(d)) : null;
+    if (k) return { sinif: k.sinif, gerekce: [...k.gerekce, ...dq], grup: g };
+    if (dq.length) return { sinif: 'dusuk_kalite', gerekce: dq, grup: g };
+    return { sinif: 'olcum', gerekce: [], grup: g };
+  });
+  const sayac = siniflar.reduce((a, s) => (a[s.sinif] = (a[s.sinif] || 0) + 1, a), {});
+  return { siniflar, ozet: ozet.sort((a, b) => a.kaynak.localeCompare(b.kaynak) || a.donem.localeCompare(b.donem)), sayac, surum: SURUM, segmentler: SEG };
+}
+
+// Ö6: bağımsız katalog uyumu (yalnız rapor). ciftler: [{ dep, depBagimsiz, sinif }] → sınıf başına ±tol km uyum oranı ve Wilson %95 GA
+function bagimsizUyum(ciftler, tol = 1) {
+  const W = (k, n, z = 1.96) => { if (!n) return null; const p = k / n, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d, h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d; return [+(c - h).toFixed(3), +(c + h).toFixed(3)]; };
+  const r = {}; for (const c of ciftler) { const s = r[c.sinif] = r[c.sinif] || { n: 0, k: 0 }; s.n++; if (Math.abs(c.dep - c.depBagimsiz) <= tol) s.k++; }
+  return Object.fromEntries(Object.entries(r).map(([s, v]) => [s, { n: v.n, uyum: +(v.k / v.n).toFixed(3), ga95: W(v.k, v.n) }]));
+}
+return { SURUM, ESIK, siniflandir, rejimSegmentleri, BILINEN_VARSAYILANLAR };
+})();
+const DK_SINIF_TR = { olcum: 'ölçüm', olasi_sabit: 'olası sabit derinlik', belirlenemez: 'belirlenemez', eksik: 'derinlik yok', sifir_belirsiz: '0 km (belirsiz)', dusuk_kalite: 'düşük kaliteli çözüm' };
+const DK_GEREKCE_TR = { ondalik_fazlalik: 'ondalık fazlalığı', yerel_tepe: 'yerel tepe', ondalik_fazlalik_yok: 'ondalık fazlalığı yok', cozunurluk_yetersiz: 'çözünürlük yetersiz (tamsayı raporlama)',
+  kucuk_grup: "küçük grup (500'den az olay)", sik_tekrar: 'sık tekrar', bilinen_varsayilan: 'bilinen varsayılan değer', onceden_gozlenen_kume: 'önceden gözlenen küme', katalog_kalite_A: 'katalog kalitesi A',
+  tam_0_km: 'tam 0 km', derinlik_yok: 'derinlik bildirilmemiş', dusuk_kalite_dep_q_C: 'ISC-GEM dep_q = C' };
+let dkSegCache = null;          // { ref, n, seg } — rejim segmentleri tam üründen (events), ürün değişince yeniden
+let lastDerinlikSinif = null;   // { evs, map: Map(olay → {sinif, gerekce, grup}), sayac, surum, iscGecici }
+const dkIscGecici = e => !!e && e.src === 'ISC' && e.dep === 10;   // ISC 1900–1997: veri üretiminde eksik derinlik 10 km yapılmış olabilir
+function dkHesapla(evs) {
+  lastDerinlikSinif = null;
+  if (!historicalMode || !evs || !evs.length) return null;
+  try {
+    if (!dkSegCache || dkSegCache.ref !== events || dkSegCache.n !== events.length) dkSegCache = { ref: events, n: events.length, seg: DK.rejimSegmentleri(events) };
+    const R = DK.siniflandir(evs, { segmentler: dkSegCache.seg });
+    lastDerinlikSinif = { evs, map: new Map(evs.map((e, i) => [e, R.siniflar[i]])), sayac: R.sayac, surum: R.surum, iscGecici: evs.filter(dkIscGecici).length };
+  } catch (err) { console.warn('[derinlik-kalite]', err); lastDerinlikSinif = null; }
+  return lastDerinlikSinif;
+}
+function dkSinifMetni(e) { const s = lastDerinlikSinif && lastDerinlikSinif.map.get(e); if (!s) return null;
+  const g = (s.gerekce || []).map(k => DK_GEREKCE_TR[k] || k).join(', ');
+  return `${DK_SINIF_TR[s.sinif] || s.sinif}${g ? ` (${g})` : ''}${dkIscGecici(e) ? ' — geçici: ISC 10 km değeri veri üretiminde eksik derinlikten doldurulmuş olabilir' : ''}`; }
+function dkSatir(e) { const t = dkSinifMetni(e); return t ? `<br><span style="color:#9ab0c5;font-size:.92em">Derinlik kalitesi: ${t}</span>` : ''; }
+function dkOzetSatiri(evs) {
+  if (!lastDerinlikSinif || lastDerinlikSinif.evs !== evs) dkHesapla(evs);
+  const D = lastDerinlikSinif; if (!D) return '';
+  const sira = ['olcum', 'olasi_sabit', 'belirlenemez', 'eksik', 'sifir_belirsiz', 'dusuk_kalite'].filter(k => D.sayac[k]);
+  let h = `<br><span style="color:#9ab0c5" title="Derinlik kalite sınıfı (${D.surum}): derinlik değerinin katalog kaynaklı bir yığılmaya (sabitlenmiş derinlik) ait olma olasılığını belirtir; fiziksel yorum değildir. Hiçbir hesap bu sınıfları kullanmaz.">🧭 Derinlik kalitesi (2.0.0-aday): ` +
+    sira.map(k => `${DK_SINIF_TR[k]} ${D.sayac[k].toLocaleString('tr-TR')}`).join(' · ') + `</span>`;
+  if (D.iscGecici) h += `<br><span style="color:#fbbf24;font-size:.92em">⚠ ISC 1900–1997: 10 km derinlikli ${D.iscGecici.toLocaleString('tr-TR')} olayın sınıfı geçicidir — veri üretiminde eksik derinlikler 10 km'ye çevrilmiş olabilir; düzeltme bekleniyor.</span>`;
+  return h; }
+
 function parseEMSCText(text) {
   return text.split('\n')
     .filter(l => l.trim() && !l.startsWith('#') && l.includes('|'))
@@ -9251,7 +9375,7 @@ function updateEqList() {
     const dateStr = e.time.toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
     return `<div class="eqlist-row" onclick="focusEq(${i})">
       <span class="mag" style="color:${col}">${magNum.toFixed(1)}</span>
-      <span class="dep">${e.dep==null ? '—' : e.dep.toFixed(0)+'km'}</span>
+      <span class="dep"${(t => t ? ` title="Derinlik kalitesi: ${t.replace(/"/g, '&quot;')}"` : '')(dkSinifMetni(e))}>${e.dep==null ? '—' : e.dep.toFixed(0)+'km'}</span>
       <span class="time">${(e.place||'EMSC Region')} · ${dateStr}</span>
     </div>`;
   }).join('');
@@ -9930,6 +10054,7 @@ function renderRegionInfo() {
   { const c = regionCatalog();   // Aşama 3: istatistiklerin GERÇEK kaynağı
     line += `<br><span style="color:#38bdf8">📊 Analiz kataloğu: <b>${catLabel(c)}</b>, N = <b>${statsEvs.length.toLocaleString('tr-TR')}</b>${c.method !== 'none' ? ` (ham ${regionEvents.length.toLocaleString('tr-TR')})` : ''}</span>` +
       (c.note ? `<br><span style="color:#fbbf24">⚠ ${c.note}</span>` : ''); }
+  line += dkOzetSatiri(regionEvents);   // 2.0.0-aday derinlik kalite özeti (yalnız Tarihsel Katalog)
   line += `<br>${computeRegionStatsLine(statsEvs, regionOrderUsed, regionCapped, regAreaKm2)}`;
   info.innerHTML = line;
   syncDeclusterBtn();
@@ -10121,6 +10246,7 @@ async function fetchRegionEventsFromHistorical(bounds) {
     e.lat >= bounds.getSouth() && e.lat <= bounds.getNorth() && e.lon >= bounds.getWest() && e.lon <= bounds.getEast() &&
     (!magMin || (e.mw??e.mag) >= +magMin) && (!magMax || (e.mw??e.mag) <= +magMax) && dS.test(e.dep)).length) : null;
   regionEvents = evs; // TAM küme — limit/cap yok, Mc/b tüm yüzyılı yansıtır
+  dkHesapla(evs);     // 2.0.0-aday derinlik kalite sınıfları (yalnız etiket; hesaplara girmez)
   if (regionLayer) map.removeLayer(regionLayer);
   regionLayer = L.layerGroup();
   const visibleSample = timeBalancedSample(evs, VISUAL_SAMPLE_CAP); // sadece GÖRSEL çizim örneklenir
@@ -10131,7 +10257,7 @@ async function fetchRegionEventsFromHistorical(bounds) {
     }).bindPopup(
       `<b style="color:#38bdf8">Mw ${mVal.toFixed(1)}</b>` +
       `<br><span style="color:#aaa">${e.place||'—'}</span>` +
-      `<br>Depth: ${e.dep==null ? 'bilinmiyor (pre-instrumental)' : e.dep.toFixed(0)+' km'}` +
+      `<br>Depth: ${e.dep==null ? 'bilinmiyor (pre-instrumental)' : e.dep.toFixed(0)+' km'}` + dkSatir(e) +
       `<br><span style="color:#666">${dfmt(e.time)}</span>`
     ).addTo(regionLayer);
   });
@@ -10279,7 +10405,7 @@ async function fetchRegionEventsFromHKHistorical(bounds) {
       }).bindPopup(
         `<b style="color:#f472b6">Mw ${e.mag.toFixed(1)}</b>` +
         `<br><span style="color:#aaa">${e.place}</span>` +
-        `<br>Depth: ${e.dep==null ? 'bilinmiyor (pre-instrumental)' : e.dep.toFixed(0)+' km'}` +
+        `<br>Depth: ${e.dep==null ? 'bilinmiyor (pre-instrumental)' : e.dep.toFixed(0)+' km'}` + dkSatir(e) +
         `<br><span style="color:#666">${dfmt(e.time)}</span>`
       ).addTo(regionLayer);
     });
@@ -10760,7 +10886,7 @@ function redrawRegionMarkers() {
       }).bindPopup(
         `<b style="color:#38bdf8">Mw ${mVal.toFixed(1)}</b>` +
         `<br><span style="color:#aaa">${e.place||'—'}</span>` +
-        `<br>Depth: ${e.dep==null ? 'bilinmiyor (pre-instrumental)' : e.dep.toFixed(0)+' km'}` +
+        `<br>Depth: ${e.dep==null ? 'bilinmiyor (pre-instrumental)' : e.dep.toFixed(0)+' km'}` + dkSatir(e) +
         `<br><span style="color:#666">${dfmt(e.time)}</span>`
       ).addTo(regionLayer);
     });
@@ -12272,14 +12398,18 @@ function exportRegionCSV() {
   if (rbP) lines.push(`# Reasenberg (1985, dinamik, zmap): rb_class = S tekil | R küme temsilcisi | D bağımlı (fiziksel artçı demek değildir); rb_sub = D- temsilciden önce | D+ sonra | D0 aynı an; rb_cluster = küme kimliği (−1: yok)`);
   const anaSet = new Set(applyGk74Filter(regionEvents));
   lines.push(`# Analiz kataloğu: ${catLabel()} (N = ${anaSet.size}); in_analysis = 1 bu olay ekrandaki istatistiklere girdi`);
-  lines.push('time_utc,lat,lon,depth_km,mag,mtype,mw,place' + (gkRec ? ',gk74_status,gk74_by_time_utc,gk74_by_mag,gk74_by_role' : '') + (rbP ? ',rb_class,rb_sub,rb_cluster' : '') + ',in_analysis');
+  if (!lastDerinlikSinif || lastDerinlikSinif.evs !== regionEvents) dkHesapla(regionEvents);
+  const dkP = lastDerinlikSinif && lastDerinlikSinif.evs === regionEvents ? lastDerinlikSinif : null;
+  if (dkP) lines.push(`# Derinlik kalitesi (${dkP.surum}): depth_class = olcum | olasi_sabit | belirlenemez | eksik | sifir_belirsiz | dusuk_kalite; depth_reason = gerekçe kodları (;); fiziksel yorum değildir, hesaplara girmez. ISC 1900–1997 10 km değerleri geçicidir (veri üretiminde eksik derinlik 10 km yapılmış olabilir).`);
+  lines.push('time_utc,lat,lon,depth_km,mag,mtype,mw,place' + (gkRec ? ',gk74_status,gk74_by_time_utc,gk74_by_mag,gk74_by_role' : '') + (rbP ? ',rb_class,rb_sub,rb_cluster' : '') + ',in_analysis' + (dkP ? ',depth_class,depth_reason' : ''));
   regionEvents.forEach(e => {
     const dep = e.dep==null ? '' : e.dep.toFixed(1);
     const place = (e.place||'').replace(/"/g,'""');
     let gk = '';
     if (gkRec) { const r = gkRec.get(e); gk = r ? `,${r.status},${r.by ? r.by.time.toISOString() : ''},${r.by ? (r.by.mw ?? r.by.mag ?? '') : ''},${r.byRole || ''}` : ',,,,'; }
     const rr = rbRole ? rbRole.get(e) : null, rb = rbRole ? (rr ? `,${rr.cls},${rr.sub || ''},${rr.cid}` : ',,,') : '';
-    lines.push(`${e.time.toISOString()},${e.lat},${e.lon},${dep},${e.mag??''},${e.mtype||''},${e.mw??e.mag??''},"${place}"` + gk + rb + `,${anaSet.has(e) ? 1 : 0}`);
+    const dk = dkP ? (s => s ? `,${s.sinif},${(s.gerekce || []).join(';')}` : ',,')(dkP.map.get(e)) : '';
+    lines.push(`${e.time.toISOString()},${e.lat},${e.lon},${dep},${e.mag??''},${e.mtype||''},${e.mw??e.mag??''},"${place}"` + gk + rb + `,${anaSet.has(e) ? 1 : 0}` + dk);
   });
   const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
