@@ -1382,6 +1382,12 @@
   <svg id="tmSvg" viewBox="0 0 660 200" preserveAspectRatio="xMidYMid meet" style="display:block;margin:0 auto;width:100%;height:auto;max-width:660px"></svg>
   <div class="tmStats" id="tmStats">—</div>
   <div class="tmStats" id="tmSelected" style="min-height:1em;">💡 Bir noktaya tıklayın veya üzerine gelin → tarihi burada görün</div>
+  <!-- 2026-11-29: Derinlik–zaman paneli (Konstantinou 2022, JVGR 427, 107572, Şekil 2 tarzı). M–t ile ortak zaman ekseni; yalnız görsel; varsayılan kapalı -->
+  <div id="dtCtl" style="font-size:.72rem;color:#9ab0c5;margin-top:6px;" title="Hiposantr derinliği–zaman grafiği (Konstantinou 2022, Şekil 2 tarzı): derinlik aşağı doğru artar, renk büyüklüğü sürekli ölçekte gösterir. Derinlik kalitesi (2.0.0-aday) işaretçi biçimiyle gösterilir. Yalnız görseldir; hiçbir hesabı değiştirmez."><label style="cursor:pointer"><input type="checkbox" id="dtOn" onchange="dtChange()" style="vertical-align:middle;"> 🕳️ Derinlik–zaman <span style="color:#666">(Konstantinou 2022, Şekil 2 tarzı)</span></label></div>
+  <div id="dtWrap" style="display:none">
+    <svg id="tmSvgD" viewBox="0 0 660 232" preserveAspectRatio="xMidYMid meet" style="display:block;margin:4px auto 0;width:100%;height:auto;max-width:660px"></svg>
+    <div class="tmStats" id="dtNote" style="font-size:.68rem;color:#9ab0c5;line-height:1.45;"></div>
+  </div>
   </div><div class="tmCol tmColB">
 
   <div style="border-top:1px solid #2a2a2a;margin-top:10px;padding-top:8px;">
@@ -7613,6 +7619,86 @@ function renderTimeMag(evList) {
   renderSensTable(evB, Mc, csB);
   if (csB) renderGutenbergRichterCS(csB); else renderGutenbergRichter(evB, Mc);
   try { renderBenioff(evList, Mc, cs); } catch (e) { console.warn('[benioff]', e); }
+  try { renderDepthTime(); } catch (e) { console.warn('[derinlik-zaman]', e); }   // 2026-11-29: yalnız görsel, varsayılan kapalı
+}
+
+// ══════════════════════════════════════════
+// DERİNLİK–ZAMAN PANELİ (2026-11-29). Konstantinou, K.I. (2022) Multiyear temporal variation of b-values at Alaskan volcanoes,
+// J. Volcanol. Geotherm. Res. 427, 107572 — Şekil 2 tarzı: hiposantr derinliği–zaman, derinlik aşağı doğru artar, renk = büyüklük
+// (sürekli ölçek; burada viridis, algısal olarak düzgün ve renk körlüğüne uygun). M–t ile ORTAK zaman ekseni (tmSharedAxis; aynı 660 px
+// genişlik ve yatay kenar boşlukları → yıllar alt alta hizalı). Derinlik kalitesi (2.0.0-aday, #52; yalnız Tarihsel Katalog + bölge)
+// işaretçi BİÇİMİYLE: ● ölçüm · ○ olası sabit · □ belirlenemez · ◇ 0 km (belirsiz) · soluk ● düşük kaliteli çözüm; derinliği bilinmeyen
+// olay alt şeritte kısa çizgi (asla 0 km çizilmez). Derinlik ekseni %99,5 yüzdelikte kesilir; daha derin olaylar alt kenarda ▼ ve sayılır.
+// Çizim örneklemi gorselOrneklem (zaman dengeli 3000 + M ≥ 5 tümü). YALNIZ GÖRSEL — hiçbir hesap bu paneli kullanmaz. Varsayılan kapalı.
+const DT_VIRIDIS = ['#440154', '#482878', '#3e4a89', '#31688e', '#26828e', '#1f9e89', '#35b779', '#6ece58', '#b5de2b', '#fde725'];
+function dtRenk(u) { u = Math.max(0, Math.min(1, Number.isFinite(u) ? u : 0)); const n = DT_VIRIDIS.length - 1, k = u * n, i = Math.min(n - 1, Math.floor(k)), f = k - i;
+  const h = c => [1, 3, 5].map(j => parseInt(c.substr(j, 2), 16)), a = h(DT_VIRIDIS[i]), b = h(DT_VIRIDIS[i + 1]);
+  return '#' + a.map((v, j) => Math.round(v + (b[j] - v) * f).toString(16).padStart(2, '0')).join(''); }
+function dtChange() { const on = document.getElementById('dtOn').checked; document.getElementById('dtWrap').style.display = on ? '' : 'none'; if (on) renderDepthTime(); }
+function dtNiceStep(span) { return span <= 12 ? 2 : span <= 25 ? 5 : span <= 60 ? 10 : span <= 150 ? 25 : span <= 300 ? 50 : 100; }
+function renderDepthTime() {
+  const cb = document.getElementById('dtOn'), svg = document.getElementById('tmSvgD'), note = document.getElementById('dtNote');
+  if (!cb || !svg || !note || !cb.checked) return null;
+  const evList = (typeof lastTmEvList !== 'undefined' && lastTmEvList) || [];
+  if (!evList.length || !tmSharedAxis) { svg.innerHTML = ''; note.textContent = 'Derinlik–zaman: çizilecek olay yok.'; window.lastDepthTime = null; return null; }
+  const W = 660, H = 232, PAD_L = 40, PAD_R = 14, PAD_T = 30, STRIP = 16, PAD_B = 20 + STRIP, plotW = W - PAD_L - PAD_R, plotH = H - PAD_T - PAD_B;
+  const t0 = tmSharedAxis.t0, t1 = tmSharedAxis.t1 > t0 ? tmSharedAxis.t1 : t0 + 1, x = t => PAD_L + Math.max(0, Math.min(1, (t - t0) / (t1 - t0))) * plotW;
+  const mOf = e => e.mw ?? e.mag, esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // Derinlik aralığı: tam listeden (örneklemden değil); üst sınır %99,5 yüzdelik, alt sınır min(0, en sığ)
+  const deps = evList.map(e => e.dep).filter(Number.isFinite).sort((a, b) => a - b), nBil = evList.length - deps.length;
+  const yuz = p => deps[Math.min(deps.length - 1, Math.max(0, Math.ceil(p * deps.length) - 1))];
+  let dTop = deps.length ? Math.min(0, deps[0]) : 0, dBot = deps.length ? Math.max(yuz(0.995), dTop + 1) : 10;
+  const st = dtNiceStep(dBot - dTop); dTop = Math.floor(dTop / st) * st; dBot = Math.ceil(dBot / st) * st; if (dBot <= dTop) dBot = dTop + st;
+  const y = d => PAD_T + (Math.min(d, dBot) - dTop) / (dBot - dTop) * plotH;
+  // Büyüklük renk aralığı: tam listenin en küçük–en büyük büyüklüğü
+  const ms = evList.map(mOf).filter(Number.isFinite), mLo = ms.length ? Math.min(...ms) : 0, mHi = ms.length ? Math.max(...ms) : 1, u = m => (m - mLo) / Math.max(1e-9, mHi - mLo);
+  // Derinlik kalitesi: sitenin #52 sınıflandırması (regionEvents üzerinden; açılır pencere, liste ve CSV ile AYNI sınıflar)
+  let D = null;
+  if (historicalMode && regionRect && typeof regionEvents !== 'undefined' && regionEvents && regionEvents.length) {
+    if (!lastDerinlikSinif || lastDerinlikSinif.evs !== regionEvents) dkHesapla(regionEvents);
+    D = lastDerinlikSinif && lastDerinlikSinif.evs === regionEvents ? lastDerinlikSinif : null; }
+  const sinif = e => { const s = D && D.map.get(e); return s ? s.sinif : null; };
+  const ornek = gorselOrneklem(evList).slice().sort((a, b) => mOf(a) - mOf(b));
+  let g = '', pts = '', strip = '', nDerin = 0, nBilOrn = 0; const sayK = {};
+  // Izgara: derinlik çizgileri + yıl çizgileri (M–t ile aynı x dönüşümü)
+  for (let d = dTop; d <= dBot + 1e-9; d += st) { const yy = y(d).toFixed(1), ly = d === dTop ? +yy + 7 : d >= dBot - 1e-9 ? +yy - 1 : +yy + 3;   // uç etiketler çizim içine
+    g += `<line x1="${PAD_L}" x2="${W - PAD_R}" y1="${yy}" y2="${yy}" stroke="#2a2a2a" stroke-width="0.5"/><text x="${PAD_L - 4}" y="${ly.toFixed(1)}" fill="#888" font-size="9" text-anchor="end">${d}</text>`; }
+  // Zaman etiketleri M–t ile AYNI fonksiyondan (timeAxisTicks) → dikey ızgara ve etiketler M–t ile birebir aynı x'te
+  const xT = timeAxisTicks(t0, t1);
+  xT.forEach((tk, i) => { const xx = x(tk.t).toFixed(1), an = i === 0 ? 'start' : i === xT.length - 1 ? 'end' : 'middle';
+    g += `<line x1="${xx}" x2="${xx}" y1="${PAD_T}" y2="${PAD_T + plotH}" stroke="#2a2a2a" stroke-width="0.5"/><text x="${xx}" y="${H - 6}" fill="#888" font-size="9" text-anchor="${an}">${tk.label}</text>`; });
+  ornek.forEach(e => { const m = mOf(e), t = e.time.getTime(), xx = x(t).toFixed(1), c = dtRenk(u(m)), S = sinif(e);
+    const ip = `${new Date(t).toISOString().slice(0, 16).replace('T', ' ')} UTC · M${Number.isFinite(m) ? m.toFixed(1) : '?'} · derinlik ${Number.isFinite(e.dep) ? e.dep.toFixed(1) + ' km' : 'bilinmiyor'}${S ? ' · ' + (DK_SINIF_TR[S] || S) : ''}`;
+    const on = `onclick="tmSelectPoint(${t},${Number.isFinite(m) ? m.toFixed(2) : 0})" style="cursor:pointer"`;
+    if (!Number.isFinite(e.dep)) { nBilOrn++; strip += `<line x1="${xx}" x2="${xx}" y1="${PAD_T + plotH + 8}" y2="${PAD_T + plotH + STRIP}" stroke="${c}" stroke-width="1.2" ${on}><title>${esc(ip)}</title></line>`; return; }
+    const derin = e.dep > dBot, yy = (derin ? PAD_T + plotH - 2 : y(e.dep)).toFixed(1); if (derin) nDerin++;
+    const k = S || 'olcum'; sayK[k] = (sayK[k] || 0) + 1; const tt = `<title>${esc(ip)}</title>`;
+    if (derin) pts += `<path d="M${xx} ${+yy + 2}l-3 -5h6z" fill="${c}" ${on}>${tt}</path>`;
+    else if (k === 'olasi_sabit') pts += `<circle cx="${xx}" cy="${yy}" r="2.6" fill="none" stroke="${c}" stroke-width="1.1" ${on}>${tt}</circle>`;
+    else if (k === 'belirlenemez') pts += `<rect x="${(+xx - 2.2).toFixed(1)}" y="${(+yy - 2.2).toFixed(1)}" width="4.4" height="4.4" fill="none" stroke="${c}" stroke-width="1" ${on}>${tt}</rect>`;
+    else if (k === 'sifir_belirsiz') pts += `<path d="M${xx} ${+yy - 3}l3 3-3 3-3-3z" fill="none" stroke="${c}" stroke-width="1" ${on}>${tt}</path>`;
+    else if (k === 'dusuk_kalite') pts += `<circle cx="${xx}" cy="${yy}" r="2.2" fill="${c}" fill-opacity="0.3" stroke="${c}" stroke-width="0.6" stroke-dasharray="1.2,1" ${on}>${tt}</circle>`;
+    else pts += `<circle cx="${xx}" cy="${yy}" r="2.2" fill="${c}" fill-opacity="0.85" ${on}>${tt}</circle>`; });
+  // Renk çubuğu (üstte; çizim genişliği M–t ile aynı kalsın diye sağ kenar boşluğu değiştirilmez)
+  const cbX = PAD_L + plotW * 0.52, cbW = plotW * 0.40, cbY = 9; let cbar = '';
+  for (let i = 0; i < 40; i++) cbar += `<rect x="${(cbX + i * cbW / 40).toFixed(1)}" y="${cbY}" width="${(cbW / 40 + 0.4).toFixed(1)}" height="6" fill="${dtRenk(i / 39)}"/>`;
+  const f1 = v => v.toFixed(1);
+  cbar += `<text x="${(cbX - 10).toFixed(1)}" y="${cbY + 6}" fill="#9ab0c5" font-size="9" text-anchor="end">M</text><text x="${cbX.toFixed(1)}" y="${cbY + 17}" fill="#888" font-size="8" text-anchor="start">${f1(mLo)}</text>`
+    + `<text x="${(cbX + cbW / 2).toFixed(1)}" y="${cbY + 17}" fill="#888" font-size="8" text-anchor="middle">${f1((mLo + mHi) / 2)}</text><text x="${(cbX + cbW).toFixed(1)}" y="${cbY + 17}" fill="#888" font-size="8" text-anchor="end">${f1(mHi)}</text>`;
+  const eks = `<text x="10" y="${(PAD_T + plotH / 2).toFixed(1)}" fill="#9ab0c5" font-size="9" transform="rotate(-90 10 ${(PAD_T + plotH / 2).toFixed(1)})" text-anchor="middle">Derinlik (km)</text>`
+    + `<text x="${PAD_L - 4}" y="${PAD_T + plotH + STRIP - 1}" fill="#888" font-size="7" text-anchor="end">yok</text>`
+    + `<text x="${PAD_L}" y="${cbY + 6}" fill="#9ab0c5" font-size="9">Derinlik–zaman</text>`;
+  svg.innerHTML = `<rect x="${PAD_L}" y="${PAD_T}" width="${plotW}" height="${plotH}" fill="none" stroke="#333" stroke-width="0.6"/>` + g + pts + strip + cbar + eks;
+  const KS = ['olcum', 'olasi_sabit', 'belirlenemez', 'sifir_belirsiz', 'dusuk_kalite'], IS = { olcum: '●', olasi_sabit: '○', belirlenemez: '□', sifir_belirsiz: '◇', dusuk_kalite: 'soluk ●' };
+  note.innerHTML = `Renk: büyüklük (Mw varsa Mw), sürekli ölçek ${f1(mLo)}–${f1(mHi)} · Derinlik ekseni ${dTop}–${dBot} km (%99,5 yüzdelik)`
+    + (nDerin ? ` · ▼ daha derin ${nDerin} olay alt kenarda` : '')
+    + ` · derinliği bilinmeyen <b>${nBil}</b> olay${nBil ? ' (alt şerit; 0 km çizilmez)' : ''}`
+    + (ornek.length < evList.length ? ` · çizim: ${VISUAL_SAMPLE_CAP} olaylık zaman dengeli örneklem + M ≥ ${GORSEL_KORU_M} olayların tümü (${ornek.length}/${evList.length})` : '')
+    + '<br>' + (D ? `Derinlik kalitesi (${esc(D.surum)}): ` + KS.filter(k => sayK[k]).map(k => `${IS[k]} ${DK_SINIF_TR[k]} ${sayK[k]}`).join(' · ') + ' (çizilen noktalar) — fiziksel yorum değildir'
+      : 'Derinlik kalite sınıfları yalnız Tarihsel Katalog bölge analizinde hesaplanır; burada bütün noktalar ● ile çizilir.')
+    + ' · Kaynak: Konstantinou (2022, JVGR 427, 107572), Şekil 2 tarzı.';
+  window.lastDepthTime = { n: evList.length, ornek: ornek.length, cizilen: ornek.length - nBilOrn, bilinmeyen: nBil, bilinmeyenOrnek: nBilOrn, derin: nDerin, dTop, dBot, mLo, mHi, sinif: sayK, kalite: !!D, t0, t1 };
+  return window.lastDepthTime;
 }
 
 // ── Artçı dizisi başına p ve b (2026-10-12) ─────────────────────────────────────────────────────
