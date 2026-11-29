@@ -127,3 +127,31 @@ LB=<leaflet klasörü> node scripts/tarayici/poster_olgular.js                  
 node analysis/2026-11-29_poster_motoru/ornek_uret.mjs                                   # örnek metinler
 LB=<leaflet klasörü> SP=<çıktı> node scripts/tarayici/poster_ornek.js                  # örnek posterler
 ```
+
+---
+
+## 10. Aşama 2 — siteye entegrasyon (kullanıcı kararları, 2026-11-29)
+
+| Karar | Uygulama |
+|---|---|
+| 1. Nötr, alan odaklı başlık ve giriş | Motor varsayılanı (`K0`, `K1`). Eski "… Depremi Öncesi" başlığı ve sabit öncül sorusu yalnızca motor yüklenemezse devreye giren yedektir. Elle girilen metin her zaman önceliklidir. |
+| 2. Eşikler uyarı kuralıdır | Eşik altı veri sonucu engellemez; "Eşik altı veri: … sonuç sınırlıdır" notuyla sunulur (`K8-once-az`). Karşılaştırma yalnızca 3'ten az pencere varsa yapılmaz (`K8-once-hesaplanamadi`). |
+| 3. Ana şok kullanıcı seçimiyle | Poster panelinde "Ana şok" seçicisi (`posterMsSel`): katalogdaki en büyük 8 olay aday olarak listelenir, hiçbiri otomatik seçilmez. `posterMainshock()` yalnızca seçimi döndürür. Seçim yoksa poster bölgesel ve betimleyici olur; haritadaki yıldız "en büyük olay" diye etiketlenir. b(t) panelinin gri bandı ve Zamansal Pencere Uyarısı (#40) aynı olay için **aynen hesaplanır**; seçim yoksa metinlerde "en büyük olay" diye anılır (`posterMainshockAuto`, `btNoun`). |
+| 4. Kısa ve uzun metin | Her kuralın `kisa` (poster) ve `uzun` (uygulama) metni var. Uygulamada "🔬 Bilimsel yorum (ayrıntılı)" düğmesi uzun metinleri kural kimlikleriyle gösterir. |
+| 5. Dönemlerin ayrılması | Başlık = analiz dönemi (M ≥ Mc olaylar). Veri ve Yöntem kutusunda "Dönemler" maddesi: katalog / analiz / Şekil 3 / yoğun kayıt. Seyrek erken kayıt sınırlılık olarak yazılır (`S5`). |
+| 6. Yazar ve kurum | Boşsa posterde yer tutucu basılmaz. |
+| 7. TR/EN aynı sonuçlardan | `posterOlgular()` bir kez okur; motor iki dili aynı olgulardan üretir. |
+
+**Hesap ilkesi:**
+- `posterOlgular()` yalnızca mevcut değerleri okur: `regionEvents` ya da analiz kataloğu, `lastGrSimple`, `lastBts`, `bCiDiffSig`.
+- b(t) serisi, #40 öncesi `main` ile 48/48 durumda birebir aynı.
+- Motor `import()` ile yüklenir; yüklenemezse ya da yasaklı iddia denetiminden geçmezse poster eski metinleri kullanır.
+
+**Kalan sınırlar:**
+- 1920×1080 slaytta ana şok seçiliyken Sonuçlar kutusuna en fazla 1–2 madde sığıyor (Durum C ve sınırlılıklar düşebiliyor; tam metin uygulamada).
+- Zamana bağlı tamlık (Mc(t)) modunda motor devre dışı; eski metinler kullanılır.
+- AMR testi kendi ana şokunu kullanmayı sürdürür; aday listesinde "· AMR" olarak işaretlidir.
+
+**Testler:**
+- `scripts/poster_motoru_tests/yorum_motoru.test.mjs`: 36 test. Olgular sitenin `posterOlgular()` fonksiyonundan çıkarıldı (`olgular/<bölge>.json` seçimsiz, `<bölge>_anasok.json` seçili).
+- `scripts/tarayici/poster_a2.js`: uçtan uca tarayıcı testi. Metin alanlarına hiçbir şey yazılmaz; 4 bölge için seçimsiz TR/EN ve seçili TR posterler (`ornek_poster/`), panel uyarı kutusu ve ayrıntılı yorum alanı kontrol edilir.

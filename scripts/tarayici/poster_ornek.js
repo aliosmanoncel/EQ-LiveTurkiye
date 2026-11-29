@@ -1,4 +1,4 @@
-// Poster motoru — örnek poster üretimi (CI dışı, elle; 2026-11-29). Motor çıktısı (analysis/2026-11-29_poster_motoru/ornek/<bölge>_<dil>.json)
+// [AŞAMA 1 — yerini scripts/tarayici/poster_a2.js aldı] Poster motoru — örnek poster üretimi (CI dışı, elle; 2026-11-29). Motor çıktısı (analysis/2026-11-29_poster_motoru/ornek/<bölge>_<dil>.json)
 // posterin MEVCUT elle düzenlenebilir alanlarına (posterTitle, posterEvent, posterIntro, posterMessage, posterResults) yalnız bu test
 // tarayıcısında yazılır ve AGU posteri TR / EN üretilir. index.html değişmez. Çıktı: <SP>/poster_<bölge>_<dil>.png
 // Aşağıdaki açıklama olgu çıkarıcıdan devralınmıştır: Sitenin KENDİ hesaplarıyla (index.html, değiştirilmeden) fikstür

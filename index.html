@@ -1314,8 +1314,9 @@
       <label for="posterRegion">Bölge adı</label><input id="posterRegion" placeholder="ör. Oklahoma, ABD" style="background:#111;border:1px solid #334;color:#e2e8f0;border-radius:3px;font-size:.95em;padding:1px 4px;">
       <label for="posterTitle">Başlık</label><input id="posterTitle" placeholder="boş: “Bölge: Zamana Bağlı Tamlık ile b-Değeri ve Deprem Tekrarlanma Analizi”" style="background:#111;border:1px solid #334;color:#e2e8f0;border-radius:3px;font-size:.95em;padding:1px 4px;">
       <label for="posterEvent">Alt satır</label><input id="posterEvent" placeholder="alt başlık, ör. A retrospective, protocol-based test of b-value, Benioff strain and AMR (isteğe bağlı)" style="background:#111;border:1px solid #334;color:#e2e8f0;border-radius:3px;font-size:.95em;padding:1px 4px;">
-      <label for="posterAuthor">Yazar</label><input id="posterAuthor" placeholder="Yazar Adı Soyadı (zorunlu)" style="background:#111;border:1px solid #334;color:#e2e8f0;border-radius:3px;font-size:.95em;padding:1px 4px;">
-      <label for="posterAffil">Unvan / kurum</label><input id="posterAffil" placeholder="Unvan · Kurum / Üniversite / Bölüm" style="background:#111;border:1px solid #334;color:#e2e8f0;border-radius:3px;font-size:.95em;padding:1px 4px;">
+      <label for="posterMsSel" title="Ana şok yalnızca sizin seçiminizle belirlenir (en büyük olay otomatik ana şok sayılmaz). Seçilmezse poster bölgesel ve betimleyici hazırlanır. Liste katalogdaki en büyük 8 olaydır.">Ana şok</label><select id="posterMsSel" onfocus="posterMsFill()" onmousedown="posterMsFill()" onchange="posterMsChange()" style="background:#111;border:1px solid #334;color:#e2e8f0;border-radius:3px;font-size:.72rem"><option value="">— seçilmedi: bölgesel, betimleyici —</option></select>
+      <label for="posterAuthor">Yazar</label><input id="posterAuthor" placeholder="Yazar adı (boşsa posterde yazılmaz)" style="background:#111;border:1px solid #334;color:#e2e8f0;border-radius:3px;font-size:.95em;padding:1px 4px;">
+      <label for="posterAffil">Unvan / kurum</label><input id="posterAffil" placeholder="Unvan · Kurum (boşsa posterde yazılmaz)" style="background:#111;border:1px solid #334;color:#e2e8f0;border-radius:3px;font-size:.95em;padding:1px 4px;">
       <details class="pdet" style="grid-column:1/-1;">
         <summary>📝 İçerik ve metinler <span class="pdet-note">Sonuçlar, giriş, şekil altyazıları, teşekkür, iletişim, ana mesaj · boş alanlar otomatik doldurulur</span></summary>
         <div class="pdet-grid">
@@ -1362,6 +1363,9 @@
     </details>
     <div id="posterFitNote" style="margin-top:3px;color:#f59e0b;"></div>
     <div id="posterIdNote" style="margin-top:4px;color:#fbbf24;"></div>
+    <!-- 2026-11-29 Poster motoru Aşama 2: uygulamada ayrıntılı bilimsel açıklama (posterde kısa özet) -->
+    <div style="margin-top:4px"><button type="button" onclick="posterYorumGoster(true)" style="background:#1e293b;color:#cbd5e1;border:1px solid #334;border-radius:4px;font-size:.72rem;cursor:pointer" title="Poster metninin dayandığı kurallar ve ayrıntılı açıklama; posterde kısa sürümleri kullanılır. Hiçbir değer yeniden hesaplanmaz.">🔬 Bilimsel yorum (ayrıntılı)</button></div>
+    <div id="posterYorum" style="display:none;margin-top:4px;padding:5px 7px;border:1px solid #2a2a3a;border-radius:5px;line-height:1.45;color:#9ab0c5"></div>
     <div style="margin-top:3px;color:#666;">Kimlik kuralı: yazar, kurum, fotoğraf ve logo kullanıcıya aittir ve yalnızca bu tarayıcıda saklanır; kodda kimse adına varsayılan kimlik yoktur. Başkasının adı, fotoğrafı veya kurumsal aidiyeti, o kişinin yazarı olmadığı bir posterde kullanılmamalıdır.
     </div>
   </details>
@@ -2690,17 +2694,17 @@ function btLeakInfo(series, tMS, tolMs = 1000) {
 // Uyarı kutusu (b(t) istatistik alanı). mw: ana şok pencere özeti (msWin), anchor: 'mean' | 'mid' | 'end'.
 function btLeakHtml(mw, anchor) {
   if (!mw || !mw.leak) return '';
-  const lk = mw.leak, M = 'M' + mw.m.toFixed(1), dt = t => new Date(t).toISOString().slice(0, 10), f2 = v => Number.isFinite(v) ? v.toFixed(2).replace('.', ',') : '—';
-  const cmp = Number.isFinite(lk.bClean) ? ` Karşılaştırma: ana şoku içermeyen son ${lk.nClean} pencerenin b ortancası ${f2(lk.bClean)}.` : '';
-  if (anchor === 'end') return `<div class="btLeakBox" style="margin:4px 0;padding:4px 7px;border-left:3px solid #16a34a;background:rgba(22,163,74,.08);font-size:.85em;color:#a7c7b0">✓ Nedensel zaman damgası (pencere sonu): hiçbir pencere ${M} ana şokundan (${dt(mw.tMS)}) önceye taşmıyor; ana şok çizgisinin solundaki her nokta yalnız o ana kadarki olaylardan hesaplandı.</div>`;
+  const lk = mw.leak, M = 'M' + mw.m.toFixed(1), AS = btNoun(!!mw.secili, M), dt = t => new Date(t).toISOString().slice(0, 10), f2 = v => Number.isFinite(v) ? v.toFixed(2).replace('.', ',') : '—';
+  const cmp = Number.isFinite(lk.bClean) ? ` Karşılaştırma: ${AS.acc} içermeyen son ${lk.nClean} pencerenin b ortancası ${f2(lk.bClean)}.` : '';
+  if (anchor === 'end') return `<div class="btLeakBox" style="margin:4px 0;padding:4px 7px;border-left:3px solid #16a34a;background:rgba(22,163,74,.08);font-size:.85em;color:#a7c7b0">✓ Nedensel zaman damgası (pencere sonu): hiçbir pencere ${AS.ablM} (${dt(mw.tMS)}) önceye taşmıyor; ${AS.nom} çizgisinin solundaki her nokta yalnız o ana kadarki olaylardan hesaplandı.</div>`;
   if (!lk.n) return '';
   const nm = anchor === 'mid' ? 'ortanca' : 'ortalama', gun = Math.round(lk.days).toLocaleString('tr-TR');
   return `<div class="btLeakBox" style="margin:4px 0;padding:5px 8px;border-left:3px solid #ea580c;background:rgba(234,88,12,.10);font-size:.85em;color:#fed7aa">` +
-    `<b>⚠️ Zamansal Pencere Uyarısı.</b> Pencere ${nm} zamanıyla çizilen <b>${lk.n} pencere</b>, ${M} ana şokunu (${dt(mw.tMS)}) ve sonrasındaki olayları içerdiği hâlde ana şoktan önceki tarihlere çizildi (turuncu taralı alan). ` +
-    `Bunların en erkeni ana şoktan <b>${gun} gün önceye</b> (${dt(lk.tEarly)}) taşınıyor. Bu pencerelerin b ortancası ${f2(lk.bLeak)}.${cmp} ` +
-    `Bu alandaki b değerleri ana şok ve artçı olaylarını içerir; <b>ana şok öncesi (öncül) b değişimi olarak yorumlanmamalıdır.</b> ` +
+    `<b>⚠️ Zamansal Pencere Uyarısı.</b> Pencere ${nm} zamanıyla çizilen <b>${lk.n} pencere</b>, ${AS.accM} (${dt(mw.tMS)}) ve sonrasındaki olayları içerdiği hâlde ${AS.abl} önceki tarihlere çizildi (turuncu taralı alan). ` +
+    `Bunların en erkeni ${AS.abl} <b>${gun} gün önceye</b> (${dt(lk.tEarly)}) taşınıyor. Bu pencerelerin b ortancası ${f2(lk.bLeak)}.${cmp} ` +
+    `Bu alandaki b değerleri ${AS.nom} ve sonrasındaki olayları içerir; <b>${AS.nom} öncesi (öncül) b değişimi olarak yorumlanmamalıdır.</b> ` +
     `Öncül analizlerinde <a href="#" onclick="btUseCausal();return false;" style="color:#fdba74;text-decoration:underline">pencere sonu (nedensel) zaman damgası</a> önerilir; varsayılan damga değiştirilmedi. ` +
-    `Not: ana şoktan hemen sonraki b düşüşü kısmen kısa süreli artçı eksikliğinden (STAI) kaynaklanabilir; katalog tamlığı ve büyüklük türü değişimleri de b(t)'yi etkiler.</div>`;
+    `Not: ${AS.abl} hemen sonraki b düşüşü kısmen kısa süreli artçı eksikliğinden (STAI) kaynaklanabilir; katalog tamlığı ve büyüklük türü değişimleri de b(t)'yi etkiler.</div>`;
 }
 function btUseCausal() { const el = document.getElementById('bAnchorSel'); if (el) { el.value = 'end'; onBAnchorChange(); } }
 // b(t) pencere boyutu (2026-10-25): N = 100 (varsayılan; Öncel & Wilson 2007); az olaylı bölgeler için 50 / 30 / 20,
@@ -3701,22 +3705,22 @@ function renderBvalueTS(evList, Mc, cs, o = {}) {
   // işaretlenir. Pencere zamanı olayların ortalaması olduğundan bu pencereler ana şok çizgisinin SOLUNDA çizilir; ana şok öncesi
   // yorum yalnız bandın solundaki (son olayı ana şoktan önce olan) pencerelerle yapılmalıdır.
   let msShade = '', msWin = null;
-  { const MSb = typeof posterMainshock === 'function' ? posterMainshock() : null;
+  { const MSb = typeof posterMainshockAuto === 'function' ? posterMainshockAuto() : null, AS = MSb ? btNoun(!!MSb.secili, 'M' + MSb.m.toFixed(1)) : null;
     if (MSb) { const wEnd = q => q.t1 ?? (q.t + (q.span || 0)), wBeg = q => q.t0 ?? (q.t - (q.span || 0));
       const mixed = series.filter(q => wEnd(q) >= MSb.t - 1000 && wBeg(q) < MSb.t - 1000), post = series.filter(q => wBeg(q) >= MSb.t - 1000);
       if (mixed.length || post.length) {
         const tA = mixed.length ? Math.min(...mixed.map(q => q.t)) : null, tB = mixed.length ? Math.max(...mixed.map(q => q.t)) : null, tP = post.length ? Math.min(...post.map(q => q.t)) : null;
         const first = mixed.length ? mixed.reduce((a2, q) => q.t < a2.t ? q : a2, mixed[0]) : null;
-        msWin = { n: mixed.length + post.length, nMixed: mixed.length, nPost: post.length, tA: tA ?? tP, tP, t0: first ? (first.t0 ?? null) : null, m: MSb.m, tMS: MSb.t, leak: btLeakInfo(series, MSb.t) };
+        msWin = { n: mixed.length + post.length, nMixed: mixed.length, nPost: post.length, tA: tA ?? tP, tP, t0: first ? (first.t0 ?? null) : null, m: MSb.m, tMS: MSb.t, leak: btLeakInfo(series, MSb.t), secili: !!MSb.secili };
         const rect = (xa, xb, fill, op, tip) => xb - xa > 0.5 ? `<rect x="${xa.toFixed(1)}" y="${PAD_T}" width="${(xb - xa).toFixed(1)}" height="${plotH}" fill="${fill}" fill-opacity="${op}"><title>${tip}</title></rect>` : '';
-        if (mixed.length) msShade += rect(x(tA), post.length ? x(tP) : x(tB), '#6b7280', 0.24, `${mixed.length} pencere M${MSb.m.toFixed(1)} ana şokunu içeriyor (ana şok öncesi ve sonrası olaylar karışık); ilk böyle pencere ${first.t0 ? new Date(first.t0).toISOString().slice(0, 10) : '?'} tarihinde başlıyor`)
+        if (mixed.length) msShade += rect(x(tA), post.length ? x(tP) : x(tB), '#6b7280', 0.24, `${mixed.length} pencere ${AS.accM} içeriyor (${AS.nom} öncesi ve sonrası olaylar karışık); ilk böyle pencere ${first.t0 ? new Date(first.t0).toISOString().slice(0, 10) : '?'} tarihinde başlıyor`)
           + `<text x="${(x(tA) - 2).toFixed(1)}" y="${PAD_T + plotH - 14}" fill="#4b5563" font-size="8" text-anchor="end">M${MSb.m.toFixed(1)} dahil pencereler →</text>`;
         // 2026-11-29 Zamansal Pencere Uyarısı: ana şoku içerip ana şoktan ÖNCEYE çizilen pencereler turuncu tarama
         if (msWin.leak.n) { const pid = 'btLeakHatch_' + (svgB.id || 'b'), xa = x(msWin.leak.tEarly), xb = x(MSb.t);
           if (xb - xa > 0.5) msShade += `<defs><pattern id="${pid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#ea580c" stroke-width="2" stroke-opacity="0.55"/></pattern></defs>`
-            + `<rect class="btLeak" x="${xa.toFixed(1)}" y="${PAD_T}" width="${(xb - xa).toFixed(1)}" height="${plotH}" fill="url(#${pid})"><title>Zamansal Pencere Uyarısı: ${msWin.leak.n} pencere M${MSb.m.toFixed(1)} ana şokunu ve sonrasını içeriyor ama ana şoktan önceye çizildi; en erkeni ${Math.round(msWin.leak.days)} gün önce (${new Date(msWin.leak.tEarly).toISOString().slice(0, 10)}). Öncül b değişimi olarak yorumlanmamalı.</title></rect>`
-            + `<text class="btLeakLbl" x="${(xa - 2).toFixed(1)}" y="${PAD_T + plotH - 25}" fill="#c2410c" font-size="8" font-weight="bold" text-anchor="end">⚠ ${msWin.leak.n} pencere ana şoktan önceye taşıyor →</text>`; }
-        if (post.length) msShade += rect(x(tP), W - PAD_R, '#8b5cf6', 0.08, `${post.length} pencere yalnız ana şok sonrası olaylardan oluşuyor (artçı dönemi)`)
+            + `<rect class="btLeak" x="${xa.toFixed(1)}" y="${PAD_T}" width="${(xb - xa).toFixed(1)}" height="${plotH}" fill="url(#${pid})"><title>Zamansal Pencere Uyarısı: ${msWin.leak.n} pencere ${AS.accM} ve sonrasını içeriyor ama ${AS.abl} önceye çizildi; en erkeni ${Math.round(msWin.leak.days)} gün önce (${new Date(msWin.leak.tEarly).toISOString().slice(0, 10)}). Öncül b değişimi olarak yorumlanmamalı.</title></rect>`
+            + `<text class="btLeakLbl" x="${(xa - 2).toFixed(1)}" y="${PAD_T + plotH - 25}" fill="#c2410c" font-size="8" font-weight="bold" text-anchor="end">⚠ ${msWin.leak.n} pencere ${AS.abl} önceye taşıyor →</text>`; }
+        if (post.length) msShade += rect(x(tP), W - PAD_R, '#8b5cf6', 0.08, `${post.length} pencere yalnız ${AS.nom} sonrası olaylardan oluşuyor (artçı dönemi)`)
           + `<text x="${(x(tP) + 3).toFixed(1)}" y="${PAD_T + 9}" fill="#6d28d9" font-size="8">artçı dönemi</text>`;
       } } }
   svgB.innerHTML = `
@@ -4977,7 +4981,7 @@ function posterIdCheck() {
   if (!posterVal('posterAuthor', '')) miss.push('yazar adı');
   if (!posterVal('posterAffil', '')) miss.push('unvan/kurum');
   if (!im.foto) miss.push('fotoğraf'); if (!im.logo) miss.push('logo');
-  el.textContent = miss.length ? `⚠ Eksik kimlik bilgisi: ${miss.join(', ')}. Boş ad/kurum posterde yer tutucu olarak yazılır; fotoğraf/logo yoksa çizilmez.` : '';
+  el.textContent = miss.length ? `⚠ Eksik kimlik bilgisi: ${miss.join(', ')}. Boş ad/kurum posterde yazılmaz; fotoğraf/logo yoksa çizilmez.` : '';
 }
 function posterSavePrefs() {
   try { const o = {}; POSTER_KEYS.forEach(k => { const el = document.getElementById(k); if (el) o[k] = el.value; });
@@ -5050,14 +5054,89 @@ function posterCapOv(n, def, en, bold) {
 
 // İnce mod (tmMode === 'ince'): b(t) şekli tmSvgB'de adım 1 ile çizilidir; özet lastBtsInce, metinlerde adım 1; başlıkta ek yok, dosya adında "-Adim1-Ince"
 // 2026-10-18: posterin ana şoku — AMR testindeki ana şok; yoksa çalışma kümesindeki en büyük olay (M ≥ 6 ise).
+// 2026-11-29 Poster motoru Aşama 2 (kullanıcı kararı 3): ana şok yalnız KULLANICI SEÇİMİYLE. posterMainshock() seçimi döndürür
+// (yoksa null → bölgesel, betimleyici poster). Panelin gri bandı ve Zamansal Pencere Uyarısı (#40) için başvuru olayı
+// posterMainshockAuto() ile eskisi gibi belirlenir (hesap değişmez); seçilmemişse metinlerde "en büyük olay" diye anılır.
+let posterMsKey = '';   // seçili aday: "t|m" (olay zamanı ms | büyüklük); '' = seçilmedi
+function posterMsEvents() { return (regionRect ? (typeof regionCatalog === 'function' && regionCatalog().kind === 'dep' ? regionEvents : applyGk74Filter(regionEvents)) : lastTmEvList) || []; }
 function posterMainshock() {
+  if (!posterMsKey) return null;
+  const [t, m] = posterMsKey.split('|').map(Number), e = posterMsEvents().find(q => q.time && Math.abs(+q.time - t) < 1000 && Math.abs((q.mw ?? q.mag) - m) < 1e-6);
+  return e ? { t: +e.time, m: e.mw ?? e.mag, lat: e.lat, lon: e.lon, place: e.place || '', mtype: e.mtype || '', magAsil: e.mag, mwYontem: e.mw_method || null, amr: false, secili: true } : null;
+}
+function posterMsCands() { return posterMsEvents().filter(e => e && e.time && Number.isFinite(+(e.mw ?? e.mag))).slice().sort((a, b) => (b.mw ?? b.mag) - (a.mw ?? a.mag) || a.time - b.time).slice(0, 8); }
+function posterMsFill() {
+  const el = document.getElementById('posterMsSel'); if (!el) return;
+  const C = posterMsCands(), am = window.lastAmr && window.lastAmr.ms;
+  el.innerHTML = '<option value="">— seçilmedi: bölgesel, betimleyici —</option>' + C.map(e => { const k = `${+e.time}|${e.mw ?? e.mag}`, tt = (e.mtype || '').toLowerCase();
+    return `<option value="${k}">${new Date(e.time).toISOString().slice(0, 10)} M${(e.mw ?? e.mag).toFixed(1)}${tt && tt !== 'mw' ? ` (${e.mtype} ${(+e.mag).toFixed(1)})` : ''}${e.place ? ' · ' + String(e.place).slice(0, 28) : ''}${am && Math.abs(+e.time - am.t) < 120000 ? ' · AMR' : ''}</option>`; }).join('');
+  el.value = C.some(e => `${+e.time}|${e.mw ?? e.mag}` === posterMsKey) ? posterMsKey : '';
+  if (!el.value) posterMsKey = '';
+}
+function posterMsChange() { const el = document.getElementById('posterMsSel'); posterMsKey = el ? el.value : ''; try { if (typeof tmAnyOpen === 'function' && tmAnyOpen() && regionRect) renderTimeMag(regionEvents); } catch (e) {} posterYorumGoster(false); }
+// Panel metinlerinde başvuru olayının adı: seçiliyse "ana şok", değilse "en büyük olay" (hesap aynı)
+function btNoun(secili, Mtxt) { return secili ? { nom: 'ana şok', acc: 'ana şoku', abl: 'ana şoktan', accM: `${Mtxt} ana şokunu`, ablM: `${Mtxt} ana şokundan` }
+  : { nom: 'en büyük olay', acc: 'en büyük olayı', abl: 'en büyük olaydan', accM: `en büyük olayı (${Mtxt})`, ablM: `en büyük olaydan (${Mtxt})` }; }
+function posterMainshockAuto() {
+  const sel = posterMainshock(); if (sel) return sel;
   // Aşama 4: bağımlı katalogda en büyük olay ana şok değildir (GK74 ana şokları çıkarır) → referans olay ham katalogdan
   const ev = (regionRect ? (regionCatalog().kind === 'dep' ? regionEvents : applyGk74Filter(regionEvents)) : lastTmEvList) || [];
   const am = window.lastAmr && window.lastAmr.ms;
-  if (am) { const e = ev.find(q => q.time && Math.abs(+q.time - am.t) < 120000); return { t: am.t, m: am.m, lat: am.lat, lon: am.lon, place: e && e.place || '', amr: true }; }
+  if (am) { const e = ev.find(q => q.time && Math.abs(+q.time - am.t) < 120000); return { t: am.t, m: am.m, lat: am.lat, lon: am.lon, place: e && e.place || '', amr: true, secili: false }; }
   const big = ev.reduce((a, e) => (e.time && (!a || (e.mw ?? e.mag) > (a.mw ?? a.mag))) ? e : a, null);
   return big && (big.mw ?? big.mag) >= 6 ? { t: +big.time, m: big.mw ?? big.mag, lat: big.lat, lon: big.lon, place: big.place || '', amr: false } : null;
 }
+// 2026-11-29 Poster motoru Aşama 2: olgular — sitenin KENDİ hesaplanmış değerleri okunur, hiçbiri yeniden hesaplanmaz
+// (regionEvents / analiz kataloğu, lastGrSimple, lastBts, posterMainshock, bCiDiffSig). Yorum: lab/poster-motoru/yorum_motoru.mjs.
+// Tek Mc (lastGrSimple) yoksa (ör. zamana bağlı tamlık) null döner → poster eski metinleri kullanır.
+function posterOlgular() {
+  const gr = typeof lastGrSimple !== 'undefined' ? lastGrSimple : null, bt = typeof lastBts !== 'undefined' ? lastBts : null;
+  if (!gr || !bt) return null;
+  const E = posterMsEvents(), ser = bt.ser || bt.series || []; if (!E.length) return null;
+  const iso = t => new Date(t).toISOString(), R = v => Number.isFinite(v) ? +v.toFixed(4) : null;
+  const W = q => q ? { t: iso(q.t), t0: q.t0 != null ? iso(q.t0) : null, t1: q.t1 != null ? iso(q.t1) : null, b: R(q.b), lo: R(q.lo), hi: R(q.hi) } : null;
+  const tur = {}, kd = {}; E.forEach(e => { const k = (e.mtype || '?').toLowerCase(); tur[k] = (tur[k] || 0) + 1; const sk = e.src || 'katalog', t = +e.time;
+    if (!kd[sk]) kd[sk] = { n: 0, t0: t, t1: t }; kd[sk].n++; if (t < kd[sk].t0) kd[sk].t0 = t; if (t > kd[sk].t1) kd[sk].t1 = t; });
+  Object.values(kd).forEach(v => { v.t0 = iso(v.t0); v.t1 = iso(v.t1); });
+  const ts = E.map(e => +e.time), aE = E.filter(e => e.mag >= gr.mc - 1e-9).map(e => +e.time);
+  const MS = posterMainshock(); let once = null, sonra = null;
+  if (MS) { const pre0 = ser.filter(q => (q.t1 ?? q.t) < MS.t && Number.isFinite(q.b)), pre = pre0.filter(q => !q.inc), nOlay = E.filter(e => +e.time < MS.t && e.mag >= gr.mc - 1e-9).length;
+    if (pre.length >= 3) { const f0 = pre[0], l = pre[pre.length - 1]; once = { nOlayMc: nOlay, nPencere: pre.length, nInc: pre0.length - pre.length, ilk: W(f0), son: W(l), fark: R(l.b - f0.b), anlamli: bCiDiffSig(l, f0), yil: R((l.t - f0.t) / 31557600000) }; }
+    else once = { nOlayMc: nOlay, nPencere: pre.length, yetersiz: true };
+    const po = ser.filter(q => (q.t0 ?? q.t) >= MS.t - 1000 && Number.isFinite(q.b));
+    if (po.length >= 3) { const p0 = po[0], lp = pre.length >= 3 ? pre[pre.length - 1] : null; sonra = { nPencere: po.length, ilk: W(p0), son: W(po[po.length - 1]), oncekiSon: W(lp), fark: lp ? R(p0.b - lp.b) : null, anlamli: lp ? bCiDiffSig(p0, lp) : null }; } }
+  const ax = (() => { try { const d = document.getElementById('tmSvgB').dataset.tax; return d ? JSON.parse(d) : null; } catch (e) { return null; } })();
+  const bb = regionRect && regionRect.getBounds ? regionRect.getBounds() : null, mw = bt.msWin;
+  return { bolge: { ad: posterVal('posterRegion', '') || null, bbox: bb ? [bb.getSouth(), bb.getNorth(), bb.getWest(), bb.getEast()].map(v => +v.toFixed(2)) : [Math.min(...E.map(e => e.lat)), Math.max(...E.map(e => e.lat)), Math.min(...E.map(e => e.lon)), Math.max(...E.map(e => e.lon))].map(v => +v.toFixed(2)) },
+    katalog: { kaynak: regionRect ? regionSourceLabel() : 'Canlı akış', N: E.length, t0: iso(Math.min(...ts)), t1: iso(Math.max(...ts)), magMin: Math.min(...E.map(e => e.mag)), magMax: Math.max(...E.map(e => e.mag)),
+      turler: tur, mwDonusumlu: E.filter(e => e.mw != null && (e.mtype || '').toLowerCase() !== 'mw').length, gk74: !!(regionRect && regionDeclusterOn) },
+    kaynakDonem: kd,
+    donemler: { analiz: aE.length ? { t0: iso(Math.min(...aE)), t1: iso(Math.max(...aE)) } : null, grafik: ax && Number.isFinite(ax.t0) ? { t0: iso(ax.t0), t1: iso(ax.t1) } : null },
+    mc: { deger: gr.mc }, gr: { b: R(gr.b), lo: R(gr.lo), hi: R(gr.hi), n: gr.n },
+    bt: { N: BT_WIN_N, adim: bt.step ?? btDefaultStep(), damga: bTimeAnchor, nPencere: ser.length, ilkPencereT0: ser.length ? iso(ser[0].t0 ?? ser[0].t) : null, ilkPencereT1: ser.length ? iso(ser[0].t1 ?? ser[0].t) : null },
+    anaSok: MS ? { t: iso(MS.t), m: MS.m, mtype: MS.mtype, magAsil: MS.magAsil, mwYontem: MS.mwYontem, yer: MS.place } : null,
+    refOlay: mw ? { t: iso(mw.tMS), m: mw.m, secili: !!mw.secili } : null, once, sonra,
+    tasma: mw && mw.leak ? { n: mw.leak.n, days: mw.leak.days } : null,
+    buyukler: E.filter(e => (e.mw ?? e.mag) >= 6).sort((a, c) => a.time - c.time).map(e => ({ t: iso(e.time), m: e.mw ?? e.mag, mtype: e.mtype, magAsil: e.mag, yer: e.place })) };
+}
+let _yorumMotoru = null;
+async function posterYorumMotoru() { if (_yorumMotoru) return _yorumMotoru; try { _yorumMotoru = await import('./lab/poster-motoru/yorum_motoru.mjs'); } catch (e) { console.warn('[poster motoru]', e); _yorumMotoru = null; } return _yorumMotoru; }
+// Motor çıktısı; yasaklı iddia denetiminden geçmezse null (poster eski metinleri kullanır, uyarı verir)
+async function posterYorum(dil) { const YM = await posterYorumMotoru(), o = YM ? posterOlgular() : null; if (!o) return null;
+  try { const r = YM.yorumla(o, dil); return r && r.denetim && r.denetim.temiz ? r : null; } catch (e) { console.warn('[poster motoru]', e); return null; } }
+// Uygulamadaki ayrıntılı bilimsel açıklama (kullanıcı kararı 4: poster kısa özet, uygulama ayrıntılı)
+async function posterYorumGoster(ac) {
+  const el = document.getElementById('posterYorum'); if (!el) return; if (ac === false && el.style.display === 'none') return;
+  const r = await posterYorum('tr'), esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  el.style.display = '';
+  el.innerHTML = !r ? '<span style="color:#888">Bilimsel yorum için bölge seçip Time-Mag panelini açın (tek Mc analizi gerekir).</span>'
+    : `<div style="color:#cbd5e1;font-weight:bold">${esc(r.baslik)}</div><div style="font-style:italic">${esc(r.altBaslik)}</div><p style="margin:4px 0">${esc(r.giris)}</p>`
+      + `<div style="border-left:3px solid #65a30d;padding-left:6px;margin:4px 0;color:#d9f99d">${esc(r.anaMesaj)}</div><ul style="margin:3px 0 3px 16px;padding:0">`
+      + [...r.sonuclar, ...r.veriYontem].map(x => `<li>${esc(x.uzun)} <code style="color:#64748b;font-size:.9em">${x.kural}</code></li>`).join('') + '</ul>'
+      + (r.buyukDepremler.length ? `<div>Büyük depremler (M ≥ 6, bilgi amaçlı): ${esc(r.buyukDepremler.join(' · '))}</div>` : '')
+      + `<div style="color:#64748b">Kurallar: ${r.kurallar.join(', ')} · yasaklı iddia denetimi: temiz · ${r.surum}. Posterde kısa metinler kullanılır.</div>`;
+}
+
 async function exportPosterAGU(scale, evt) {
   if (!showTimeMag) { alert('Önce Time-Mag panelini açın (📈 Time-Mag).'); return; }
   // 2026-10-17: "Her ikisi" → aynı analiz ve düzenle önce TR, sonra EN posteri üretilir (iki ayrı dosya: …png ve …-EN.png)
@@ -5209,15 +5288,16 @@ async function exportPosterAGU(scale, evt) {
   const XC = catExportInfo();   // Aşama 4: seçili analiz kataloğunun tanımı (legacy: GK74 bağımsız / GK74 kapalıyken ham → eski metinler)
   const tDecl = XC.legacy ? (regionRect && regionDeclusterOn ? L(', Artçıları Ayıklanmış Katalog', ', Declustered Catalogue') : '') : L(XC.title.tr, XC.title.en);
   // 2026-10-18: AMR ana şoku varsa varsayılan başlık o depremin öncesini anlatır (ör. "… before the M7.7 Panama Earthquake (9 October 2026)")
-  const MSX = posterMainshock(), AMS = MSX;   // AMR ana şoku ya da kümedeki en büyük olay (M ≥ 6)
+  const MSX = posterMainshock(), AMS = MSX;   // 2026-11-29: yalnız kullanıcının seçtiği ana şok (yoksa null → bölgesel poster)
+  const PM = await posterYorum(EN ? 'en' : 'tr');   // Poster motoru Aşama 2: kısa metinler; null → eski metinler
   const amsPlace = AMS && AMS.place ? String(AMS.place).split(',').pop().trim() : '';
   const amsDate = AMS ? new Date(AMS.t).toLocaleDateString(EN ? 'en-GB' : 'tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
   const tEvent = AMS ? L(`M${String(AMS.m.toFixed(1)).replace('.', ',')} ${amsPlace ? amsPlace + ' ' : ''}Depremi (${amsDate}) Öncesi Sismisite ve b-Değeri Değişimi`, `Seismicity and b-Value Variation before the M${AMS.m.toFixed(1)} ${amsPlace ? amsPlace + ' ' : ''}Earthquake (${amsDate})`) : '';
-  const title = posterVal('posterTitle', (tEvent ? tEvent + (XC.legacy ? '' : tDecl) : '') || ((region ? region + ': ' : '') + tCore + tDecl + (tYrs ? ` (${tYrs})` : '')));   // Aşama 4: legacy dışı kataloglarda olay başlığına da katalog eki   // 2026-10-17: başlıkta adım eki yok; adım Yöntem'de ve Şekil 3'te yazılı
+  const title = posterVal('posterTitle', PM ? PM.baslik : (tEvent ? tEvent + (XC.legacy ? '' : tDecl) : '') || ((region ? region + ': ' : '') + tCore + tDecl + (tYrs ? ` (${tYrs})` : '')));   // Aşama 4: legacy dışı kataloglarda olay başlığına da katalog eki   // 2026-10-17: başlıkta adım eki yok; adım Yöntem'de ve Şekil 3'te yazılı
   // Kimlik varsayılanı YOK: boşsa açıkça yer tutucu yazılır (kimse adına poster üretilmez)
   const authorIn = posterVal('posterAuthor', ''), affilIn = posterVal('posterAffil', '');
   const author = authorIn || L('Yazar Adı Soyadı', 'Author Name Surname'), affil = affilIn || L('Unvan · Kurum / Üniversite / Bölüm', 'Title · Institution / University / Department');
-  const eventLine = posterVal('posterEvent', '');
+  const eventLine = posterVal('posterEvent', '') || (PM ? PM.altBaslik : '');
   let ty = 22;
   // Başlık: foto ile logo arasındaki genişliğe (≈1500 px) tek satır sığdır (40→34 px);
   // sığmazsa kelime sayısı dengeli iki satıra böl (tek kelimelik yetim satır oluşmaz).
@@ -5235,8 +5315,8 @@ async function exportPosterAGU(scale, evt) {
   tLines.forEach(l => { c.font = tFont; c.fillStyle = 'rgba(0,0,0,.18)'; c.textAlign = 'center'; c.fillText(l, W / 2 + 2, ty + 2); c.fillStyle = '#111827'; c.fillText(l, W / 2, ty); c.textAlign = 'left'; ty += tLH; });
   if (eventLine) { text(eventLine, W / 2, ty - 2, 'italic 21px Arial', TH.deep, 'center'); ty += tLines.length > 1 ? 25 : 28; }
   else if (tLines.length === 1) ty += 12;
-  text(author, W / 2, ty + 2, (authorIn ? '' : 'italic ') + `bold ${eventLine && tLines.length > 1 ? 22 : 24}px Arial`, authorIn ? INK : '#9ca3af', 'center'); ty += eventLine && tLines.length > 1 ? 27 : 32;
-  text(affil, W / 2, ty, (affilIn ? '' : 'italic ') + '17px Arial', affilIn ? MUTE : '#9ca3af', 'center');
+  if (authorIn) text(author, W / 2, ty + 2, (authorIn ? '' : 'italic ') + `bold ${eventLine && tLines.length > 1 ? 22 : 24}px Arial`, authorIn ? INK : '#9ca3af', 'center'); ty += eventLine && tLines.length > 1 ? 27 : 32;
+  if (affilIn) text(affil, W / 2, ty, (affilIn ? '' : 'italic ') + '17px Arial', affilIn ? MUTE : '#9ca3af', 'center');   // 2026-11-29: boşsa yer tutucu basılmaz
   if (photo && document.getElementById('posterPhoto')?.checked !== false) {
     const r = 62, cx = 40 + r, cy = 22 + r + 4;
     c.save(); c.beginPath(); c.arc(cx, cy, r, 0, 2 * Math.PI); c.closePath(); c.clip();
@@ -5300,7 +5380,7 @@ async function exportPosterAGU(scale, evt) {
   let TMH = STACK_ON && INC.tm ? 250 : 0;   // 2026-10-18: Şekil 2 büyütüldü (660×200 SVG, sütun genişliğinde ≈ 160 px yükseklik)
   const introEvt = AMS ? L(`**Soru:** M${String(AMS.m.toFixed(1)).replace('.', ',')} ${amsPlace ? amsPlace + ' ' : ''}depreminden (${amsDate}) önceki sismisitede b-değeri, Benioff gerinimi${AMR_ON ? ' ve moment salımı' : ''} istatistiksel olarak anlamlı bir değişim ya da hızlanma gösteriyor mu? Düşük b yüksek gerilimle ilişkilendirilir, ancak bu ilişki evrensel değildir; öncü örüntüler katalog tamlığı, kümelenme ve rastlantısal değişkenlikten de doğabilir (Hardebeck vd. 2008). **Amaç:** göstergeleri belirsizlikleriyle ve önceden tanımlanmış bir protokolle, geriye dönük olarak sınamak.`,
     `**Question:** Do the b-value, Benioff strain${AMR_ON ? ' and moment release' : ''} show a statistically significant change or acceleration before the M${AMS.m.toFixed(1)} ${amsPlace ? amsPlace + ' ' : ''}earthquake (${amsDate})? Low b-values are often linked to high differential stress, but the link is not universal, and apparent precursory patterns can arise from catalogue incompleteness, clustering or chance (Hardebeck et al. 2008). **Aim:** to test these indicators retrospectively, with uncertainties and a predefined protocol.`) : '';
-  const intro = introEvt && !document.getElementById('posterIntro')?.value.trim() ? introEvt : posterVal('posterIntro', L(`Katalog tamlığı zamanla değiştiğinde tek bir Mc ile hesaplanan b-değeri ve deprem oranları yanlı olabilir. **Amaç:** ${region || 'çalışma alanı'} için zamana bağlı tamlık basamaklarıyla b-değerini, zamanla değişimini ve yıllık tekrarlanma oranlarını kestirmek.`,
+  const intro = PM && !document.getElementById('posterIntro')?.value.trim() ? PM.giris : introEvt && !document.getElementById('posterIntro')?.value.trim() ? introEvt : posterVal('posterIntro', L(`Katalog tamlığı zamanla değiştiğinde tek bir Mc ile hesaplanan b-değeri ve deprem oranları yanlı olabilir. **Amaç:** ${region || 'çalışma alanı'} için zamana bağlı tamlık basamaklarıyla b-değerini, zamanla değişimini ve yıllık tekrarlanma oranlarını kestirmek.`,
     `When catalogue completeness changes over time, the b-value and earthquake rates computed with a single Mc can be biased. **Aim:** to estimate the b-value, its temporal variation and the annual recurrence rates for ${region || 'the study area'} using time-dependent completeness steps.`));
   // düzen A: Giriş kutusu metne göre (96–124 px); Benioff yoksa eski sabit 124 px
   if (INC.intro) GH = Math.max(96, Math.min(170, 44 + rich(intro, X1 + 16, 0, W1 - 32, { size: 14, lh: 18, dry: true }) + 4));
@@ -5341,6 +5421,7 @@ async function exportPosterAGU(scale, evt) {
     : L('Şekil 2. Olayların zaman–büyüklük dağılımı; renkler büyüklük sınıflarını gösterir (tamlık basamağı kullanılmadı).', 'Figure 2. Time–magnitude distribution of events; colours show magnitude classes (no completeness steps used).');
   const tmCap = posterCapOv(2, tmCapT, EN);
   if (STACK_ON) {
+    if (PM && PM.veriYontem[0] && !mItems.includes(PM.veriYontem[0].kisa)) mItems.splice(1, 0, PM.veriYontem[0].kisa);   // 2026-11-29: katalog / analiz / grafik dönemleri
     const mH = sz => mItems.reduce((a, t) => a + (rich(t, X1 + 16, 0, W1 - 32, { size: sz, lh: Math.round(sz * 1.33), bullet: true, dry: true }) + 5), 0);
     const need = sz => INC.meth ? 44 + 54 + 12 + mH(sz) + 8 : 0;
     // Öncelik: metin hiç kesilmesin. Önce punto (15 → 12) harita ≥ 120 px kalacak şekilde; olmazsa harita 90 px'e,
@@ -5456,7 +5537,7 @@ async function exportPosterAGU(scale, evt) {
     c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(x + 4, y0 + 4, LG.length * 58 + (MS ? 92 : 6), 22);
     LG.forEach(([t, cc], i) => { c.fillStyle = cc; c.beginPath(); c.arc(x + 14 + i * 58, y0 + 15, 5, 0, 2 * Math.PI); c.fill(); text(t, x + 22 + i * 58, y0 + 9, '11px Arial', '#1f2937'); });
     if (MS) { const lx = x + 14 + LG.length * 58; c.fillStyle = '#facc15'; c.beginPath(); for (let i = 0; i < 10; i++) { const rr = i % 2 ? 2.7 : 6, an = -Math.PI / 2 + i * Math.PI / 5; i ? c.lineTo(lx + rr * Math.cos(an), y0 + 15 + rr * Math.sin(an)) : c.moveTo(lx + rr * Math.cos(an), y0 + 15 + rr * Math.sin(an)); } c.closePath(); c.fill(); c.strokeStyle = '#111'; c.lineWidth = 1; c.stroke();
-      text(L('ana şok', 'mainshock'), lx + 9, y0 + 9, '11px Arial', '#1f2937'); }
+      text(MSX ? L('ana şok', 'mainshock') : L('en büyük olay', 'largest event'), lx + 9, y0 + 9, '11px Arial', '#1f2937'); }   // 2026-11-29: ana şok yalnız kullanıcı seçimiyle
     // konum eki: daha geniş bölge (yaklaşık 12× alan), çalışma alanı kırmızı çerçeve
     if (LAYERS.length && tilesOk) {
       const iw = Math.round(w * 0.28), ih = Math.round(iw * 0.72), ix = x + 6, iy = y0 + h - ih - 6;
@@ -5530,8 +5611,9 @@ async function exportPosterAGU(scale, evt) {
   // 2026-10-18: kısa altyazı (varsayılan): poster görsele dayanır; ayrıntılar metodoloji belgesindedir
   const SHORTCAP = document.getElementById('posterShortCap')?.checked !== false;
   // 2026-11-29: Zamansal Pencere Uyarısı postere de (turuncu tarama b(t) SVG'siyle birlikte geliyor; açıklaması burada). Nedensel damgada küme boş.
+  const MN = !!(bt && bt.msWin && !bt.msWin.secili);   // başvuru olayı kullanıcı seçimi değil → "en büyük olay"
   const btLk = bt && bt.msWin && bt.msWin.leak && bt.msWin.leak.n && Number.isFinite(bt.msWin.leak.bLeak) && Number.isFinite(bt.msWin.leak.bClean) ? bt.msWin.leak : null;
-  const sA = INC.bt ? (NPAN > 1 ? '**(a)** ' : '') + L(`b-değeri, ${BT_WIN_N} olaylık kayan pencere (Aki 1965), %95 güven bandı; arka plan b sınıfı: {#dc2626|< 0,7}, {#ca8a04|0,7–1,4}, {#16a34a|> 1,4} (betimleyici, tehlike düzeyi değil)${bt && bt.msWin ? '; gri: ana şoku içeren pencereler (ortalama zamanda çizildikleri için ana şok çizgisinin solundan başlar); {#7c3aed|mor}: yalnız ana şok sonrası olaylardan oluşan pencereler; alt ek: ana şok çevresindeki pencereler pencere sırasıyla, hiçbiri atlanmadan' : ''}${btLk ? `; {#ea580c|turuncu tarama}: M${DC(bt.msWin.m.toFixed(1))} ana şokunu ve sonrasını içerip ana şoktan önceye çizilen ${btLk.n} pencere (en erkeni ${Math.round(btLk.days).toLocaleString('tr-TR')} gün önce; b ortancası ${DC(btLk.bLeak.toFixed(2))}, ana şoku içermeyen son ${btLk.nClean} pencerede ${DC(btLk.bClean.toFixed(2))}) — öncül b değişimi değildir, öncül analizde nedensel damga önerilir` : ''}.`, `b-value in ${BT_WIN_N}-event moving windows (Aki 1965) with 95% CI; background b class: {#dc2626|< 0.7}, {#ca8a04|0.7–1.4}, {#16a34a|> 1.4} (descriptive, not a hazard level)${bt && bt.msWin ? '; grey: windows containing the mainshock (plotted at their mean time, so the band starts left of the red line); {#7c3aed|violet}: windows of post-mainshock events only; lower inset: the same windows around the mainshock by window order, none omitted' : ''}${btLk ? `; {#ea580c|orange hatching}: ${btLk.n} windows that contain the M${bt.msWin.m.toFixed(1)} mainshock or later events but are plotted before it (earliest ${Math.round(btLk.days).toLocaleString('en-US')} days before; median b ${btLk.bLeak.toFixed(2)} vs ${btLk.bClean.toFixed(2)} in the last ${btLk.nClean} windows without the mainshock) — not a precursory b change; a causal time stamp is recommended for precursor analysis` : ''}.`) : '';
+  const sA = INC.bt ? (NPAN > 1 ? '**(a)** ' : '') + L(`b-değeri, ${BT_WIN_N} olaylık kayan pencere (Aki 1965), %95 güven bandı; arka plan b sınıfı: {#dc2626|< 0,7}, {#ca8a04|0,7–1,4}, {#16a34a|> 1,4} (betimleyici, tehlike düzeyi değil)${bt && bt.msWin ? (MN ? '; gri: bölgenin en büyük olayını içeren pencereler (ortalama zamanda çizildikleri için olay zamanından önce başlar); {#7c3aed|mor}: yalnız bu olaydan sonraki olaylardan oluşan pencereler; alt ek: bu olay çevresindeki pencereler pencere sırasıyla, hiçbiri atlanmadan' : '; gri: ana şoku içeren pencereler (ortalama zamanda çizildikleri için ana şok çizgisinin solundan başlar); {#7c3aed|mor}: yalnız ana şok sonrası olaylardan oluşan pencereler; alt ek: ana şok çevresindeki pencereler pencere sırasıyla, hiçbiri atlanmadan') : ''}${btLk ? `; {#ea580c|turuncu tarama}: ${MN ? `en büyük olayı (M${DC(bt.msWin.m.toFixed(1))})` : `M${DC(bt.msWin.m.toFixed(1))} ana şokunu`} ve sonrasını içerip ${MN ? 'ondan' : 'ana şoktan'} önceye çizilen ${btLk.n} pencere (en erkeni ${Math.round(btLk.days).toLocaleString('tr-TR')} gün önce; b ortancası ${DC(btLk.bLeak.toFixed(2))}, ${MN ? 'bu olayı' : 'ana şoku'} içermeyen son ${btLk.nClean} pencerede ${DC(btLk.bClean.toFixed(2))}) — öncül b değişimi değildir, öncül analizde nedensel damga önerilir` : ''}.`, `b-value in ${BT_WIN_N}-event moving windows (Aki 1965) with 95% CI; background b class: {#dc2626|< 0.7}, {#ca8a04|0.7–1.4}, {#16a34a|> 1.4} (descriptive, not a hazard level)${bt && bt.msWin ? (MN ? '; grey: windows containing the region\'s largest event (plotted at their mean time, so the band starts before the event time); {#7c3aed|violet}: windows of later events only; lower inset: the same windows around that event by window order, none omitted' : '; grey: windows containing the mainshock (plotted at their mean time, so the band starts left of the red line); {#7c3aed|violet}: windows of post-mainshock events only; lower inset: the same windows around the mainshock by window order, none omitted') : ''}${btLk ? `; {#ea580c|orange hatching}: ${btLk.n} windows that contain ${MN ? `the largest event (M${bt.msWin.m.toFixed(1)})` : `the M${bt.msWin.m.toFixed(1)} mainshock`} or later events but are plotted before it (earliest ${Math.round(btLk.days).toLocaleString('en-US')} days before; median b ${btLk.bLeak.toFixed(2)} vs ${btLk.bClean.toFixed(2)} in the last ${btLk.nClean} windows without ${MN ? 'that event' : 'the mainshock'}) — not a precursory b change; a causal time stamp is recommended for precursor analysis` : ''}.`) : '';
   const sB = BEN_ON ? ` ${PL('ben') ? `**(${PL('ben')})** ` : ''}` + L(`Birikimli Benioff gerinimi S = Σ√E (M ≥ ${BB ? DC(fmtM(BB.mFix)) : '—'}); alt şerit: aralık başına Benioff salımının tüm dönem ortalamasına oranı, log ölçek (çizgi üstü hızlı, altı yavaş; {#3b82f6|mavi} olay sayısı, {#16a34a|yeşil} b-değeri katkısı).`, `Cumulative Benioff strain S = Σ√E (M ≥ ${BB ? fmtM(BB.mFix) : '—'}); lower strip: Benioff release per interval divided by the whole-period mean, log scale (above = faster, below = slower; {#3b82f6|blue} event-count, {#16a34a|green} b-value contribution).`) : '';
   const sC = AMR_ON ? ` ${PL('amr') ? `**(${PL('amr')})** ` : ''}` + L(`AMR (${APR}, R ≤ ${Math.max(...AGR)} km, M ≥ ${DC(fmtM(AP.mMin))}), en iyi hücre R = ${AP.r} km, ${AP.yr} yıl: {#ea580c|Σ√E}, {#2563eb|güç yasası}, gri doğrusal; q = ${DC(AP.q.toFixed(2))}, p = ${DC(AP.pK.toFixed(3))} (${amrSupport(AP.pK).tr.toLowerCase()}).`, `AMR (${APR}, R ≤ ${Math.max(...AGR)} km, M ≥ ${fmtM(AP.mMin)}), best cell R = ${AP.r} km, ${AP.yr} yr: {#ea580c|Σ√E}, {#2563eb|power law}, grey linear; q = ${AP.q.toFixed(2)}, p = ${AP.pK.toFixed(3)} (${amrSupport(AP.pK).en.toLowerCase()}).`) : '';
   const cap3Auto = SHORTCAP ? L('**Şekil 3.** ', '**Figure 3.** ') + sA + sB + sC + L(` {#dc2626|Kırmızı kesikli}: ana şok; sağındaki değerler artçıları içerir${AMR_ON ? ', AMR penceresi ana şoktan önce biter' : ''}. Geriye dönük; öncül değildir.`, ` {#dc2626|Red dashed}: mainshock; values to its right include aftershocks${AMR_ON ? '; the AMR window ends before the mainshock' : ''}. Retrospective; not a precursor.`).replace(AMR_ON || MSX ? /$^/ : / \{#dc2626\|(Kırmızı kesikli|Red dashed)\}: (ana şok|mainshock)[^.]*\./, '') : cap3Full;
@@ -5618,7 +5700,7 @@ async function exportPosterAGU(scale, evt) {
     if (!parts.length) return '';
     if (bDown) return L(`M${DC(MSX.m.toFixed(1))} öncesi dönemde ${parts.join('; ')}.`, `In the period before the M${MSX.m.toFixed(1)} mainshock, ${parts.join('; ')}.`);
     return L(`M${DC(MSX.m.toFixed(1))} öncesinde ${parts.join('; ')}.`, `Before the M${MSX.m.toFixed(1)} mainshock: ${parts.join('; ')}.`); })() : '';
-  const msg = posterVal('posterMessage', '') || autoMsg || (qcFlag ? (mcFlag
+  const msg = posterVal('posterMessage', '') || (PM && !qcFlag ? PM.anaMesaj : '') || autoMsg || (qcFlag ? (mcFlag
     ? L('Tamlık eşikleri veri Mc\'sinin altında; b ve oranlar yeniden çalıştırmayla doğrulanmalıdır.', 'Completeness thresholds lie below the data Mc; verify b and rates by re-running.')
     : L(`G-R modeli sınıf sayımlarıyla uyumlu değil (bootstrap, p_boot ${fmtPboot(qcObj.gof)}); b ve oranlar geçicidir.`, `G-R model inconsistent with class counts (bootstrap, p_boot ${fmtPboot(qcObj.gof)}); b and rates are provisional.`)) : '');
   // Ana mesaj (Patch 2b): kesilmez — 17 → 15 → 13 px'te en çok 3 satıra sığarsa bütün olarak çizilir; sığmazsa hiç çizilmez
@@ -5636,6 +5718,8 @@ async function exportPosterAGU(scale, evt) {
       rItems.push(L(`**Veri ve yöntem:** ${srcM}${tYrs ? ', ' + tYrs : ''}; Mc = ${DC(mcM)} (maks. eğrilik + 0,2); b: Aki (1965), ${bCiS('%95 aralık ±1,96·b/√N', '%95 aralık Tinti & Mulargia 1987 (asimetrik)')}, ${BT_WIN_N} olaylık pencereler${btWinNote() ? ' (' + btWinNote() + ')' : ''}${bGridNote() ? '; ' + bGridNote() : ''}; tek Mc${!XC.legacy ? XC.meth.tr : regionRect && !regionDeclusterOn ? ', artçı ayıklanmadı' : ''}${AMR_ON ? `; AMR yalnız ana şok öncesi olaylarla, R × başlangıç ızgarası, anlamlılık ${AP.nSim} küme korumalı sentetik katalogla` : ''}.`,
         `**Data & methods:** ${srcM}${tYrs ? ', ' + tYrs : ''}; Mc = ${mcM} (max. curvature + 0.2); b: Aki (1965), ${bCiS('95% CI ±1.96·b/√N', '95% CI Tinti & Mulargia 1987 (asymmetric)')}, ${BT_WIN_N}-event windows${btWinNote(true) ? ' (' + btWinNote(true) + ')' : ''}${bGridNote(true) ? '; ' + bGridNote(true) : ''}; single Mc${!XC.legacy ? XC.meth.en : regionRect && !regionDeclusterOn ? ', not declustered' : ''}${AMR_ON ? `; AMR on pre-mainshock events only, R × start-time grid, significance from ${AP.nSim} cluster-preserving synthetic catalogues` : ''}.`)); }
     if (cs) rItems.push(posterQcSummary(qcObj, csQc, EN));   // kalite kontrol İLK madde, kesilmeden ve kısa/yapılandırılmış (seçenek A)
+    // 2026-11-29 Poster motoru Aşama 2: bilimsel bulgular ve sınırlılıklar (kısa metin) QC'den hemen sonra; ayrıntısı uygulamada
+    if (PM) PM.sonuclar.forEach(x => rItems.push(x.kisa));
     if (gf) { const best = gf.curves[0], E = qcFlag ? P : V;   // metodoloji (i) ve (iv)
       const yr = L('yıl', 'yr');
       rItems.push(`**Weichert (1980)${qcFlag ? L(' — ⚠ yanlı olabilir', ' — ⚠ may be biased') : ''}:** ${E(`b = ${best.b.toFixed(3)} ± ${gf.sigB !== null ? gf.sigB.toFixed(3) : '—'}`)}${fitT ? ` (${fitT}; N = ${gf.N})` : ''}; ${E(`λ(M≥${gf.m0.toFixed(1)}) = ${best.rate0.toFixed(2)}/${yr}`)}${gf.nRef !== undefined ? `; ${E(`N${gf.mRef} = ${gf.nRef.toPrecision(3)} ± ${gf.nRefSd.toPrecision(2)}/${yr}`)}${gf.mRefExtrap ? L(' (gözlenen aralığın dışında: dışkestirim)', ' (outside the observed range: extrapolation)') : ''}` : ''} (N = ${gf.N}).` +
@@ -5647,12 +5731,12 @@ async function exportPosterAGU(scale, evt) {
       : `**b(t)${bt.fit ? ` (${fitT || 'fit aralığı'})` : ''}:** ortalama ${V(bt.bAvg.toFixed(2))}, son pencere ${V(`${bt.bLast.toFixed(2)}${bt.err !== null ? bCiTxt({ ...bt, b: bt.bLast }) : ' ± —'}`)} (${bt.nWin} pencere).` +
       (bt.fit && bt.all ? ` Tüm sınıflar: ortalama ${bt.all.bAvg.toFixed(2)}, son ${bt.all.bLast.toFixed(2)} (${bt.all.nWin} pencere).` : '') + (bt.fixed && !(qcFlag && gf) ? ` Sabit Mc = ${bt.fixed.mc.toFixed(1)} ile ortalama ${V(bt.fixed.bAvg.toFixed(2))}.` : '')); }
     // 2026-10-18: AMR posterdeyse sonuçlara yalnızca testin kendi çıktısı eklenir (yorum yok)
-    if (PRE) { const { pre, f, l, mn, sig, up, nInc } = PRE;   // b(t)'nin ana şok öncesi seyri (betimleyici)
+    if (PRE && !PM) { const { pre, f, l, mn, sig, up, nInc } = PRE;   // b(t)'nin ana şok öncesi seyri (betimleyici)
       const yy = t => new Date(t).getUTCFullYear(), dd = t => new Date(t).toISOString().slice(0, 7), pm = q => `${DC(q.b.toFixed(2))}${Number.isFinite(q.err) || q.err === Infinity ? bCiTxt(q, DC) : ''}`;
       const sg = sig === null ? '' : sig ? (up ? L('artış %95 aralıklarının birleşiminden büyük', 'increase exceeds the combined 95% CIs') : L('azalma %95 aralıklarının birleşiminden büyük', 'decrease exceeds the combined 95% CIs')) : L('fark %95 belirsizlik içinde', 'difference within the 95% uncertainty');
       rItems.push(L(`**Ana şok öncesi b(t):** ${yy(f.t)}'te ${pm(f)}; en düşük ${pm(mn)} (${dd(mn.t)}); ana şoktan önceki son pencerede ${pm(l)} (${pre.length} pencere${sg ? '; ilk–son ' + sg : ''}${nInc ? `; veri Mc(t)'si kullanılan Mc'nin üstünde olan ${nInc} pencere hariç` : ''})${bt.msWin ? `; M${DC(bt.msWin.m.toFixed(1))} ya da sonrasını içeren ${bt.msWin.n} pencere (gri/mor bant, ${new Date(bt.msWin.tA).toISOString().slice(0, 7)} sonrası) hariç` : ''}.`,
         `**b(t) before the mainshock:** ${pm(f)} in ${yy(f.t)}; minimum ${pm(mn)} (${dd(mn.t)}); ${pm(l)} in the last window before the mainshock (${pre.length} windows${sg ? '; first vs last: ' + sg : ''}${nInc ? `; ${nInc} early windows with data Mc(t) above the Mc used excluded` : ''})${bt.msWin ? `; the ${bt.msWin.n} windows containing the M${bt.msWin.m.toFixed(1)} or later events (grey/violet bands, plotted from ${new Date(bt.msWin.tA).toISOString().slice(0, 7)}) excluded` : ''}.`)); }
-    if (MSX && bt && bt.ser) { const po = bt.ser.filter(q => (q.t0 ?? q.t) >= MSX.t - 1000 && Number.isFinite(q.b));   // ana şok sonrası (artçı dönemi) pencereler
+    if (!PM && MSX && bt && bt.ser) { const po = bt.ser.filter(q => (q.t0 ?? q.t) >= MSX.t - 1000 && Number.isFinite(q.b));   // ana şok sonrası (artçı dönemi) pencereler
       if (po.length >= 3) { const p0 = po[0], p1 = po[po.length - 1], dd = t => new Date(t).toISOString().slice(0, 7), pm = q => `${DC(q.b.toFixed(2))}${Number.isFinite(q.err) || q.err === Infinity ? bCiTxt(q, DC) : ''}`;
         const lp = PRE ? PRE.l : null, cmp = lp && bCiDiffSig(p0, lp) !== null ? (bCiDiffSig(p0, lp) ? L('fark %95 aralıklarının birleşiminden büyük', 'difference exceeds the combined 95% CIs') : L('fark %95 belirsizlik içinde', 'difference within the 95% uncertainty')) : '';
         rItems.push(L(`**Ana şok sonrası b(t):** ilk artçı penceresi ${pm(p0)} (${dd(p0.t)}), son ${pm(p1)} (${dd(p1.t)}) (${po.length} pencere${cmp ? '; ana şok öncesi son pencereye göre ' + cmp : ''}).`,

@@ -1,0 +1,28 @@
+{
+ "posterTitle": "Van-batı: Temporal Variation of the b-Value and the Frequency–Magnitude Distribution (1935–2026)",
+ "posterEvent": "User-selected mainshock: M7.4, 23 October 2011 · descriptive, retrospective analysis",
+ "posterIntro": "**Question:** How did the b-value in the Van-batı region change during 1935–2026, and how much of this change may arise from catalogue properties (completeness, magnitude type, clustering)? Windows before and after the selected M7.4 earthquake (23 October 2011) are reported separately. **Aim:** to describe the temporal variation of the b-value with its uncertainties. The analysis is retrospective and makes no causal or forecasting claim.",
+ "posterMessage": "Van-batı: b = 0.96 [0.92–1.00]; b(t) is presented descriptively for 1935–2026.",
+ "posterResults": "**b(t) before the mainshock:** An increase in the b-value was observed during the study period (2001–2011; 0.82 [0.67–0.99] → 1.42 [1.16–1.73]; difference exceeds the combined 95% CIs). Catalogue completeness and magnitude-type changes may affect this change.\n**Temporal window:** some windows plotted at their mean time contain later earthquakes (10 windows contain the M7.4 mainshock but are plotted before it; the earliest 218 days before). These results should not be interpreted as an earthquake precursor.\n**After the mainshock:** a change in the b-value was observed after the mainshock (1.42 → 0.66; difference exceeds the combined 95% CIs). Aftershock clustering and the incomplete recording of small events may affect the results.\n**Limitations:** A single, fixed Mc was used; b(t) may be biased if completeness changes over time. The mainshock magnitude is reported as Ms 7.3 and converted to Mw 7.4 (scordilis2006_ms_hi); this scale may saturate for large events. The catalogue mixes magnitude types (ml 67%, md 24%, mb 7%, mw 1%, other); scale differences can produce steps in b(t). Only 115 sparse records (ISC) exist for 1935–1997; the first b(t) windows include them (first window 1935–1997). The time window can be narrowed to the dense-recording period (1998–2026). 335 magnitudes were converted to Mw; conversion uncertainty propagates into b. No declustering was applied; aftershock sequences and short-term aftershock incompleteness (STAI) affect b(t).",
+ "kurallar": [
+  "K0-baslik",
+  "K1-giris",
+  "K2-donem",
+  "K3-mc-b",
+  "K4-buyuk",
+  "K5-artis",
+  "K6-B-artci",
+  "K7-C-tasma",
+  "S1-tamlik",
+  "K9-olcek",
+  "S2-tur",
+  "S5-erken",
+  "S3-donusum",
+  "S4-kume",
+  "S-sinirliliklar"
+ ],
+ "denetim": {
+  "temiz": true,
+  "ihlal": []
+ }
+}
