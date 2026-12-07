@@ -37,6 +37,7 @@ Rapor Tablo 2 ("Merdiven tamamlılık eşikleri, +0.5 muhafazakâr düzeltme") a
 - Kod yorumu yalnız "SRL 2021" diyor. Yazar, başlık ya da DOI yok.
 - Crossref'te *Seismological Research Letters* 2020–2022 için Türkiye/katalog/tamamlılık aramaları ve web aramaları bu değerleri (1960→4.0 … 2005→1.8) veren bir makale bulamadı.
 - En yakın aday Tan (2021), *A homogeneous earthquake catalogue for Turkey*, NHESS 21, 2059–2073, https://doi.org/10.5194/nhess-21-2059-2021 (tam metin okunmadı). Bu makale SRL'de değil, NHESS'te yayımlanmıştır. Özetinde tek bir genel Mc (2.7 Mw*) verir; beş basamaklı bir merdiven vermez. Bu nedenle kaynak olarak **atanmamıştır**.
+- **Güncelleme (2026-12-08):** kullanıcı, 2 Kasım 2026 çalışmasında ele alınan SRL 2021 makalesini belirtti: Mizrahi, L., Nandan, S. & Wiemer, S. (2021). The effect of declustering on the size distribution of mainshocks. *Seismological Research Letters*, 92(4), 2333–2342. https://doi.org/10.1785/0220200231 (DOI Crossref'te doğrulandı). arXiv:2012.09053 gönderim sürümüne göre makale Kaliforniya ANSS ComCat kataloğunu zamanda ve uzayda sabit tek bir Mc = 3.6 ile kullanır; zamana bağlı bir eşik tablosu vermez. Bu nedenle "SRL 2021" yorumunun atıfta bulunduğu makale bu olsa bile, 1960→4.0 … 2005→1.8 değerlerinin **kaynağı bu makale değildir**.
 - Sonuç: "ref" değerlerinin özgün kaynağı **doğrulanamadı**. Rapor ve kod bu değerleri kaynaklı gibi sunmaktadır; bu bir şeffaflık açığıdır.
 
 ### 2.4 Ampirik kontrol (`data/eq_historical.json`, 88.333 olay)
