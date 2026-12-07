@@ -1,0 +1,48 @@
+{
+  "_aciklama": "Harici mühendislik araçları kaydı (EETIP v1, docs/EXTERNAL_TOOLS_POLICY.md). EQ-Live bu araçlara yalnız YÖNLENDİRİR: hesap yapmaz, oturum kullanmaz, veri çekmez; kullanıcıya yalnız koordinatı kopyalama ve aracı açma olanağı verir. Araç, tıklanan NOKTAYA göre seçilir (moda göre değil); birden çok araç kapsıyorsa küçük 'priority' önce gelir (ulusal 1 < bölgesel 5 < küresel 9). 'enabled': false kayıtlar arayüzde gösterilmez. Yeni araç: politikadaki kabul ölçütlerini (P9) karşılayıp doğrulandıktan sonra eklenir; index.html değişmez.",
+  "version": 1,
+  "tools": [
+    {
+      "id": "afad_tdth",
+      "enabled": true,
+      "priority": 1,
+      "scope": "national",
+      "coverage": {
+        "type": "geojson",
+        "url": "data/coverage_turkiye_ne10m.geojson",
+        "note": "Natural Earth 1:10m Türkiye + ~1 km kıyı tamponu − komşu ülkeler (scripts/build_tool_coverage.py); sınır gösterimi değil, kapsam testidir"
+      },
+      "name_tr": "AFAD Türkiye Deprem Tehlike Haritaları İnteraktif Web Uygulaması",
+      "name_short_tr": "AFAD TDTH",
+      "name_en": "AFAD Türkiye Earthquake Hazard Maps (interactive)",
+      "org": "AFAD",
+      "model": "Türkiye Deprem Tehlike Haritası (TBDY 2018)",
+      "url": "https://tdth.afad.gov.tr",
+      "login_required": true,
+      "login_badge_tr": "Rapor için e-Devlet girişi",
+      "login_note_tr": "Harita girişsiz açılır; noktaya özel hesap ve ayrıntılı rapor (zemin sınıfı, tasarım değerleri) için e-Devlet girişini kendiniz yapın ve koordinatı yapıştırın. EQ-Live e-Devlet bilgisi istemez, kullanmaz.",
+      "deep_link_template": null,
+      "reference_site": "Harita: Vs30 = 760 m/s (ZB–ZC sınırı); ayrıntılı raporda yerel zemin sınıfı seçilir",
+      "license": "Resmî kamu hizmeti (bağlantı)",
+      "verified": "2026-12-07",
+      "fallback_note_tr": "e-Devlet'e ulaşılamıyorsa: aynı AFAD haritası EQ-Live'da Türkiye modundaki Hazard katmanında girişsiz görülebilir. Bu katman referans kaya/zemin (Vs30 = 760 m/s) içindir; yerel zemin koşullarına göre hesaplanmış bir değer değildir ve EQ-Live zemin sınıfına göre hesap yapmaz.",
+      "login_scope": "report_only"
+    }
+  ],
+  "planned_not_enabled": [
+    {
+      "id": "usgs_nshm",
+      "name": "USGS Earthquake Hazard Toolbox",
+      "url": "https://earthquake.usgs.gov/nshmp/",
+      "scope": "national (ABD)",
+      "status": "URL parametreleri ve kapsam poligonu doğrulanacak; Vs30 ön doldurulmayacak (P8)"
+    },
+    {
+      "id": "gem_ghsm",
+      "name": "GEM Global Seismic Hazard Map",
+      "url": "https://maps.openquake.org/",
+      "scope": "global",
+      "status": "Koordinatla açma doğrulanacak; lisans CC BY-NC-SA → yalnız bağlantı"
+    }
+  ]
+}

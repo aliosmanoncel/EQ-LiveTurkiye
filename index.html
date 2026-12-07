@@ -364,7 +364,7 @@
   <button class="tbtn"        id="btnAerial" onclick="toggleLayer('aerial')" style="width:100%;text-align:left;padding:4px 8px;font-size:.72rem" title="Uydu Görüntüsü · Esri World Imagery © Esri, Maxar, Earthstar Geographics">🛰️ Uydu Görüntüsü</button>
   <button class="tbtn"        id="btnPlates" onclick="toggleLayer('plates')" style="width:100%;text-align:left;padding:4px 8px;font-size:.72rem" title="Levha Sınırları · USGS/Smithsonian This Dynamic Planet · KAF/DAF dahil global levha tektoniği bağlamı">🌐 Levha Sınırları</button>
   <button class="tbtn"        id="btnGAF"    onclick="toggleLayer('gaf')"    style="width:100%;text-align:left;padding:4px 8px;font-size:.72rem" title="Dünya Diri Fayları · GEM Global Active Faults Database · Styron &amp; Pagani (2020) · CC-BY-SA 4.0 · Türkiye içi hariç (MTA katmanıyla çakışmasın diye)">🌍 Dünya Diri Fayları</button>
-  <button class="tbtn tr-only" id="btnVs30Box" onclick="toggleLayer('vs30')" style="width:100%;text-align:left;padding:4px 8px;font-size:.72rem" title="📍 Yaşadığınız bölgenin zemin özelliklerini öğrenin: haritaya tıklayın ya da 📍 ile konumunuzu sorgulayın — yaklaşık zemin sınıfı (ZA–ZE), VS30, açıklama. Renkli alanlar yaklaşık bölgesel zemin göstergeleridir; bina bazında zemin etüdü veya deprem performans analizi değildir. USGS Global Vs30 Mosaic · eğim tabanlı vekil, saha ölçümü değil · AFAD tehlike haritasına (PGA) bağlı değil">🧱 VS30 Tabanlı Zemin Özellikleri Haritası</button>
+  <button class="tbtn" id="btnVs30Box" onclick="toggleLayer('vs30')" style="width:100%;text-align:left;padding:4px 8px;font-size:.72rem" title="📍 Yaşadığınız bölgenin zemin özelliklerini öğrenin: haritaya tıklayın ya da 📍 ile konumunuzu sorgulayın — yaklaşık zemin sınıfı (ZA–ZE), VS30, açıklama. Renkli alanlar yaklaşık bölgesel zemin göstergeleridir; bina bazında zemin etüdü veya deprem performans analizi değildir. USGS Global Vs30 Mosaic · eğim tabanlı vekil, saha ölçümü değil · AFAD tehlike haritasına (PGA) bağlı değil">🧱 VS30 Tabanlı Zemin Özellikleri Haritası</button>
   <button class="tbtn"        id="btnStations" onclick="toggleLayer('stations')" style="width:100%;text-align:left;padding:4px 8px;font-size:.72rem" title="İstasyon Ağı · AFAD (statik, deprem.afad.gov.tr) + KOERI (gerçek Açılış tarihine göre zaman filtreli, koeri.boun.edu.tr) · RQ-Mc-EMSC Network Effect (seismo-report §8) için keşif/diagnostic katmanı — Mc hesabına veya canlı sorguya bağlı DEĞİLDİR">📡 İstasyon Ağı</button>
   <button class="tbtn"        id="btnCityNet" onclick="toggleLayer('citynet')" style="width:100%;text-align:left;padding:4px 8px;font-size:.72rem" title="Şehir Tabanlı İzleme · bir metropol alanının kendi yerel sismograf ağı (Türkiye ulusal AFAD/KOERI ağının aksine) · ilk örnek: Hong Kong Observatory 8-istasyon ağı (1979/1997) · konumlar yaklaşık (bkz. popup)">🏙️ Şehir Tabanlı İzleme</button>
   <button class="tbtn active" id="btnLabels" onclick="toggleLayer('labels')" style="width:100%;text-align:left;padding:4px 8px;font-size:.72rem" title="Yer adı / şehir etiketleri katmanı">🏷️ Etiketler</button>
@@ -716,30 +716,7 @@
       </div>
     </div>
 
-    <!-- Türkiye/Avrupa-özel katmanların legend'i — Global modda gizli -->
-    <div class="tr-only">
-    <!-- Seismic Hazard bölümü -->
-    <div class="legend-section">
-      <div class="legend-section-title" onclick="toggleSection('lgHazard','lgHazardT')">
-        Seismic Hazard (PGA) <span class="tog" id="lgHazardT">▼</span>
-      </div>
-      <div class="legend-section-body hidden" id="lgHazard">
-        <div style="font-size:.68rem;color:#aaa;margin-bottom:3px">AFAD Türkiye Deprem Tehlike Haritası · PGA · 475 yıl dönüş periyodu (%10/50 yıl)</div>
-        <div style="color:#aaa;font-size:.66rem;line-height:1.5;margin-bottom:4px">
-          Renkler AFAD servisinin kendi ölçeğidir. Bir noktanın değeri için resmî kaynak:
-          <a href="https://tdth.afad.gov.tr" target="_blank" rel="noopener" style="color:#64b5f6">tdth.afad.gov.tr</a>
-        </div>
-        <div style="color:#666;font-size:.65rem;line-height:1.5">
-          Referans zemin koşulu: Vs30 = 760 m/s (ZB–ZC sınırı)<br>
-          Resmî AFAD/ÇŞB TUCBS WMS servisi (katman TSTH_PGA_475) · EQ-Live hesaplaması değildir<br>
-          Tehlike haritasıdır, risk haritası değildir · “deprem bölgesi derecesi” kullanılmaz (1996 haritası 2019'da yürürlükten kalktı)<br>
-          EQ-Live'ın EMSC/USGS katalog analizleri (b-değeri vb.) bu haritadan ayrıdır<br>
-          Zemin (VS30) katmanı bu haritaya bağlı değildir
-        </div>
-      </div>
-    </div>
-
-    <!-- VS30 bölümü (yalnız katman açıkken görünür) -->
+    <!-- VS30 lejantı: görünürlüğü moddan bağımsızdır (EETIP P4, 2026-12-07) — tr-only sarmalayıcısının DIŞINDA -->
     <div class="legend-section" id="lgVs30Sec" style="display:none">
       <div class="legend-section-title" onclick="toggleSection('lgVs30','lgVs30T')">
         VS30 Tabanlı Zemin Özellikleri Haritası <span class="tog" id="lgVs30T">▼</span>
@@ -773,6 +750,30 @@
       </div>
     </div>
 
+    <!-- Türkiye/Avrupa-özel katmanların legend'i — Global modda gizli -->
+    <div class="tr-only">
+    <!-- Seismic Hazard bölümü -->
+    <div class="legend-section">
+      <div class="legend-section-title" onclick="toggleSection('lgHazard','lgHazardT')">
+        Seismic Hazard (PGA) <span class="tog" id="lgHazardT">▼</span>
+      </div>
+      <div class="legend-section-body hidden" id="lgHazard">
+        <div style="font-size:.68rem;color:#aaa;margin-bottom:3px">AFAD Türkiye Deprem Tehlike Haritası · PGA · 475 yıl dönüş periyodu (%10/50 yıl)</div>
+        <div style="color:#aaa;font-size:.66rem;line-height:1.5;margin-bottom:4px">
+          Renkler AFAD servisinin kendi ölçeğidir. Bir noktanın değeri için resmî kaynak:
+          <a href="https://tdth.afad.gov.tr" target="_blank" rel="noopener" style="color:#64b5f6">tdth.afad.gov.tr</a>
+        </div>
+        <div style="color:#666;font-size:.65rem;line-height:1.5">
+          Referans zemin koşulu: Vs30 = 760 m/s (ZB–ZC sınırı)<br>
+          Resmî AFAD/ÇŞB TUCBS WMS servisi (katman TSTH_PGA_475) · EQ-Live hesaplaması değildir<br>
+          Tehlike haritasıdır, risk haritası değildir · “deprem bölgesi derecesi” kullanılmaz (1996 haritası 2019'da yürürlükten kalktı)<br>
+          EQ-Live'ın EMSC/USGS katalog analizleri (b-değeri vb.) bu haritadan ayrıdır<br>
+          Zemin (VS30) katmanı bu haritaya bağlı değildir
+        </div>
+      </div>
+    </div>
+
+    <!-- VS30 bölümü (yalnız katman açıkken görünür) -->
     <!-- Tarihsel Depremler bölümü -->
     <div class="legend-section">
       <div class="legend-section-title" onclick="toggleSection('lgHist','lgHistT')">
@@ -1220,7 +1221,7 @@
       <button class="tbtn tr-only" id="btnBFN" onclick="setBvalueMethod('fn')" title="Fixed Number · N=50 adaptif R · ZMAP(Wiemer 2001)" style="font-size:.7rem;padding:3px 7px;border-color:#555;color:#555">FN</button>
       <button class="tbtn tr-only"        id="btnFractal"  onclick="toggleLayer('fractal')"  title="Grassberger-Procaccia korelasyon boyutu D_c · N≥50 · R=100km">Fraktal D_c</button>
       <button class="tbtn tr-only" id="btnStrainRate" onclick="toggleLayer('strainrate')" title="GSRM v2.1 jeodezik strain-rate modeli (Kreemer ve ark. 2014) · GPS-tabanlı, uzun-dönem gerinim oranı · CANLI ÖLÇÜM veya deprem tahmini DEĞİL · b-değeri/asperite katmanlarıyla karşılaştırma için">🌐 Strain Rate (GSRM)</button>
-      <button class="tbtn tr-only" id="btnVs30" onclick="toggleLayer('vs30')" title="📍 Yaşadığınız bölgenin zemin özelliklerini öğrenin: haritaya tıklayın ya da 📍 ile konumunuzu sorgulayın — yaklaşık zemin sınıfı, VS30, açıklama. Renkli alanlar yaklaşık bölgesel zemin göstergeleridir; bina bazında zemin etüdü veya deprem performans analizi değildir. USGS VS30 verilerinden türetilen yaklaşık zemin göstergesi. Saha ölçümü ve mühendislik amaçlı zemin etüdü yerine geçmez. · USGS Global Vs30 Mosaic (doi:10.5066/P1NV6UNM) · üst 30 m ortalama kayma dalgası hızı · Türkiye'de topoğrafik eğime dayalı VEKİL (Wald &amp; Allen 2007) · SAHA ÖLÇÜMÜ DEĞİL · Renkler TBDY 2018 eşiklerine göre YAKLAŞIK zemin sınıfı göstergesi (TBDY sınıflaması değil) · Haritaya tıklayın: sınıf + VS30 · AFAD tehlike haritasına (Hazard, PGA) bağlı DEĞİL · 30″ (~0,9 km) ızgara">🧱 VS30 Tabanlı Zemin Özellikleri Haritası</button>
+      <button class="tbtn" id="btnVs30" onclick="toggleLayer('vs30')" title="📍 Yaşadığınız bölgenin zemin özelliklerini öğrenin: haritaya tıklayın ya da 📍 ile konumunuzu sorgulayın — yaklaşık zemin sınıfı, VS30, açıklama. Renkli alanlar yaklaşık bölgesel zemin göstergeleridir; bina bazında zemin etüdü veya deprem performans analizi değildir. USGS VS30 verilerinden türetilen yaklaşık zemin göstergesi. Saha ölçümü ve mühendislik amaçlı zemin etüdü yerine geçmez. · USGS Global Vs30 Mosaic (doi:10.5066/P1NV6UNM) · üst 30 m ortalama kayma dalgası hızı · Türkiye'de topoğrafik eğime dayalı VEKİL (Wald &amp; Allen 2007) · SAHA ÖLÇÜMÜ DEĞİL · Renkler TBDY 2018 eşiklerine göre YAKLAŞIK zemin sınıfı göstergesi (TBDY sınıflaması değil) · Haritaya tıklayın: sınıf + VS30 · AFAD tehlike haritasına (Hazard, PGA) bağlı DEĞİL · 30″ (~0,9 km) ızgara">🧱 VS30 Tabanlı Zemin Özellikleri Haritası</button>
       <button class="tbtn global-only" id="btnStrainRateGlobal" onclick="toggleLayer('strainrateglobal')" title="GSRM v2.1 jeodezik strain-rate modeli · Dünya geneli · Yalnızca plaka sınırı bölgeleri (veri olmayan alanlar şeffaf, doldurulmadı) · GPS-tabanlı, canlı ölçüm DEĞİL">🌍 Strain Rate (GSRM, Global)</button>
     </div>
     <div class="pgrp" role="group" aria-label="Tarihi şiddet (MMI)">
@@ -14551,6 +14552,10 @@ async function vs30Query(latlng, src) {
     'Bu <b>bölgesel</b> bir zemin göstergesidir. Parseldeki <b>yerel zemin etüdünün</b> ve binanın <b>deprem performansı</b> değerlendirmesinin yerine geçmez; ' +
     k.code + ' göstergesi, bölgedeki binaların güvenli ya da güvensiz olduğu anlamına gelmez.</div>';
   const shareId = 'vs30share' + Date.now();
+  // Harici mühendislik araçları (EETIP, docs/EXTERNAL_TOOLS_POLICY.md): yalnız YÖNLENDİRME; hesap, oturum, otomatik veri aktarımı YOK.
+  const offTool = await officialToolAt(lat, lon).catch(() => null);
+  const toolId = 'offtool' + Date.now();
+  const toolHtml = offTool ? officialToolHtml(offTool, k.code, toolId) : '';
   pop.setContent(
     '<div style="font-size:.8rem;line-height:1.45">' + where + (k.code === 'ZE adayı' ? B_ZE : B_OK) +
     '<div style="display:flex;align-items:center;gap:7px"><span style="background:' + k.col + ';color:#111;font-weight:800;padding:2px 8px;border-radius:4px">' + k.code + '</span>' +
@@ -14558,7 +14563,7 @@ async function vs30Query(latlng, src) {
     '<div style="margin-top:4px;color:#ddd;font-size:.72rem">' + k.txt + '</div>' +
     ((k.code === 'ZA' || k.code === 'ZB') ? '<div style="margin-top:5px;color:#fbbf24;font-size:.7rem">⚠ ZA/ZB değerlendirmesi için temel tabanı ile kaya üstü arasındaki zemin kalınlığı ayrıca incelenmelidir (TBDY: &gt;3 m zemin varsa ZA/ZB tanımlanmaz).</div>' : '') +
     '<div style="margin-top:5px">VS30 ≈ <b>' + v + ' m/s</b> <span style="color:#888;font-size:.68rem">(' + coordTxt + ')</span></div>' +
-    sep + '<button id="' + shareId + '" class="vs30-share" type="button">' + (src === 'locate' ? '🔗 Konumumu (~1 km) paylaş' : '🔗 Paylaş') + '</button><span class="vs30-share-msg"></span>' +
+    sep + toolHtml + '<button id="' + shareId + '" class="vs30-share" type="button">' + (src === 'locate' ? '🔗 Konumumu (~1 km) paylaş' : '🔗 Paylaş') + '</button><span class="vs30-share-msg"></span>' +
     foot + '</div>');
   // Üstteki sabit kartlar (son büyük deprem vb.) pencereyi örtmesin: gerekirse haritayı aşağı kaydır
   setTimeout(() => {
@@ -14579,6 +14584,66 @@ async function vs30Query(latlng, src) {
   }, 350);
   const btn = document.getElementById(shareId);
   if (btn) btn.addEventListener('click', e => { L.DomEvent.stopPropagation(e); vs30Share(lat2, lon2, k.code, v, btn); });
+  if (offTool) officialToolBind(toolId, lat, lon);
+}
+/* ══════════════════════════════════════════
+   HARİCİ MÜHENDİSLİK ARAÇLARI — YÖNLENDİRME (EETIP v1, 2026-12-07)
+   Politika: docs/EXTERNAL_TOOLS_POLICY.md · Kayıt: data/official_hazard_tools.json
+   P1 EQ-Live hesap yapmaz, tasarım değeri üretmez · P2 e-Devlet/oturum kullanılmaz, otomatik veri çekilmez
+   P3 Yalnız koordinat, yalnız kullanıcı düğmeye basınca (panoya) · P4 Araç NOKTAYA göre seçilir, moda göre değil
+   P8 Eğimden kestirilen Vs30/sınıf dış araca AKTARILMAZ · P7 Hazard (PGA) ile birleştirilmez.
+══════════════════════════════════════════ */
+let officialToolsPromise = null;
+function officialToolsLoad() {
+  if (officialToolsPromise) return officialToolsPromise;
+  officialToolsPromise = fetch('data/official_hazard_tools.json').then(r => { if (!r.ok) throw new Error('araç kaydı bulunamadı'); return r.json(); })
+    .then(reg => Promise.all((reg.tools || []).filter(t => t.enabled).map(t =>
+      (t.coverage && t.coverage.type === 'geojson'
+        ? fetch(t.coverage.url).then(r => r.json()).then(gj => Object.assign({}, t, { polys: officialToolGeoToPolys(gj) }))
+        : Promise.resolve(Object.assign({}, t, { polys: null }))))))
+    .then(list => list.sort((a, b) => (a.priority || 99) - (b.priority || 99)))
+    .catch(e => { officialToolsPromise = null; throw e; });
+  return officialToolsPromise;
+}
+// GeoJSON [lon,lat] → pointInPolys() biçimi: [poligon][halka][{lat,lng}]
+function officialToolGeoToPolys(gj) {
+  const out = [];
+  (gj.features || []).forEach(f => {
+    const g = f.geometry; if (!g) return;
+    const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+    polys.forEach(p => out.push(p.map(ring => ring.map(c => ({ lat: c[1], lng: c[0] })))));
+  });
+  return out;
+}
+async function officialToolAt(lat, lon) {
+  const tools = await officialToolsLoad();
+  return tools.find(t => t.polys && pointInPolys(lat, lon, t.polys)) || null;
+}
+function officialToolHtml(t, code, id) {
+  const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const login = t.login_required ? '<span style="display:inline-block;background:#3b2f0b;color:#fbbf24;border:1px solid #fbbf24;font-size:.62rem;font-weight:700;padding:0 6px;border-radius:9px;margin-left:4px">' + esc(t.login_badge_tr || 'Giriş gerekir') + '</span>' : '';
+  return '<div class="offtool" id="' + id + '" style="margin-top:5px;padding:5px 7px;border-left:3px solid #64b5f6;background:rgba(100,181,246,.08);font-size:.7rem;line-height:1.45;color:#e5e7eb">' +
+    '<div style="font-weight:800">📄 Resmî değer: ' + esc(t.name_short_tr || t.name_tr) + login + '</div>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:4px">' +
+      '<button type="button" class="vs30-share offtool-copy" style="margin:0">📋 Koordinatı kopyala</button>' +
+      '<a class="vs30-share" style="margin:0;text-decoration:none;display:inline-block;color:#e5e7eb" href="' + esc(t.url) + '" target="_blank" rel="noopener noreferrer">Aracı aç ↗</a>' +
+    '</div><span class="offtool-msg" style="color:#9ca3af;font-size:.64rem"></span>' +
+    '<div style="color:#fbbf24;font-size:.64rem;margin-top:2px">Buradaki ' + esc(code) + ' bir ön tarama göstergesidir ve araca aktarılmaz; raporda zemin sınıfını zemin etüdünüzden seçin. EQ-Live tasarım değeri hesaplamaz.</div>' +
+    (t.login_note_tr ? '<div style="color:#cbd5e1;font-size:.64rem;margin-top:4px">' + esc(t.login_note_tr) + '</div>' : '') +
+    (t.fallback_note_tr ? '<div style="color:#94a3b8;font-size:.62rem;margin-top:3px">↪ ' + esc(t.fallback_note_tr) + '</div>' : '') +
+    '<div style="color:#9fb8d4;font-size:.62rem;margin-top:3px">Kaynak: ' + esc(t.org) + ' · ' + esc(t.model) + '</div>' +
+  '</div>';
+}
+function officialToolBind(id, lat, lon) {
+  const box = document.getElementById(id); if (!box) return;
+  const b = box.querySelector('.offtool-copy'), msg = box.querySelector('.offtool-msg');
+  const txt = lat.toFixed(5) + ', ' + lon.toFixed(5);   // enlem, boylam (WGS84) — yalnız kullanıcı basınca panoya
+  b.addEventListener('click', async e => {
+    L.DomEvent.stopPropagation(e);
+    try { await navigator.clipboard.writeText(txt); if (msg) msg.textContent = ' Kopyalandı ✓ (' + txt + ')'; }
+    catch (_) { if (msg) msg.innerHTML = '<input readonly value="' + txt + '" style="width:100%;margin-top:4px;font-size:.66rem;background:#111;color:#ddd;border:1px solid #333" onclick="this.select()">'; }
+  });
+  box.querySelector('a').addEventListener('click', e => L.DomEvent.stopPropagation(e));
 }
 async function vs30Share(lat2, lon2, code, v, btn) {
   const url = location.origin + location.pathname + '?vs30=' + lat2 + ',' + lon2 + '&lat=' + lat2 + '&lng=' + lon2 + '&zoom=10';
