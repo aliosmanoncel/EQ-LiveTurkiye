@@ -49,6 +49,21 @@ Boş görünen bir harita hiçbir durumda "tehlike düşük ya da sıfır" diye 
 3. `toggleLayer` içinde katman açıldığında `layerCoverageNote('<id>')` çağırın.
 4. Üç modda, kapsam içi ve kapsam dışı bir görünümle test edin.
 
+### Yanıt vermeyen servis (2026-12-07)
+Dördüncü durum: **yanıt yok**. Görünür bir karo 15 saniye (`LAYER_SVC_STALL_MS`) içinde yanıt almazsa `#layerSvcNote` gösterilir
+(`service_noresponse_tr`, durum `noresponse`). Dört durumun ayrımı:
+
+| Durum | Koşul | Uyarı |
+|---|---|---|
+| Yavaş yanıt | Görünür karo bekliyor, < 15 sn | Değişmez; normal yükleme sayılır |
+| Yanıt yok | Görünür karo ≥ 15 sn yanıt almadı | `noresponse` |
+| Başarısız | Yanıt geldi, karo hata verdi | `unreachable` (hiç başarılı yok) / `partial` (bir kısmı başarılı) |
+| Başarılı | Görünür karoların tümü yüklendi | Uyarı kalkar |
+
+İstekler **iptal edilmez**, yeniden de denenmez. Sonradan gelen yanıtlar (`tileload`, `tileerror`) durumu hemen günceller.
+Yükleme sürerken saniyede bir yapılan denetim yalnız görünür karoların bekleme süresine bakar.
+Test: `scripts/tarayici/hazard_uyari_yanit_yok_regresyon.js`.
+
 ### Durum hesabı: ekranda görünen karolar (2026-12-07 düzeltmesi)
 Servis durumu yalnız son yükleme döngüsüne göre değil, **o an ekranda görünen karolara** göre belirlenir
 (`layerServiceVisibleState`). Gerekçe: servis geri geldikten sonra harita kaydırılınca Leaflet yalnız
