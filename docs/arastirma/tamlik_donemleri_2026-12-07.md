@@ -58,7 +58,62 @@ Rapor Tablo 2 ("Merdiven tamamlılık eşikleri, +0.5 muhafazakâr düzeltme") a
 
 `eq_historical.json` içindeki `completeness` alanı **üç dönem** verir (1900–1960 5.5; 1960–1998 4.5; 1998–2026 3.0). Bu liste aynı betikte sabit yazılmıştır ve `MC` tablosuyla uyuşmaz. Tutarsız olan taraf rapor değil, meta veridir.
 
+## 2.6 İnceleme (2026-12-08): dört soru
+
+### Veriye dayalı denetim
+
+Komut: `python docs/arastirma/tamlik_mc_kontrol.py data/eq_historical.json`
+
+| Dönem | Sorgu eşiği | n | MAXC+0.2 | GFT %90 (Mc; b) | GFT %95 | Başlıca türler |
+|---|---|---|---|---|---|---|
+| 1900–1964 | 5.5 | 173 | 5.8 | ulaşılmadı | ulaşılmadı | Ms 150, Mw 13, M 6 |
+| 1965–1979 | 4.5 | 1058 | 4.7 | 4.5; 1.17 | ulaşılmadı | mb 948, Mw 54, Ms 51 |
+| 1980–1989 | 4.0 | 1318 | 4.6 | 4.4; 1.20 | ulaşılmadı | mb 1005, Ms 111, ML 101 |
+| 1990–1997 | 3.5 | 4855 | 3.7 | 3.5; 1.07 | 3.5; 1.07 | Md 2254, mb 1354, ML 712 |
+| 1998– | 3.0 | 80929 | 3.2 | 3.0; 1.03 | 3.0; 1.03 | ML 39033, Md 32997, mb 6908 |
+
+Okuma sınırı: katalog sorgu eşiğinde kesildiği için kestirim eşiğin altına inemez. Anlamlı bulgu yalnızca kestirimin eşiğin **üstünde** çıkmasıdır. Büyüklükler karışık türdedir (Ms, mb, Md, ML); kestirimler homojen bir ölçeğe ait değildir.
+
+Bağımsız ikinci kanıt, raporun Tablo 8bg'si (ISC-GEM prototip kataloğu, GK74 sonrası, bitiş 2021-12-31, homojen Mw):
+- M ≥ 6.0 → 1904'ten itibaren tam (K1 ve Stepp uyumlu).
+- M 5.5–6.0 → kabul edilen başlangıç **1970** (K1 belirleyici; 1960'larda ISC-GEM kapsaması %82).
+- M 5.0–5.5 → 1979 (Stepp).
+- M < 5.0 sınıfları → Stepp başlangıçları referans süresine göre 1965–2002 arasında değişiyor; bağımsız doğrulama olmadığı için hazır basamak kurulmamış.
+
+### Soru 1. Eşiklerin kaynakları neler?
+
+| Eşik | Kaynak |
+|---|---|
+| 5.5 (1900–1965) | Kodda "Pre-WWSSN" gerekçesi; bibliyografik kaynak yok. |
+| 4.5 / 4.0 / 3.5 | "ref" 4.0 / 3.0 / 2.5 değerlerine +0.5 / +1.0 / +1.0 pay. "ref" için kod yalnız "SRL 2021" der; aday Mizrahi vd. (2021) kaynak değil. **Doğrulanamadı.** |
+| 3.0 (1998–) | EMSC sorgu alt sınırı olarak seçilmiş ("tablo 1.8–2.5 + 0.5"). |
+| Meta verideki 5.5 / 4.5 / 3.0 | Betikte elle yazılmış üç satır; `MC` tablosuyla çelişiyor; kaynağı yok. |
+
+### Soru 2. Literatürden mi, katalog analizinden mi?
+
+İkisinden de değil. Eşikler, kaynağı doğrulanamayan bir referans tabloya elle pay eklenerek seçilmiş sorgu sınırlarıdır. Katalog analizi (Stepp, MAXC, GFT) eşiklerden **sonra** ve ayrıca yapılmıştır; eşikleri belirlemek için kullanılmamıştır.
+
+### Soru 3. Bölgesel ve zamansal değişkenlik dikkate alınmış mı?
+
+- **Zamansal:** kaba biçimde, beş basamakla.
+- **Bölgesel:** hayır. Tek bir kutu (33–45° K, 23–48° D) kullanılıyor. Kutu deniz alanlarını ve farklı ağ kapsamasına sahip komşu ülkeleri de içeriyor; ağ yoğunluğu kutu içinde homojen değil.
+- **Büyüklük türü:** dikkate alınmamış. Eşik, türü karışık `mag` alanına uygulanıyor.
+
+### Soru 4. Bilimsel olarak savunulabilir mi?
+
+| Dönem | Değerlendirme |
+|---|---|
+| 1900–1964, Mc 5.5 | **Desteklenmiyor.** MAXC+0.2 = 5.8; ISC-GEM'e göre 5.5–6.0 sınıfı ancak 1970'ten itibaren tam. Bu dönem için savunulabilir alt sınır M ≥ 6.0'a yakın. |
+| 1965–1979, Mc 4.5 | **Sınırda.** GFT %90 = 4.5, ama MAXC+0.2 = 4.7 ve %95'e ulaşılmıyor. |
+| 1980–1989, Mc 4.0 | **Desteklenmiyor.** Kestirimlerin ikisi de eşiğin üstünde (GFT %90 = 4.4; MAXC+0.2 = 4.6). |
+| 1990–1997, Mc 3.5 | **Veriyle tutarlı.** GFT %90 ve %95 = 3.5. |
+| 1998–, Mc 3.0 | **Veriyle tutarlı.** GFT %90 ve %95 = 3.0. |
+
+Genel sonuç: Eşikler veri indirme sınırı olarak kullanılabilir. Ancak "tamamlılık değeri" olarak sunulamazlar. 1900–1964 ve 1980–1989 eşikleri, bu eşiklerle seçilen alt kümede hesaplanan b-değerini ve oranları eksik kayıt nedeniyle saptırabilir.
+
 ## 3. Öneriler (karar kullanıcıda; bu PR hiçbirini uygulamaz)
+
+0. **(2026-12-08 eki)** Tamlık için analizde Tablo 2 yerine bağımsız bir merdiven kullanılmalı (ör. Tablo 8bg aday merdiveni). Tablo 2 yalnız "indirme sınırı" olarak adlandırılmalı. Bu, sayı değişikliği değil bir sınıflandırma kararıdır.
 
 1. **Kaynak:** "SRL 2021" referansının yazarı/DOI'si yazar notlarından bulunmalı. Bulunamazsa Tablo 2'deki "ref" ifadeleri "kaynağı belirsiz başlangıç değeri" olarak etiketlenmeli.
 2. **Rapor metni:** Tablo 2 başlığındaki "+0.5" ifadesi, +1.0 kullanılan iki satırı da kapsayacak biçimde düzeltilmeli (ayrı PR, seismo-report).
