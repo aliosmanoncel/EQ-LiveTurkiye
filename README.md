@@ -68,3 +68,9 @@ Istanbul University–Cerrahpaşa, Department of Geophysics
 ali.oncel@iuc.edu.tr
 
 *Contribution to EMSC open seismological data visualization.*
+
+## License and citation / Lisans ve atıf
+
+- **Software:** MIT, see [`LICENSE`](LICENSE). The MIT license covers the code, scripts, workflows and project documentation only.
+- **Third-party data** in `data/` keep their own licenses: ISC-GEM (CC BY-SA 3.0), GSRM (CC BY-NC-SA 3.0, non-commercial), EPICA (CC BY 4.0), USGS Vs30 (public domain) and others. See [`docs/VERI_LISANSLARI.md`](docs/VERI_LISANSLARI.md).
+- **Cite:** see [`CITATION.cff`](CITATION.cff). Versions are archived on Zenodo with a DOI; Zenodo uses the metadata in `.zenodo.json`.

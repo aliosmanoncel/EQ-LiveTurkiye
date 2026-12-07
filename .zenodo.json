@@ -1,0 +1,55 @@
+{
+  "upload_type": "software",
+  "title": "EQ-LiveTürkiye: canlı sismisite haritası ve AFAD–EMSC ham katalog arşivi",
+  "version": "v1.0.0",
+  "creators": [
+    {
+      "name": "Öncel, Ali Osman",
+      "orcid": "0000-0003-0951-2494",
+      "affiliation": "İstanbul Üniversitesi-Cerrahpaşa"
+    }
+  ],
+  "description": "<p><b>EQ-LiveTürkiye</b>, Türkiye ve Avrupa–Akdeniz bölgesi için açık kaynaklı, tarayıcıda çalışan bir sismisite izleme ve analiz uygulamasıdır (canlı: <a href=\"https://aliosmanoncel.github.io/EQ-LiveTurkiye/\">aliosmanoncel.github.io/EQ-LiveTurkiye</a>).</p><p>v1.0.0 kapsamı: EMSC, AFAD ve USGS deprem katalogları (Türkiye, EMSC ve Global modları); AFAD Türkiye Deprem Tehlike Haritası (resmî WMS), ESHM20 tehlike ve ESRM20 risk katmanları; USGS Global Vs30 Mosaic'ten yaklaşık zemin göstergesi; harita servis durum bildirimleri; AFAD ve EMSC ham kataloglarının günlük, değiştirilmeden, bağımsız arşivlenmesi (bütünlük doğrulaması D1–D6) ve AFAD↔EMSC karşılaştırma raporu.</p><p><b>Sınırlar:</b> EQ-Live tasarım değeri hesaplamaz; Vs30 göstergesi saha ölçümü ya da TBDY 2018 zemin sınıflaması değildir. EMSC'nin Türkiye kayıtlarının önemli bir bölümü AFAD çözümlerinin aktarımıdır; iki katalog arasındaki yüksek eşleşme bağımsız doğruluk kanıtı değildir.</p><p><b>Lisans:</b> yazılım MIT. Depodaki üçüncü taraf veriler (ISC-GEM CC BY-SA 3.0, GSRM CC BY-NC-SA 3.0, EPICA CC BY 4.0, USGS kamu malı vb.) kendi lisanslarıyla dağıtılır; ayrıntı: docs/VERI_LISANSLARI.md.</p>",
+  "license": "mit",
+  "access_right": "open",
+  "language": "tur",
+  "keywords": [
+    "seismology",
+    "earthquake catalogue",
+    "Türkiye",
+    "AFAD",
+    "EMSC",
+    "seismic hazard",
+    "Vs30",
+    "catalogue comparison",
+    "data provenance",
+    "open science"
+  ],
+  "notes": "MIT lisansı yalnız yazılımı kapsar; üçüncü taraf veri dosyaları kendi lisanslarıyla dağıtılır (docs/VERI_LISANSLARI.md). GSRM verisi CC BY-NC-SA 3.0 (ticari olmayan kullanım).",
+  "related_identifiers": [
+    {
+      "identifier": "https://aliosmanoncel.github.io/EQ-LiveTurkiye/",
+      "relation": "isDocumentedBy"
+    },
+    {
+      "identifier": "10.5066/P1NV6UNM",
+      "relation": "references"
+    },
+    {
+      "identifier": "10.1785/0120060267",
+      "relation": "references"
+    },
+    {
+      "identifier": "10.31905/D808B825",
+      "relation": "references"
+    },
+    {
+      "identifier": "10.13127/epica.1.1",
+      "relation": "references"
+    },
+    {
+      "identifier": "10.1177/8755293019899956",
+      "relation": "references"
+    }
+  ]
+}
