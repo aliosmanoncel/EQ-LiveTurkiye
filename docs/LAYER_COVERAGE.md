@@ -48,3 +48,10 @@ Boş görünen bir harita hiçbir durumda "tehlike düşük ya da sıfır" diye 
 2. Düğmeye ve lejanta `tr-only` sınıfı vermeyin; servis kapsam dışında zaten saydamdır.
 3. `toggleLayer` içinde katman açıldığında `layerCoverageNote('<id>')` çağırın.
 4. Üç modda, kapsam içi ve kapsam dışı bir görünümle test edin.
+
+### Durum hesabı: ekranda görünen karolar (2026-12-07 düzeltmesi)
+Servis durumu yalnız son yükleme döngüsüne göre değil, **o an ekranda görünen karolara** göre belirlenir
+(`layerServiceVisibleState`). Gerekçe: servis geri geldikten sonra harita kaydırılınca Leaflet yalnız
+yeni karoları ister; önceden hata vermiş karolar boş kalır. Görünür alanda hatalı karo kaldıkça uyarı
+"kısmen başarısız" olarak sürer; görünür karoların tümü yüklendiğinde (yakınlaştırma, katmanı kapatıp
+açma vb.) kendiliğinden kalkar. Karo yeniden denenmez; servis adresi ve parametreleri değişmez.
