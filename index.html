@@ -2141,6 +2141,14 @@ let events      = [];        // mevcut deprem listesi (aktif pencere)
 let annualEvents = [];       // son 1 yıl — popup risk istatistikleri için
 let liveEvents  = [];        // WS ile gelen yeni depremler
 let heatLayer   = null;
+// leaflet.heat 0.2.0 düzeltmesi (2026-12-07): katman haritadan kaldırılırken önceden zamanlanmış yeniden çizim
+// (requestAnimFrame) iptal edilmiyor; çizim this._map === null iken çalışıp "reading 'getSize'" hatası veriyordu.
+// Harita bağlantısı yoksa çizim atlanır. Isı haritasının görünümü ve hesabı değişmez.
+if (window.L && L.HeatLayer && !L.HeatLayer.prototype._eqSafeRedraw) {
+  const _redraw0 = L.HeatLayer.prototype._redraw;
+  L.HeatLayer.prototype._redraw = function () { if (!this._map) { this._frame = null; return; } return _redraw0.apply(this, arguments); };
+  L.HeatLayer.prototype._eqSafeRedraw = true;
+}
 let markLayer   = null;
 let liveMarkers = L.layerGroup().addTo(map);
 let hours       = 2160; // 90 gün -- varsayılan (2026-09-17, "24s" yerine)

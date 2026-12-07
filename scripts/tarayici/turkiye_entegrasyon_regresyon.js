@@ -17,7 +17,7 @@
 //  O3 AFAD Hazard servisi erişilemez, katalog sağlam → Hazard uyarısı 'unreachable'; katalog (7) ve Risk/Av.Hazard karoları etkilenmez.
 //  O4 Risk servisi erişilemez → AFAD Hazard uyarısı ÇIKMAZ; Hazard ve Av.Hazard karoları yüklü.
 //  K2 Katman adresleri ve parametreleri beklenen değerlerde (Hazard, Risk, Av.Hazard).
-//  E  Sayfa hatası (pageerror) yok. leaflet.heat'in bilinen getSize hatası ayrı sayılır (BILINEN_leaflet_heat_getSize).
+//  E  Sayfa hatası (pageerror) yok (istisnasız).
 // Ağ gerekmez. Ortam: LB = leaflet@1.9.4 ve leaflet.heat@0.2.0 klasörü (npm pack), SP = ekran görüntüsü klasörü, PORT = yerel sunucu (varsayılan 8773).
 // Kullanım: LB=/tmp/lb SP=/tmp/sp PORT=8773 node scripts/tarayici/turkiye_entegrasyon_regresyon.js
 const { chromium } = require('playwright');
@@ -130,11 +130,7 @@ const usgsJson = () => JSON.stringify({ type: 'FeatureCollection', features: ola
     await p.evaluate(() => { map.setView([39, 35], 6, { animate: false }); ['risk', 'euhaz', 'hazard'].forEach(t => toggleLayer(t)); }); await bekle(3000);
     const d = await durum(p), k = await katmanlar(p);
     dogrula('O4_risk_yok_hazard_uyarisi_cikmaz', d.svc === 'yok' && k.hazard.yuklu > 0 && k.euhaz.yuklu > 0 && k.risk.yuklu === 0, { d, k }); tumErr.push(...errs); await ctx.close(); }
-  // BİLİNEN HATA (ayrı düzeltme PR'ı): leaflet.heat 0.2.0, ısı katmanı kaldırılırken zamanlanmış yeniden çizimi iptal etmiyor →
-  // "Cannot read properties of null (reading 'getSize')" (_redraw). Yalnız bu hata ayrı sayılır; başka her sayfa hatası testi düşürür.
-  const BILINEN = /reading 'getSize'/; const bilinen = tumErr.filter(e => BILINEN.test(e)), diger = tumErr.filter(e => !BILINEN.test(e));
-  sonuc.BILINEN_leaflet_heat_getSize = bilinen.length;
-  dogrula('E_sayfa_hatasi_yok', diger.length === 0, diger);
+  dogrula('E_sayfa_hatasi_yok', tumErr.length === 0, tumErr);   // leaflet.heat getSize hatası düzeltildi (index.html): artık istisna yok
   await b.close();
   console.log(JSON.stringify({ sonuc, hatalar }, null, 1));
   process.exit(hatalar.length ? 1 : 0);
