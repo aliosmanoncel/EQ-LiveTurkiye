@@ -347,8 +347,9 @@
     <button id="btnScopeGlobal" class="tbtn"        onclick="setScope('global')" style="padding:4px 10px" title="Dünya çapında · Kaynak: USGS">🌍 Global</button>
   </div>
   <div id="scopeNote" style="font-size:.68rem;color:#888;background:rgba(20,20,20,.85);padding:2px 8px;border-radius:5px;display:none">
-    Global/EMSC modunda tehlike/risk/b-değeri modelleri mevcut değil — bölgesel veri gerektirirler.
+    Global/EMSC modunda b-değeri ve katalog analizleri Türkiye bölgesel verisi gerektirir; tehlike, risk ve VS30 katmanları kendi coğrafi kapsamlarında görünür.
   </div>
+  <div id="layerCovNote" role="status" aria-live="polite" style="font-size:.68rem;color:#fbbf24;background:rgba(20,20,20,.9);padding:2px 8px;border-radius:5px;display:none;margin-top:3px"></div>
 </div>
 
 <div id="map"></div>
@@ -751,7 +752,7 @@
     </div>
 
     <!-- Türkiye/Avrupa-özel katmanların legend'i — Global modda gizli -->
-    <div class="tr-only">
+    <!-- Tehlike/Risk lejantları: görünürlük moddan bağımsız, coğrafi kapsama bağlı (data/layer_coverage.json, 2026-12-07) -->
     <!-- Seismic Hazard bölümü -->
     <div class="legend-section">
       <div class="legend-section-title" onclick="toggleSection('lgHazard','lgHazardT')">
@@ -774,6 +775,45 @@
     </div>
 
     <!-- VS30 bölümü (yalnız katman açıkken görünür) -->
+    <!-- Avrupa Hazard bölümü -->
+    <div class="legend-section">
+      <div class="legend-section-title" onclick="toggleSection('lgEuHaz','lgEuHazT')">
+        Av. Sismik Tehlike (ESHM20) <span class="tog" id="lgEuHazT">▼</span>
+      </div>
+      <div class="legend-section-body hidden" id="lgEuHaz">
+        <div style="font-size:.68rem;color:#aaa;margin-bottom:3px">PGA · 475 yıl dönüş periyodu (%10/50yr) · Avrupa + Türkiye</div>
+        <div style="height:12px;border-radius:3px;margin:4px 0 2px;background:linear-gradient(to right,#313695,#4575b4,#74add1,#fee090,#f46d43,#d73027,#a50026)"></div>
+        <div style="display:flex;justify-content:space-between;color:#aaa;font-size:.68rem;margin-bottom:4px">
+          <span>Düşük PGA</span><span>Yüksek PGA</span>
+        </div>
+        <div style="color:#666;font-size:.65rem;line-height:1.5">
+          ESHM20 · Danciu et al. (2021)<br>
+          EFEHR · ETH Zürich · CC-BY 4.0<br>
+          Kapsam: Avrupa + Türkiye + K.Afrika
+        </div>
+      </div>
+    </div>
+
+    <!-- Seismic Risk bölümü -->
+    <div class="legend-section">
+      <div class="legend-section-title" onclick="toggleSection('lgRisk','lgRiskT')">
+        Sismik Risk (ESRM20) <span class="tog" id="lgRiskT">▼</span>
+      </div>
+      <div class="legend-section-body hidden" id="lgRisk">
+        <div style="font-size:.68rem;color:#aaa;margin-bottom:3px">Ortalama Yıllık Kayıp Endeksi · EFEHR/GEM</div>
+        <div style="height:12px;border-radius:3px;margin:4px 0 2px;background:linear-gradient(to right,#ffffb2,#fecc5c,#fd8d3c,#f03b20,#bd0026)"></div>
+        <div style="display:flex;justify-content:space-between;color:#aaa;font-size:.68rem;margin-bottom:4px">
+          <span>Düşük</span><span>Orta</span><span>Yüksek</span>
+        </div>
+        <div style="color:#666;font-size:.65rem;line-height:1.5">
+          Kaynak: ESRM20 · Crowley et al. (2021)<br>
+          EFEHR · GEM · CC-BY 4.0<br>
+          Kapsam: Avrupa + Türkiye
+        </div>
+      </div>
+    </div>
+
+    <div class="tr-only">
     <!-- Tarihsel Depremler bölümü -->
     <div class="legend-section">
       <div class="legend-section-title" onclick="toggleSection('lgHist','lgHistT')">
@@ -857,44 +897,6 @@
           8'i eşleşti (bkz. popup), 1912 Eylül Ganos'ta eşleşme YOK (kataloğun gerçek bir boşluğu)<br>
           1999 İzmit/Düzce popup'larında büyüklük-kaynağı uyarısı gösterilir<br>
           1900-öncesi 46 olay EPICA/SHARE-CET ile çapraz kontrol edilmedi (ayrı, yapılmamış bir iş)
-        </div>
-      </div>
-    </div>
-
-    <!-- Avrupa Hazard bölümü -->
-    <div class="legend-section">
-      <div class="legend-section-title" onclick="toggleSection('lgEuHaz','lgEuHazT')">
-        Av. Sismik Tehlike (ESHM20) <span class="tog" id="lgEuHazT">▼</span>
-      </div>
-      <div class="legend-section-body hidden" id="lgEuHaz">
-        <div style="font-size:.68rem;color:#aaa;margin-bottom:3px">PGA · 475 yıl dönüş periyodu (%10/50yr) · Avrupa + Türkiye</div>
-        <div style="height:12px;border-radius:3px;margin:4px 0 2px;background:linear-gradient(to right,#313695,#4575b4,#74add1,#fee090,#f46d43,#d73027,#a50026)"></div>
-        <div style="display:flex;justify-content:space-between;color:#aaa;font-size:.68rem;margin-bottom:4px">
-          <span>Düşük PGA</span><span>Yüksek PGA</span>
-        </div>
-        <div style="color:#666;font-size:.65rem;line-height:1.5">
-          ESHM20 · Danciu et al. (2021)<br>
-          EFEHR · ETH Zürich · CC-BY 4.0<br>
-          Kapsam: Avrupa + Türkiye + K.Afrika
-        </div>
-      </div>
-    </div>
-
-    <!-- Seismic Risk bölümü -->
-    <div class="legend-section">
-      <div class="legend-section-title" onclick="toggleSection('lgRisk','lgRiskT')">
-        Sismik Risk (ESRM20) <span class="tog" id="lgRiskT">▼</span>
-      </div>
-      <div class="legend-section-body hidden" id="lgRisk">
-        <div style="font-size:.68rem;color:#aaa;margin-bottom:3px">Ortalama Yıllık Kayıp Endeksi · EFEHR/GEM</div>
-        <div style="height:12px;border-radius:3px;margin:4px 0 2px;background:linear-gradient(to right,#ffffb2,#fecc5c,#fd8d3c,#f03b20,#bd0026)"></div>
-        <div style="display:flex;justify-content:space-between;color:#aaa;font-size:.68rem;margin-bottom:4px">
-          <span>Düşük</span><span>Orta</span><span>Yüksek</span>
-        </div>
-        <div style="color:#666;font-size:.65rem;line-height:1.5">
-          Kaynak: ESRM20 · Crowley et al. (2021)<br>
-          EFEHR · GEM · CC-BY 4.0<br>
-          Kapsam: Avrupa + Türkiye
         </div>
       </div>
     </div>
@@ -1184,11 +1186,11 @@
     <button class="tbtn"        id="btnBtWin" onclick="openTimeMagMode('ince')" title="Aynı Zaman–Magnitude penceresi, ince adım modunda: bütün araçlar ve ayarlar ortak; yalnız b(t) N = 100 pencereyle 10 yerine 1 olay kaydırılarak hesaplanır. Dışa aktarımlarda &quot;Adım 1 (İnce)&quot; yazar.">📈 Time-Mag (ince)</button>
     <button class="tbtn"        id="btnAftWin" onclick="toggleAftWin()" title="Artçı dizisi başına p (Omori–Utsu, Ogata 1983) ve b (Aki 1965) değerleri; tablodaki satıra tıklayınca TM-02 dizi analizi (M–t, b(t), p modeli; GK74 ya da M ≥ 7 için Kagan 2002)">📈 Time-Mag (artçı)</button>
   </div>
-  <div class="pgrp tr-only" role="group" aria-label="Tehlike ve risk">
+  <div class="pgrp" role="group" aria-label="Tehlike ve risk">
     <span class="pgrp-lbl">⚠️ Tehlike ve risk</span>
-    <button class="tbtn tr-only"        id="btnHazard" onclick="toggleLayer('hazard')" title="AFAD Türkiye Deprem Tehlike Haritası (TBDY 2018) · PGA, 475 yıl dönüş periyodu (%10/50 yıl) · referans zemin koşulu Vs30 = 760 m/s · resmî AFAD/ÇŞB TUCBS WMS servisinden gösterilir — EQ-Live hesaplaması değildir">Hazard</button>
-    <button class="tbtn tr-only"        id="btnRisk"   onclick="toggleLayer('risk')"   title="ESRM20 Sismik Risk Endeksi · EFEHR/GEM · Crowley et al. 2021">Risk</button>
-    <button class="tbtn tr-only"        id="btnEuHaz"  onclick="toggleLayer('euhaz')"  title="ESHM20 Avrupa Sismik Tehlike Haritası · PGA 475yr · EFEHR/ETH Zürich · Danciu et al. 2021">Av.Hazard</button>
+    <button class="tbtn" id="btnHazard" onclick="toggleLayer('hazard')" title="AFAD Türkiye Deprem Tehlike Haritası (TBDY 2018) · PGA, 475 yıl dönüş periyodu (%10/50 yıl) · referans zemin koşulu Vs30 = 760 m/s · resmî AFAD/ÇŞB TUCBS WMS servisinden gösterilir — EQ-Live hesaplaması değildir">Hazard</button>
+    <button class="tbtn" id="btnRisk"   onclick="toggleLayer('risk')"   title="ESRM20 Sismik Risk Endeksi · EFEHR/GEM · Crowley et al. 2021">Risk</button>
+    <button class="tbtn" id="btnEuHaz"  onclick="toggleLayer('euhaz')"  title="ESHM20 Avrupa Sismik Tehlike Haritası · PGA 475yr · EFEHR/ETH Zürich · Danciu et al. 2021">Av.Hazard</button>
   </div>
   <div class="pgrp" role="group" aria-label="Tarihsel kataloglar">
     <span class="pgrp-lbl">📜 Tarihsel kataloglar</span>
@@ -13483,6 +13485,7 @@ function toggleLayer(type) {
     } else {
       if (showHazard) hazardLayer.addTo(map); else map.removeLayer(hazardLayer);
     }
+    if (showHazard) layerCoverageNote('hazard');
   } else if (type === 'risk') {
     showRisk = !showRisk;
     document.getElementById('btnRisk').classList.toggle('active', showRisk);
@@ -13505,6 +13508,7 @@ function toggleLayer(type) {
     } else {
       map.removeLayer(riskLayer);
     }
+    if (showRisk) layerCoverageNote('risk');
   } else if (type === 'euhaz') {
     showEuHaz = !showEuHaz;
     document.getElementById('btnEuHaz').classList.toggle('active', showEuHaz);
@@ -13531,6 +13535,7 @@ function toggleLayer(type) {
     } else {
       map.removeLayer(euHazLayer);
     }
+    if (showEuHaz) layerCoverageNote('euhaz');
   } else if (type === 'plates') {
     showPlates = !showPlates;
     document.getElementById('btnPlates').classList.toggle('active', showPlates);
@@ -14585,6 +14590,33 @@ async function vs30Query(latlng, src) {
   const btn = document.getElementById(shareId);
   if (btn) btn.addEventListener('click', e => { L.DomEvent.stopPropagation(e); vs30Share(lat2, lon2, k.code, v, btn); });
   if (offTool) officialToolBind(toolId, lat, lon);
+}
+/* ══════════════════════════════════════════
+   KATMAN COĞRAFİ KAPSAMI (2026-12-07) — data/layer_coverage.json
+   Katman düğmeleri moda göre gizlenmez; servisler kendi kapsamında çizer.
+   Bu işlev yalnız BİLGİLENDİRİR: açılan katmanın kapsamı görünür alanla
+   kesişmiyorsa durum satırına not yazar. Haritayı kendiliğinden kaydırmaz,
+   hesap yapmaz.
+══════════════════════════════════════════ */
+let layerCoveragePromise = null;
+function layerCoverageLoad() {
+  if (!layerCoveragePromise) layerCoveragePromise = fetch('data/layer_coverage.json').then(r => r.ok ? r.json() : { layers: [] })
+    .catch(() => { layerCoveragePromise = null; return { layers: [] }; });
+  return layerCoveragePromise;
+}
+function layerCoverageNote(id) {
+  setTimeout(async () => {
+    const reg = await layerCoverageLoad();
+    const L0 = (reg.layers || []).find(x => x.id === id); if (!L0 || !L0.bbox) return;
+    const b = map.getBounds(), c = L0.bbox;
+    const hit = !(b.getNorth() < c.minLat || b.getSouth() > c.maxLat || b.getEast() < c.minLon || b.getWest() > c.maxLon);
+    const el = document.getElementById('layerCovNote'); if (!el) return;
+    clearTimeout(el._t);
+    if (hit) { el.style.display = 'none'; return; }
+    el.textContent = 'ℹ️ ' + L0.name_tr + ': veri yalnız ' + L0.coverage_tr + ' için var; görünür harita alanı bu kapsamın dışında.';
+    el.style.display = 'block';
+    el._t = setTimeout(() => { el.style.display = 'none'; }, 9000);
+  }, 0);
 }
 /* ══════════════════════════════════════════
    HARİCİ MÜHENDİSLİK ARAÇLARI — YÖNLENDİRME (EETIP v1, 2026-12-07)

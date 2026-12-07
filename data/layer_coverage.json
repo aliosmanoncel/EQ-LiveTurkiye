@@ -1,0 +1,38 @@
+{
+  "_aciklama": "Katman coğrafi kapsam kaydı (EETIP P4'ün katmanlara uygulanması, 2026-12-07). Katman düğmeleri seçilen moda (Türkiye / EMSC / Global) göre GİZLENMEZ; her katman kendi verisinin kapsadığı yerde çizilir (WMS/karo servisleri kapsam dışında saydamdır). Bu kayıt yalnız BİLGİLENDİRME içindir: katman açıldığında görünür harita alanı kapsamla kesişmiyorsa kullanıcıya bir durum notu gösterilir. bbox değerleri YAKLAŞIKTIR (approx=true); sınır gösterimi değildir. Hesaplama içermez.",
+  "version": 1,
+  "layers": [
+    {
+      "id": "vs30",
+      "name_tr": "VS30 Tabanlı Zemin Özellikleri Haritası",
+      "coverage_tr": "Türkiye ve çevresi (bölge kaydı: data/vs30_regions.json)",
+      "bbox": { "minLat": 34.0, "maxLat": 43.0, "minLon": 25.0, "maxLon": 45.0 },
+      "approx": true,
+      "source": "USGS Global Vs30 Mosaic (2025), doi:10.5066/P1NV6UNM"
+    },
+    {
+      "id": "hazard",
+      "name_tr": "AFAD Türkiye Deprem Tehlike Haritası (PGA, 475 yıl)",
+      "coverage_tr": "Türkiye",
+      "bbox": { "minLat": 35.8, "maxLat": 42.2, "minLon": 25.6, "maxLon": 44.9 },
+      "approx": true,
+      "source": "AFAD/ÇŞB TUCBS WMS · TBDY 2018 · referans zemin Vs30 = 760 m/s"
+    },
+    {
+      "id": "risk",
+      "name_tr": "ESRM20 Avrupa Sismik Risk Endeksi",
+      "coverage_tr": "Avrupa (ESRM20 kapsamındaki ülkeler, Türkiye dâhil)",
+      "bbox": { "minLat": 34.0, "maxLat": 72.0, "minLon": -25.0, "maxLon": 45.0 },
+      "approx": true,
+      "source": "EFEHR/GEM · Crowley et al. (2021)"
+    },
+    {
+      "id": "euhaz",
+      "name_tr": "ESHM20 Avrupa Sismik Tehlike Haritası (PGA, 475 yıl)",
+      "coverage_tr": "Avrupa–Akdeniz (ESHM20 model alanı, Türkiye dâhil)",
+      "bbox": { "minLat": 26.0, "maxLat": 72.0, "minLon": -32.0, "maxLon": 45.0 },
+      "approx": true,
+      "source": "EFEHR/ETH Zürich · Danciu et al. (2021) · referans kaya Vs30 = 800 m/s"
+    }
+  ]
+}
