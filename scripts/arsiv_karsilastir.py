@@ -145,6 +145,14 @@ def rapor(kok):
     out['uyarilar'] = []
     if not gunler: out['uyarilar'].append('Ortak tam gün yok: arşiv henüz karşılaştırma için yetersiz.')
     if m.get('n') and abs(m['medyan']) > 600: out['uyarilar'].append(f"Δt medyanı {m['medyan']} sn: sistematik saat kayması (saat dilimi) olabilir.")
+    if m.get('n') and abs(m['medyan']) <= 5: out['uyarilar'].append(f"Δt medyanı {m['medyan']} sn: AFAD `date` alanının UTC olduğu kabulü veriyle tutarlı.")
+    u = out['farklar']['uzaklik_km']
+    if u.get('n') and u['medyan'] < 0.1:
+        ayni = sum(1 for a, e, dt, d in ciftler if d < 0.1 and a['mag'] is not None and e['mag'] is not None and abs(a['mag'] - e['mag']) < 1e-6)
+        out['ayni_cozum_payi'] = round(ayni / len(ciftler), 3)
+        out['uyarilar'].append(f"Eşleşen çiftlerin %{round(100 * ayni / len(ciftler))}'inde konum (<0,1 km) ve büyüklük birebir aynı: EMSC'nin Türkiye kayıtları "
+                               "büyük ölçüde AFAD çözümlerinin aktarımıdır (auth alanı 'EMSC' olsa bile). Farklar BAĞIMSIZ doğruluk ölçüsü olarak yorumlanmamalı; "
+                               "ayrışan çiftler (p95 ve üstü) ayrı incelenmelidir.")
     return out
 
 def md(r):
