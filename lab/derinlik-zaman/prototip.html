@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<!-- EQ-Live Derinlik–Zaman PROTOTİPİ (2026-11-29). Siteyi (../../index.html) DEĞİŞTİRMEDEN bir çerçevede açar; Time-Mag'in M–t grafiği
+     (#tmSvg) oluştuğunda altına derinlik–zaman panelini ekler (derinlik_panel.mjs). M–t yeniden çizilirse panel yenilenir.
+     Kullanım: prototip.html?<sitenin bölge parametreleri>  (ör. ?rminlat=40.3&rmaxlat=41.2&rminlon=26.8&rmaxlon=29.6&rfrom=2013-01-01)
+     Sonra çerçevedeki sitede Time-Mag'i açın. Rapor: window.__derinlik (son kurulum raporu). -->
+<html lang="tr"><head><meta charset="utf-8"><title>EQ-Live derinlik–zaman prototipi</title>
+<style>html,body{margin:0;height:100%;background:#0b0f17;color:#cbd5e1;font:13px Arial,sans-serif}#ust{padding:6px 10px;font-size:12px}#site{border:0;width:100%;height:calc(100% - 30px)}</style></head>
+<body><div id="ust">Derinlik–zaman prototipi (siteye bağlı değil) · <span id="durum">site yükleniyor…</span></div>
+<iframe id="site"></iframe>
+<script type="module">
+import { kur } from './derinlik_panel.mjs';
+const fr = document.getElementById('site'), durum = document.getElementById('durum');
+fr.src = '../../index.html' + location.search;
+let gozcu = null, zaman = null;
+const dene = () => { const w = fr.contentWindow; try {
+    const tm = w.document.getElementById('tmSvg');
+    if (!tm || !tm.querySelector('circle[onclick^="tmSelectPoint"]') || !w.eval('lastTmEvList')) return false;
+    const r = kur(w, { kaynak: new URLSearchParams(location.search).get('kaynak') || undefined }); window.__derinlik = r;
+    durum.textContent = `panel kuruldu: ${r.n} olay · aynı olaylar: ${r.ayniOlaylar ? 'evet' : 'HAYIR'}`;
+    if (!gozcu) { gozcu = new w.MutationObserver(() => { clearTimeout(zaman); zaman = setTimeout(dene, 400); }); gozcu.observe(tm, { childList: true }); }
+    return true; } catch (e) { durum.textContent = 'hata: ' + e.message; return false; } };
+const bekle = setInterval(() => { if (dene()) clearInterval(bekle); }, 1000);
+</script></body></html>
