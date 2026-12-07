@@ -14629,8 +14629,9 @@ function officialToolHtml(t, code, id) {
       '<button type="button" class="vs30-share offtool-copy" style="margin:0">📋 Koordinatı kopyala</button>' +
       '<a class="vs30-share" style="margin:0;text-decoration:none;display:inline-block;color:#e5e7eb" href="' + esc(t.url) + '" target="_blank" rel="noopener noreferrer">Aracı aç ↗</a>' +
     '</div><span class="offtool-msg" style="color:#9ca3af;font-size:.64rem"></span>' +
-    (t.login_note_tr ? '<div style="color:#cbd5e1;font-size:.64rem;margin-top:4px">' + esc(t.login_note_tr) + '</div>' : '') +
     '<div style="color:#fbbf24;font-size:.64rem;margin-top:3px">Buradaki ' + esc(code) + ' bir ön tarama göstergesidir ve araca aktarılmaz; raporda zemin sınıfını zemin etüdünüzden seçin. EQ-Live tasarım değeri hesaplamaz.</div>' +
+    (t.login_note_tr ? '<div style="color:#cbd5e1;font-size:.64rem;margin-top:4px">' + esc(t.login_note_tr) + '</div>' : '') +
+    (t.fallback_note_tr ? '<div style="color:#94a3b8;font-size:.62rem;margin-top:3px">↪ ' + esc(t.fallback_note_tr) + '</div>' : '') +
   '</div>';
 }
 function officialToolBind(id, lat, lon) {

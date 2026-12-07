@@ -37,7 +37,8 @@ EQ-Live şunları **yapmaz**:
 | `coverage` | `{type:"geojson", url}`: kapsam poligonu (kapsam testi içindir, sınır gösterimi değildir) |
 | `name_tr`, `name_short_tr`, `name_en`, `org`, `model` | Etiketler (P5) |
 | `url` | Aracın kalıcı adresi |
-| `login_required`, `login_badge_tr`, `login_note_tr` | Giriş gereksinimi ve kullanıcıya gösterilen not (P2) |
+| `login_required`, `login_scope`, `login_badge_tr`, `login_note_tr` | Giriş gereksinimi (`report_only`: araç girişsiz açılır, yalnız hesap/rapor için giriş gerekir) ve kullanıcıya gösterilen not (P2) |
+| `fallback_note_tr` | Giriş servisi erişilemezken kullanıcıya gösterilen yedek yol. Yalnız EQ-Live'da zaten bulunan, hesap yapmayan bir görünüme yönlendirir (P1, P7) |
 | `deep_link_template` | `null`, ya da yalnız `{lat}` ve `{lon}` içeren belgelenmiş bir şablon (P3, P8) |
 | `reference_site`, `license`, `verified` | Referans zemin, lisans, son doğrulama tarihi (P5, P10) |
 
@@ -45,7 +46,7 @@ EQ-Live şunları **yapmaz**:
 
 | Araç | Kapsam | Giriş | Durum |
 |---|---|---|---|
-| AFAD TDTH, https://tdth.afad.gov.tr | Türkiye (ulusal) | e-Devlet | **Etkin** (v1) |
+| AFAD TDTH, https://tdth.afad.gov.tr | Türkiye (ulusal) | Harita girişsiz; hesap ve rapor için e-Devlet | **Etkin** (v1) |
 | USGS Earthquake Hazard Toolbox | ABD NSHM'leri | Gerekmiyor | Planlı: URL parametreleri doğrulanacak |
 | GEM Global Seismic Hazard Map | Küresel | Gerekmiyor | Planlı: koordinatla açma ve lisans (CC BY-NC-SA, yalnız bağlantı) |
 

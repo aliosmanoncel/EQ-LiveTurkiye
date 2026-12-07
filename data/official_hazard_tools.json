@@ -19,16 +19,30 @@
       "model": "Türkiye Deprem Tehlike Haritası (TBDY 2018)",
       "url": "https://tdth.afad.gov.tr",
       "login_required": true,
-      "login_badge_tr": "e-Devlet girişi gerekir",
-      "login_note_tr": "Girişi kendiniz yapın; koordinatı uygulamadaki koordinat sorgusuna yapıştırın. EQ-Live e-Devlet bilgisi istemez, kullanmaz.",
+      "login_badge_tr": "Rapor için e-Devlet girişi",
+      "login_note_tr": "Harita girişsiz açılır; noktaya özel hesap ve ayrıntılı rapor (zemin sınıfı, tasarım değerleri) için e-Devlet girişini kendiniz yapın ve koordinatı yapıştırın. EQ-Live e-Devlet bilgisi istemez, kullanmaz.",
       "deep_link_template": null,
       "reference_site": "Harita: Vs30 = 760 m/s (ZB–ZC sınırı); ayrıntılı raporda yerel zemin sınıfı seçilir",
       "license": "Resmî kamu hizmeti (bağlantı)",
-      "verified": "2026-12-07"
+      "verified": "2026-12-07",
+      "fallback_note_tr": "e-Devlet'e ulaşılamıyorsa: aynı AFAD haritasının PGA değerleri EQ-Live'daki Hazard katmanında girişsiz görülebilir; bu katman referans zemin (Vs30 = 760 m/s) içindir, zemin sınıfına göre hesap yapmaz.",
+      "login_scope": "report_only"
     }
   ],
   "planned_not_enabled": [
-    { "id": "usgs_nshm", "name": "USGS Earthquake Hazard Toolbox", "url": "https://earthquake.usgs.gov/nshmp/", "scope": "national (ABD)", "status": "URL parametreleri ve kapsam poligonu doğrulanacak; Vs30 ön doldurulmayacak (P8)" },
-    { "id": "gem_ghsm", "name": "GEM Global Seismic Hazard Map", "url": "https://maps.openquake.org/", "scope": "global", "status": "Koordinatla açma doğrulanacak; lisans CC BY-NC-SA → yalnız bağlantı" }
+    {
+      "id": "usgs_nshm",
+      "name": "USGS Earthquake Hazard Toolbox",
+      "url": "https://earthquake.usgs.gov/nshmp/",
+      "scope": "national (ABD)",
+      "status": "URL parametreleri ve kapsam poligonu doğrulanacak; Vs30 ön doldurulmayacak (P8)"
+    },
+    {
+      "id": "gem_ghsm",
+      "name": "GEM Global Seismic Hazard Map",
+      "url": "https://maps.openquake.org/",
+      "scope": "global",
+      "status": "Koordinatla açma doğrulanacak; lisans CC BY-NC-SA → yalnız bağlantı"
+    }
   ]
 }
