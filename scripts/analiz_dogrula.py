@@ -16,7 +16,12 @@ Denetimler
                      (çalışma ağacındaki güncel dosya farklıysa yalnız bilgi verilir: veri sonradan güncellenmiş olabilir)
   T5 Yazılım         commit depoda var; betik bu commit'te var ve sha256'sı uyuşur
   T6 Çıktı           her çıktı dosyası manifest dizininde var ve sha256'sı uyuşur
-  T7 Değişmezlik     git HEAD'deki analizler/ dosyaları değiştirilmemiş/silinmemiş; yeniden_uretim.jsonl yalnız sona eklenmiş
+  T7 Değişmezlik     analizler/ dosyaları İLK eklendikleri commit'teki içerikle aynı (HEAD'de ve çalışma ağacında);
+                     yeniden_uretim.jsonl yalnız sona eklenmiş; silme ve sembolik bağlantı yok
+  Yol güvenliği      girdi, betik ve çıktı yolları: mutlak yol, '..' ve ters bölü reddedilir; sembolik bağlantı izlenmez;
+                     girdi/betik git nesnesinden okunur, çıktı analiz dizininden dışarı çıkamaz
+  Sınır              Bu denetimler git geçmişine dayanır; kriptografik değiştirilemezlik kanıtı DEĞİLDİR
+                     (bkz. docs/ANALIZ_MANIFESTI.md §10).
   U1 Yorum uyarısı   yorum metninde sayısal sonuç olabilecek değer (tanımlayıcılar hariç) — yalnız UYARI, çıkış kodunu etkilemez
 
 Kullanım
@@ -40,6 +45,58 @@ def git(depo, *argv, bayt=False):
     if r.returncode != 0:
         return None
     return r.stdout if bayt else r.stdout.decode('utf-8', 'replace')
+
+
+ASGARI_JSONSCHEMA = (4, 18)
+
+
+def jsonschema_durumu():
+    """None = uygun; aksi halde kullanıcıya gösterilecek açık hata metni."""
+    try:
+        import jsonschema
+    except ImportError:
+        return 'jsonschema paketi bulunamadı. Gerekli: jsonschema>=4.18 (pip install "jsonschema>=4.18").'
+    try:
+        from importlib.metadata import version
+        surum = version('jsonschema')
+    except Exception:
+        surum = getattr(jsonschema, '__version__', 'bilinmiyor')
+    try:
+        sayi = tuple(int(x) for x in re.findall(r'\d+', surum)[:2])
+    except ValueError:
+        sayi = (0, 0)
+    if sayi < ASGARI_JSONSCHEMA or not hasattr(jsonschema, 'Draft202012Validator'):
+        return f'jsonschema {surum} kurulu; Draft 2020-12 için jsonschema>=4.18 gerekir (pip install -U "jsonschema>=4.18").'
+    return None
+
+
+def guvenli_goreli(yol):
+    """Depo içi göreli yol: mutlak değil, sürücü harfi/ters bölü yok, '..' bileşeni yok."""
+    return (isinstance(yol, str) and yol != '' and '\x00' not in yol and '\\' not in yol
+            and not yol.startswith('/') and not re.match(r'^[A-Za-z]:', yol)
+            and all(p not in ('', '.', '..') for p in yol.split('/')))
+
+
+def icinde(kok, yol):
+    k = os.path.realpath(kok)
+    r = os.path.realpath(yol)
+    return r == k or r.startswith(k + os.sep)
+
+
+def bag_var(kok, goreli):
+    """kok/goreli yolunun herhangi bir bileşeni sembolik bağlantı mı?"""
+    p = kok
+    for parca in goreli.split('/'):
+        p = os.path.join(p, parca)
+        if os.path.islink(p):
+            return True
+    return False
+
+
+def git_nesne_turu(depo, commit, yol):
+    """Commit ağacındaki girdinin kipi: '100644'/'100755' dosya, '120000' sembolik bağlantı, None yok."""
+    r = git(depo, 'ls-tree', commit, '--', yol)
+    return r.split()[0] if r and r.strip() else None
 
 
 # ---------------------------------------------------------------- T1
@@ -96,7 +153,14 @@ def t4_girdi(m, depo):
         if not isinstance(v, dict):
             continue
         yol = v.get('yol')
-        b = git(depo, 'show', f'{commit}:{yol}', bayt=True) if commit else None
+        if not guvenli_goreli(yol):
+            h.append(f'{yol!r}: güvensiz yol (mutlak, .. veya ters bölü); okunmadı')
+            continue
+        kip = git_nesne_turu(depo, commit, yol) if isinstance(commit, str) else None
+        if kip == '120000':
+            h.append(f'{yol}: commit içinde sembolik bağlantı; okunmadı')
+            continue
+        b = git(depo, 'show', f'{commit}:{yol}', bayt=True) if kip else None
         if b is None:
             h.append(f'{yol}: kayıtlı commit {str(commit)[:7]} içinde bulunamadı')
             continue
@@ -105,7 +169,7 @@ def t4_girdi(m, depo):
         if 'bayt' in v and len(b) != v['bayt']:
             h.append(f"{yol}: bayt {len(b)} ≠ {v['bayt']}")
         ag = os.path.join(depo, yol)
-        if os.path.isfile(ag):
+        if os.path.isfile(ag) and not bag_var(depo, yol) and icinde(depo, ag):
             with open(ag, 'rb') as f:
                 if sha256_bayt(f.read()) != v.get('sha256'):
                     bilgi.append(f'{yol}: çalışma ağacındaki güncel dosya farklı (veri sonradan güncellenmiş); denetim commit içeriğiyle yapıldı')
@@ -119,7 +183,12 @@ def t5_yazilim(m, depo):
     if not isinstance(c, str) or git(depo, 'cat-file', '-e', f'{c}^{{commit}}') is None:
         return [f'commit {c} depoda yok (sığ klon ise tam geçmiş gerekir)']
     bt = y.get('betik') or {}
-    b = git(depo, 'show', f"{c}:{bt.get('yol')}", bayt=True)
+    if not guvenli_goreli(bt.get('yol')):
+        return [f"betik yolu güvensiz: {bt.get('yol')!r}; okunmadı"]
+    kip = git_nesne_turu(depo, c, bt['yol'])
+    if kip == '120000':
+        return [f"betik {bt['yol']} commit içinde sembolik bağlantı; okunmadı"]
+    b = git(depo, 'show', f"{c}:{bt.get('yol')}", bayt=True) if kip else None
     if b is None:
         return [f"betik {bt.get('yol')} commit {c[:7]} içinde yok"]
     if sha256_bayt(b) != bt.get('sha256'):
@@ -133,7 +202,14 @@ def t6_cikti(m, mdizin):
     for c in m.get('ciktilar') or []:
         if not isinstance(c, dict):
             continue
-        p = os.path.join(mdizin, c.get('yol', ''))
+        yol = c.get('yol', '')
+        if not guvenli_goreli(yol):
+            h.append(f'{yol!r}: güvensiz yol (mutlak, .. veya ters bölü); okunmadı')
+            continue
+        p = os.path.join(mdizin, yol)
+        if bag_var(mdizin, yol) or not icinde(mdizin, p):
+            h.append(f'{yol}: sembolik bağlantı veya analiz dizini dışı; okunmadı')
+            continue
         if not os.path.isfile(p):
             h.append(f"{c.get('yol')}: dosya yok")
             continue
@@ -146,24 +222,37 @@ def t6_cikti(m, mdizin):
 
 # ---------------------------------------------------------------- T7
 def t7_degismezlik(depo):
-    """analizler/ altında HEAD'de izlenen her dosya: değişmemiş/silinmemiş; yeniden_uretim.jsonl yalnız sona eklenmiş."""
+    """analizler/ altında git'te izlenen her dosya, İLK EKLENDİĞİ commit'teki içeriğiyle karşılaştırılır:
+    HEAD'de ve çalışma ağacında aynı olmalı (commit edilmiş sonradan değişiklik de yakalanır);
+    yeniden_uretim.jsonl yalnız sona eklenebilir; silme ve sembolik bağlantı reddedilir.
+    Sınır: git geçmişinin kendisi yeniden yazılırsa (force-push) bu denetim bunu tek başına yakalayamaz."""
     h = []
-    izlenen = git(depo, 'ls-tree', '-r', '--name-only', 'HEAD', '--', 'analizler')
+    izlenen = git(depo, 'ls-tree', '-r', 'HEAD', '--', 'analizler')
     if izlenen is None:
         return ['git HEAD okunamadı']
-    for yol in [s for s in izlenen.splitlines() if s]:
-        eski = git(depo, 'show', f'HEAD:{yol}', bayt=True)
+    for satir in [s for s in izlenen.splitlines() if s]:
+        kip, _, _, yol = satir.split(None, 3)
+        if kip == '120000':
+            h.append(f'{yol}: sembolik bağlantı (analizler/ içinde izin verilmez)')
+            continue
+        ilk_commit = (git(depo, 'log', '--diff-filter=A', '--format=%H', '--', yol) or '').split()
+        ilk = git(depo, 'show', f'{ilk_commit[-1]}:{yol}', bayt=True) if ilk_commit else None
+        bas = git(depo, 'show', f'HEAD:{yol}', bayt=True)
+        if ilk is None:
+            ilk = bas
         p = os.path.join(depo, yol)
-        if not os.path.isfile(p):
-            h.append(f'{yol}: silinmiş')
+        if not os.path.isfile(p) or os.path.islink(p):
+            h.append(f'{yol}: silinmiş veya bağlantıya çevrilmiş')
             continue
         with open(p, 'rb') as f:
             yeni = f.read()
         if os.path.basename(yol) == 'yeniden_uretim.jsonl':
-            if not yeni.startswith(eski):
+            if not (bas.startswith(ilk) and yeni.startswith(bas)):
                 h.append(f'{yol}: geçmiş satırlar değiştirilmiş (yalnız sona ekleme serbest)')
-        elif yeni != eski:
-            h.append(f'{yol}: değiştirilmiş (manifest ve çıktılar yazıldıktan sonra değişmez)')
+        elif bas != ilk:
+            h.append(f'{yol}: ilk eklendiği commit {ilk_commit[-1][:7]} sonrasında commit ile değiştirilmiş')
+        elif yeni != bas:
+            h.append(f'{yol}: çalışma ağacında değiştirilmiş (manifest ve çıktılar yazıldıktan sonra değişmez)')
     return h
 
 
@@ -217,6 +306,11 @@ def main(argv=None):
     ap.add_argument('--depo', default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     g = ap.parse_args(argv)
     depo = os.path.abspath(g.depo)
+    sorun = jsonschema_durumu()
+    if sorun:
+        print(f'Ortam hatası: {sorun}')
+        print('Hiçbir denetim yapılmadı.')
+        return 2
     try:
         with open(os.path.join(depo, SEMA), encoding='utf-8') as f:
             sema = json.load(f)

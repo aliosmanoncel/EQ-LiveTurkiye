@@ -12,8 +12,12 @@ Ret testleri (her biri gerçek manifestin tek bir alanı bozularak):
   A1 var olmayan gözleme dayanak · A2 çıktısı listelenmemiş gözlem · A3 yinelenen G numarası
   I1 kimlik sonu ≠ birincil çıktı özeti
   D1 girdi özeti yanlış (değiştirilmiş veri) · D2 betik özeti yanlış · D3 depoda olmayan commit · D4 değiştirilmiş çıktı dosyası
-  M1–M4 değişmezlik (geçici git deposunda): değiştirilmiş manifest, silinmiş çıktı, yeniden_uretim.jsonl'de
-        geçmiş satırın değişmesi reddedilir; yalnız sona ekleme geçer.
+  M1–M6 değişmezlik (geçici git deposunda): değiştirilmiş manifest (commit edilmiş olsa da), silinmiş çıktı,
+        bağlantıya çevrilmiş çıktı, yeniden_uretim.jsonl'de geçmiş satırın değişmesi reddedilir; yalnız sona ekleme geçer.
+  J1–J3 eksik/eski jsonschema: çökme yok, açık iletiyle çıkış 2, hiçbir denetim yapılmaz.
+  P1–P4 yol güvenliği: '..', mutlak yol, depo dışına sembolik bağlantı reddedilir.
+  H1–H2 tarihsel commit: girdi/betik commit nesnesinden okunur; güncel dosya farkı veya bağlantısı sonucu etkilemez.
+  R2 commit 3a9ea8d girdileriyle bayt düzeyinde yeniden üretim.
 Kullanım: python scripts/test_analiz_dogrula.py
 """
 import copy, contextlib, hashlib, io, json, os, shutil, subprocess, sys, tempfile
@@ -145,6 +149,87 @@ with contextlib.redirect_stdout(tampon):
     kod = AD.main([os.path.join(FIKSTUR, 'manifest.json'), '--depo', DEPO])
 kaydet('Y1_depo_agaci_degismedi', agac_ozeti() == once)
 kaydet('Y2_bilimsel_onay_degil_notu', AD.UYARI_NOTU in tampon.getvalue() and kod == 0, tampon.getvalue()[-200:])
+
+# ---- J bağımlılık: eksik veya eski jsonschema -> çökmeden, açık iletiyle çıkış 2
+import importlib.metadata as _im, types
+def cli_calistir():
+    tmp = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(tmp):
+            kod = AD.main([os.path.join(FIKSTUR, 'manifest.json'), '--depo', DEPO])
+    except Exception as e:  # çökme = test başarısız
+        return 'COKTU', f'{type(e).__name__}: {e}'
+    return kod, tmp.getvalue()
+_gercek_mod, _gercek_ver = sys.modules.get('jsonschema'), _im.version
+sys.modules['jsonschema'] = None                                  # import -> ImportError
+kod, cik = cli_calistir()
+kaydet('J1_eksik_jsonschema_temiz_cikis', kod == 2 and 'jsonschema>=4.18' in cik and 'Hiçbir denetim yapılmadı' in cik, cik)
+sys.modules['jsonschema'] = types.ModuleType('jsonschema')        # Draft202012Validator yok
+_im.version = lambda ad: '3.2.0' if ad == 'jsonschema' else _gercek_ver(ad)
+kod, cik = cli_calistir()
+kaydet('J2_eski_jsonschema_temiz_cikis', kod == 2 and '3.2.0' in cik and '4.18' in cik, cik)
+_im.version = _gercek_ver
+if _gercek_mod is not None:
+    sys.modules['jsonschema'] = _gercek_mod
+else:
+    del sys.modules['jsonschema']
+kod, _ = cli_calistir(); kaydet('J3_uygun_surumle_normal', kod == 0)
+
+# ---- P yol güvenliği: depo/analiz dizini dışına çıkılamaz
+s, _, _ = denetle_kopya(bozuk(['ciktilar', 0, 'yol'], '../../etc/passwd'))
+kaydet('P1_cikti_noktanokta_red', kaldi_mi(s, 'T6_cikti') and any('güvensiz' in x for x in s['T6_cikti']), s['T6_cikti'])
+s, _, _ = denetle_kopya(bozuk(['veri', 0, 'yol'], '/etc/passwd'))
+kaydet('P2_girdi_mutlak_yol_red', kaldi_mi(s, 'T4_girdi') and any('güvensiz' in x for x in s['T4_girdi']), s['T4_girdi'])
+s, _, _ = denetle_kopya(bozuk(['yazilim', 'betik', 'yol'], 'docs/../../disari.py'))
+kaydet('P3_betik_noktanokta_red', kaldi_mi(s, 'T5_yazilim') and 'güvensiz' in s['T5_yazilim'][0], s['T5_yazilim'])
+with tempfile.TemporaryDirectory() as t, tempfile.TemporaryDirectory() as disari:
+    open(os.path.join(disari, 'gizli.tsv'), 'wb').write(open(os.path.join(FIKSTUR, 'cikti', 'mc_tablosu.tsv'), 'rb').read())
+    os.makedirs(os.path.join(t, 'cikti'))
+    os.symlink(os.path.join(disari, 'gizli.tsv'), os.path.join(t, 'cikti', 'mc_tablosu.tsv'))  # özet tutsa bile
+    json.dump(GERCEK, open(os.path.join(t, 'manifest.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+    s, _, _ = AD.denetle(os.path.join(t, 'manifest.json'), DEPO, SEMA)
+    kaydet('P4_cikti_sembolik_bag_red', kaldi_mi(s, 'T6_cikti') and 'sembolik' in s['T6_cikti'][0], s['T6_cikti'])
+
+# ---- H tarihsel commit: girdi/betik commit 3a9ea8d nesnesinden okunur, güncel dosya karışmaz
+with tempfile.TemporaryDirectory() as t:
+    klon = os.path.join(t, 'klon')
+    subprocess.run(['git', 'clone', '-q', '--shared', '--no-checkout', DEPO, klon], check=True)
+    subprocess.run(['git', '-C', klon, 'checkout', '-q', GERCEK['yazilim']['commit']], check=True)
+    os.makedirs(os.path.join(klon, 'docs'), exist_ok=True)
+    shutil.copy(os.path.join(DEPO, AD.SEMA), os.path.join(klon, AD.SEMA))
+    p = os.path.join(klon, 'data', 'eq_historical.json')
+    open(p, 'ab').write(b'\n')                                    # güncel dosya artık farklı
+    s, _, bilgi = AD.denetle(os.path.join(FIKSTUR, 'manifest.json'), klon, SEMA)
+    kaydet('H1_guncel_dosya_farkli_commit_icerigi_gecer', not s['T4_girdi'] and not s['T5_yazilim'] and bilgi
+           and 'commit içeriğiyle' in bilgi[0], (s['T4_girdi'], bilgi))
+    os.remove(p); os.symlink('/etc/hostname', p)                 # güncel dosya dışarıya bağlantı
+    s, _, bilgi = AD.denetle(os.path.join(FIKSTUR, 'manifest.json'), klon, SEMA)
+    kaydet('H2_calisma_agaci_bagi_izlenmez', not s['T4_girdi'] and not bilgi, (s['T4_girdi'], bilgi))
+
+# ---- R2 bayt düzeyinde yeniden üretim (commit 3a9ea8d girdileri, güncel dosyalar değil)
+with tempfile.TemporaryDirectory() as t:
+    c = GERCEK['yazilim']['commit']
+    for yol, ad in [(GERCEK['yazilim']['betik']['yol'], 'betik.py'), (GERCEK['veri'][0]['yol'], 'girdi.json')]:
+        open(os.path.join(t, ad), 'wb').write(subprocess.run(['git', '-C', DEPO, 'show', f'{c}:{yol}'], capture_output=True, check=True).stdout)
+    girdi_ozet = hashlib.sha256(open(os.path.join(t, 'girdi.json'), 'rb').read()).hexdigest()
+    r = subprocess.run([sys.executable, '-I', os.path.join(t, 'betik.py'), os.path.join(t, 'girdi.json')], capture_output=True)
+    ozet = hashlib.sha256(r.stdout).hexdigest()
+    fikstur = open(os.path.join(FIKSTUR, 'cikti', 'mc_tablosu.tsv'), 'rb').read()
+    kaydet('R2_yeniden_uretim_bayt_esit', r.returncode == 0 and r.stdout == fikstur and ozet == GERCEK['ciktilar'][0]['sha256']
+           and girdi_ozet == GERCEK['veri'][0]['sha256'], f'girdi {girdi_ozet[:12]} · çıktı {ozet[:12]} · beklenen {GERCEK["ciktilar"][0]["sha256"][:12]}')
+    print(f'R2 ayrıntı: commit {c[:7]} · girdi sha256 {girdi_ozet} · çıktı sha256 {ozet} · bayt {len(r.stdout)}')
+
+# ---- M5 commit edilmiş sonradan değişiklik de yakalanır
+with tempfile.TemporaryDirectory() as t:
+    def g(*a): subprocess.run(['git', '-C', t, *a], check=True, capture_output=True)
+    g('init', '-q'); g('config', 'user.email', 't@t'); g('config', 'user.name', 't')
+    hedef = os.path.join(t, 'analizler', GERCEK['analiz_kimligi']); shutil.copytree(FIKSTUR, hedef)
+    g('add', '-A'); g('commit', '-q', '-m', 'ilk')
+    open(os.path.join(hedef, 'manifest.json'), 'a').write(' ')
+    g('commit', '-qam', 'sessiz düzeltme')
+    kaydet('M5_commitli_degisiklik_red', bool(AD.t7_degismezlik(t)), AD.t7_degismezlik(t))
+    os.remove(os.path.join(hedef, 'cikti', 'mc_tablosu.tsv')); os.symlink('/etc/hostname', os.path.join(hedef, 'cikti', 'mc_tablosu.tsv'))
+    kaydet('M6_bag_ile_degistirme_red', any('bağlantı' in x for x in AD.t7_degismezlik(t)), AD.t7_degismezlik(t))
 
 hatali = 0
 for ad, (ok, ayr) in sonuc.items():
