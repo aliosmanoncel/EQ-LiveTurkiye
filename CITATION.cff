@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "Bu yazılımı kullanırsanız lütfen aşağıdaki biçimde atıf yapın. / If you use this software, please cite it as below."
 type: software
 title: "EQ-LiveTürkiye: canlı sismisite haritası ve AFAD–EMSC ham katalog arşivi"
-version: "v1.0.0"
+version: "1.0.0"
 date-released: "2026-12-07"
 authors:
   - family-names: "Öncel"
@@ -29,3 +29,23 @@ keywords:
   - seismic hazard
   - Vs30
   - data provenance
+# GitHub "Cite this repository" APA çıktısı preferred-citation'dan üretilir.
+# Uygulamadaki ve README'deki APA 7 ile aynı sürüm DOI'sini gösterir.
+# Not: CFF şeması köşeli parantezli İngilizce çeviri başlığı taşıyamaz; tam
+# APA 7 biçimi README ve uygulamadaki "Atıf · DOI · Lisans" penceresindedir.
+# Yeni sürümde güncellenecek: version, date-released, preferred-citation.version/doi.
+preferred-citation:
+  type: software
+  title: "EQ-LiveTürkiye: canlı sismisite haritası ve AFAD–EMSC ham katalog arşivi"
+  version: "1.0.0"
+  year: 2026
+  date-released: "2026-12-07"
+  authors:
+    - family-names: "Öncel"
+      given-names: "Ali Osman"
+      orcid: "https://orcid.org/0000-0003-0951-2494"
+      affiliation: "İstanbul Üniversitesi-Cerrahpaşa"
+  publisher:
+    name: "Zenodo"
+  doi: "10.5281/zenodo.24947011"
+  license: MIT
