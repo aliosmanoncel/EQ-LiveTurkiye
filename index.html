@@ -14656,10 +14656,12 @@ function layerCoverageNote(id) {
 const LAYER_SVC_FALLBACK = {
   hazard: {
     unreachable: '⚠️ AFAD Deprem Tehlike Haritası şu anda görüntülenemiyor. Harita servisinde geçici erişim sorunu bulunuyor. Bu durum ilgili bölgenin deprem tehlikesinin düşük veya sıfır olduğu anlamına gelmez.',
-    partial: '⚠️ AFAD Deprem Tehlike Haritası\'nın bazı karoları yüklenemedi; harita eksik görünebilir. Boş kalan alanlar o bölgenin deprem tehlikesinin düşük veya sıfır olduğu anlamına gelmez. Katmanı kapatıp yeniden açarak tekrar deneyebilirsiniz.'
+    partial: '⚠️ AFAD Deprem Tehlike Haritası\'nın bazı karoları yüklenemedi; harita eksik görünebilir. Boş kalan alanlar o bölgenin deprem tehlikesinin düşük veya sıfır olduğu anlamına gelmez. Katmanı kapatıp yeniden açarak tekrar deneyebilirsiniz.',
+    noresponse: '⚠️ AFAD Deprem Tehlike Haritası servisi 15 saniyedir yanıt vermiyor; harita eksik veya boş görünebilir. Bu durum ilgili bölgenin deprem tehlikesinin düşük veya sıfır olduğu anlamına gelmez. Yanıt gelirse bu uyarı kendiliğinden güncellenir.'
   }
 };
-const layerSvcState = {};   // id → 'ok' | 'unreachable' | 'partial'
+const layerSvcState = {};   // id → 'ok' | 'unreachable' | 'partial' | 'noresponse'
+const LAYER_SVC_STALL_MS = 15000;   // görünür bir karo bu süre yanıt almazsa 'noresponse' (yalnız bilgilendirme; istek iptal edilmez)
 function layerServiceShow(id) {
   const el = document.getElementById('layerSvcNote'); if (!el) return;
   const st = layerSvcState[id];
@@ -14667,7 +14669,9 @@ function layerServiceShow(id) {
   layerCoverageLoad().then(reg => {
     const L0 = (reg.layers || []).find(x => x.id === id) || {};
     const fb = LAYER_SVC_FALLBACK[id] || {};
-    const txt = st === 'unreachable' ? (L0.service_unreachable_tr || fb.unreachable) : (L0.service_partial_tr || fb.partial);
+    const txt = st === 'unreachable' ? (L0.service_unreachable_tr || fb.unreachable)
+              : st === 'noresponse' ? (L0.service_noresponse_tr || fb.noresponse)
+              : (L0.service_partial_tr || fb.partial);
     if (!txt || layerSvcState[id] !== st) return;
     el.textContent = txt; el.dataset.layer = id; el.dataset.state = st; el.style.display = 'block';
   });
@@ -14676,29 +14680,47 @@ function layerServiceShow(id) {
 // servis geri geldikten sonra harita kaydırılınca yalnız yeni karolar istenir; önceden hata vermiş
 // karolar boş kalır. Bunlar görünür olduğu sürece uyarı ('partial') kalkmaz. Yalnız bilgilendirme:
 // karo yeniden denenmez, adres/parametre değişmez.
-function layerServiceVisibleState(layer) {
-  const z = map.getZoom(), ts = layer.getTileSize(), b = map.getPixelBounds();
-  let ok = 0, err = 0;
+// Dört durum ayrı tutulur (2026-12-07):
+//   yavaş yanıt   — görünür karo bekliyor, < 15 sn → uyarı değişmez (normal yükleme sayılır)
+//   yanıt yok     — görünür karo ≥ 15 sn yanıt almadı → 'noresponse' (istek İPTAL EDİLMEZ; sonradan gelen yanıt durumu günceller)
+//   başarısız     — yanıt geldi, karo hata verdi → 'unreachable' (hiç başarılı yok) / 'partial' (bir kısmı başarılı)
+//   başarılı      — görünür karoların tümü yüklendi → 'ok' (uyarı kalkar)
+function layerServiceVisibleCounts(layer) {
+  const z = map.getZoom(), ts = layer.getTileSize(), b = map.getPixelBounds(), now = Date.now();
+  let ok = 0, err = 0, pending = 0, stalled = 0;
   for (const k in layer._tiles) {
     const t = layer._tiles[k], c = t.coords;
-    if (!t.loaded || c.z !== z) continue;
+    if (c.z !== z) continue;
     const x0 = c.x * ts.x, y0 = c.y * ts.y;
     if (x0 + ts.x <= b.min.x || x0 >= b.max.x || y0 + ts.y <= b.min.y || y0 >= b.max.y) continue;
-    if (t.el.classList.contains('leaflet-tile-loaded')) ok++; else err++;
+    if (!t.loaded) { pending++; if (t.el._svcT0 && now - t.el._svcT0 >= LAYER_SVC_STALL_MS) stalled++; }
+    else if (t.el.classList.contains('leaflet-tile-loaded')) ok++; else err++;
   }
-  return err === 0 ? 'ok' : (ok === 0 ? 'unreachable' : 'partial');
+  return { ok, err, pending, stalled };
+}
+function layerServiceVisibleState(layer) {
+  const n = layerServiceVisibleCounts(layer);
+  if (n.stalled > 0) return 'noresponse';
+  if (n.pending > 0) return null;   // yavaş yanıt: henüz karar verilmez, mevcut durum korunur
+  return n.err === 0 ? 'ok' : (n.ok === 0 ? 'unreachable' : 'partial');
 }
 function layerServiceWatch(layer, id) {
   if (!layer || layer._svcWatch) return;
   layer._svcWatch = true;
+  let tick = null;
   const update = () => {
-    if (!map.hasLayer(layer) || layer.isLoading()) return;
-    layerSvcState[id] = layerServiceVisibleState(layer);
+    if (!map.hasLayer(layer)) return;
+    const st = layerServiceVisibleState(layer);
+    if (st === null || st === layerSvcState[id]) return;
+    layerSvcState[id] = st;
     layerServiceShow(id);
   };
-  layer.on('load', update);
+  // Yükleme sürerken saniyede bir denetim: yalnız görünür karoların bekleme süresine bakar, istek başlatmaz/iptal etmez
+  const startTick = () => { if (!tick) tick = setInterval(() => { if (!map.hasLayer(layer) || !layer.isLoading()) { clearInterval(tick); tick = null; } update(); }, 1000); };
+  layer.on('tileloadstart', e => { e.tile._svcT0 = Date.now(); startTick(); });
+  layer.on('tileload tileerror load', update);   // sonradan gelen yanıtlar durumu hemen günceller
   map.on('moveend', update);   // karo istemeyen kaydırmalarda da görünür durum yeniden değerlendirilir
-  layer.on('remove', () => { layerSvcState[id] = 'ok'; layerServiceShow(id); });
+  layer.on('remove', () => { if (tick) { clearInterval(tick); tick = null; } layerSvcState[id] = 'ok'; layerServiceShow(id); });
 }
 /* ══════════════════════════════════════════
    HARİCİ MÜHENDİSLİK ARAÇLARI — YÖNLENDİRME (EETIP v1, 2026-12-07)
