@@ -89,3 +89,25 @@ Canlı veride doğrulanan sorun: `data/eq_month_afad.json` (720 sa, M≥2.5) yal
   - Test: `scripts/tarayici/afad_kaynak_regresyon.js`.
 
 Bu düzeltme ham kayıtların ayrı saklanmasını (F1) ve EMSC ile karşılaştırmayı (F2) içermez.
+
+---
+
+## Araştırma: geçmiş sorguların boş dönmesi (2026-12-07, GitHub Actions'tan canlı tanı)
+
+Tanı betiği: `scripts/afad_gecmis_tani.py`, yalnız rapor üretir. İş akışı: `afad-katalog.yml` → `gecmis-tani`.
+
+| Sınama | 3 gün önce | 20 gün önce | 2023-02-06 |
+|---|---|---|---|
+| V1 taban (kutu, M≥2.5, limit) | 5 | 0 | 0 |
+| V2 yalın (kutu/büyüklük/limit yok) | 90 | 0 | 0 |
+| V3 boşluklu tarih biçimi | 5 | 0 | 0 |
+| V4 `orderby=timedesc` | 5 | 0 | 0 |
+| V6 alternatif ağ geçidi `servisnet.afad.gov.tr/apigateway/deprem/…` | 5 | 0 | 0 |
+
+- **V5 kimlikle doğrudan sorgu:** `eventid=241286` (2001), `258366` (2005) ve `700768` (2025-12-26). Üçü de iki ağ geçidinde HTTP 200 ile **boş liste** döndü. Bu kayıtlar 2026-06-23'te aynı API'den alınmıştı (`data/eq_marmara_afad.json`).
+- **V7, 219.000 saatlik tek sorgu** (2026-06-23'teki üretimle aynı biçim): yalnız 2026-11-28 … 2026-12-05 arası, 9 olay.
+
+**Değerlendirme**
+- Sorun parametre, tarih biçimi, sıralama ya da ağ geçidi kaynaklı **değil**. İki ağ geçidi aynı sonucu veriyor ve bilinen eski kayıtlar kimlikle de bulunamıyor. Servisin arkasındaki veritabanı şu anda yalnız yaklaşık 2026-11-26/27'den sonraki kayıtları içeriyor.
+- Altı ay önce aynı API 2001–2025 kayıtlarını döndürüyordu. Bu yüzden durum, kalıcı ve belgelenmiş bir saklama süresinden çok bir **veritabanı değişikliği ya da göçüyle** uyumlu. AFAD'ın 2026-12 güncellemesi de bilinen bir olay. Yine de kesin bir neden **varsayılmaz**.
+- **Öneri:** tanı düzenli aralıklarla yeniden çalıştırılmalı; geçmiş geri dönerse F3 (geriye dönük doldurma) yeniden açılır. Bu arada F1 arşivi her gün biriktirilir; böylece bundan sonraki veri kaybı önlenir.
