@@ -14622,16 +14622,16 @@ async function officialToolAt(lat, lon) {
 function officialToolHtml(t, code, id) {
   const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const login = t.login_required ? '<span style="display:inline-block;background:#3b2f0b;color:#fbbf24;border:1px solid #fbbf24;font-size:.62rem;font-weight:700;padding:0 6px;border-radius:9px;margin-left:4px">' + esc(t.login_badge_tr || 'Giriş gerekir') + '</span>' : '';
-  return '<div class="offtool" id="' + id + '" style="margin-top:6px;padding:6px 7px;border-left:3px solid #64b5f6;background:rgba(100,181,246,.08);font-size:.7rem;line-height:1.45;color:#e5e7eb">' +
-    '<div style="font-weight:800">📄 Resmî değer için: ' + esc(t.name_short_tr || t.name_tr) + login + '</div>' +
-    '<div style="color:#9fb8d4;font-size:.64rem;margin-top:1px">' + esc(t.org) + ' · ' + esc(t.model) + '</div>' +
-    '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px">' +
+  return '<div class="offtool" id="' + id + '" style="margin-top:5px;padding:5px 7px;border-left:3px solid #64b5f6;background:rgba(100,181,246,.08);font-size:.7rem;line-height:1.45;color:#e5e7eb">' +
+    '<div style="font-weight:800">📄 Resmî değer: ' + esc(t.name_short_tr || t.name_tr) + login + '</div>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:4px">' +
       '<button type="button" class="vs30-share offtool-copy" style="margin:0">📋 Koordinatı kopyala</button>' +
       '<a class="vs30-share" style="margin:0;text-decoration:none;display:inline-block;color:#e5e7eb" href="' + esc(t.url) + '" target="_blank" rel="noopener noreferrer">Aracı aç ↗</a>' +
     '</div><span class="offtool-msg" style="color:#9ca3af;font-size:.64rem"></span>' +
-    '<div style="color:#fbbf24;font-size:.64rem;margin-top:3px">Buradaki ' + esc(code) + ' bir ön tarama göstergesidir ve araca aktarılmaz; raporda zemin sınıfını zemin etüdünüzden seçin. EQ-Live tasarım değeri hesaplamaz.</div>' +
+    '<div style="color:#fbbf24;font-size:.64rem;margin-top:2px">Buradaki ' + esc(code) + ' bir ön tarama göstergesidir ve araca aktarılmaz; raporda zemin sınıfını zemin etüdünüzden seçin. EQ-Live tasarım değeri hesaplamaz.</div>' +
     (t.login_note_tr ? '<div style="color:#cbd5e1;font-size:.64rem;margin-top:4px">' + esc(t.login_note_tr) + '</div>' : '') +
     (t.fallback_note_tr ? '<div style="color:#94a3b8;font-size:.62rem;margin-top:3px">↪ ' + esc(t.fallback_note_tr) + '</div>' : '') +
+    '<div style="color:#9fb8d4;font-size:.62rem;margin-top:3px">Kaynak: ' + esc(t.org) + ' · ' + esc(t.model) + '</div>' +
   '</div>';
 }
 function officialToolBind(id, lat, lon) {
