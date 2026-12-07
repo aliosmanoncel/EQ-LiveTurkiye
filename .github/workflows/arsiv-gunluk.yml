@@ -49,6 +49,21 @@ jobs:
                   print(f"\n**{k.upper()} örnek satır:** kimlik `{s['kimlik']}` · alinma_zamani `{s['alinma_zamani']}` · özet `{s['icerik_ozeti'][:23]}…` · kayıt alanları: {', '.join(list(s['kayit'])[:8])}")
           EOF
 
+      - name: Denetim — EMSC sayfa sınırı yok mu? (JSON ↔ metin biçimi, aynı gün)
+        continue-on-error: true
+        run: |
+          python - <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, urllib.request
+          from datetime import datetime, timedelta, timezone
+          g = (datetime.now(timezone.utc) - timedelta(days=1)).strftime('%Y-%m-%d'); h = (datetime.now(timezone.utc)).strftime('%Y-%m-%d')
+          q = f'starttime={g}T00:00:00&endtime={h}T00:00:00&minlat=34&maxlat=43&minlon=25&maxlon=46&limit=5000&nodata=404'
+          base = 'https://www.seismicportal.eu/fdsnws/event/1/query?'
+          rd = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=60).read().decode()
+          j = json.loads(rd(base + 'format=json&orderby=time-asc&' + q)); t = rd(base + 'format=text&' + q)
+          nt = sum(1 for l in t.splitlines() if l.strip() and not l.startswith('#'))
+          print(f"\n## EMSC biçim denetimi ({g})\n\n| JSON features | metin satırı | JSON üst alanları |\n|---|---|---|\n| {len(j.get('features', []))} | {nt} | {', '.join(k for k in j if k != 'features')} |")
+          EOF
+
   topla:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
