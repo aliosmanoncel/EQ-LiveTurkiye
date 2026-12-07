@@ -149,10 +149,11 @@ def rapor(kok):
     u = out['farklar']['uzaklik_km']
     if u.get('n') and u['medyan'] < 0.1:
         ayni = sum(1 for a, e, dt, d in ciftler if d < 0.1 and a['mag'] is not None and e['mag'] is not None and abs(a['mag'] - e['mag']) < 1e-6)
-        out['ayni_cozum_payi'] = round(ayni / len(ciftler), 3)
-        out['uyarilar'].append(f"Eşleşen çiftlerin %{round(100 * ayni / len(ciftler))}'inde konum (<0,1 km) ve büyüklük birebir aynı: EMSC'nin Türkiye kayıtları "
-                               "büyük ölçüde AFAD çözümlerinin aktarımıdır (auth alanı 'EMSC' olsa bile). Farklar BAĞIMSIZ doğruluk ölçüsü olarak yorumlanmamalı; "
-                               "ayrışan çiftler (p95 ve üstü) ayrı incelenmelidir.")
+        yakin = sum(1 for *_, d in ciftler if d < 0.1)
+        out['ayni_cozum_payi'] = round(ayni / len(ciftler), 3); out['konum_0_1km_payi'] = round(yakin / len(ciftler), 3)
+        out['uyarilar'].append(f"Eşleşen çiftlerde konum farkı <0,1 km olan pay: %{round(100 * yakin / len(ciftler))}; konum ve büyüklüğü birebir aynı olan pay: "
+                               f"%{round(100 * ayni / len(ciftler))}. EMSC'nin Türkiye kayıtlarının önemli bir bölümü AFAD çözümlerinin aktarımıdır (auth alanı 'EMSC' olsa bile). "
+                               "Farklar BAĞIMSIZ doğruluk ölçüsü olarak yorumlanmamalı; ayrışan çiftler (p95 ve üstü) ayrı incelenmelidir.")
     return out
 
 def md(r):
