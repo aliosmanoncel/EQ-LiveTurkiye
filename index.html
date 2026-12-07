@@ -236,6 +236,10 @@
 
     /* ── MOBİL PANEL YIĞINI (≤600px): tüm kutular sağ üstte alt alta, KAPALI akordiyon başlıkları olarak
        dizilir; sayfa açıldığında harita boş görünür, kullanıcı istediğini açar (bkz. initMobileDock). ── */
+    /* Mobil: servis uyarısı ve kapsam notu kapalı "Paneller" yığınından bağımsız, haritanın üstünde (2026-12-07) */
+    #mapNotes{display:none}
+    body.mobileDock #mapNotes{display:flex;flex-direction:column;gap:3px;position:fixed;z-index:1001;top:44px;left:56px;right:8px;pointer-events:none}
+    body.mobileDock #mapNotes > div{pointer-events:auto;margin-top:0 !important;max-width:none !important;font-size:.66rem !important;line-height:1.35 !important;padding:3px 7px !important}
     #mDock{display:none}
     body.mobileDock #mDock{display:flex;flex-direction:column;align-items:stretch;gap:4px;position:fixed;top:8px;right:8px;z-index:1002;width:min(62vw,236px);max-height:calc(100vh - 130px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
     #mDockTop{display:flex;justify-content:flex-end;gap:4px}
@@ -9452,6 +9456,29 @@ function makeDraggablePanel(panel, header, setWasDragged) {
    ile yığının tamamı gizlenebilir. Kendi başlığı olan kutular (Haritada, Bölge Analizi, Araştırma Bölgesi,
    Legend) başlıklarıyla taşınır; başlığı olmayanlar (zaman/kaynak, katmanlar) bir akordiyon öğesine sarılır.
    Ekran genişleyince (döndürme vb.) kutular yorum düğümlerindeki eski yerlerine döner. */
+/* Harita notları (mobil): #layerCovNote ve #layerSvcNote masaüstünde #topBar içinde kalır (değişmez).
+   Mobil yığında #topBar kapalı "Paneller" menüsüne taşındığı için bu iki not görünmüyordu; yığın etkinken
+   haritanın üstündeki #mapNotes kutusuna taşınır, masaüstüne dönünce yorum düğümündeki eski yerine döner.
+   Yalnız yerleşim: notların metni, gösterilme/gizlenme mantığı ve katmanlar değişmez. */
+const MAP_NOTE_IDS = ['layerCovNote', 'layerSvcNote'];
+function mapNotesSync(mobile) {
+  let box = document.getElementById('mapNotes');
+  if (mobile && !box) {
+    box = document.createElement('div'); box.id = 'mapNotes';
+    document.body.appendChild(box);
+    if (window.L && L.DomEvent) { L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box); }
+  }
+  MAP_NOTE_IDS.forEach(id => {
+    const el = document.getElementById(id); if (!el) return;
+    if (mobile) {
+      if (el.parentNode === box) return;
+      if (!el._noteHome) { el._noteHome = document.createComment('mapnote-home'); el.parentNode.insertBefore(el._noteHome, el); }
+      box.appendChild(el);
+    } else if (el._noteHome && el._noteHome.parentNode) {
+      el._noteHome.parentNode.insertBefore(el, el._noteHome); el._noteHome.remove(); delete el._noteHome;
+    }
+  });
+}
 (function initMobileDock() {
   const mq = window.matchMedia('(max-width: 600px)');
   const items = [
@@ -9519,7 +9546,7 @@ function makeDraggablePanel(panel, header, setWasDragged) {
     // Bölge / Araştırma başlıklarına durum özeti alanı (yalnızca yığında görünür)
     [['.regionCtrl:not(.litRegionCtrl) .regionCtrl-header', 'region'], ['.litRegionCtrl .regionCtrl-header', 'lit']].forEach(([sel, key]) => {
       const h = document.querySelector(sel); if (h && !h.querySelector('.mSum')) { const sp = document.createElement('span'); sp.className = 'mSum'; sp.dataset.sum = key; h.insertBefore(sp, h.lastElementChild); } });
-    document.body.classList.add('mobileDock'); updateDockSummaries();
+    document.body.classList.add('mobileDock'); mapNotesSync(true); updateDockSummaries();
   }
   // Kapalı başlıkta durum özeti: kutuyu açmadan hangi veriye bakıldığı görülür
   function updateDockSummaries() {
@@ -9544,7 +9571,7 @@ function makeDraggablePanel(panel, header, setWasDragged) {
   setInterval(updateDockSummaries, 1200); document.addEventListener('click', () => setTimeout(updateDockSummaries, 50));
   function toDesktop() {
     homes.splice(0).forEach(([el, ph]) => { ph.parentNode.insertBefore(el, ph); ph.remove(); if (el._mWrap) { el._mWrap.remove(); delete el._mWrap; } });
-    document.body.classList.remove('mobileDock');
+    document.body.classList.remove('mobileDock'); mapNotesSync(false);
   }
   // ?mobil=1 : masaüstünde de mobil yığını zorla (deneme / sınıfta yansıtma için); ?mobil=0 : kapat
   const force = (location.search.match(/[?&]mobil=([01])/) || [])[1];

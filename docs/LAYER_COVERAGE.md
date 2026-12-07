@@ -55,3 +55,10 @@ Servis durumu yalnız son yükleme döngüsüne göre değil, **o an ekranda gö
 yeni karoları ister; önceden hata vermiş karolar boş kalır. Görünür alanda hatalı karo kaldıkça uyarı
 "kısmen başarısız" olarak sürer; görünür karoların tümü yüklendiğinde (yakınlaştırma, katmanı kapatıp
 açma vb.) kendiliğinden kalkar. Karo yeniden denenmez; servis adresi ve parametreleri değişmez.
+
+### Mobil görünürlük (2026-12-07)
+Mobil panel yığınında (≤600 px ya da `?mobil=1`) `#topBar` kapalı "☰ Paneller" menüsüne taşınır. Bu yüzden `#layerCovNote` ve
+`#layerSvcNote` mobilde haritanın üstündeki `#mapNotes` kutusuna alınır (`mapNotesSync`). Paneller menüsü kapalıyken de görünürler;
+yakınlaştırma düğmeleri ve Paneller düğmesiyle çakışmazlar. Masaüstünde notlar `#topBar` içinde, eski yerlerinde kalır.
+Ekran genişleyip daralınca notlar yerlerine döner. Notların metni ve gösterilip gizlenme mantığı değişmez.
+Test: `scripts/tarayici/hazard_uyari_mobil_regresyon.js` (CI: `.github/workflows/hazard-uyari.yml`).
