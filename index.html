@@ -14629,14 +14629,14 @@ function layerCoverageNote(id) {
 const LAYER_SVC_FALLBACK = {
   hazard: {
     unreachable: '⚠️ AFAD Deprem Tehlike Haritası şu anda görüntülenemiyor. Harita servisinde geçici erişim sorunu bulunuyor. Bu durum ilgili bölgenin deprem tehlikesinin düşük veya sıfır olduğu anlamına gelmez.',
-    partial: '⚠️ AFAD Deprem Tehlike Haritası\'nın bazı karoları yüklenemedi; harita eksik görünebilir. Boş kalan alanlar o bölgenin deprem tehlikesinin düşük veya sıfır olduğu anlamına gelmez.'
+    partial: '⚠️ AFAD Deprem Tehlike Haritası\'nın bazı karoları yüklenemedi; harita eksik görünebilir. Boş kalan alanlar o bölgenin deprem tehlikesinin düşük veya sıfır olduğu anlamına gelmez. Katmanı kapatıp yeniden açarak tekrar deneyebilirsiniz.'
   }
 };
 const layerSvcState = {};   // id → 'ok' | 'unreachable' | 'partial'
 function layerServiceShow(id) {
   const el = document.getElementById('layerSvcNote'); if (!el) return;
   const st = layerSvcState[id];
-  if (!st || st === 'ok') { if (el.dataset.layer === id) { el.style.display = 'none'; el.dataset.layer = ''; } return; }
+  if (!st || st === 'ok') { if (el.dataset.layer === id) { el.style.display = 'none'; el.dataset.layer = ''; el.dataset.state = ''; } return; }
   layerCoverageLoad().then(reg => {
     const L0 = (reg.layers || []).find(x => x.id === id) || {};
     const fb = LAYER_SVC_FALLBACK[id] || {};
@@ -14645,18 +14645,32 @@ function layerServiceShow(id) {
     el.textContent = txt; el.dataset.layer = id; el.dataset.state = st; el.style.display = 'block';
   });
 }
+// Durum, YALNIZ son yükleme döngüsüne değil EKRANDA GÖRÜNEN karolara göre belirlenir:
+// servis geri geldikten sonra harita kaydırılınca yalnız yeni karolar istenir; önceden hata vermiş
+// karolar boş kalır. Bunlar görünür olduğu sürece uyarı ('partial') kalkmaz. Yalnız bilgilendirme:
+// karo yeniden denenmez, adres/parametre değişmez.
+function layerServiceVisibleState(layer) {
+  const z = map.getZoom(), ts = layer.getTileSize(), b = map.getPixelBounds();
+  let ok = 0, err = 0;
+  for (const k in layer._tiles) {
+    const t = layer._tiles[k], c = t.coords;
+    if (!t.loaded || c.z !== z) continue;
+    const x0 = c.x * ts.x, y0 = c.y * ts.y;
+    if (x0 + ts.x <= b.min.x || x0 >= b.max.x || y0 + ts.y <= b.min.y || y0 >= b.max.y) continue;
+    if (t.el.classList.contains('leaflet-tile-loaded')) ok++; else err++;
+  }
+  return err === 0 ? 'ok' : (ok === 0 ? 'unreachable' : 'partial');
+}
 function layerServiceWatch(layer, id) {
   if (!layer || layer._svcWatch) return;
   layer._svcWatch = true;
-  let ok = 0, err = 0;
-  layer.on('loading', () => { ok = 0; err = 0; });
-  layer.on('tileload', () => { ok++; });
-  layer.on('tileerror', () => { err++; });
-  layer.on('load', () => {
-    if (!map.hasLayer(layer)) return;
-    layerSvcState[id] = err === 0 ? 'ok' : (ok === 0 ? 'unreachable' : 'partial');
+  const update = () => {
+    if (!map.hasLayer(layer) || layer.isLoading()) return;
+    layerSvcState[id] = layerServiceVisibleState(layer);
     layerServiceShow(id);
-  });
+  };
+  layer.on('load', update);
+  map.on('moveend', update);   // karo istemeyen kaydırmalarda da görünür durum yeniden değerlendirilir
   layer.on('remove', () => { layerSvcState[id] = 'ok'; layerServiceShow(id); });
 }
 /* ══════════════════════════════════════════
