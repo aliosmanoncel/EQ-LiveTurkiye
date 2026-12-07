@@ -96,8 +96,8 @@ Machine-readable metadata: [`CITATION.cff`](CITATION.cff) (GitHub "Cite this rep
 
 MIT License, see [`LICENSE`](LICENSE). It sets the terms for using, modifying and distributing the source code. The usage terms of earthquake catalogues and other third-party data must be assessed separately: they are not covered by MIT and keep their own licenses (e.g. ISC-GEM CC BY-SA 3.0, GSRM CC BY-NC-SA 3.0 non-commercial, EPICA CC BY 4.0, USGS public domain). See [`docs/VERI_LISANSLARI.md`](docs/VERI_LISANSLARI.md).
 
-**5. Source code / Kaynak koduna erişim**
+**5. Source code and documentation / Kaynak koduna ve belgelere erişim**
 
-[EQ-LiveTurkiye GitHub Repository](https://github.com/aliosmanoncel/EQ-LiveTurkiye) · [Zenodo record](https://zenodo.org/records/24947011)
+[EQ-LiveTurkiye GitHub Repository](https://github.com/aliosmanoncel/EQ-LiveTurkiye) · [Zenodo record](https://zenodo.org/records/24947011) · [Technical methodology report / Teknik metodoloji raporu](https://aliosmanoncel.blogspot.com/p/eq-live-turkiye-technical-report.html) (the report documents the software; it has no DOI of its own — cite the software DOI)
 
 The same information is shown in the live app (bottom bar → "📑 Atıf · DOI · Lisans", or [`#atif`](https://aliosmanoncel.github.io/EQ-LiveTurkiye/#atif)) and in the methodology report.

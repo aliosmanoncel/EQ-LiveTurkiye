@@ -2,7 +2,7 @@
 // Denetimler (her biri başarısızsa çıkış kodu 1):
 //  C1 Alt çubukta "📑 Atıf · DOI · Lisans" bağlantısı görünür: masaüstü 1366 ve mobil 390/360 (mobilde kaydırmadan, ekran içinde).
 //  C2 Bağlantı pencereyi açar; pencerede beş bölüm var: Concept DOI ve Version DOI (doğru doi.org bağlantılarıyla), GitHub,
-//     APA 7 metni (beklenen metinle birebir), "Hangi DOI" tablosu, MIT ve veri lisansı uyarısı, kaynak kodu bağlantısı.
+//     APA 7 metni (beklenen metinle birebir), "Hangi DOI" tablosu, MIT ve veri lisansı uyarısı, kaynak kodu ve teknik rapor bağlantısı.
 //  C3 "APA 7 atfını kopyala" panoya beklenen metni yazar.
 //  C4 Esc ile kapanır; adres sonunda #atif ile sayfa açılınca pencere açık gelir; kapatınca #atif adresten silinir.
 //  C5 Harita ve araçlar etkilenmez: pencere açılıp kapandıktan sonra katman aç/kapa çalışır, harita merkezi ve yakınlaştırma
@@ -46,9 +46,9 @@ const dogrula = (ad, kosul, ayrinti) => { sonuc[ad] = kosul ? 'GEÇTİ' : 'KALDI
     if (ad === 'masaustu') {
       dogrula('C2_bes_bolum', icerik.acik && icerik.baslik === 'Scientific Citation, DOI and Software License' &&
         icerik.concept === 'https://doi.org/10.5281/zenodo.24947010' && icerik.version === 'https://doi.org/10.5281/zenodo.24947011' &&
-        icerik.apa === APA && ['1. Akademik kayıt', '2. Nasıl atıf verilir?', '3. Hangi DOI kullanılmalı?', '4. Yazılım lisansı', '5. Kaynak koduna erişim'].every(t => icerik.metin.includes(t)) &&
+        icerik.apa === APA && ['1. Akademik kayıt', '2. Nasıl atıf verilir?', '3. Hangi DOI kullanılmalı?', '4. Yazılım lisansı', '5. Kaynak koduna ve belgelere erişim'].every(t => icerik.metin.includes(t)) &&
         /MIT License/.test(icerik.metin) && /ayrıca değerlendirilmelidir/.test(icerik.metin) && /Genel proje atfı/.test(icerik.metin) && /Belirli bir sürüme atıf/.test(icerik.metin) &&
-        icerik.linkler.includes('https://github.com/aliosmanoncel/EQ-LiveTurkiye') && icerik.linkler.some(u => /VERI_LISANSLARI\.md$/.test(u)), { ...icerik, metin: icerik.metin.slice(0, 200) });
+        icerik.linkler.includes('https://github.com/aliosmanoncel/EQ-LiveTurkiye') && icerik.linkler.includes('https://aliosmanoncel.blogspot.com/p/eq-live-turkiye-technical-report.html') && icerik.linkler.some(u => /VERI_LISANSLARI\.md$/.test(u)), { ...icerik, metin: icerik.metin.slice(0, 200) });
       await p.click('#citeCopy'); await bekle(300);
       const pano = await p.evaluate(() => navigator.clipboard.readText()).catch(e => 'hata: ' + e.message);
       dogrula('C3_apa_kopyala', pano === APA, pano);

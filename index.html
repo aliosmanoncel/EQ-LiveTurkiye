@@ -1603,6 +1603,7 @@
 </div>
 
 <!-- BİLİMSEL ATIF, DOI VE YAZILIM LİSANSI (2026-12-07). Bağımsız blok: harita, katmanlar ve analiz araçları bu bloğu kullanmaz. -->
+<!-- Yeni sürüm yayımlanınca aynı bilgiler birlikte güncellenmeli: bu pencere (sürüm, version DOI, APA metni), README.md, CITATION.cff, .zenodo.json ve metodoloji raporu künyesi (seismo-report). Concept DOI değişmez. -->
 <dialog id="citeDlg" aria-labelledby="citeTitle">
   <h2 id="citeTitle">Scientific Citation, DOI and Software License</h2>
   <div class="alt">Bilimsel Atıf, DOI ve Yazılım Lisansı · EQ-LiveTürkiye v1.0.0 (2026-12-07)</div>
@@ -1625,13 +1626,15 @@
     <tr><td>Genel proje atfı. Her zaman en güncel sürüme yönlenir.</td><td>Concept DOI · 10.5281/zenodo.24947010</td></tr>
     <tr><td>Belirli bir sürüme atıf. Sonuçların tekrarlanabilirliği için kullanılan sürüm sabitlenir.</td><td>Version DOI · 10.5281/zenodo.24947011 (v1.0.0)</td></tr>
   </table>
+  <div class="not" style="margin-top:4px">Canlı uygulama v1.0.0'dan sonraki geliştirmeleri de içerebilir. Version DOI, Zenodo'da arşivlenen v1.0.0 kodunun sabit anlık görüntüsünü gösterir; bir analizi yeniden üretmek için o sürüm kullanılmalı ve kullanılan sürüm atıfta belirtilmelidir.</div>
 
   <h3>4. Yazılım lisansı</h3>
   <div><strong>MIT License.</strong> Kaynak kodunun kullanım, değiştirme ve dağıtım koşulları bu lisansla belirlenmiştir.</div>
   <div class="not">Deprem kataloglarının ve diğer üçüncü taraf verilerin kullanım koşulları ayrıca değerlendirilmelidir. Bu veriler MIT kapsamında değildir; her biri kendi lisansıyla dağıtılır (ör. ISC-GEM CC BY-SA 3.0, GSRM CC BY-NC-SA 3.0). Ayrıntı: <a href="https://github.com/aliosmanoncel/EQ-LiveTurkiye/blob/main/docs/VERI_LISANSLARI.md" target="_blank" rel="noopener">docs/VERI_LISANSLARI.md</a></div>
 
-  <h3>5. Kaynak koduna erişim</h3>
-  <div><a href="https://github.com/aliosmanoncel/EQ-LiveTurkiye" target="_blank" rel="noopener">EQ-LiveTurkiye GitHub Repository</a> · <a href="https://zenodo.org/records/24947011" target="_blank" rel="noopener">Zenodo kaydı</a></div>
+  <h3>5. Kaynak koduna ve belgelere erişim</h3>
+  <div><a href="https://github.com/aliosmanoncel/EQ-LiveTurkiye" target="_blank" rel="noopener">EQ-LiveTurkiye GitHub Repository</a> · <a href="https://zenodo.org/records/24947011" target="_blank" rel="noopener">Zenodo kaydı</a> · <a id="citeReport" href="https://aliosmanoncel.blogspot.com/p/eq-live-turkiye-technical-report.html" target="_blank" rel="noopener">Teknik metodoloji raporu</a></div>
+  <div class="alt" style="margin-top:4px">Metodoloji raporu yazılımın belgesidir; kendi DOI'si yoktur ve atıfta yazılım DOI'si kullanılır.</div>
 
   <div style="margin-top:14px;text-align:right"><button type="button" class="ikincil" id="citeClose">Kapat</button></div>
 </dialog>
