@@ -1,5 +1,7 @@
 # EQ-LiveTurkiye — Live Seismic Heat Map
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24947010.svg)](https://doi.org/10.5281/zenodo.24947010)
+
 **Interactive earthquake heat map for the Euro-Mediterranean region, powered by EMSC data.**
 
 🔴 **Live demo:** [aliosmanoncel.github.io/EQ-LiveTurkiye](https://aliosmanoncel.github.io/EQ-LiveTurkiye/)
@@ -73,4 +75,8 @@ ali.oncel@iuc.edu.tr
 
 - **Software:** MIT, see [`LICENSE`](LICENSE). The MIT license covers the code, scripts, workflows and project documentation only.
 - **Third-party data** in `data/` keep their own licenses: ISC-GEM (CC BY-SA 3.0), GSRM (CC BY-NC-SA 3.0, non-commercial), EPICA (CC BY 4.0), USGS Vs30 (public domain) and others. See [`docs/VERI_LISANSLARI.md`](docs/VERI_LISANSLARI.md).
-- **Cite:** see [`CITATION.cff`](CITATION.cff). Versions are archived on Zenodo with a DOI; Zenodo uses the metadata in `.zenodo.json`.
+- **Cite:** see [`CITATION.cff`](CITATION.cff). Versions are archived on Zenodo; Zenodo uses the metadata in `.zenodo.json`.
+  - All versions (concept DOI): [10.5281/zenodo.24947010](https://doi.org/10.5281/zenodo.24947010)
+  - v1.0.0: [10.5281/zenodo.24947011](https://doi.org/10.5281/zenodo.24947011)
+
+  Öncel, A. O. (2026). *EQ-LiveTürkiye: canlı sismisite haritası ve AFAD–EMSC ham katalog arşivi* (v1.0.0) [Software]. Zenodo. https://doi.org/10.5281/zenodo.24947011
