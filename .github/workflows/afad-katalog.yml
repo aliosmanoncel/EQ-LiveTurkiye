@@ -50,4 +50,25 @@ jobs:
           print(f"| İstenen başlangıç | – | {y.get('requested_start')} |")
           print(f"| Parça / başarısız / sınırda | – | {y.get('chunks')} / {len(y.get('chunks_failed', []))} / {len(y.get('chunks_at_limit', []))} |")
           print(f"| complete | – | {y.get('complete')} |")
+          print(f"| Veri başlangıcı (coverage_start) | – | {y.get('coverage_start')} |")
+          print(f"| Baştaki boş günlük parça | – | {y.get('leading_empty_chunks')} |")
+          print('\n**Günlük parça olay sayıları:** ' + ' '.join(f"{a[5:10]}:{n}" for a, n in y.get('chunk_counts', [])))
+          EOF
+      - name: Tanı — geçmiş tek günler (yalnız rapor)
+        run: |
+          python - <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, urllib.request
+          from datetime import datetime, timedelta, timezone
+          now = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+          gunler = [now - timedelta(days=d) for d in (3, 8, 12, 15, 20, 25, 40, 90, 365)] + [datetime(2024, 10, 10, tzinfo=timezone.utc), datetime(2023, 2, 6, tzinfo=timezone.utc)]
+          print('\n## Tanı: AFAD API tek günlük sorgular (TR kutusu, M≥2.5)')
+          print('| Gün | Olay | Not |'); print('|---|---|---|')
+          for g in gunler:
+              u = ('https://deprem.afad.gov.tr/apiv2/event/filter?start=%s&end=%s&minlat=34&maxlat=43&minlon=25&maxlon=46&minmag=2.5&format=json&limit=2000'
+                   % (g.strftime('%Y-%m-%dT%H:%M:%S'), (g + timedelta(days=1)).strftime('%Y-%m-%dT%H:%M:%S')))
+              try:
+                  r = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=30).read().decode())
+                  print(f"| {g.date()} | {len(r)} | |")
+              except Exception as ex:
+                  print(f"| {g.date()} | – | hata: {str(ex)[:80]} |")
           EOF

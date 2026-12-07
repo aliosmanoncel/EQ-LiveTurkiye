@@ -156,7 +156,7 @@ def fetch_afad(hours, minmag, now=None, pause=AFAD_PAUSE_S):
     while t < now:
         t1 = min(t + timedelta(hours=AFAD_CHUNK_HOURS), now)
         chunks.append((t, t1)); t = t1
-    seen, raw, failed, at_limit = set(), [], [], []
+    seen, raw, failed, at_limit, counts = set(), [], [], [], []
     for k, (a, b) in enumerate(chunks):
         res = None
         for attempt in range(AFAD_RETRIES + 1):
@@ -167,6 +167,7 @@ def fetch_afad(hours, minmag, now=None, pause=AFAD_PAUSE_S):
                 if pause: _time.sleep(pause * (attempt + 1))
         if res is None:
             failed.append([a.isoformat(), b.isoformat()]); continue
+        counts.append([a.isoformat(), len(res)])
         if len(res) >= LIMIT:
             at_limit.append([a.isoformat(), b.isoformat()])
         for e in res:
@@ -174,6 +175,14 @@ def fetch_afad(hours, minmag, now=None, pause=AFAD_PAUSE_S):
             if key in seen: continue
             seen.add(key); raw.append(e)
         if pause and k < len(chunks) - 1: _time.sleep(pause)
+    # Kapsam başlangıcı: verinin gerçekte başladığı an. Parçalar hatasız dönse de baştaki parçalar boş olabilir
+    # (2026-12-07 canlı gözlem: 30 günlük parçalı çekimde ilk 19 gün boş geldi). Bu durumda veri istenen başlangıçtan
+    # sonra başlıyor demektir; site bunu kullanıcıya bildirir. Neden (API saklama süresi vb.) F1'de araştırılır.
+    times = sorted(str(e.get('date', '')) for e in raw if e.get('date'))
+    lead_empty = 0
+    for _, n in counts:
+        if n: break
+        lead_empty += 1
     rapor = {
         'requested_start': t_start.strftime('%Y-%m-%dT%H:%M:%SZ'),
         'requested_end'  : now.strftime('%Y-%m-%dT%H:%M:%SZ'),
@@ -182,8 +191,11 @@ def fetch_afad(hours, minmag, now=None, pause=AFAD_PAUSE_S):
         'chunks_failed'  : failed,
         'chunks_at_limit': at_limit,
         'complete'       : not failed and not at_limit,
+        'chunk_counts'   : counts,
+        'coverage_start' : (times[0][:19] + 'Z') if times else None,
+        'leading_empty_chunks': lead_empty,
     }
-    log(f'AFAD: {len(raw)} olay · {len(chunks)} parça · başarısız {len(failed)} · sınırda {len(at_limit)}')
+    log(f'AFAD: {len(raw)} olay · {len(chunks)} parça · başarısız {len(failed)} · sınırda {len(at_limit)} · baştaki boş parça {lead_empty}')
     return raw, rapor
 
 def parse_afad_event(e):

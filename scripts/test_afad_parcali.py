@@ -8,6 +8,7 @@ Sahte AFAD sunucusu gerçek API'nin belgelenmiş davranışını taklit eder (AF
   P4 Bir parça kalıcı hata verirse complete=False ve parça chunks_failed içinde.
   P5 Bir parça LIMIT'e ulaşırsa complete=False ve parça chunks_at_limit içinde.
   P6 24 saat ve altı pencere tek istekle çekilir.
+  P7 Hatasız ama baştaki günleri boş dönen API → leading_empty_chunks ve coverage_start doğru.
 Kullanım: python scripts/test_afad_parcali.py
 """
 import sys, os, copy
@@ -66,6 +67,16 @@ sinir_parca.clear()
 
 cagri.clear(); raw6, r6 = q.fetch_afad(24, 1.0, now=NOW, pause=0)
 dogrula('P6_kisa_pencere_tek_istek', len(cagri) == 1 and r6['chunks'] == 1 and r6['complete'], f'çağrı={len(cagri)}')
+
+# P7: hatasız ama baştaki 19 gün boş dönen API (2026-12-07 canlı gözlem) → coverage_start ve leading_empty_chunks doğru
+eski = q._afad_request
+def bas_bos(t0, t1, minmag):
+    return [] if t1 <= NOW - timedelta(days=11) else eski(t0, t1, minmag)
+q._afad_request = bas_bos
+raw7, r7 = q.fetch_afad(720, 2.5, now=NOW, pause=0)
+q._afad_request = eski
+dogrula('P7_bastaki_bos_parcalar', r7['complete'] and r7['leading_empty_chunks'] == 19 and r7['coverage_start'] is not None
+        and r7['coverage_start'] >= (NOW - timedelta(days=11)).strftime('%Y-%m-%dT%H'), (r7['leading_empty_chunks'], r7['coverage_start']))
 
 print('Tek istekle (eski davranış) gelen gün sayısı:', gun_tek, '· parçalı:', len(gunler))
 for k, v in sonuc.items(): print(f'{v}  {k}')

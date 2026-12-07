@@ -8944,8 +8944,12 @@ async function loadData(sourceName, h) {
     const gen = json.generated ? ` · Güncellendi: ${json.generated.slice(11,16)} UTC` : '';
     const kaynakAd = isAfad ? 'AFAD' : sourceName === 'usgs' ? 'USGS' : 'EMSC';
     // AFAD parçalı çekim raporu (scripts/eq_fetch_turkey.py): kapsam eksikse açıkça bildirilir
-    const eksik = isAfad && json.complete === false
+    const eksikParca = isAfad && json.complete === false
       ? ` · ⚠️ AFAD verisi eksik: ${(json.chunks_failed || []).length + (json.chunks_at_limit || []).length}/${json.chunks} günlük parça alınamadı ya da sınıra ulaştı` : '';
+    // Veri istenen başlangıçtan ≥1 gün sonra başlıyorsa (baştaki parçalar boş) gerçek kapsam açıkça yazılır
+    const gecBas = isAfad && json.coverage_start && json.requested_start && (Date.parse(json.coverage_start) - Date.parse(json.requested_start)) > 864e5
+      ? ` · ⚠️ AFAD verisi yalnız ${json.coverage_start.slice(0, 10)} tarihinden itibaren var (istenen: ${json.requested_start.slice(0, 10)})` : '';
+    const eksik = eksikParca + gecBas;
     setStatus(`${combined.length} deprem · GitHub/${kaynakAd} · ${tag}${gen}${eksik}`, !!eksik);
     retryCount = 0;              // başarı → backoff sıfırlanır
     return;

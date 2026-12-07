@@ -9,6 +9,7 @@
 //  A3 AFAD dosyası alınamıyor (404): 0 olay; "AFAD kataloğu şu anda alınamadı"; EMSC/USGS yedeğine istek gitmez.
 //  A4 AFAD dosyasında pencere içinde kayıt yok: 0 olay; "AFAD kataloğunda bu pencerede … kayıt yok".
 //  A5 AFAD kapsamı eksik (complete=false): olaylar gösterilir; durumda "⚠️ AFAD verisi eksik: 2/30".
+//  A5b Veri istenen başlangıçtan sonra başlıyor (coverage_start): durumda "⚠️ AFAD verisi yalnız … tarihinden itibaren var".
 //  A6 EMSC etkilenmez: Kaynak EMSC'ye dönünce 7+3 olay, "GitHub/EMSC"; GitHub yoksa EMSC FDSN yedeği çalışır (9+3).
 //  E  Sayfa hatası yok.
 // Ağ gerekmez. Ortam: LB, SP, PORT (bkz. turkiye_entegrasyon_regresyon.js).
@@ -37,7 +38,9 @@ const emscText = () => '#EventID|Time|Latitude|Longitude|Depth/km|Author|Catalog
       if (/_afad\.json/.test(u)) {
         if (afad === '404') return r.fulfill({ status: 404, body: 'yok' });
         const ev = afad === 'bos' ? olaylar(5, 'AFAD', 60) : olaylar(5, 'AFAD');   // 'bos': kayıtlar pencerenin dışında
-        const ek = afad === 'eksik' ? { chunks: 30, chunks_failed: [['a', 'b']], chunks_at_limit: [['c', 'd']], complete: false } : { chunks: 7, chunks_failed: [], chunks_at_limit: [], complete: true };
+        const ek = afad === 'eksik' ? { chunks: 30, chunks_failed: [['a', 'b']], chunks_at_limit: [['c', 'd']], complete: false }
+          : afad === 'gec' ? { chunks: 30, chunks_failed: [], chunks_at_limit: [], complete: true, requested_start: '2026-11-07T16:00:00Z', coverage_start: '2026-11-27T16:14:27Z' }
+          : { chunks: 7, chunks_failed: [], chunks_at_limit: [], complete: true };
         return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ generated: new Date().toISOString(), events: ev, ...ek }) });
       }
       if (github === '404') return r.fulfill({ status: 404, body: 'yok' });
@@ -78,6 +81,10 @@ const emscText = () => '#EventID|Time|Latitude|Longitude|Depth/km|Author|Catalog
   { const { p, ctx, errs } = await sayfa('eksik'); await sec(p, 168, 'afad'); const a5 = await d(p);
     dogrula('A5_afad_eksik_kapsam', a5.n === 5 && /⚠️ AFAD verisi eksik: 2\/30/.test(a5.status), a5);
     await p.screenshot({ path: `${SP}/F0-afad-eksik-kapsam.png` }); tumErr.push(...errs); await ctx.close(); }
+  // A5b — veri istenen başlangıçtan sonra başlıyor (baştaki günler boş)
+  { const { p, ctx, errs } = await sayfa('gec'); await sec(p, 168, 'afad'); const a5b = await d(p);
+    dogrula('A5b_afad_gec_baslangic', a5b.n === 5 && /⚠️ AFAD verisi yalnız 2026-11-27 tarihinden itibaren var \(istenen: 2026-11-07\)/.test(a5b.status), a5b);
+    await p.screenshot({ path: `${SP}/F0-afad-gec-baslangic.png` }); tumErr.push(...errs); await ctx.close(); }
   // A6b — EMSC yedeği (GitHub yok) hâlâ çalışır
   { const { p, ctx, errs } = await sayfa('normal', '404'); await bekle(1000); const a6b = await d(p);
     dogrula('A6b_emsc_fdsn_yedegi', a6b.n === 9 && /EMSC \(doğrudan\)/.test(a6b.status), a6b); tumErr.push(...errs); await ctx.close(); }
