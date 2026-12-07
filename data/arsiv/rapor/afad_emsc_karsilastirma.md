@@ -2,7 +2,7 @@
 
 > ⚠️ **Veri bağımlılığı uyarısı: EMSC'nin Türkiye kayıtlarının önemli bir bölümü AFAD çözümlerinin aktarımıdır. Bu yüzden iki katalog arasındaki yüksek eşleşme oranı ve küçük farklar, iki kataloğun BAĞIMSIZ olarak doğru olduğunun kanıtı DEĞİLDİR; yalnız iki yayının birbirine ne kadar benzediğini gösterir.**
 
-Üretim: 2026-12-07T17:15:37Z · Ortak dönem: **2026-12-05 – 2026-12-06** (2 tam gün; arşiv büyüdükçe genişler) · Kutu: 34–43° K, 25–46° D
+Üretim: 2026-12-07T17:16:55Z · Ortak dönem: **2026-12-05 – 2026-12-06** (2 tam gün; arşiv büyüdükçe genişler) · Kutu: 34–43° K, 25–46° D
 
 ## Sayılar
 | AFAD | EMSC | Eşleşen | Yalnız AFAD | Yalnız EMSC |
