@@ -16,7 +16,8 @@ Denetimler
                      (çalışma ağacındaki güncel dosya farklıysa yalnız bilgi verilir: veri sonradan güncellenmiş olabilir)
   T5 Yazılım         commit depoda var; betik bu commit'te var ve sha256'sı uyuşur
   T6 Çıktı           her çıktı dosyası manifest dizininde var ve sha256'sı uyuşur
-  T7 Değişmezlik     analizler/ dosyaları İLK eklendikleri commit'teki içerikle aynı (HEAD'de ve çalışma ağacında);
+  T7 Değişmezlik     analizler/ altına geçmişte eklenen her dosya HEAD'de hâlâ var (commit ile silme yakalanır) ve
+                     İLK eklendiği commit'teki içerikle aynı (HEAD'de ve çalışma ağacında);
                      yeniden_uretim.jsonl yalnız sona eklenmiş; silme ve sembolik bağlantı yok
   Yol güvenliği      girdi, betik ve çıktı yolları: mutlak yol, '..' ve ters bölü reddedilir; sembolik bağlantı izlenmez;
                      girdi/betik git nesnesinden okunur, çıktı analiz dizininden dışarı çıkamaz
@@ -230,6 +231,12 @@ def t7_degismezlik(depo):
     izlenen = git(depo, 'ls-tree', '-r', 'HEAD', '--', 'analizler')
     if izlenen is None:
         return ['git HEAD okunamadı']
+    head_yollar = {s.split(None, 3)[3] for s in izlenen.splitlines() if s}
+    # Geçmişte analizler/ altına eklenmiş ama HEAD'de olmayan her dosya: commit ile silinmiş (veya taşınmış)
+    eklenen = git(depo, 'log', '--diff-filter=A', '--no-renames', '--name-only', '--format=', '--', 'analizler') or ''
+    for yol in sorted({s for s in eklenen.splitlines() if s} - head_yollar):
+        silen = (git(depo, 'log', '-1', '--diff-filter=D', '--no-renames', '--format=%h', '--', yol) or '').strip()
+        h.append(f"{yol}: geçmişte eklenmiş, HEAD'de yok (commit {silen or '?'} ile silinmiş/taşınmış)")
     for satir in [s for s in izlenen.splitlines() if s]:
         kip, _, _, yol = satir.split(None, 3)
         if kip == '120000':
@@ -286,18 +293,37 @@ def u1_yorum(m):
 
 
 # ---------------------------------------------------------------- ana akış
+DENETIMLER = ('T1_sema', 'T2_capraz_atif', 'T3_kimlik', 'T4_girdi', 'T5_yazilim', 'T6_cikti')
+ATLANDI = 'denetlenemedi: manifest yapısı geçersiz (bkz. T1)'
+
+
+def korumali(fn, *argv):
+    """Şemaya uymayan yapı (beklenmedik tür) bir denetimi çökertmez; KALDI olarak raporlanır."""
+    try:
+        return fn(*argv)
+    except Exception as e:  # noqa: BLE001 — bilinçli: denetleyici hiçbir girdide çökmemeli
+        return [f'denetlenemedi ({type(e).__name__}): alan beklenmedik türde; bkz. T1']
+
+
 def denetle(manifest_yolu, depo, sema):
     mdizin = os.path.dirname(os.path.abspath(manifest_yolu))
     try:
         with open(manifest_yolu, encoding='utf-8') as f:
             m = json.load(f)
     except (OSError, ValueError) as e:
-        return {'T1_sema': [f'okunamadı / geçersiz JSON: {e}']}, [], []
-    s = {'T1_sema': t1_sema(m, sema), 'T2_capraz_atif': t2_atif(m), 'T3_kimlik': t3_kimlik(m, mdizin, depo)}
-    s['T4_girdi'], bilgi = t4_girdi(m, depo)
-    s['T5_yazilim'] = t5_yazilim(m, depo)
-    s['T6_cikti'] = t6_cikti(m, mdizin)
-    return s, u1_yorum(m), bilgi
+        return {k: ([f'okunamadı / geçersiz JSON: {e}'] if k == 'T1_sema' else [ATLANDI]) for k in DENETIMLER}, [], []
+    if not isinstance(m, dict):
+        return {k: ([f'üst düzey JSON bir nesne olmalı; {type(m).__name__} geldi'] if k == 'T1_sema' else [ATLANDI])
+                for k in DENETIMLER}, [], []
+    s = {'T1_sema': korumali(t1_sema, m, sema),
+         'T2_capraz_atif': korumali(t2_atif, m),
+         'T3_kimlik': korumali(t3_kimlik, m, mdizin, depo)}
+    t4 = korumali(t4_girdi, m, depo)
+    s['T4_girdi'], bilgi = (t4, []) if isinstance(t4, list) and t4 and str(t4[0]).startswith('denetlenemedi') else t4
+    s['T5_yazilim'] = korumali(t5_yazilim, m, depo)
+    s['T6_cikti'] = korumali(t6_cikti, m, mdizin)
+    u = korumali(u1_yorum, m)
+    return s, u, bilgi
 
 
 def main(argv=None):

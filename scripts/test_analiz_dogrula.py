@@ -18,6 +18,8 @@ Ret testleri (her biri gerçek manifestin tek bir alanı bozularak):
   P1–P4 yol güvenliği: '..', mutlak yol, depo dışına sembolik bağlantı reddedilir.
   H1–H2 tarihsel commit: girdi/betik commit nesnesinden okunur; güncel dosya farkı veya bağlantısı sonucu etkilemez.
   R2 commit 3a9ea8d girdileriyle bayt düzeyinde yeniden üretim.
+  F1–F3 geçersiz yapı: üst düzey liste/null/sayı/metin, bozuk JSON ve iç alanlarda yanlış tür -> çökme yok, KALDI.
+  M7–M9 commit edilmiş silme (çıktı, tüm analiz) ve taşıma yakalanır.
 Kullanım: python scripts/test_analiz_dogrula.py
 """
 import copy, contextlib, hashlib, io, json, os, shutil, subprocess, sys, tempfile
@@ -230,6 +232,70 @@ with tempfile.TemporaryDirectory() as t:
     kaydet('M5_commitli_degisiklik_red', bool(AD.t7_degismezlik(t)), AD.t7_degismezlik(t))
     os.remove(os.path.join(hedef, 'cikti', 'mc_tablosu.tsv')); os.symlink('/etc/hostname', os.path.join(hedef, 'cikti', 'mc_tablosu.tsv'))
     kaydet('M6_bag_ile_degistirme_red', any('bağlantı' in x for x in AD.t7_degismezlik(t)), AD.t7_degismezlik(t))
+
+# ---- F geçersiz yapı: hiçbir girdide çökme yok, kontrollü KALDI
+def ham_denetle(icerik):
+    with tempfile.TemporaryDirectory() as t:
+        p = os.path.join(t, 'manifest.json'); open(p, 'w', encoding='utf-8').write(icerik)
+        try:
+            return AD.denetle(p, DEPO, SEMA), None
+        except Exception as e:
+            return None, f'{type(e).__name__}: {e}'
+ust_tur_hatalari = []
+for icerik in ['[]', 'null', '42', '"metin"', 'true', '[{"sema_surumu": "0.1"}]', '{bozuk json', '']:
+    r, hata = ham_denetle(icerik)
+    if hata or not r[0]['T1_sema'] or not all(r[0][k] for k in AD.DENETIMLER):
+        ust_tur_hatalari.append((icerik, hata or {k: v for k, v in r[0].items() if not v}))
+kaydet('F1_ust_duzey_tur_hatasi_cokmez_KALDI', not ust_tur_hatalari, ust_tur_hatalari)
+r, _ = ham_denetle('[]'); kaydet('F1b_ileti_turu_soyler', r and 'list' in r[0]['T1_sema'][0], r and r[0]['T1_sema'])
+ic_hatalar = []
+for anahtar in ['veri', 'yazilim', 'yontem', 'ciktilar', 'gozlem', 'yorum', 'sinirliliklar', 'dogrulama', 'analiz_kimligi']:
+    for yanlis in [None, [], {}, 7, 'x', [None], [7], [[]]]:
+        if anahtar == 'yorum' and yanlis == []:
+            continue  # yorum isteğe bağlıdır; boş liste geçerlidir
+        m = copy.deepcopy(GERCEK); m[anahtar] = yanlis
+        r, hata = ham_denetle(json.dumps(m, ensure_ascii=False))
+        if hata or not r[0]['T1_sema']:
+            ic_hatalar.append((anahtar, repr(yanlis), hata or 'T1 geçti'))
+for yol in [['yazilim', 'betik'], ['yazilim', 'ortam'], ['yontem', 'parametreler'], ['veri', 0], ['ciktilar', 0], ['gozlem', 0], ['yorum', 0]]:
+    for yanlis in [None, [], 'x', 7]:
+        r, hata = ham_denetle(json.dumps(bozuk(yol, yanlis), ensure_ascii=False))
+        if hata or not r[0]['T1_sema']:
+            ic_hatalar.append(('/'.join(map(str, yol)), repr(yanlis), hata or 'T1 geçti'))
+kaydet('F2_ic_alan_tur_hatalari_cokmez_KALDI', not ic_hatalar, ic_hatalar[:5])
+tampon = io.StringIO()
+with tempfile.TemporaryDirectory() as t:
+    p = os.path.join(t, 'manifest.json'); open(p, 'w').write('null')
+    try:
+        with contextlib.redirect_stdout(tampon):
+            kod = AD.main([p, '--depo', DEPO])
+    except Exception as e:
+        kod = f'COKTU {e}'
+kaydet('F3_cli_null_manifest_cikis1', kod == 1 and 'KALDI  T1_sema' in tampon.getvalue(), (kod, tampon.getvalue()[:200]))
+
+# ---- M7–M8 commit edilmiş silinme ve taşıma
+with tempfile.TemporaryDirectory() as t:
+    def g(*a): subprocess.run(['git', '-C', t, *a], check=True, capture_output=True)
+    g('init', '-q'); g('config', 'user.email', 't@t'); g('config', 'user.name', 't')
+    hedef = os.path.join(t, 'analizler', GERCEK['analiz_kimligi']); shutil.copytree(FIKSTUR, hedef)
+    g('add', '-A'); g('commit', '-q', '-m', 'ilk')
+    open(os.path.join(t, 'BENIOKU'), 'w').write('x'); g('add', '-A'); g('commit', '-q', '-m', 'ilgisiz')
+    g('rm', '-q', os.path.join('analizler', GERCEK['analiz_kimligi'], 'cikti', 'mc_tablosu.tsv'))
+    g('commit', '-q', '-m', 'çıktıyı sil')
+    s7 = AD.t7_degismezlik(t)
+    kaydet('M7_commitli_cikti_silme_red', any('mc_tablosu.tsv' in x and "HEAD'de yok" in x for x in s7), s7)
+    g('rm', '-rq', 'analizler'); g('commit', '-q', '-m', 'tüm analizi sil')
+    s7 = AD.t7_degismezlik(t)
+    kaydet('M8_commitli_manifest_silme_red', any('manifest.json' in x and "HEAD'de yok" in x for x in s7), s7)
+with tempfile.TemporaryDirectory() as t:
+    def g(*a): subprocess.run(['git', '-C', t, *a], check=True, capture_output=True)
+    g('init', '-q'); g('config', 'user.email', 't@t'); g('config', 'user.name', 't')
+    hedef = os.path.join(t, 'analizler', GERCEK['analiz_kimligi']); shutil.copytree(FIKSTUR, hedef)
+    g('add', '-A'); g('commit', '-q', '-m', 'ilk')
+    g('mv', os.path.join('analizler', GERCEK['analiz_kimligi']), os.path.join('analizler', 'yeni-ad'))
+    g('commit', '-q', '-m', 'taşı')
+    s7 = AD.t7_degismezlik(t)
+    kaydet('M9_commitli_tasima_red', any(GERCEK['analiz_kimligi'] in x and "HEAD'de yok" in x for x in s7), s7)
 
 hatali = 0
 for ad, (ok, ayr) in sonuc.items():

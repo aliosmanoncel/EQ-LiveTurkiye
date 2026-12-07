@@ -259,7 +259,7 @@ Bu standart ve denetleyicisi (`scripts/analiz_dogrula.py`) **kriptografik deği�
 | Ne denetlenir | Nasıl | Sınırı |
 |---|---|---|
 | Girdi, betik ve çıktı dosyalarının manifestle tutarlılığı | sha256 karşılaştırması (T4–T6) | Manifestin **kendisi** de değiştirilirse, yeni özetlerle tutarlı görünebilir. |
-| Manifestin ve çıktıların sonradan değiştirilmemesi | Her dosya, `analizler/` dizinine **ilk eklendiği commit'teki** içerikle karşılaştırılır (T7) | Güvence git geçmişine dayanır. Geçmiş yeniden yazılırsa (zorla push, rebase) T7 bunu tek başına yakalayamaz. |
+| Manifestin ve çıktıların sonradan değiştirilmemesi | Her dosya, `analizler/` dizinine **ilk eklendiği commit'teki** içerikle karşılaştırılır; geçmişte eklenip sonradan commit ile silinen ya da taşınan dosyalar da yakalanır (T7) | Güvence git geçmişine dayanır. Geçmiş yeniden yazılırsa (zorla push, rebase) T7 bunu tek başına yakalayamaz. |
 | Girdi ve betiğin tarihsel içeriği | Dosyalar güncel çalışma ağacından değil, kayıtlı commit'in git nesnelerinden okunur | Git'in kendi nesne özetleri (SHA-1) bütünlüğe katkı verir, ama bir zaman damgası hizmeti değildir. |
 
 Daha güçlü bir güvence için şunlar ayrıca gerekir; bu standart bunları **sağlamaz**:
