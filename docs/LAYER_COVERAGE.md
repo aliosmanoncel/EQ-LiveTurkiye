@@ -23,6 +23,20 @@ Bir katmanın görünür olup olmadığını **seçilen mod (Türkiye / EMSC / G
 
 `bbox` değerleri **yaklaşıktır** (`approx: true`). Yalnız bilgi notunun gösterilip gösterilmeyeceğine karar vermek için kullanılır; sınır gösterimi değildir.
 
+## Üç durum ayrımı: veri yok · servis erişilemiyor · karo yükleme kısmen başarısız
+
+Boş görünen bir harita hiçbir durumda "tehlike düşük ya da sıfır" diye sunulmaz. EQ-Live üç durumu birbirinden ayırır:
+
+| Durum | Nasıl anlaşılır | Kullanıcıya gösterilen |
+|---|---|---|
+| **1. Veri yok** | Görünür harita alanı katmanın kapsamı dışında (`bbox`) | Kapsam notu (`#layerCovNote`, 9 sn): "veri yalnız … için var" |
+| **2. Servis erişilemiyor** | Bir yükleme döngüsünde **hiçbir** karo yüklenemedi | Kalıcı uyarı (`#layerSvcNote`): `service_unreachable_tr` |
+| **3. Karo yükleme kısmen başarısız** | Bazı karolar yüklendi, bazıları yüklenemedi | Kalıcı uyarı (`#layerSvcNote`): `service_partial_tr` |
+
+- Uyarı, katman kapatılınca ya da sonraki yükleme döngüsünde tüm karolar yüklenince kendiliğinden kalkar.
+- Bu yalnız bilgilendirmedir: servis adresi, katman parametreleri ve hesaplar değişmez.
+- İlk uygulama yalnız AFAD Hazard katmanında (`layerServiceWatch(hazardLayer, 'hazard')`). Başka bir katmana uygulamak için `layer_coverage.json` kaydına `service_unreachable_tr` ve `service_partial_tr` eklenir ve katman oluşturulurken `layerServiceWatch(<katman>, '<id>')` çağrılır.
+
 ## Kapsam dışı (bu sürüm)
 
 - b-değeri, fraktal, gerinim ve tarihsel deprem katmanları katalog analizine dayanır ve şimdilik Türkiye bölgesel verisine bağlıdır (`tr-only`). Katalog kaynaklarının (EMSC, USGS, AFAD…) bağımsız coğrafi veri katmanları olarak ele alınması ayrı bir mimari çalışma konusudur.
