@@ -1,0 +1,70 @@
+name: Ham katalog arşivi (AFAD + EMSC, günlük)
+
+# F1 (2026-12-07): EQ-LiveTurkiye'nin kendi AFAD ve EMSC ham katalog arşivi — docs/ARSIV.md
+#  - pull_request: birim testi + gerçek API'lerle KURU çalışma (/tmp'ye yazar, depoya hiçbir şey eklemez; yalnız rapor)
+#  - schedule / workflow_dispatch: son 3 gün + bekleyen başarısız pencereler çekilir, data/arsiv/ SONA EKLENEREK güncellenir
+on:
+  schedule:
+    - cron: '17 3 * * *'     # her gün 03:17 UTC (06:17 TSİ)
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/arsiv_topla.py'
+      - 'scripts/test_arsiv_topla.py'
+      - '.github/workflows/arsiv-gunluk.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: arsiv-gunluk
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Birim testi
+        run: python scripts/test_arsiv_topla.py
+      - name: Kuru çalışma — gerçek API'ler (yalnız rapor)
+        continue-on-error: true
+        run: |
+          python scripts/arsiv_topla.py --kaynak afad,emsc --gun 2 --kok /tmp/arsiv
+          python - <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, glob
+          r = [json.loads(s) for s in open('/tmp/arsiv/cekim_kaydi.jsonl')]
+          print('## Kuru çalışma (depoya yazılmadı)\n')
+          print('| Kaynak | Pencere | Durum | Deneme | Gelen | Yeni | Yinelenen | Revizyon | Sınırda |'); print('|---|---|---|---|---|---|---|---|---|')
+          for x in r:
+              print(f"| {x['kaynak']} | {x['baslangic'][:10]} | {x['durum']} | {x['deneme']} | {x.get('gelen','–')} | {x.get('yeni','–')} | {x.get('yinelenen','–')} | {x.get('revizyon','–')} | {x.get('sinirda','–')} |")
+          for k in ('afad', 'emsc'):
+              f = sorted(glob.glob(f'/tmp/arsiv/{k}/ham/*/*.jsonl'))
+              if f:
+                  s = json.loads(open(f[-1]).readline())
+                  print(f"\n**{k.upper()} örnek satır:** kimlik `{s['kimlik']}` · alinma_zamani `{s['alinma_zamani']}` · özet `{s['icerik_ozeti'][:23]}…` · kayıt alanları: {', '.join(list(s['kayit'])[:8])}")
+          EOF
+
+  topla:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Topla (son 3 gün + bekleyenler)
+        run: python scripts/arsiv_topla.py --kaynak afad,emsc --gun 3 --kok data/arsiv
+      - name: Arşive ekle (yalnız data/arsiv/)
+        run: |
+          git config user.email "actions@github.com"
+          git config user.name "GitHub Actions"
+          git add data/arsiv
+          git diff --cached --quiet && { echo "Yeni kayıt yok"; exit 0; }
+          git commit -m "📚 Ham katalog arşivi — AFAD + EMSC ($(date -u +%Y-%m-%d))"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep $((i*10)); done
+          exit 1
