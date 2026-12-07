@@ -350,6 +350,7 @@
     Global/EMSC modunda b-değeri ve katalog analizleri Türkiye bölgesel verisi gerektirir; tehlike, risk ve VS30 katmanları kendi coğrafi kapsamlarında görünür.
   </div>
   <div id="layerCovNote" role="status" aria-live="polite" style="font-size:.68rem;color:#fbbf24;background:rgba(20,20,20,.9);padding:2px 8px;border-radius:5px;display:none;margin-top:3px"></div>
+  <div id="layerSvcNote" role="alert" aria-live="assertive" style="font-size:.7rem;color:#fecaca;background:rgba(60,10,10,.92);border:1px solid #f87171;padding:3px 8px;border-radius:5px;display:none;margin-top:3px;max-width:520px;line-height:1.4"></div>
 </div>
 
 <div id="map"></div>
@@ -13384,6 +13385,7 @@ function loadHazardLayer() {
       attribution: 'TSTH © AFAD · CSB/TUCBS · TBDY 2018',
     }
   );
+  layerServiceWatch(hazardLayer, 'hazard');   // servis erişim durumu bildirimi (yalnız bilgilendirme; adres/parametre değişmedi)
   if (showHazard) hazardLayer.addTo(map);
   setStatus('Seismic Hazard · TSTH PGA 475yr (10%/50yr) · AFAD · TBDY 2018 · tucbs-public-api.csb.gov.tr');
 }
@@ -14617,6 +14619,45 @@ function layerCoverageNote(id) {
     el.style.display = 'block';
     el._t = setTimeout(() => { el.style.display = 'none'; }, 9000);
   }, 0);
+}
+/* SERVİS ERİŞİM DURUMU (2026-12-07) — üç durum AYRI tutulur:
+   (1) VERİ YOK → layerCoverageNote (görünür alan kapsam dışında)
+   (2) SERVİS ERİŞİLEMİYOR → bir yükleme döngüsünde hiçbir karo yüklenemedi
+   (3) KISMİ BAŞARISIZLIK → bazı karolar yüklendi, bazıları yüklenemedi
+   Boş harita hiçbir durumda "tehlike düşük/sıfır" diye sunulmaz. Yalnız bilgilendirme;
+   servis adresi, katman parametreleri ve hesaplar değişmez. */
+const LAYER_SVC_FALLBACK = {
+  hazard: {
+    unreachable: '⚠️ AFAD Deprem Tehlike Haritası şu anda görüntülenemiyor. Harita servisinde geçici erişim sorunu bulunuyor. Bu durum ilgili bölgenin deprem tehlikesinin düşük veya sıfır olduğu anlamına gelmez.',
+    partial: '⚠️ AFAD Deprem Tehlike Haritası\'nın bazı karoları yüklenemedi; harita eksik görünebilir. Boş kalan alanlar o bölgenin deprem tehlikesinin düşük veya sıfır olduğu anlamına gelmez.'
+  }
+};
+const layerSvcState = {};   // id → 'ok' | 'unreachable' | 'partial'
+function layerServiceShow(id) {
+  const el = document.getElementById('layerSvcNote'); if (!el) return;
+  const st = layerSvcState[id];
+  if (!st || st === 'ok') { if (el.dataset.layer === id) { el.style.display = 'none'; el.dataset.layer = ''; } return; }
+  layerCoverageLoad().then(reg => {
+    const L0 = (reg.layers || []).find(x => x.id === id) || {};
+    const fb = LAYER_SVC_FALLBACK[id] || {};
+    const txt = st === 'unreachable' ? (L0.service_unreachable_tr || fb.unreachable) : (L0.service_partial_tr || fb.partial);
+    if (!txt || layerSvcState[id] !== st) return;
+    el.textContent = txt; el.dataset.layer = id; el.dataset.state = st; el.style.display = 'block';
+  });
+}
+function layerServiceWatch(layer, id) {
+  if (!layer || layer._svcWatch) return;
+  layer._svcWatch = true;
+  let ok = 0, err = 0;
+  layer.on('loading', () => { ok = 0; err = 0; });
+  layer.on('tileload', () => { ok++; });
+  layer.on('tileerror', () => { err++; });
+  layer.on('load', () => {
+    if (!map.hasLayer(layer)) return;
+    layerSvcState[id] = err === 0 ? 'ok' : (ok === 0 ? 'unreachable' : 'partial');
+    layerServiceShow(id);
+  });
+  layer.on('remove', () => { layerSvcState[id] = 'ok'; layerServiceShow(id); });
 }
 /* ══════════════════════════════════════════
    HARİCİ MÜHENDİSLİK ARAÇLARI — YÖNLENDİRME (EETIP v1, 2026-12-07)
