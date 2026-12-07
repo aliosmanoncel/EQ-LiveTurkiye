@@ -9,6 +9,7 @@ on:
     paths:
       - 'scripts/eq_fetch_turkey.py'
       - 'scripts/test_afad_parcali.py'
+      - 'scripts/afad_gecmis_tani.py'
       - '.github/workflows/afad-katalog.yml'
   workflow_dispatch:
 
@@ -72,3 +73,15 @@ jobs:
               except Exception as ex:
                   print(f"| {g.date()} | – | hata: {str(ex)[:80]} |")
           EOF
+
+  gecmis-tani:
+    # AFAD geçmiş sorgularının boş dönmesinin nedeni için tanı (yalnız rapor; veri yazılmaz). Saklama süresi VARSAYILMAZ.
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Geçmiş sorgu tanısı
+        run: python scripts/afad_gecmis_tani.py | tee -a "$GITHUB_STEP_SUMMARY"
