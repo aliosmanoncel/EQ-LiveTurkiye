@@ -349,6 +349,8 @@
     #citeDlg button{background:#0e7490;color:#fff;border:0;border-radius:5px;padding:5px 11px;font-weight:700;cursor:pointer}
     #citeDlg button.ikincil{background:#334155}
     #citeDlg .not{color:#fbbf24;font-size:.78rem}
+    #citeDlg .citeLang{padding:3px 9px;font-size:.74rem;margin-left:2px}
+    #citeDlg [hidden]{display:none !important}
     @media (max-width: 600px){ .sbar-source .sbar-cite{order:-1} #citeDlg{padding:12px 12px;font-size:12.5px} }
   </style>
 </head>
@@ -1599,67 +1601,84 @@
     <a href="https://www.emsc-csem.org/Earthquake_information/" target="_blank">↗ EMSC</a> &nbsp;
     <a href="https://deprem.comoglu.com" target="_blank">↗ deprem.comoglu</a>
   </span>
-  <a href="#atif" id="citeLink" class="sbar-cite" title="Scientific Citation, DOI and Software License — Bilimsel atıf, DOI ve yazılım lisansı">📑 Atıf · DOI · Lisans</a>
+  <a href="#atif" id="citeLink" class="sbar-cite" title="Scientific Citation, DOI and Software License — Bilimsel atıf, DOI ve yazılım lisansı" lang="mul">📑 Atıf · DOI · Lisans</a>
 </div>
 
 <!-- BİLİMSEL ATIF, DOI VE YAZILIM LİSANSI (2026-12-07). Bağımsız blok: harita, katmanlar ve analiz araçları bu bloğu kullanmaz. -->
 <!-- Yeni sürüm yayımlanınca aynı bilgiler birlikte güncellenmeli: bu pencere (sürüm, version DOI, APA metni), README.md, CITATION.cff, .zenodo.json ve metodoloji raporu künyesi (seismo-report). Concept DOI değişmez. -->
-<dialog id="citeDlg" aria-labelledby="citeTitle">
+<dialog id="citeDlg" aria-labelledby="citeTitle" lang="tr">
+  <div style="float:right" role="group" aria-label="Dil / Language">
+    <button type="button" class="citeLang" data-lang="tr" aria-pressed="true">TR</button>
+    <button type="button" class="citeLang ikincil" data-lang="en" aria-pressed="false">EN</button>
+  </div>
   <h2 id="citeTitle">Scientific Citation, DOI and Software License</h2>
-  <div class="alt">Bilimsel Atıf, DOI ve Yazılım Lisansı · EQ-LiveTürkiye v1.0.0 (2026-12-07)</div>
+  <div class="alt"><span data-l="tr">Bilimsel Atıf, DOI ve Yazılım Lisansı · EQ-LiveTürkiye v1.0.0 (2026-12-07)</span><span data-l="en">EQ-LiveTürkiye: Live Seismicity Map and Archive of Raw AFAD–EMSC Earthquake Catalogues · v1.0.0 (2026-12-07)</span></div>
 
-  <h3>1. Akademik kayıt</h3>
+  <h3><span data-l="tr">1. Akademik kayıt</span><span data-l="en">1. Academic record</span></h3>
   <table>
-    <tr><th>Zenodo Concept DOI (tüm sürümler)</th><td><a id="citeConcept" href="https://doi.org/10.5281/zenodo.24947010" target="_blank" rel="noopener">10.5281/zenodo.24947010</a></td></tr>
+    <tr><th><span data-l="tr">Zenodo Concept DOI (tüm sürümler)</span><span data-l="en">Zenodo Concept DOI (all versions)</span></th><td><a id="citeConcept" href="https://doi.org/10.5281/zenodo.24947010" target="_blank" rel="noopener">10.5281/zenodo.24947010</a></td></tr>
     <tr><th>Version DOI (v1.0.0)</th><td><a id="citeVersion" href="https://doi.org/10.5281/zenodo.24947011" target="_blank" rel="noopener">10.5281/zenodo.24947011</a></td></tr>
     <tr><th>GitHub</th><td><a href="https://github.com/aliosmanoncel/EQ-LiveTurkiye" target="_blank" rel="noopener">aliosmanoncel/EQ-LiveTurkiye</a></td></tr>
   </table>
 
-  <h3>2. Nasıl atıf verilir? (APA 7)</h3>
-  <div class="apa" id="citeApa">Öncel, A. O. (2026). <em>EQ-LiveTürkiye: canlı sismisite haritası ve AFAD–EMSC ham katalog arşivi</em> (Version 1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24947011</div>
-  <button type="button" id="citeCopy">📋 APA 7 atfını kopyala</button> <span id="citeMsg" role="status" aria-live="polite" style="font-size:.78rem;color:#86efac"></span>
-  <div class="alt" style="margin-top:6px">GitHub'daki "Cite this repository" bağlantısı aynı bilgiyi <code>CITATION.cff</code> dosyasından üretir.</div>
+  <h3><span data-l="tr">2. Nasıl atıf verilir? (APA 7)</span><span data-l="en">2. How to cite (APA 7)</span></h3>
+  <div class="apa" id="citeApa">Öncel, A. O. (2026). <em>EQ-LiveTürkiye: canlı sismisite haritası ve AFAD–EMSC ham katalog arşivi</em> [EQ-LiveTürkiye: Live seismicity map and archive of raw AFAD–EMSC earthquake catalogues] (Version 1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24947011</div>
+  <button type="button" id="citeCopy"><span data-l="tr">📋 APA 7 atfını kopyala</span><span data-l="en">📋 Copy APA 7 citation</span></button> <span id="citeMsg" role="status" aria-live="polite" style="font-size:.78rem;color:#86efac"></span>
+  <div class="alt" style="margin-top:6px"><span data-l="tr">Başlık Zenodo kaydındaki özgün (Türkçe) başlıktır; köşeli parantez içindeki İngilizce çeviri APA 7'ye göre eklenmiştir. GitHub'daki "Cite this repository" bağlantısı kayıt bilgisini <code>CITATION.cff</code> dosyasından üretir.</span><span data-l="en">The title is the original (Turkish) title of the Zenodo record; the English translation in square brackets follows APA 7. GitHub's "Cite this repository" builds the record from <code>CITATION.cff</code>.</span></div>
 
-  <h3>3. Hangi DOI kullanılmalı?</h3>
+  <h3><span data-l="tr">3. Hangi DOI kullanılmalı?</span><span data-l="en">3. Which DOI should be used?</span></h3>
   <table>
-    <tr><th>Kullanım</th><th>DOI</th></tr>
-    <tr><td>Genel proje atfı. Her zaman en güncel sürüme yönlenir.</td><td>Concept DOI · 10.5281/zenodo.24947010</td></tr>
-    <tr><td>Belirli bir sürüme atıf. Sonuçların tekrarlanabilirliği için kullanılan sürüm sabitlenir.</td><td>Version DOI · 10.5281/zenodo.24947011 (v1.0.0)</td></tr>
+    <tr><th><span data-l="tr">Kullanım</span><span data-l="en">Use</span></th><th>DOI</th></tr>
+    <tr><td><span data-l="tr">Genel proje atfı. Her zaman en güncel sürüme yönlenir.</span><span data-l="en">General citation of the project. Always resolves to the latest version.</span></td><td>Concept DOI · 10.5281/zenodo.24947010</td></tr>
+    <tr><td><span data-l="tr">Belirli bir sürüme atıf. Sonuçların tekrarlanabilirliği için kullanılan sürüm sabitlenir.</span><span data-l="en">Citing a specific version. Fixes the version used, for reproducibility of results.</span></td><td>Version DOI · 10.5281/zenodo.24947011 (v1.0.0)</td></tr>
   </table>
-  <div class="not" style="margin-top:4px">Canlı uygulama v1.0.0'dan sonraki geliştirmeleri de içerebilir. Version DOI, Zenodo'da arşivlenen v1.0.0 kodunun sabit anlık görüntüsünü gösterir; bir analizi yeniden üretmek için o sürüm kullanılmalı ve kullanılan sürüm atıfta belirtilmelidir.</div>
+  <div class="not" style="margin-top:4px"><span data-l="tr">Canlı uygulama v1.0.0'dan sonraki geliştirmeleri de içerebilir. Version DOI, Zenodo'da arşivlenen v1.0.0 kodunun sabit anlık görüntüsünü gösterir; bir analizi yeniden üretmek için o sürüm kullanılmalı ve kullanılan sürüm atıfta belirtilmelidir.</span><span data-l="en">The live application may include changes made after v1.0.0. The version DOI points to the fixed snapshot of the v1.0.0 code archived on Zenodo; to reproduce an analysis, use that version and state it in the citation.</span></div>
 
-  <h3>4. Yazılım lisansı</h3>
-  <div><strong>MIT License.</strong> Kaynak kodunun kullanım, değiştirme ve dağıtım koşulları bu lisansla belirlenmiştir.</div>
-  <div class="not">Deprem kataloglarının ve diğer üçüncü taraf verilerin kullanım koşulları ayrıca değerlendirilmelidir. Bu veriler MIT kapsamında değildir; her biri kendi lisansıyla dağıtılır (ör. ISC-GEM CC BY-SA 3.0, GSRM CC BY-NC-SA 3.0). Ayrıntı: <a href="https://github.com/aliosmanoncel/EQ-LiveTurkiye/blob/main/docs/VERI_LISANSLARI.md" target="_blank" rel="noopener">docs/VERI_LISANSLARI.md</a></div>
+  <h3><span data-l="tr">4. Yazılım lisansı</span><span data-l="en">4. Software license</span></h3>
+  <div><strong>MIT License.</strong> <span data-l="tr">Kaynak kodunun kullanım, değiştirme ve dağıtım koşulları bu lisansla belirlenmiştir.</span><span data-l="en">It sets the terms for using, modifying and distributing the source code.</span></div>
+  <div class="not"><span data-l="tr">Deprem kataloglarının ve diğer üçüncü taraf verilerin kullanım koşulları ayrıca değerlendirilmelidir. Bu veriler MIT kapsamında değildir; her biri kendi lisansıyla dağıtılır (ör. ISC-GEM CC BY-SA 3.0, GSRM CC BY-NC-SA 3.0).</span><span data-l="en">The usage terms of earthquake catalogues and other third-party data must be assessed separately. These data are not covered by MIT; each keeps its own license (e.g. ISC-GEM CC BY-SA 3.0, GSRM CC BY-NC-SA 3.0, non-commercial).</span> <a href="https://github.com/aliosmanoncel/EQ-LiveTurkiye/blob/main/docs/VERI_LISANSLARI.md" target="_blank" rel="noopener">docs/VERI_LISANSLARI.md</a></div>
 
-  <h3>5. Kaynak koduna ve belgelere erişim</h3>
-  <div><a href="https://github.com/aliosmanoncel/EQ-LiveTurkiye" target="_blank" rel="noopener">EQ-LiveTurkiye GitHub Repository</a> · <a href="https://zenodo.org/records/24947011" target="_blank" rel="noopener">Zenodo kaydı</a> · <a id="citeReport" href="https://aliosmanoncel.blogspot.com/p/eq-live-turkiye-technical-report.html" target="_blank" rel="noopener">Teknik metodoloji raporu</a></div>
-  <div class="alt" style="margin-top:4px">Metodoloji raporu yazılımın belgesidir; kendi DOI'si yoktur ve atıfta yazılım DOI'si kullanılır.</div>
+  <h3><span data-l="tr">5. Kaynak koduna ve belgelere erişim</span><span data-l="en">5. Access to source code and documentation</span></h3>
+  <div><a href="https://github.com/aliosmanoncel/EQ-LiveTurkiye" target="_blank" rel="noopener">EQ-LiveTurkiye GitHub Repository</a> · <a href="https://zenodo.org/records/24947011" target="_blank" rel="noopener"><span data-l="tr">Zenodo kaydı</span><span data-l="en">Zenodo record</span></a> · <a id="citeReport" href="https://aliosmanoncel.blogspot.com/p/eq-live-turkiye-technical-report.html" target="_blank" rel="noopener"><span data-l="tr">Teknik metodoloji raporu</span><span data-l="en">Technical methodology report (Turkish)</span></a></div>
+  <div class="alt" style="margin-top:4px"><span data-l="tr">Metodoloji raporu yazılımın belgesidir; kendi DOI'si yoktur ve atıfta yazılım DOI'si kullanılır.</span><span data-l="en">The methodology report documents the software; it has no DOI of its own — cite the software DOI.</span></div>
 
-  <div style="margin-top:14px;text-align:right"><button type="button" class="ikincil" id="citeClose">Kapat</button></div>
+  <div style="margin-top:14px;text-align:right"><button type="button" class="ikincil" id="citeClose"><span data-l="tr">Kapat</span><span data-l="en">Close</span></button></div>
 </dialog>
 <script>
-/* Atıf penceresi: alt çubuktaki bağlantı ya da adres sonundaki #atif ile açılır; Esc ya da Kapat ile kapanır. */
+/* Atıf penceresi: alt çubuktaki bağlantı ya da adres sonundaki #atif ile açılır; Esc ya da Kapat ile kapanır.
+   TR/EN düğmesi yalnız bu pencerenin ve bağlantının dilini değiştirir; seçim bu tarayıcıda hatırlanır. */
 (function () {
   const dlg = document.getElementById('citeDlg'), link = document.getElementById('citeLink');
   if (!dlg || !link) return;
-  const APA = 'Öncel, A. O. (2026). EQ-LiveTürkiye: canlı sismisite haritası ve AFAD–EMSC ham katalog arşivi (Version 1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24947011';
+  const APA = 'Öncel, A. O. (2026). EQ-LiveTürkiye: canlı sismisite haritası ve AFAD–EMSC ham katalog arşivi [EQ-LiveTürkiye: Live seismicity map and archive of raw AFAD–EMSC earthquake catalogues] (Version 1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24947011';
+  const LINK = { tr: '📑 Atıf · DOI · Lisans', en: '📑 Cite · DOI · License' };
+  const dil = d => {
+    dlg.setAttribute('lang', d);
+    dlg.querySelectorAll('[data-l]').forEach(e => { e.hidden = e.dataset.l !== d; });
+    dlg.querySelectorAll('.citeLang').forEach(b => { const on = b.dataset.lang === d; b.classList.toggle('ikincil', !on); b.setAttribute('aria-pressed', String(on)); });
+    link.textContent = LINK[d];
+    try { localStorage.setItem('eqliveCiteLang', d); } catch (_) {}
+  };
+  let ilk = null; try { ilk = localStorage.getItem('eqliveCiteLang'); } catch (_) {}
+  dil(ilk === 'en' || ilk === 'tr' ? ilk : (/^tr/i.test(navigator.language || 'tr') ? 'tr' : 'en'));
+  dlg.querySelectorAll('.citeLang').forEach(b => b.addEventListener('click', () => dil(b.dataset.lang)));
   const ac = () => { if (typeof dlg.showModal === 'function') { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute('open', ''); };
   const kapa = () => { if (dlg.open) dlg.close ? dlg.close() : dlg.removeAttribute('open'); };
   link.addEventListener('click', e => { e.preventDefault(); ac(); });
   document.getElementById('citeClose').addEventListener('click', kapa);
   dlg.addEventListener('click', e => { if (e.target === dlg) kapa(); });   // pencere dışına tıklama
-  dlg.addEventListener('close', () => { if (location.hash === '#atif') history.replaceState(null, '', location.pathname + location.search); });
+  dlg.addEventListener('close', () => { if (location.hash === '#atif' || location.hash === '#cite') history.replaceState(null, '', location.pathname + location.search); });
   const msg = document.getElementById('citeMsg');
   document.getElementById('citeCopy').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(APA); msg.textContent = 'Kopyalandı ✓'; }
+    const en = dlg.getAttribute('lang') === 'en';
+    try { await navigator.clipboard.writeText(APA); msg.textContent = en ? 'Copied ✓' : 'Kopyalandı ✓'; }
     catch (_) {   // pano izni yoksa metni seçili hâle getir
       const r = document.createRange(); r.selectNodeContents(document.getElementById('citeApa'));
-      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); msg.textContent = 'Metin seçildi; Ctrl+C ile kopyalayın.';
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); msg.textContent = en ? 'Text selected; press Ctrl+C to copy.' : 'Metin seçildi; Ctrl+C ile kopyalayın.';
     }
   });
-  if (location.hash === '#atif') ac();
-  window.addEventListener('hashchange', () => { if (location.hash === '#atif') ac(); });
+  const hashAc = () => { if (location.hash === '#atif') { dil('tr'); ac(); } else if (location.hash === '#cite') { dil('en'); ac(); } };
+  hashAc(); window.addEventListener('hashchange', hashAc);
 })();
 </script>
 

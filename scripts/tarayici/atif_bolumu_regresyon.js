@@ -5,6 +5,8 @@
 //     APA 7 metni (beklenen metinle birebir), "Hangi DOI" tablosu, MIT ve veri lisansı uyarısı, kaynak kodu ve teknik rapor bağlantısı.
 //  C3 "APA 7 atfını kopyala" panoya beklenen metni yazar.
 //  C4 Esc ile kapanır; adres sonunda #atif ile sayfa açılınca pencere açık gelir; kapatınca #atif adresten silinir.
+//  L1 TR/EN düğmesi: EN seçilince başlıklar, kopyala düğmesi ve alt çubuk bağlantısı İngilizce; APA metni iki dilde AYNI;
+//     seçim hatırlanır; #cite adresi pencereyi İngilizce açar. L2 Varsayılan dil tarayıcı diline göre: tr → TR, diğerleri → EN.
 //  C5 Harita ve araçlar etkilenmez: pencere açılıp kapandıktan sonra katman aç/kapa çalışır, harita merkezi ve yakınlaştırma
 //     değişmez, durum satırı (statusTxt) pencereden etkilenmez.
 //  E  Sayfa hatası yok.
@@ -12,13 +14,13 @@
 // Kullanım: LB=/tmp/lb SP=/tmp/sp PORT=8773 node scripts/tarayici/atif_bolumu_regresyon.js
 const { chromium } = require('playwright');
 const LB = process.env.LB, SP = process.env.SP || '.', PORT = process.env.PORT || '8773';
-const APA = 'Öncel, A. O. (2026). EQ-LiveTürkiye: canlı sismisite haritası ve AFAD–EMSC ham katalog arşivi (Version 1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24947011';
+const APA = 'Öncel, A. O. (2026). EQ-LiveTürkiye: canlı sismisite haritası ve AFAD–EMSC ham katalog arşivi [EQ-LiveTürkiye: Live seismicity map and archive of raw AFAD–EMSC earthquake catalogues] (Version 1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24947011';
 const sonuc = {}, hatalar = [], bekle = ms => new Promise(r => setTimeout(r, ms));
 const dogrula = (ad, kosul, ayrinti) => { sonuc[ad] = kosul ? 'GEÇTİ' : 'KALDI'; if (!kosul) hatalar.push(ad + ': ' + JSON.stringify(ayrinti)); };
 (async () => {
   const b = await chromium.launch(); const tumErr = [];
-  const sayfa = async (w, h, ek = '') => {
-    const ctx = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', isMobile: w < 600, hasTouch: w < 600, permissions: ['clipboard-read', 'clipboard-write'] });
+  const sayfa = async (w, h, ek = '', locale = 'tr-TR') => {
+    const ctx = await b.newContext({ locale, viewport: { width: w, height: h }, serviceWorkers: 'block', isMobile: w < 600, hasTouch: w < 600, permissions: ['clipboard-read', 'clipboard-write'] });
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
     if (ctx.routeWebSocket) await ctx.routeWebSocket(/./, ws => ws.close());
     await ctx.route(/leaflet@1\.9\.4\/dist\/leaflet\.js/, r => r.fulfill({ path: LB + '/leaflet-1.9.4/dist/leaflet.js', contentType: 'application/javascript' }));
@@ -61,6 +63,26 @@ const dogrula = (ad, kosul, ayrinti) => { sonuc[ad] = kosul ? 'GEÇTİ' : 'KALDI
     dogrula(`C5_${ad}_harita_etkilenmez`, kapandi && sonra.risk && sonra.merkez === once.merkez && sonra.z === once.z && !/Atıf|DOI/.test(sonra.durum), { once, sonra, kapandi });
     tumErr.push(...errs.map(e => ad + ': ' + e)); await ctx.close();
   }
+  // L1 — TR/EN
+  { const { p, ctx, errs } = await sayfa(1366, 860);
+    await p.click('#citeLink'); await bekle(200);
+    const tr = await p.evaluate(() => ({ h3: [...document.querySelectorAll('#citeDlg h3')].map(h => h.innerText.trim())[0], apa: document.getElementById('citeApa').textContent.replace(/\s+/g, ' ').trim() }));
+    await p.click('.citeLang[data-lang="en"]'); await bekle(200);
+    const en = await p.evaluate(() => ({ h3: [...document.querySelectorAll('#citeDlg h3')].map(h => h.innerText.trim()), kopya: document.getElementById('citeCopy').innerText.trim(), link: document.getElementById('citeLink').textContent,
+      apa: document.getElementById('citeApa').textContent.replace(/\s+/g, ' ').trim(), lang: document.getElementById('citeDlg').getAttribute('lang'),
+      gizliTr: [...document.querySelectorAll('#citeDlg [data-l="tr"]')].every(e => e.offsetParent === null) }));
+    await p.screenshot({ path: `${SP}/ATIF-masaustu-EN.png` });
+    await p.keyboard.press('Escape'); await p.reload(); await bekle(2000);
+    const hatir = await p.evaluate(() => document.getElementById('citeLink').textContent);
+    await p.evaluate(() => { localStorage.setItem('eqliveCiteLang', 'tr'); }); await p.goto(`http://localhost:${PORT}/index.html#cite`); await bekle(2000);
+    const cite = await p.evaluate(() => ({ acik: document.getElementById('citeDlg').open, lang: document.getElementById('citeDlg').getAttribute('lang') }));
+    dogrula('L1_tr_en_dugmesi', tr.h3 === '1. Akademik kayıt' && en.h3[0] === '1. Academic record' && en.h3[4] === '5. Access to source code and documentation' && en.kopya === '📋 Copy APA 7 citation' &&
+      en.link === '📑 Cite · DOI · License' && en.apa === APA && tr.apa === APA && en.lang === 'en' && en.gizliTr && hatir === '📑 Cite · DOI · License' && cite.acik && cite.lang === 'en',
+      { tr, en, hatir, cite }); tumErr.push(...errs); await ctx.close(); }
+  // L2 — dili İngilizce olan tarayıcıda varsayılan EN
+  { const { p, ctx, errs } = await sayfa(1366, 860, '', 'en-US');
+    const l2 = await p.evaluate(() => ({ link: document.getElementById('citeLink').textContent, lang: document.getElementById('citeDlg').getAttribute('lang') }));
+    dogrula('L2_ingilizce_tarayici_varsayilan_EN', l2.link === '📑 Cite · DOI · License' && l2.lang === 'en', l2); tumErr.push(...errs); await ctx.close(); }
   // C4 — #atif ile açılış, kapatınca adres temizlenir
   { const { p, ctx, errs } = await sayfa(1366, 860, '#atif');
     const a = await acik(p); await p.click('#citeClose'); await bekle(200);
