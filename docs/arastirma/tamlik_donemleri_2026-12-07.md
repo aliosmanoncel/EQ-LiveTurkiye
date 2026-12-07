@@ -58,9 +58,9 @@ Rapor Tablo 2 ("Merdiven tamamlılık eşikleri, +0.5 muhafazakâr düzeltme") a
 
 `eq_historical.json` içindeki `completeness` alanı **üç dönem** verir (1900–1960 5.5; 1960–1998 4.5; 1998–2026 3.0). Bu liste aynı betikte sabit yazılmıştır ve `MC` tablosuyla uyuşmaz. Tutarsız olan taraf rapor değil, meta veridir.
 
-## 2.6 İnceleme (2026-12-08): dört soru
+### 2.6 İnceleme (2026-12-08): dört soru
 
-### Veriye dayalı denetim
+#### Veriye dayalı denetim
 
 Komut: `python docs/arastirma/tamlik_mc_kontrol.py data/eq_historical.json`
 
@@ -80,7 +80,7 @@ Bağımsız ikinci kanıt, raporun Tablo 8bg'si (ISC-GEM prototip kataloğu, GK7
 - M 5.0–5.5 → 1979 (Stepp).
 - M < 5.0 sınıfları → Stepp başlangıçları referans süresine göre 1965–2002 arasında değişiyor; bağımsız doğrulama olmadığı için hazır basamak kurulmamış.
 
-### Soru 1. Eşiklerin kaynakları neler?
+#### Soru 1. Eşiklerin kaynakları neler?
 
 | Eşik | Kaynak |
 |---|---|
@@ -89,17 +89,17 @@ Bağımsız ikinci kanıt, raporun Tablo 8bg'si (ISC-GEM prototip kataloğu, GK7
 | 3.0 (1998–) | EMSC sorgu alt sınırı olarak seçilmiş ("tablo 1.8–2.5 + 0.5"). |
 | Meta verideki 5.5 / 4.5 / 3.0 | Betikte elle yazılmış üç satır; `MC` tablosuyla çelişiyor; kaynağı yok. |
 
-### Soru 2. Literatürden mi, katalog analizinden mi?
+#### Soru 2. Literatürden mi, katalog analizinden mi?
 
 İkisinden de değil. Eşikler, kaynağı doğrulanamayan bir referans tabloya elle pay eklenerek seçilmiş sorgu sınırlarıdır. Katalog analizi (Stepp, MAXC, GFT) eşiklerden **sonra** ve ayrıca yapılmıştır; eşikleri belirlemek için kullanılmamıştır.
 
-### Soru 3. Bölgesel ve zamansal değişkenlik dikkate alınmış mı?
+#### Soru 3. Bölgesel ve zamansal değişkenlik dikkate alınmış mı?
 
 - **Zamansal:** kaba biçimde, beş basamakla.
 - **Bölgesel:** hayır. Tek bir kutu (33–45° K, 23–48° D) kullanılıyor. Kutu deniz alanlarını ve farklı ağ kapsamasına sahip komşu ülkeleri de içeriyor; ağ yoğunluğu kutu içinde homojen değil.
 - **Büyüklük türü:** dikkate alınmamış. Eşik, türü karışık `mag` alanına uygulanıyor.
 
-### Soru 4. Bilimsel olarak savunulabilir mi?
+#### Soru 4. Bilimsel olarak savunulabilir mi?
 
 | Dönem | Değerlendirme |
 |---|---|
