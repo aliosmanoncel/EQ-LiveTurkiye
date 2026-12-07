@@ -27,7 +27,7 @@ Her ilke ölçülebilir bir kurala bağlanmıştır. İP1-b'deki denetim aracı 
 | M4 | Yöntem ve parametreler eksiksiz | Sonucu etkileyen her parametre `yontem.parametreler` içinde açıkça yazılır; "varsayılan" bırakılmaz. Her yöntem en az bir kaynağa (DOI veya tam künye) bağlanır. |
 | M5 | Gözlem, yorum ve sınırlılık ayrı | `gozlem`, `yorum` ve `sinirliliklar` ayrı alanlardır; `sinirliliklar` boş olamaz. **Sayısal sonuçlar** (ölçülen veya hesaplanan değerler) yalnız `gozlem` içinde yer alır ve bir çıktı dosyasına bağlanır. `yorum` maddeleri gözlemlere numarayla (`G1`, `G2`…) atıf yapar. Tanımlayıcılar sayısal sonuç sayılmaz; ayrıntı §4.6. |
 | M6 | Aynı girdiyle yeniden üretilebilir | Belirlenimci analizler bayt düzeyinde aynı çıktıyı verir. Bayt eşitliği olası değilse tolerans `dogrulama.esitlik` içinde **önceden** beyan edilir. Rastgelelik içeren analizlerde `tohum` zorunludur. |
-| M7 | Geçmiş değişmez | Bir manifest ve çıktıları yazıldıktan sonra **hiçbir zaman** düzenlenmez veya silinmez. Düzeltme ya da yeni yöntem, `onceki_analiz` alanıyla eskisine bağlanan **yeni** bir analizdir. |
+| M7 | Geçmiş değişmez | Bir manifest ve çıktıları yazıldıktan sonra **hiçbir zaman** düzenlenmez veya silinmez. Düzeltme ya da yeni yöntem, `onceki_analiz` alanıyla eskisine bağlanan **yeni** bir analizdir. Güvencenin sınırı: §10. |
 
 ## 3. Dizin düzeni (önerilen; İP1-b'de oluşturulacak)
 
@@ -251,3 +251,26 @@ EQ-LiveTurkiye/
 - Dosya özetleri ve commit gerçekten doğru mu?
 - `yorum` metninde sayısal sonuç var mı? Bu denetim §4.6'daki tanımlayıcı istisnalarıyla yapılır; şüpheli durumlar uyarı olarak raporlanır, otomatik silinmez.
 - `analizler/` için yalnız sona ekleme kuralı (M7).
+
+## 10. Değişmezlik iddiasının sınırı
+
+Bu standart ve denetleyicisi (`scripts/analiz_dogrula.py`) **kriptografik değiştirilemezlik kanıtı sunmaz.** Sağladıkları güvence ve sınırları şunlardır:
+
+| Ne denetlenir | Nasıl | Sınırı |
+|---|---|---|
+| Girdi, betik ve çıktı dosyalarının manifestle tutarlılığı | sha256 karşılaştırması (T4–T6) | Manifestin **kendisi** de değiştirilirse, yeni özetlerle tutarlı görünebilir. |
+| Manifestin ve çıktıların sonradan değiştirilmemesi | Her dosya, `analizler/` dizinine **ilk eklendiği commit'teki** içerikle karşılaştırılır; geçmişte eklenip sonradan commit ile silinen ya da taşınan dosyalar da yakalanır (T7) | Güvence git geçmişine dayanır. Geçmiş yeniden yazılırsa (zorla push, rebase) T7 bunu tek başına yakalayamaz. |
+| Girdi ve betiğin tarihsel içeriği | Dosyalar güncel çalışma ağacından değil, kayıtlı commit'in git nesnelerinden okunur | Git'in kendi nesne özetleri (SHA-1) bütünlüğe katkı verir, ama bir zaman damgası hizmeti değildir. |
+
+Daha güçlü bir güvence için şunlar ayrıca gerekir; bu standart bunları **sağlamaz**:
+- korumalı ana dal (zorla push yasağı)
+- dış bir zaman damgası (ör. DOI'li bir arşiv sürümü)
+- imzalı commit
+
+Bu nedenle "değişmez" ifadesi bu belgede **"değişiklik denetlenebilir ve yakalanır"** anlamında kullanılır, "değiştirilemez" anlamında kullanılmaz.
+
+## 11. Yol güvenliği
+
+- Manifestteki girdi, betik ve çıktı yolları depo içi göreli yollardır. Mutlak yol, `..` bileşeni ve ters bölü reddedilir. Bu kural hem şemada hem denetleyicide uygulanır; şema hatası olsa bile denetleyici güvensiz yolu okumaz.
+- Girdi ve betik, kayıtlı commit'in git nesnelerinden okunur. Commit ağacındaki sembolik bağlantılar reddedilir. Çalışma ağacındaki bir dosya, sembolik bağlantıysa ya da depo dışına işaret ediyorsa okunmaz.
+- Çıktılar yalnızca analiz dizini içinden okunur. Sembolik bağlantı izlenmez.

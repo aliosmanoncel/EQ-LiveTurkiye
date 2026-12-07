@@ -1,0 +1,130 @@
+{
+  "sema_surumu": "0.1",
+  "analiz_kimligi": "2026-12-08_tamlik-mc-denetimi_0358588b",
+  "olusturma_zamani": "2026-12-07T21:51:21Z",
+  "soru": "Tablo 2 sorgu eşikleri, veriden kestirilen Mc değerlerinin altında kalıyor mu?",
+  "yazar": "Ali Osman Öncel; hazırlayan Claude (Anthropic)",
+  "veri": [
+    {
+      "ad": "Birleşik tarihsel katalog",
+      "yol": "data/eq_historical.json",
+      "tur": "katalog",
+      "kaynak": "ISC (1900–1997) + EMSC (1998–)",
+      "lisans": "kaynakların koşulları; docs/VERI_LISANSLARI.md",
+      "sha256": "bd303aa30a17ae590073cfe664fd58c87cf93ed643cdb8374aa33c27a6d7545b",
+      "bayt": 17316351,
+      "kayit_sayisi": 88333,
+      "zaman_kapsami": {
+        "baslangic": "1900-01-01",
+        "bitis": "2026-09-14"
+      }
+    }
+  ],
+  "yazilim": {
+    "depo": "aliosmanoncel/EQ-LiveTurkiye",
+    "commit": "3a9ea8da9a6e5a3c5e8f4d981e332a1cbeef1939",
+    "kirli_calisma_agaci": false,
+    "betik": {
+      "yol": "docs/arastirma/tamlik_mc_kontrol.py",
+      "sha256": "f7d0d0eac254f4b3321b94b4a69c0bd4d7fc0002b5c44e46d9b2c5f55a140cbd",
+      "komut": "python docs/arastirma/tamlik_mc_kontrol.py data/eq_historical.json > cikti/mc_tablosu.tsv"
+    },
+    "ortam": {
+      "python": "3.13.18",
+      "paketler": {
+        "numpy": "2.5.3"
+      },
+      "isletim_sistemi": "Linux"
+    }
+  },
+  "yontem": {
+    "ad": "MAXC+0.2; GFT %90/%95",
+    "kaynaklar": [
+      "Wiemer, S. & Wyss, M. (2000). BSSA 90(4), 859–869",
+      "Woessner, J. & Wiemer, S. (2005). BSSA 95(2), 684–698",
+      "Aki, K. (1965). Bull. Earthq. Res. Inst. 43, 237–239"
+    ],
+    "parametreler": {
+      "zaman_araligi": [
+        [
+          1900,
+          1965
+        ],
+        [
+          1965,
+          1980
+        ],
+        [
+          1980,
+          1990
+        ],
+        [
+          1990,
+          1998
+        ],
+        [
+          1998,
+          null
+        ]
+      ],
+      "bolge": {
+        "bbox": [
+          33,
+          45,
+          23,
+          48
+        ]
+      },
+      "buyukluk": {
+        "olcek": "karisik_tarihsel",
+        "alan": "mag"
+      },
+      "kutu_genisligi": 0.1,
+      "gft_asgari_olay": 50,
+      "ayiklama": "yok"
+    }
+  },
+  "ciktilar": [
+    {
+      "yol": "cikti/mc_tablosu.tsv",
+      "sha256": "0358588b8e550802b928c956eb39d2e9a01a6e7174bbd4fb4e75f19088e95a3f",
+      "tur": "tsv",
+      "aciklama": "Dönem başına n, MAXC+0.2, GFT %90/%95 ve başlıca büyüklük türleri"
+    }
+  ],
+  "gozlem": [
+    {
+      "no": "G1",
+      "metin": "1980–1989: sorgu eşiği 4.0; GFT %90 = 4.4; MAXC+0.2 = 4.6",
+      "cikti": "cikti/mc_tablosu.tsv"
+    },
+    {
+      "no": "G2",
+      "metin": "1900–1964: sorgu eşiği 5.5; MAXC+0.2 = 5.8; GFT %90 ölçütüne ulaşılmadı (n = 173)",
+      "cikti": "cikti/mc_tablosu.tsv"
+    }
+  ],
+  "yorum": [
+    {
+      "metin": "1980–1989 ve 1900–1964 dönemlerinde sorgu eşiği, veriye dayalı kestirimlerin altında kalmaktadır; bu dönemlerin istatistikleri eksik kayıttan etkilenebilir.",
+      "dayanak": [
+        "G1",
+        "G2"
+      ]
+    }
+  ],
+  "sinirliliklar": [
+    "Katalog sorgu eşiğinde kesildiği için kestirim eşiğin altına inemez.",
+    "Büyüklük türleri karışık (karisik_tarihsel); bölgesel ayrım yok.",
+    "Bu bir test fikstürüdür; analizler/ dizinine yazılmış bir kayıt değildir (PR-3)."
+  ],
+  "dogrulama": {
+    "esitlik": "bayt",
+    "testler": [
+      {
+        "ad": "3a9ea8d girdileriyle yeniden üretim",
+        "sonuc": "bayt eşit (sha256 0358588b…)"
+      }
+    ]
+  }
+}
