@@ -2,6 +2,7 @@ name: Hazard servis uyarısı (tarayıcı regresyonu)
 
 # AFAD Hazard servis uyarısı ve kapsam notu için tarayıcı testleri: scripts/tarayici/hazard_uyari_*.js
 # Türkiye entegrasyonu ortak regresyonu (altı bileşen birlikte): scripts/tarayici/turkiye_entegrasyon_regresyon.js
+# AFAD kaynak doğruluğu (F0): scripts/tarayici/afad_kaynak_regresyon.js
 # Ağ gerekmez: harita servisleri test içinde taklit edilir. Leaflet, npm paketinden yerel olarak sunulur.
 on:
   push:
@@ -10,6 +11,7 @@ on:
       - 'data/layer_coverage.json'
       - 'scripts/tarayici/hazard_uyari_*.js'
       - 'scripts/tarayici/turkiye_entegrasyon_regresyon.js'
+      - 'scripts/tarayici/afad_kaynak_regresyon.js'
       - '.github/workflows/hazard-uyari.yml'
   pull_request:
     paths:
@@ -17,6 +19,7 @@ on:
       - 'data/layer_coverage.json'
       - 'scripts/tarayici/hazard_uyari_*.js'
       - 'scripts/tarayici/turkiye_entegrasyon_regresyon.js'
+      - 'scripts/tarayici/afad_kaynak_regresyon.js'
       - '.github/workflows/hazard-uyari.yml'
   workflow_dispatch:
 
@@ -46,7 +49,7 @@ jobs:
           sleep 2
       - name: Testler
         run: |
-          for f in scripts/tarayici/hazard_uyari_*.js scripts/tarayici/turkiye_entegrasyon_regresyon.js; do
+          for f in scripts/tarayici/hazard_uyari_*.js scripts/tarayici/turkiye_entegrasyon_regresyon.js scripts/tarayici/afad_kaynak_regresyon.js; do
             echo "::group::$f"
             LB=/tmp/lb SP=/tmp/sp PORT=8773 node "$f"
             echo "::endgroup::"
