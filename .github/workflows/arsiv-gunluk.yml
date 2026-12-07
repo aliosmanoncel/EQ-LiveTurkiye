@@ -1,6 +1,7 @@
 name: Ham katalog arşivi (AFAD + EMSC, günlük)
 
 # F1 (2026-12-07): EQ-LiveTurkiye'nin kendi AFAD ve EMSC ham katalog arşivi — docs/ARSIV.md
+# F2 (2026-12-07): AFAD ↔ EMSC karşılaştırma raporu (ortak dönem; arşiv büyüdükçe genişler) — scripts/arsiv_karsilastir.py
 #  - pull_request: birim testi + gerçek API'lerle KURU çalışma (/tmp'ye yazar, depoya hiçbir şey eklemez; yalnız rapor)
 #  - schedule / workflow_dispatch: son 3 gün + bekleyen başarısız pencereler çekilir, data/arsiv/ SONA EKLENEREK güncellenir
 on:
@@ -11,6 +12,8 @@ on:
     paths:
       - 'scripts/arsiv_topla.py'
       - 'scripts/test_arsiv_topla.py'
+      - 'scripts/arsiv_karsilastir.py'
+      - 'scripts/test_arsiv_karsilastir.py'
       - '.github/workflows/arsiv-gunluk.yml'
 
 permissions:
@@ -29,12 +32,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Birim testi
-        run: python scripts/test_arsiv_topla.py
+      - name: Birim testleri
+        run: |
+          python scripts/test_arsiv_topla.py
+          python scripts/test_arsiv_karsilastir.py
       - name: Kuru çalışma — gerçek API'ler (yalnız rapor)
         continue-on-error: true
         run: |
-          python scripts/arsiv_topla.py --kaynak afad,emsc --gun 2 --kok /tmp/arsiv
+          python scripts/arsiv_topla.py --kaynak afad,emsc --gun 3 --kok /tmp/arsiv
           python - <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
           import json, glob
           r = [json.loads(s) for s in open('/tmp/arsiv/cekim_kaydi.jsonl')]
@@ -49,6 +54,9 @@ jobs:
                   print(f"\n**{k.upper()} örnek satır:** kimlik `{s['kimlik']}` · alinma_zamani `{s['alinma_zamani']}` · özet `{s['icerik_ozeti'][:23]}…` · kayıt alanları: {', '.join(list(s['kayit'])[:8])}")
           EOF
 
+      - name: Kuru çalışma — AFAD ↔ EMSC karşılaştırma raporu (yalnız rapor)
+        continue-on-error: true
+        run: python scripts/arsiv_karsilastir.py --kok /tmp/arsiv | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Denetim — EMSC sayfa sınırı yok mu? (JSON ↔ metin biçimi, aynı gün)
         continue-on-error: true
         run: |
@@ -74,6 +82,8 @@ jobs:
           python-version: '3.12'
       - name: Topla (son 3 gün + bekleyenler)
         run: python scripts/arsiv_topla.py --kaynak afad,emsc --gun 3 --kok data/arsiv
+      - name: AFAD ↔ EMSC karşılaştırma raporu (data/arsiv/rapor/, her gün yeniden üretilir)
+        run: python scripts/arsiv_karsilastir.py --kok data/arsiv | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Arşive ekle (yalnız data/arsiv/)
         run: |
           git config user.email "actions@github.com"

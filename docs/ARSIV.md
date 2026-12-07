@@ -39,3 +39,21 @@ Bir olayın güncel hâli, o kimliğin **en yüksek `surum`** satırıdır. Önc
 
 ## Boyut
 Türkiye kutusunda yaklaşık AFAD 100–200 ve EMSC 50–150 olay/gün beklenir; satır başına ~0,6–1 KB tutar. Bu, yılda yaklaşık 40–100 MB düz metin eder. Arşiv bilerek sıkıştırılmadan tutulur: değişiklikler git'te satır satır izlenebilir. Boyut büyüdükçe yıllık sıkıştırma ayrı bir karar olarak değerlendirilebilir.
+
+## F2 — AFAD ↔ EMSC karşılaştırma raporu
+`scripts/arsiv_karsilastir.py` arşivi **yalnız okur** ve her gün iki rapor üretir: `data/arsiv/rapor/afad_emsc_karsilastirma.json` ve `.md`. Rapor her çalışmada yeniden yazılır; ham arşiv (`ham/`) hiç değişmez.
+
+| Adım | Kural |
+|---|---|
+| Güncel sürüm | Her kimliğin en yüksek `surum` satırı kullanılır. |
+| Ortak dönem | İki kaynağın da **tam UTC gününü** başarıyla çektiği günler (`cekim_kaydi.jsonl`). Arşiv büyüdükçe dönem kendiliğinden genişler. |
+| Eşleştirme | Aday çift: \|Δt\| ≤ 60 sn ve uzaklık ≤ 100 km. Puan (Δt/60)² + (d/100)²; en düşük puandan başlayarak bire-bir eşleştirilir. |
+| Farklar (AFAD − EMSC) | Δt; episantr uzaklığı ve kuzey/doğu bileşenleri; Δderinlik (iki değer de varsa); Δbüyüklük **yalnız aynı tür** çiftlerinde (ör. ML↔ML). Farklı tür çiftleri sayılır ama karşılaştırılmaz. |
+| İstatistik | n, ortalama, medyan, std, MAD, p05, p95, min, maks |
+| Bağımsızlık | EMSC `auth` dağılımı raporlanır. Farklar EMSC auth=AFAD ve auth≠AFAD gruplarında ayrıca verilir: AFAD kaynaklı EMSC kayıtları bağımsız gözlem değildir. |
+| Algılama | Büyüklük aralıklarına göre (0,5) eşleşme oranı, iki yönde |
+| Duyarlılık | Eşleşme sayısı üç eşik setinde: 30 sn/50 km, 60 sn/100 km, 120 sn/150 km |
+| Derinlik kalitesi | Tam sayı derinlik payı (sabit ya da varsayılan derinlik belirtisi) |
+| Zaman | AFAD `date` UTC kabul edilir. Δt medyanı 600 sn'yi aşarsa raporda saat kayması uyarısı çıkar. |
+
+Test: `scripts/test_arsiv_karsilastir.py`. Bilinen farklarla üretilmiş sentetik arşiv kullanır; ham arşivin değişmediğini de denetler.
