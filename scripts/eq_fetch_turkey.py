@@ -126,24 +126,65 @@ def parse_fdsn_line(line):
         return None
 
 # ── AFAD (özel JSON API) ──────────────────────────────────────────────
-def fetch_afad(hours, minmag):
-    now  = datetime.now(timezone.utc)
-    t0   = now - timedelta(hours=hours)
-    fmt  = lambda d: d.strftime('%Y-%m-%dT%H:%M:%S')
+# 2026-12-07 (F0): AFAD API'si geniş tarih aralıklarında eski kayıtları SESSİZCE düşürüyor (hata/sayfalama yok;
+# AFAD_INTEGRATION_PHASE1.md madde 1). Canlı veride doğrulandı: 720 saatlik (1 Ay) istek yalnız ~11 günü getiriyordu.
+# Bu yüzden 24 saatten uzun pencereler ≤24 saatlik PARÇALARLA çekilir, eventID ile tekilleştirilir ve her parçanın
+# sonucu çıktıya kaydedilir (requested_start/end, chunks, chunks_failed, chunks_at_limit, complete). Kayıtların içeriği
+# değiştirilmez; yalnız aynı eventID'nin ikinci kopyası atılır.
+import time as _time
+AFAD_CHUNK_HOURS = 24
+AFAD_RETRIES     = 2
+AFAD_PAUSE_S     = 1.0   # AFAD sunucusunu yormamak için parçalar arası bekleme
 
+def _afad_request(t0, t1, minmag):
+    fmt = lambda d: d.strftime('%Y-%m-%dT%H:%M:%S')
     params = (
-        f"?start={fmt(t0)}&end={fmt(now)}"
+        f"?start={fmt(t0)}&end={fmt(t1)}"
         f"&minlat={TR_BOUNDS['minlat']}&maxlat={TR_BOUNDS['maxlat']}"
         f"&minlon={TR_BOUNDS['minlon']}&maxlon={TR_BOUNDS['maxlon']}"
         f"&minmag={minmag}&format=json&limit={LIMIT}"
     )
     url = SOURCES['afad'] + params
-    log(f'AFAD sorgusu: {url[:100]}…')
-    req  = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-    resp = urllib.request.urlopen(req, timeout=30).read().decode('utf-8')
-    raw  = json.loads(resp)
-    log(f'AFAD: {len(raw)} olay')
-    return raw
+    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+    return json.loads(urllib.request.urlopen(req, timeout=30).read().decode('utf-8'))
+
+def fetch_afad(hours, minmag, now=None, pause=AFAD_PAUSE_S):
+    """Parçalı AFAD çekimi. Dönüş: (ham_kayıtlar, rapor). ham_kayıtlar eventID ile tekilleştirilmiştir."""
+    now = now or datetime.now(timezone.utc)
+    t_start = now - timedelta(hours=hours)
+    chunks, t = [], t_start
+    while t < now:
+        t1 = min(t + timedelta(hours=AFAD_CHUNK_HOURS), now)
+        chunks.append((t, t1)); t = t1
+    seen, raw, failed, at_limit = set(), [], [], []
+    for k, (a, b) in enumerate(chunks):
+        res = None
+        for attempt in range(AFAD_RETRIES + 1):
+            try:
+                res = _afad_request(a, b, minmag); break
+            except Exception as ex:   # ağ/HTTP/JSON hatası: yeniden dene, sonra başarısız say
+                log(f'AFAD parça {k+1}/{len(chunks)} hata (deneme {attempt+1}): {ex}')
+                if pause: _time.sleep(pause * (attempt + 1))
+        if res is None:
+            failed.append([a.isoformat(), b.isoformat()]); continue
+        if len(res) >= LIMIT:
+            at_limit.append([a.isoformat(), b.isoformat()])
+        for e in res:
+            key = str(e.get('eventID', '')) or json.dumps(e, sort_keys=True)
+            if key in seen: continue
+            seen.add(key); raw.append(e)
+        if pause and k < len(chunks) - 1: _time.sleep(pause)
+    rapor = {
+        'requested_start': t_start.strftime('%Y-%m-%dT%H:%M:%SZ'),
+        'requested_end'  : now.strftime('%Y-%m-%dT%H:%M:%SZ'),
+        'chunk_hours'    : AFAD_CHUNK_HOURS,
+        'chunks'         : len(chunks),
+        'chunks_failed'  : failed,
+        'chunks_at_limit': at_limit,
+        'complete'       : not failed and not at_limit,
+    }
+    log(f'AFAD: {len(raw)} olay · {len(chunks)} parça · başarısız {len(failed)} · sınırda {len(at_limit)}')
+    return raw, rapor
 
 def parse_afad_event(e):
     try:
@@ -170,8 +211,9 @@ def main():
     hours, minmag, output, source = parse_args()
     log(f'Kaynak: {source.upper()} | Son {hours} saat | M>={minmag} → {output}')
 
+    rapor = None
     if source == 'afad':
-        raw    = fetch_afad(hours, minmag)
+        raw, rapor = fetch_afad(hours, minmag)
         events = [e for e in (parse_afad_event(r) for r in raw) if e]
         src_label = 'AFAD TDVMS REST API'
     elif source in ('emsc', 'usgs', 'koeri'):
@@ -192,6 +234,8 @@ def main():
         'count'    : len(events),
         'events'   : events,
     }
+    if rapor is not None:   # AFAD parçalı çekim raporu (kapsam bütünlüğü; site eksik kapsamı kullanıcıya bildirir)
+        out.update(rapor)
 
     with open(output, 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))

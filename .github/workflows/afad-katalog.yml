@@ -1,0 +1,53 @@
+name: AFAD katalog çekimi (parçalı) — test ve canlı kapsam raporu
+
+# F0 (2026-12-07): AFAD API'si geniş pencerelerde eski kayıtları sessizce düşürüyor; çekim ≤24 saatlik parçalarla yapılır.
+#  - birim: scripts/test_afad_parcali.py (ağ gerekmez; sessiz kesme taklit edilir) — başarısızsa iş düşer.
+#  - canli: gerçek AFAD API'siyle 1 Ay (720 sa, M≥2.5) parçalı çekim; depodaki eq_month_afad.json ile gün kapsamı karşılaştırılır.
+#           Yalnız RAPOR: hiçbir dosya işlenmez/gönderilmez; AFAD erişilemezse iş düşmez (continue-on-error).
+on:
+  pull_request:
+    paths:
+      - 'scripts/eq_fetch_turkey.py'
+      - 'scripts/test_afad_parcali.py'
+      - '.github/workflows/afad-katalog.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  birim:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Parçalı çekim birim testi
+        run: python scripts/test_afad_parcali.py
+
+  canli:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 1 Ay parçalı çekim (yalnız rapor)
+        run: |
+          python scripts/eq_fetch_turkey.py --hours 720 --minmag 2.5 --output /tmp/afad_ay_parcali.json --source afad
+          python - <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, collections
+          y = json.load(open('/tmp/afad_ay_parcali.json')); e = json.load(open('data/eq_month_afad.json'))
+          gy = sorted({x['time'][:10] for x in y['events']}); ge = sorted({x['time'][:10] for x in e['events']})
+          print('## AFAD 1 Ay (M≥2.5) kapsam karşılaştırması')
+          print('| | Depodaki dosya (tek istek) | Parçalı çekim |')
+          print('|---|---|---|')
+          print(f"| Olay sayısı | {len(e['events'])} | {len(y['events'])} |")
+          print(f"| Gün sayısı | {len(ge)} | {len(gy)} |")
+          print(f"| En eski gün | {ge[0] if ge else '-'} | {gy[0] if gy else '-'} |")
+          print(f"| İstenen başlangıç | – | {y.get('requested_start')} |")
+          print(f"| Parça / başarısız / sınırda | – | {y.get('chunks')} / {len(y.get('chunks_failed', []))} / {len(y.get('chunks_at_limit', []))} |")
+          print(f"| complete | – | {y.get('complete')} |")
+          EOF

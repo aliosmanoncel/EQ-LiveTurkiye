@@ -1434,7 +1434,7 @@
     </div>
     <div style="border-top:1px solid #2a2a2a;margin-top:10px;padding-top:8px;">
       <div class="tmTitle" style="font-size:.78rem;">⚡ Kümülatif Benioff Gerinim Ölçüsü Σ√E <span style="color:#666;font-weight:400;">(log E = 11,8 + 1,5M, erg; Gutenberg &amp; Richter 1956 — sabit eşik)</span><label class="pcFig" title="Akademik posterde Benioff şekli (Şekil 3b) yer alsın mı? Poster panelindeki “Bileşenler” ile aynı ayardır." style="font-size:.68rem;font-weight:400;color:#fbbf24;cursor:pointer;margin-left:6px;white-space:nowrap;"><input type="checkbox" data-pc="pcBen" onchange="posterFigToggle(this)" style="vertical-align:middle;"> 🎓 posterde</label></div>
-      <div style="font-size:.7rem;color:#888;text-align:right;" title="İki dönem karşılaştırması için ayrım tarihi. Boş bırakılırsa son tamlık basamağının başlangıcı (ör. 2020-10-08) ya da katalog ortası kullanılır. Tarih veriye bakılarak seçildiyse p değerleri keşifseldir.">dönem ayrımı <input type="date" id="benSplit" onchange="if (tmAnyOpen()) renderTimeMag([...events, ...liveEvents])" style="background:#1a1a2e;color:#e2e8f0;border:1px solid #334;border-radius:4px;font-size:.95em;padding:0 3px;"></div>
+      <div style="font-size:.7rem;color:#888;text-align:right;" title="İki dönem karşılaştırması için ayrım tarihi. Boş bırakılırsa son tamlık basamağının başlangıcı (ör. 2020-10-08) ya da katalog ortası kullanılır. Tarih veriye bakılarak seçildiyse p değerleri keşifseldir.">dönem ayrımı <input type="date" id="benSplit" onchange="if (tmAnyOpen()) renderTimeMag([...events, ...liveEv()])" style="background:#1a1a2e;color:#e2e8f0;border:1px solid #334;border-radius:4px;font-size:.95em;padding:0 3px;"></div>
       <svg id="tmSvgBen" viewBox="0 0 660 210" preserveAspectRatio="xMidYMid meet" style="display:block;margin:6px auto;width:100%;height:auto;max-width:660px"></svg>
       <div class="tmStats" id="tmStatsBen">—</div>
       <div id="amrPanel" style="margin-top:8px;font-size:.72rem;color:#9ab0c5;">
@@ -1606,7 +1606,7 @@ const EQ_URLS = {
     daily: BASE + 'eq_daily_afad.json',
     week : BASE + 'eq_week_afad.json',
     month: BASE + 'eq_month_afad.json',
-    annual:BASE + 'eq_annual.json',      // AFAD annual yok → EMSC fallback
+    annual:null,                         // 2026-12-07 (F0): AFAD yıllık/90 günlük dosya YOK. Eskiden EMSC dosyasına düşülüyor ve AFAD diye gösteriliyordu.
   },
   usgs: {
     hour : BASE + 'eq_hour_usgs.json',
@@ -2140,6 +2140,8 @@ function parseFeatures(src, raw) {
 let events      = [];        // mevcut deprem listesi (aktif pencere)
 let annualEvents = [];       // son 1 yıl — popup risk istatistikleri için
 let liveEvents  = [];        // WS ile gelen yeni depremler
+// 2026-12-07 (F0): canlı akış EMSC'dir; Kaynak AFAD seçiliyken AFAD verisine KARIŞTIRILMAZ (liveEvents korunur, yalnız gösterilmez).
+function liveEv() { return (typeof src !== 'undefined' && src === 'afad') ? [] : liveEvents; }
 let heatLayer   = null;
 let markLayer   = null;
 let liveMarkers = L.layerGroup().addTo(map);
@@ -2191,13 +2193,13 @@ function applyFilterInputs() {
   const ts = document.getElementById('fTimeStart').value, te = document.getElementById('fTimeEnd').value;
   filterTimeStart = ts ? new Date(ts) : null;
   filterTimeEnd   = te ? new Date(te) : null;
-  renderHeat([...events, ...liveEvents]);
+  renderHeat([...events, ...liveEv()]);
 }
 
 function resetFilterInputs() {
   ['fMagMin','fMagMax','fDepMin','fDepMax','fTimeStart','fTimeEnd'].forEach(id => document.getElementById(id).value = '');
   filterMagMin = filterMagMax = filterDepMin = filterDepMax = filterTimeStart = filterTimeEnd = null;
-  renderHeat([...events, ...liveEvents]);
+  renderHeat([...events, ...liveEv()]);
 }
 
 /* Zaman-dengeli görsel örnekleme — N büyükse (Tarihsel Katalog modu, N~84000)
@@ -2271,7 +2273,7 @@ function setSeismicityColorMode(mode) {
   document.getElementById('btnColorDepth').classList.toggle('active', mode==='depth');
   const hint = document.getElementById('depthColorHint');
   if (hint) hint.style.display = mode==='depth' ? 'block' : 'none';
-  renderHeat([...events, ...liveEvents]);
+  renderHeat([...events, ...liveEv()]);
 }
 
 /* ══════════════════════════════════════════
@@ -2828,7 +2830,7 @@ function onTmTypeFilterChange() {
   if (o.md) url.searchParams.delete('xmd'); else url.searchParams.set('xmd', '1');
   if (o.mlLow) url.searchParams.delete('xmllow'); else url.searchParams.set('xmllow', '1');
   history.replaceState(null, '', url);
-  if (tmAnyOpen()) renderTimeMag([...events, ...liveEvents]);
+  if (tmAnyOpen()) renderTimeMag([...events, ...liveEv()]);
 }
 function restoreTmTypeFilterFromURL() {
   const p = new URLSearchParams(location.search);
@@ -2907,12 +2909,12 @@ function onBtWinChange() {
   const v = +document.getElementById('btWinSel')?.value; BT_WIN_N = BT_WIN_OPTS.includes(v) ? v : 100;
   try { localStorage.setItem('eqliveBtWinN', String(BT_WIN_N)); } catch (e) {}
   try { const u = new URL(location.href); if (BT_WIN_N !== 100) u.searchParams.set('btn', String(BT_WIN_N)); else u.searchParams.delete('btn'); history.replaceState(null, '', u); } catch (e) {}
-  if (tmAnyOpen()) renderTimeMag([...events, ...liveEvents]);
+  if (tmAnyOpen()) renderTimeMag([...events, ...liveEv()]);
 }
 function onBAnchorChange() {
   const el = document.getElementById('bAnchorSel'); bTimeAnchor = el && (el.value === 'end' || el.value === 'mid') ? el.value : 'mean';
   try { const u = new URL(location.href); if (bTimeAnchor !== 'mean') u.searchParams.set('banchor', bTimeAnchor); else u.searchParams.delete('banchor'); history.replaceState(null, '', u); } catch (e) {}
-  if (tmAnyOpen()) renderTimeMag([...events, ...liveEvents]);
+  if (tmAnyOpen()) renderTimeMag([...events, ...liveEv()]);
 }
 // 2026-10-18 — b(t) sınıf renkleri (trafik ışığı; yalnızca gösterim, varsayılan kapalı). Üç sınıf, eşikler uygulamanın b-değeri
 // haritasıyla aynı (0,7 ve 1,4). Bir pencere yalnızca %95 aralığının tamamı bir sınıftaysa renklenir; aksi halde renksiz (belirsiz).
@@ -2937,7 +2939,7 @@ function onBtClassChange() {
   btClassOn = !!document.getElementById('btClassChk')?.checked;
   try { localStorage.setItem('eqliveBtClass', btClassOn ? '1' : '0'); } catch (e) {}
   try { const u = new URL(location.href); if (!btClassOn) u.searchParams.set('bclass', '0'); else u.searchParams.delete('bclass'); history.replaceState(null, '', u); } catch (e) {}
-  if (tmAnyOpen()) renderTimeMag([...events, ...liveEvents]);
+  if (tmAnyOpen()) renderTimeMag([...events, ...liveEv()]);
 }
 // Ham b(t) katmanı (2026-10-17): yalnızca uyarlamalı (seyreltilmiş) görünümde anlamlıdır; varsayılan kapalı. URL: ?braw=1
 let btShowRaw = (() => { try { return new URLSearchParams(location.search).get('braw') === '1'; } catch (e) { return false; } })();
@@ -2945,7 +2947,7 @@ try { const el1 = document.getElementById('btRawChk'); if (el1) el1.checked = bt
 function onBtRawChange() {
   const el = document.getElementById('btRawChk'); btShowRaw = !!(el && el.checked);
   try { const u = new URL(location.href); if (btShowRaw) u.searchParams.set('braw', '1'); else u.searchParams.delete('braw'); history.replaceState(null, '', u); } catch (e) {}
-  if (tmAnyOpen()) renderTimeMag([...events, ...liveEvents]);
+  if (tmAnyOpen()) renderTimeMag([...events, ...liveEv()]);
 }
 // Uyarlamalı gösterim adımı (2026-10-17). Hesaplama adımındaki pencere sayısı ADAPT_MAX'ı aşarsa çizim, adım-1 pencere
 // sayısının ~1/ADAPT_TARGET'ı kadar bir adımla seyreltilir: step_g = max(step, ⌈(N − 99)/200⌉), hesaplama adımının tam katına
@@ -2961,7 +2963,7 @@ function btAdaptive(series, nEv, step) {
 }
 function onTmConversionChange() {
   mcConversionMode = document.getElementById('tmConversionSel').value;
-  if (tmAnyOpen()) renderTimeMag([...events, ...liveEvents]);
+  if (tmAnyOpen()) renderTimeMag([...events, ...liveEv()]);
 }
 
 // evList'in KENDİSİNİ değiştirmez. Yalnızca applicable(e)==true olan
@@ -4892,7 +4894,7 @@ function openTimeMagMode(mode) {
   if (showTimeMag && tmMode === mode) { toggleTimeMag(); return; }
   tmMode = mode === 'ince' ? 'ince' : 'normal';
   tmApplyModeLabels();
-  if (!showTimeMag) toggleTimeMag(); else renderTimeMag([...events, ...liveEvents]);
+  if (!showTimeMag) toggleTimeMag(); else renderTimeMag([...events, ...liveEv()]);
 }
 function tmApplyModeLabels() {
   const ince = tmMode === 'ince';
@@ -4905,13 +4907,13 @@ function toggleAftWin() {
   showAftWin = !showAftWin;
   document.getElementById('btnAftWin').classList.toggle('active', showAftWin);
   document.getElementById('aftPanel').classList.toggle('open', showAftWin);
-  if (showAftWin) renderTimeMag([...events, ...liveEvents]);
+  if (showAftWin) renderTimeMag([...events, ...liveEv()]);
 }
 function toggleTimeMag() {
   showTimeMag = !showTimeMag;
   document.getElementById('tmPanel').classList.toggle('open', showTimeMag);
   tmApplyModeLabels();
-  if (tmAnyOpen()) renderTimeMag([...events, ...liveEvents]);
+  if (tmAnyOpen()) renderTimeMag([...events, ...liveEv()]);
 }
 
 // Tam ekran toggle -- mevcut sürükleme (initTimeMagDrag) inline left/top/
@@ -7124,7 +7126,7 @@ function onCsChange(fromEdit) {
   document.getElementById('csRows').style.display = show === '' ? 'block' : 'none';
   if (csEnabled && !csSteps.length) csRenderRows();
   csSyncURL();
-  if (tmAnyOpen()) renderTimeMag([...events, ...liveEvents]);
+  if (tmAnyOpen()) renderTimeMag([...events, ...liveEv()]);
 }
 
 function restoreCsFromURL() {
@@ -7274,7 +7276,7 @@ function onGrFitChange() {
   grParamsSyncURL();
   const fr = grFitRangeCurrent(), w = document.getElementById('grFitWarn');
   if (w) w.textContent = fr.err ? '⚠ ızgara/aralık hatası — uygulanmadı' : '';
-  if (typeof showTimeMag !== 'undefined' && tmAnyOpen() && lastCs) { renderTimeMag([...events, ...liveEvents]); return; }
+  if (typeof showTimeMag !== 'undefined' && tmAnyOpen() && lastCs) { renderTimeMag([...events, ...liveEv()]); return; }
   if (lastCs) renderGutenbergRichterCS(lastCs);
 }
 function grFitSuggestApply() {
@@ -8889,6 +8891,18 @@ async function loadData(sourceName, h) {
      Bu dosya Türkiye+çevresi bbox ile üretiliyor (GitHub Actions) — Global
      modda bu adım tamamen atlanır, doğrudan dünya çapında canlı sorguya
      geçilir (adım 2), aksi halde Global'de hâlâ Türkiye verisi görünür. */
+  // 2026-12-07 (F0): AFAD seçiliyken EMSC verisi AFAD olarak GÖSTERİLMEZ. AFAD verisi yoksa ya da alınamazsa olay listesi
+  // boşaltılır ve kaynak durumu açıkça yazılır; EMSC/USGS yedeğine düşülmez. Canlı EMSC işaretleri AFAD görünümünde gizlenir.
+  const isAfad = sourceName === 'afad';
+  if (typeof liveMarkers !== 'undefined' && liveMarkers) { if (isAfad) map.removeLayer(liveMarkers); else if (!map.hasLayer(liveMarkers)) liveMarkers.addTo(map); }
+  const afadBos = (msg) => {
+    events = []; const combined = liveEv(); renderHeat(combined); updateStats(combined); renderTimeMag(combined);
+    setStatus(msg + ' AFAD yerine EMSC verisi gösterilmez; EMSC için Kaynak: EMSC seçin.', true);
+  };
+  if (isAfad && (GLOBAL_MODE || !getEqUrl(sourceName, h))) {
+    afadBos(GLOBAL_MODE ? 'AFAD kataloğu yalnız Türkiye modunda sunulur.' : `AFAD kataloğu ${tag} penceresi için sunulmuyor (AFAD için en uzun pencere: 1 Ay).`);
+    retryCount = 0; return;
+  }
   if (!GLOBAL_MODE) {
   setStatus('GitHub veri deposu okunuyor…');
   try {
@@ -8923,16 +8937,24 @@ async function loadData(sourceName, h) {
     // Zaman penceresine göre R otomatik seç
     const autoR = h <= 24 ? 10 : h <= 168 ? 20 : 100;
     if (autoR !== activeR) setHeatRadius(autoR, true);
-    const combined = [...events, ...liveEvents];
+    const combined = [...events, ...liveEv()];
     renderHeat(combined);
     updateStats(combined);
     renderTimeMag(combined);
     const gen = json.generated ? ` · Güncellendi: ${json.generated.slice(11,16)} UTC` : '';
-    setStatus(`${combined.length} deprem · GitHub/EMSC · ${tag}${gen}`);
+    const kaynakAd = isAfad ? 'AFAD' : sourceName === 'usgs' ? 'USGS' : 'EMSC';
+    // AFAD parçalı çekim raporu (scripts/eq_fetch_turkey.py): kapsam eksikse açıkça bildirilir
+    const eksik = isAfad && json.complete === false
+      ? ` · ⚠️ AFAD verisi eksik: ${(json.chunks_failed || []).length + (json.chunks_at_limit || []).length}/${json.chunks} günlük parça alınamadı ya da sınıra ulaştı` : '';
+    setStatus(`${combined.length} deprem · GitHub/${kaynakAd} · ${tag}${gen}${eksik}`, !!eksik);
     retryCount = 0;              // başarı → backoff sıfırlanır
     return;
   } catch(e) {
     if (stale()) return;
+    if (isAfad) {
+      afadBos(/veri yok/.test(e.message) ? `AFAD kataloğunda bu pencerede (${tag}) kayıt yok.` : `AFAD kataloğu şu anda alınamadı (${e.message}).`);
+      return;
+    }
     setStatus(`GitHub: ${e.message} — doğrudan EMSC deneniyor…`, true);
     await new Promise(r => setTimeout(r, 300));
     if (stale()) return;
@@ -8954,7 +8976,7 @@ async function loadData(sourceName, h) {
       const parsed = parseFeatures(source, raw);
       if (parsed.length === 0) throw new Error('Boş yanıt');
       events = parsed;
-      const combined = [...events, ...liveEvents];
+      const combined = [...events, ...liveEv()];
       renderHeat(combined);
       updateStats(combined);
       renderTimeMag(combined);
@@ -9158,7 +9180,7 @@ async function rebuildHistoricalView() {
     events = [];
     const hint = document.getElementById('histHint');
     if (hint) hint.textContent = '';
-    const combined = [...liveEvents];
+    const combined = [...liveEv()];
     renderHeat(combined);
     updateStats(combined);
     renderTimeMag(combined);
@@ -9235,7 +9257,7 @@ async function rebuildHistoricalView() {
     const autoR = 100; // çok geniş zaman aralığı → Macro
     if (autoR !== activeR) setHeatRadius(autoR, true);
 
-    const combined = [...events, ...liveEvents];
+    const combined = [...events, ...liveEv()];
     renderHeat(combined);
     updateStats(combined);
     renderTimeMag(combined);
@@ -9313,6 +9335,7 @@ function connectWS() {
       liveEvents.push(ev);
       liveCount++;
       document.getElementById('liveCount').textContent = liveCount;
+      if (src === 'afad') return;   // F0: AFAD görünümüne EMSC canlı olayı eklenmez
 
       // yeni deprem noktasını haritaya ekle (flash)
       const col = mag>=5 ? '#ef4444' : mag>=4 ? '#f97316' : '#fbbf24';
@@ -9323,9 +9346,9 @@ function connectWS() {
       m.addTo(liveMarkers).openPopup();
 
       // heat map'i de güncelle
-      renderHeat([...events, ...liveEvents]);
-      updateStats([...events, ...liveEvents]);
-      renderTimeMag([...events, ...liveEvents]);
+      renderHeat([...events, ...liveEv()]);
+      updateStats([...events, ...liveEv()]);
+      renderTimeMag([...events, ...liveEv()]);
     } catch(e) {}
   };
 
@@ -11590,7 +11613,7 @@ function regionDeselect() {
   const info = document.getElementById('regionInfo');
   if (info) info.innerHTML = '';
   clearRegionURL();
-  if (tmAnyOpen()) renderTimeMag([...events, ...liveEvents]); // Time-Mag paneli açıksa anında global veriye dönsün
+  if (tmAnyOpen()) renderTimeMag([...events, ...liveEv()]); // Time-Mag paneli açıksa anında global veriye dönsün
 
   // Yarım kalmış bir poligon çizimi varsa onu da temizle
   polygonActive = false;

@@ -72,3 +72,20 @@ AFAD'ın kendi resmi istatistik grafiği (deprem.afad.gov.tr/event-statistics) 2
 - [ ] **Ancak bunlardan SONRA:** AFAD'ın gerçekte hangi başlangıç tarihinden itibaren güvenilir sunulabileceği kararı — varsayım değil, veriyle doğrulanmış bir tarih
 
 **Bu doküman güncel kalmalı** — AFAD entegrasyonuna dönüldüğünde başlangıç noktası burasıdır. Özellikle API'nin sessiz veri kesme davranışını zamanla değişebileceği için yeniden test etmeden varsaymayın.
+
+---
+
+## F0 — Doğruluk düzeltmesi (2026-12-07)
+
+Canlı veride doğrulanan sorun: `data/eq_month_afad.json` (720 sa, M≥2.5) yalnız ~11 günü içeriyordu; aynı dönemde EMSC dosyası 30 günü kapsıyordu (Türkiye kutusunda 215 olay).
+
+- **Parçalı çekim** (`scripts/eq_fetch_turkey.py`): 24 saatten uzun pencereler ≤24 saatlik parçalarla çekilir ve `eventID` ile tekilleştirilir; kayıtların içeriği değiştirilmez. Çıktıya kapsam raporu yazılır: `requested_start/end`, `chunks`, `chunks_failed`, `chunks_at_limit`, `complete`. Test: `scripts/test_afad_parcali.py`.
+- **Site** (`index.html`): AFAD seçiliyken EMSC verisi AFAD olarak gösterilmez.
+  - 90 Gün ve 1 Yıl için AFAD dosyası yok. Bu pencerelerde artık açık bir durum mesajı gösterilir; eskiden `eq_annual.json` (EMSC) gösteriliyordu.
+  - AFAD dosyası alınamazsa EMSC/USGS yedeğine düşülmez.
+  - Durum satırında gerçek kaynak yazılır (`GitHub/AFAD`).
+  - Canlı EMSC olayları AFAD görünümüne karışmaz.
+  - Kapsam eksikse (`complete=false`) durum satırında uyarı gösterilir.
+  - Test: `scripts/tarayici/afad_kaynak_regresyon.js`.
+
+Bu düzeltme ham kayıtların ayrı saklanmasını (F1) ve EMSC ile karşılaştırmayı (F2) içermez.
