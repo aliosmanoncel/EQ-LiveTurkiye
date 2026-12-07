@@ -1,0 +1,36 @@
+{
+ "kaynak": {
+  "motor": "poster-motoru/3.1.0 (2026-11-29)",
+  "olgular": "analysis/2026-11-29_poster_motoru/olgular/adiyaman_anasok.json (poster-tasarim-a3, #46)",
+  "butunluk": true,
+  "yasakIddia": true
+ },
+ "dil": "tr",
+ "baslik": "Adıyaman: b-Değerinin Zamansal Değişimi ve Frekans–Büyüklük Dağılımı (1905–2026)",
+ "altBaslik": "Kullanıcının seçtiği ana şok: M7,8, 6 Şubat 2023 · betimleyici, geriye dönük analiz",
+ "giris": "**Soru:** Adıyaman bölgesinde b-değeri 1905–2026 döneminde nasıl değişti ve bu değişimin ne kadarı katalog özelliklerinden (tamlık, büyüklük türü, kümelenme) kaynaklanıyor olabilir? Seçilen M7,8 depreminin (6 Şubat 2023) öncesi ve sonrası ayrı raporlanır. **Amaç:** b-değerinin zaman içindeki değişimini belirsizlikleriyle birlikte, geriye dönük olarak betimlemek.",
+ "yontem": [
+  "**Veri:** Tarihsel Katalog (ISC+EMSC, statik); katalog dönemi 4 Aralık 1905 – 9 Eylül 2026; analiz dönemi (M ≥ 3,2) 1905–2026; Şekil 3 ekseni 1905–2026; 4.230 olay, M 3,0–7,8; kaynaklar: EMSC 1998–2026 (4.151), ISC 1905–1997 (79); büyüklük türleri: ml %58, md %33, mb %6, mw %2, diğer; kümesizleştirme uygulanmadı (artçılar dahil).",
+  "**Mc ve b:** Mc = 3,2 (maksimum eğrilik + 0,2); b = 0,95 [0,92–0,99] (Aki–Utsu, N(≥Mc) = 2.666). b(t): 100 olaylık kayan pencere, adım 10, 257 pencere."
+ ],
+ "sonucBaslik": "M7,8 ana şoku öncesinde uzun dönemli b-değeri azalması gözlenmiştir.",
+ "sonuclar": [
+  "**Uzun dönemli değişim:** 2004–2020 döneminde b-değeri 1,58 (%95 GA: 1,30–1,93) → 0,92 (%95 GA: 0,75–1,12).",
+  "**Ana şok öncesi–sonrası karşılaştırması:** ana şok öncesi son pencerede b = 0,92 (%95 GA: 0,75–1,12), ana şok sonrası ilk pencerede b = 0,43 (%95 GA: 0,35–0,52).",
+  "**İstatistiksel anlamlılık:** ilk ve son pencere arasındaki fark %95 güven aralıklarının birleşik genişliğini aşmaktadır; ana şok öncesi–sonrası fark da aşmaktadır.",
+  "**Gutenberg–Richter:** b = 0,95 (%95 GA: 0,92–0,99); Mc = 3,2; N(≥Mc) = 2.666."
+ ],
+ "tartisma": [
+  "Azalma, tamlık ve büyüklük türü değişimlerinden bağımsız sınanmadığından öncül süreç kanıtı olarak değerlendirilmemiştir.",
+  "Ana şok sonrası düşük b, artçı kümelenmesi ve kısa süreli artçı eksikliği (STAI) ile uyumludur.",
+  "Ortalama zaman damgalı 10 pencere ana şoku içerir (en erkeni 449 gün önce); bu pencereler olay öncesini temsil etmez.",
+  "**Sınırlılıklar:** tek Mc; karışık büyüklük türleri; 1998 öncesi seyrek kayıt; Mw dönüşümü; kümesizleştirme yok."
+ ],
+ "buyukDepremler": [
+  "4 Aralık 1905 M6,9 (MS 6,8)",
+  "5 Mayıs 1986 M6,0",
+  "24 Ocak 2020 M6,8",
+  "6 Şubat 2023 M7,8",
+  "6 Şubat 2023 M6,1 (mb 6,0)"
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "kaynak": {
+  "motor": "poster-motoru/3.1.0 (2026-11-29)",
+  "olgular": "analysis/2026-11-29_poster_motoru/olgular/adiyaman_anasok.json (poster-tasarim-a3, #46)",
+  "butunluk": true,
+  "yasakIddia": true
+ },
+ "dil": "en",
+ "baslik": "Adıyaman: Temporal Variation of the b-Value and the Frequency–Magnitude Distribution (1905–2026)",
+ "altBaslik": "User-selected mainshock: M7.8, 6 February 2023 · descriptive, retrospective analysis",
+ "giris": "**Question:** How did the b-value in the Adıyaman region change during 1905–2026, and how much of this change may arise from catalogue properties (completeness, magnitude type, clustering)? Windows before and after the selected M7.8 earthquake (6 February 2023) are reported separately. **Aim:** to describe, retrospectively, the temporal variation of the b-value with its uncertainties.",
+ "yontem": [
+  "**Data:** Historical catalogue (ISC+EMSC, static); catalogue period 4 December 1905 – 9 September 2026; analysis period (M ≥ 3.2) 1905–2026; Fig. 3 axis 1905–2026; 4,230 events, M 3.0–7.8; sources: EMSC 1998–2026 (4,151), ISC 1905–1997 (79); magnitude types: ml 58%, md 33%, mb 6%, mw 2%, other; not declustered (aftershocks included).",
+  "**Mc and b:** Mc = 3.2 (maximum curvature + 0.2); b = 0.95 [0.92–0.99] (Aki–Utsu, N(≥Mc) = 2,666). b(t): 100-event moving windows, step 10, 257 windows."
+ ],
+ "sonucBaslik": "A long-term b-value decrease was observed before the M7.8 mainshock.",
+ "sonuclar": [
+  "**Long-term change:** during 2004–2020, b changed from 1.58 (95% CI: 1.30–1.93) to 0.92 (95% CI: 0.75–1.12).",
+  "**Before–after comparison:** b = 0.92 (95% CI: 0.75–1.12) in the last pre-mainshock window and b = 0.43 (95% CI: 0.35–0.52) in the first post-mainshock window.",
+  "**Statistical significance:** the first–last window difference exceeds the combined 95% confidence intervals; the before–after difference also exceeds them.",
+  "**Gutenberg–Richter:** b = 0.95 (95% CI: 0.92–0.99); Mc = 3.2; N(≥Mc) = 2,666."
+ ],
+ "tartisma": [
+  "Not tested independently of completeness and magnitude-type changes, the decrease is not treated as evidence of a precursory process.",
+  "The low post-mainshock b is consistent with aftershock clustering and short-term aftershock incompleteness (STAI).",
+  "10 mean-time windows contain the mainshock (earliest 449 days before) and do not represent the preceding period.",
+  "**Limitations:** single Mc; mixed magnitude types; sparse records before 1998; Mw conversion; no declustering."
+ ],
+ "buyukDepremler": [
+  "4 December 1905 M6.9 (MS 6.8)",
+  "5 May 1986 M6.0",
+  "24 January 2020 M6.8",
+  "6 February 2023 M7.8",
+  "6 February 2023 M6.1 (mb 6.0)"
+ ]
+}
