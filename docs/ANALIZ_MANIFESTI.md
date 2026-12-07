@@ -25,7 +25,7 @@ Her ilke ölçülebilir bir kurala bağlanmıştır. İP1-b'deki denetim aracı 
 | M2 | Bütünlük özet değerle doğrulanır | Her girdi ve çıktı için `sha256` zorunludur. Yeniden üretimde girdi özeti uyuşmazsa çalışma **başlamaz**. |
 | M3 | Yazılım sürümü kayıtlı | `yazilim.commit` tam 40 karakterdir. `kirli_calisma_agaci` **false** olmalıdır; commit edilmemiş kodla üretilen sonuç manifest alamaz. Betik yolu ve özeti, Python ve paket sürümleri kaydedilir. |
 | M4 | Yöntem ve parametreler eksiksiz | Sonucu etkileyen her parametre `yontem.parametreler` içinde açıkça yazılır; "varsayılan" bırakılmaz. Her yöntem en az bir kaynağa (DOI veya tam künye) bağlanır. |
-| M5 | Gözlem, yorum ve sınırlılık ayrı | `gozlem`, `yorum` ve `sinirliliklar` ayrı alanlardır. `sinirliliklar` boş olamaz. Bir sayı yalnızca `gozlem` içinde yer alır ve bir çıktı dosyasına bağlanır. |
+| M5 | Gözlem, yorum ve sınırlılık ayrı | `gozlem`, `yorum` ve `sinirliliklar` ayrı alanlardır; `sinirliliklar` boş olamaz. **Sayısal sonuçlar** (ölçülen veya hesaplanan değerler) yalnız `gozlem` içinde yer alır ve bir çıktı dosyasına bağlanır. `yorum` maddeleri gözlemlere numarayla (`G1`, `G2`…) atıf yapar. Tanımlayıcılar sayısal sonuç sayılmaz; ayrıntı §4.6. |
 | M6 | Aynı girdiyle yeniden üretilebilir | Belirlenimci analizler bayt düzeyinde aynı çıktıyı verir. Bayt eşitliği olası değilse tolerans `dogrulama.esitlik` içinde **önceden** beyan edilir. Rastgelelik içeren analizlerde `tohum` zorunludur. |
 | M7 | Geçmiş değişmez | Bir manifest ve çıktıları yazıldıktan sonra **hiçbir zaman** düzenlenmez veya silinmez. Düzeltme ya da yeni yöntem, `onceki_analiz` alanıyla eskisine bağlanan **yeni** bir analizdir. |
 
@@ -97,11 +97,24 @@ Zorunlu alanlar **kalın** yazılmıştır.
 
 ### 4.6 Bilimsel bölümler (M5)
 
-| Alan | İçerik |
+| Alan | Biçim | İçerik |
+|---|---|---|
+| **`gozlem`** | `[{"no": "G1", "metin": …, "cikti": …}]` | Ölçülen ve hesaplanan olgular. `no` benzersizdir (`G` + sayı). `cikti`, `ciktilar[].yol` değerlerinden biri olmalıdır. |
+| `yorum` | `[{"metin": …, "dayanak": ["G1"]}]` | Gözlemlerden çıkarılan anlam. `dayanak` boş olamaz ve var olan gözlem numaralarını gösterir. Metin sayısal sonuç içermez. |
+| **`sinirliliklar`** | `[dize]`, en az 1 | Yöntemin, verinin ve kapsamın bilinen sınırları. |
+
+**Sayısal sonuç ile tanımlayıcı ayrımı.** M5'teki "sayı yalnız gözlemde" kuralı yalnızca ölçülen veya hesaplanan değerleri kapsar. Örnekler: Mc, b-değeri, olay sayısı, oran, yüzde, fark, kestirim, eşikle karşılaştırılan değer. Aşağıdakiler tanımlayıcıdır ve `yorum` ile `sinirliliklar` içinde serbestçe kullanılabilir:
+
+| Tanımlayıcı | Örnek |
 |---|---|
-| **`gozlem`** | Ölçülen ve hesaplanan olgular. Her madde bir çıktıya (`ciktilar[].yol`) atıf yapar. |
-| `yorum` | Gözlemlerden çıkarılan anlam. Sayı içermez; gözlem maddelerine atıf yapar. |
-| **`sinirliliklar`** | Yöntemin, verinin ve kapsamın bilinen sınırları. Boş olamaz. |
+| Tarih ve dönem adı | `1980–1989`, `2026-12-08` |
+| Gözlem numarası | `G1` |
+| Analiz kimliği, commit, sürüm | `2026-12-08_tamlik-mc-denetimi_0358588b`, `3a9ea8d`, `1.0.0` |
+| Yöntem adı ve sabit adlandırma | `MAXC+0.2`, `GFT %90`, `GK74` |
+| Kaynak künyesi ve DOI | `Wiemer & Wyss (2000)`, `10.1785/0220200231` |
+| Bölüm ve tablo numarası | `§6`, `Tablo 2` |
+
+Bu ayrımın bir kısmını JSON Schema denetleyebilir: alanların varlığı, `G` numarası biçimi, boş olmama. Gözlem–çıktı ve yorum–gözlem atıflarının çözülmesi ile yorum metninde sayısal sonuç aranması ise İP1-b'deki denetim aracının işidir (§9).
 
 ### 4.7 `dogrulama` (M6)
 
@@ -159,7 +172,7 @@ Bu örnek gerçek değerlerle doldurulmuştur. Henüz `analizler/` dizinine yaz�
   }],
   "yazilim": {
     "depo": "aliosmanoncel/EQ-LiveTurkiye",
-    "commit": "3a9ea8d…(40 karakter, İP1-b üretir)",
+    "commit": "3a9ea8da9a6e5a3c5e8f4d981e332a1cbeef1939",
     "kirli_calisma_agaci": false,
     "betik": {
       "yol": "docs/arastirma/tamlik_mc_kontrol.py",
@@ -181,8 +194,13 @@ Bu örnek gerçek değerlerle doldurulmuştur. Henüz `analizler/` dizinine yaz�
     }
   },
   "ciktilar": [{"yol": "cikti/mc_tablosu.tsv", "sha256": "0358588b8e550802b928c956eb39d2e9a01a6e7174bbd4fb4e75f19088e95a3f", "tur": "tsv", "aciklama": "Dönem başına n, MAXC+0.2, GFT %90/%95"}],
-  "gozlem": ["1980–1989: GFT %90 = 4.4, MAXC+0.2 = 4.6; sorgu eşiği 4.0 (cikti/mc_tablosu.tsv)"],
-  "yorum": ["1980–1989 sorgu eşiği, veriye dayalı kestirimlerin altında kalmaktadır (gozlem[0])."],
+  "gozlem": [
+    {"no": "G1", "metin": "1980–1989: sorgu eşiği 4.0; GFT %90 = 4.4; MAXC+0.2 = 4.6", "cikti": "cikti/mc_tablosu.tsv"},
+    {"no": "G2", "metin": "1900–1964: sorgu eşiği 5.5; MAXC+0.2 = 5.8; GFT %90 ölçütüne ulaşılmadı (n = 173)", "cikti": "cikti/mc_tablosu.tsv"}
+  ],
+  "yorum": [
+    {"metin": "1980–1989 ve 1900–1964 dönemlerinde sorgu eşiği, veriye dayalı kestirimlerin altında kalmaktadır; bu dönemlerin istatistikleri eksik kayıttan etkilenebilir.", "dayanak": ["G1", "G2"]}
+  ],
   "sinirliliklar": [
     "Katalog sorgu eşiğinde kesildiği için kestirim eşiğin altına inemez.",
     "Büyüklük türleri karışık (karisik_tarihsel); bölgesel ayrım yok."
@@ -191,10 +209,45 @@ Bu örnek gerçek değerlerle doldurulmuştur. Henüz `analizler/` dizinine yaz�
 }
 ```
 
-Örnekteki `commit` alanı kasıtlı olarak eksik bırakılmıştır. Tam değeri İP1-b aracı yazacaktır; elle yazılan bir commit doğrulanamaz.
+Örnekteki `commit`, betiğin ana dala girdiği birleştirme commit'idir (#89). Betiğin bu commit'teki sha256 değeri yukarıdaki `betik.sha256` ile aynıdır. Gerçek manifestlerde bu alanı elle değil, İP1-b aracı yazacaktır.
 
-## 9. Açık sorular (İP1-b öncesi karar gerektirir)
+## 9. Kararlar (2026-12-08) ve JSON Schema gereksinimleri
 
-1. **Çıktı biçimi:** Birincil çıktı her zaman makinece okunur bir tablo (TSV/CSV) mu olmalı? Önerim: evet. Grafikler ek çıktı olur.
-2. **Konum:** `analizler/` dizini depo kökünde mi, `data/` altında mı olmalı? Önerim: kökte, çünkü veri değil, sonuçtur.
-3. **Şema denetimi:** Bir JSON Schema dosyası (`docs/analiz_manifesti.schema.json`) İP1-b'de mi eklenmeli? Önerim: evet.
+İP1-b öncesindeki üç soru kullanıcı tarafından karara bağlandı:
+
+| Konu | Karar |
+|---|---|
+| Birincil çıktı | Her zaman makinece okunur bir tablo (TSV/CSV). Grafikler ek çıktıdır. |
+| `analizler/` konumu | Depo kökü. Analiz sonuçları ham veriden ayrı tutulur. |
+| JSON Schema | Evet: `docs/analiz_manifesti.schema.json`, İP1-b ile eklenecek. |
+
+Hedef dizin:
+
+```
+EQ-LiveTurkiye/
+├── analizler/<analiz_kimligi>/{manifest.json, cikti/, RAPOR.md, yeniden_uretim.jsonl}
+└── docs/{ANALIZ_MANIFESTI.md, analiz_manifesti.schema.json}
+```
+
+**Şemanın asgari kapsamı (İP1-b kabul ölçütü).** Şema yalnızca biçimi değil, içeriğin asgari geçerliliğini de denetler:
+
+| Denetim | Kural |
+|---|---|
+| Zorunlu alanlar | §4'te kalın yazılan her alan `required` olarak tanımlanır. |
+| Türler | Her alanın türü tanımlanır; bilinmeyen üst düzey alanlar reddedilir (`additionalProperties: false`). |
+| Boş değer | Zorunlu dizeler `minLength: 1`. `veri`, `ciktilar`, `gozlem` ve `sinirliliklar` en az bir öğe içerir. Bir `yorum` maddesinin `dayanak` listesi boş olamaz. |
+| SHA-256 | `^[0-9a-f]{64}$` |
+| Commit | `^[0-9a-f]{40}$` |
+| Temiz çalışma ağacı | `kirli_calisma_agaci` için `const: false` |
+| Ölçek | `buyukluk.olcek` ∈ {`ham_tur_bazli`, `iscgem_mw`, `karisik_tarihsel`}. `ham_tur_bazli` ise `turler` zorunludur. |
+| Gözlem numarası | `^G[0-9]+$` |
+| Değişiklik gerekçesi | `onceki_analiz` varsa `degisiklik_nedeni` zorunludur (`dependentRequired`). |
+| Analiz kimliği | `^[0-9]{4}-[0-9]{2}-[0-9]{2}_[a-z0-9-]+_[0-9a-f]{8}$` |
+
+**Şemanın denetleyemeyeceği ve İP1-b aracının denetleyeceği kurallar:**
+- `gozlem[].cikti` gerçekten `ciktilar[]` içinde var mı?
+- `yorum[].dayanak` numaraları var olan gözlemlere mi işaret ediyor?
+- Kimliğin son 8 karakteri birincil çıktının özetiyle uyuşuyor mu?
+- Dosya özetleri ve commit gerçekten doğru mu?
+- `yorum` metninde sayısal sonuç var mı? Bu denetim §4.6'daki tanımlayıcı istisnalarıyla yapılır; şüpheli durumlar uyarı olarak raporlanır, otomatik silinmez.
+- `analizler/` için yalnız sona ekleme kuralı (M7).
