@@ -12,6 +12,7 @@ on:
     paths:
       - 'scripts/arsiv_topla.py'
       - 'scripts/test_arsiv_topla.py'
+      - 'scripts/arsiv_dogrula.py'
       - 'scripts/arsiv_karsilastir.py'
       - 'scripts/test_arsiv_karsilastir.py'
       - '.github/workflows/arsiv-gunluk.yml'
@@ -40,6 +41,7 @@ jobs:
         continue-on-error: true
         run: |
           python scripts/arsiv_topla.py --kaynak afad,emsc --gun 3 --kok /tmp/arsiv
+          python scripts/arsiv_dogrula.py --kok /tmp/arsiv
           python - <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
           import json, glob
           r = [json.loads(s) for s in open('/tmp/arsiv/cekim_kaydi.jsonl')]
@@ -75,14 +77,21 @@ jobs:
   topla:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash   # -eo pipefail: tee bir hatayı gizleyemez
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Ön doğrulama — mevcut arşiv (D1–D6). Bozuksa toplama YAPILMAZ.
+        run: python scripts/arsiv_dogrula.py --kok data/arsiv --git --asama once --rapor /tmp/dogrulama/once | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Topla (son 3 gün + bekleyenler)
         run: python scripts/arsiv_topla.py --kaynak afad,emsc --gun 3 --kok data/arsiv
-      - name: AFAD ↔ EMSC karşılaştırma raporu (data/arsiv/rapor/, her gün yeniden üretilir)
+      - name: Son doğrulama (D1–D6) — geçerse tarih ve sonuç dogrulama_kaydi.jsonl'e eklenir; geçmezse commit YAPILMAZ
+        run: python scripts/arsiv_dogrula.py --kok data/arsiv --git --asama sonra --rapor /tmp/dogrulama/sonra --kayit data/arsiv/dogrulama_kaydi.jsonl | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: AFAD ↔ EMSC karşılaştırma raporu (data/arsiv/rapor/; doğrulamadan SONRA, her gün yeniden üretilir)
         run: python scripts/arsiv_karsilastir.py --kok data/arsiv | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Arşive ekle (yalnız data/arsiv/)
         run: |
@@ -93,3 +102,10 @@ jobs:
           git commit -m "📚 Ham katalog arşivi — AFAD + EMSC ($(date -u +%Y-%m-%d))"
           for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep $((i*10)); done
           exit 1
+      - name: Doğrulama hata raporu (başarısızlıkta; arşiv düzeltilmez, üzerine yazılmaz)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arsiv-dogrulama-hata-raporu
+          path: /tmp/dogrulama/
+          if-no-files-found: ignore

@@ -9,6 +9,8 @@ Denetimler:
   C3 Δt medyanı 1,5 sn · kuzey 3,0 km · doğu ≈0 · Δderinlik 2,0 · ΔML 0,1 (yalnız ML↔ML)
   C4 auth grupları ayrı: auth=AFAD n=10, auth≠AFAD n=5      C5 revize kayıt güncel sürümle eşleşir
   C6 ham arşiv dosyaları rapor üretiminden sonra bayt bayt aynı   C7 duyarlılık tablosu 3 eşik seti
+  C8 kalıcı veri bağımlılığı uyarısı her raporda (JSON + Markdown başı), aynı çözüm yokken bile
+  C9 aynı çözümler (konum ve büyüklük birebir) varsa veriye dayalı uyarı ve ayni_cozum_payi üretilir
 Kullanım: python scripts/test_arsiv_karsilastir.py
 """
 import copy, glob, os, sys, tempfile
@@ -63,5 +65,18 @@ with tempfile.TemporaryDirectory() as kok:
     K.md(r)
     dogrula('C6_arsiv_degismez', all(open(p, 'rb').read() == b for p, b in once.items()))
     dogrula('C7_duyarlilik', [x['eslesen'] for x in r['duyarlilik']] == [15, 15, 15] and len(r['duyarlilik']) == 3, r['duyarlilik'])
+    m = K.md(r)
+    dogrula('C8_kalici_bagimlilik_uyarisi', r.get('bagimlilik_uyarisi') == K.BAGIMLILIK_UYARISI and 'BAĞIMSIZ' in K.BAGIMLILIK_UYARISI
+            and m.splitlines()[2].startswith('> ⚠️') and K.BAGIMLILIK_UYARISI in m and 'ayni_cozum_payi' not in r, m.splitlines()[:3])
+# C9: EMSC kayıtları AFAD çözümünün aynısı (konum, derinlik, büyüklük) → veriye dayalı uyarı
+for g in D[:2]:
+    for e in EM[g]:
+        if e['id'].startswith('E'):
+            k = next(a for a in AF[g] if a['eventID'] == str(800000 + int(e['id'][1:])))
+            e['properties'].update(lat=float(k['latitude']), lon=float(k['longitude']), mag=float(k['magnitude']))
+with tempfile.TemporaryDirectory() as kok2:
+    T.calistir(['afad', 'emsc'], 3, kok2, simdi_dt=T0, bekleme=0, getiriciler=G); r9 = K.rapor(kok2)
+    dogrula('C9_ayni_cozum_uyarisi', r9.get('ayni_cozum_payi', 0) > 0.9 and any('aktarımıdır' in u for u in r9['uyarilar']) and r9['bagimlilik_uyarisi'] == K.BAGIMLILIK_UYARISI,
+            (r9.get('ayni_cozum_payi'), r9['uyarilar']))
 for k, v in sonuc.items(): print(f'{v}  {k}')
 if hatalar: print('\n'.join(hatalar)); sys.exit(1)

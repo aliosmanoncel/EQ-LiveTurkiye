@@ -9,12 +9,16 @@ Kullanıcı koşulları:
      surum=1 satırı korunur.
   K6 Her satırda kaynak, kimlik, alinma_zamani, sorgu.url, sorgu.baslangic/bitis, icerik_ozeti, surum var.
   K7 Kayıt kendi oluş gününün dosyasına yazılır (sorgu penceresinin değil).
+  V  Bütünlük doğrulayıcı (arsiv_dogrula.py): sağlam arşivde hata yok; kurcalamaları yakalar — kayıt değiştirme (D2),
+     satır çoğaltma (D4), sürüm zinciri bozma (D5), git'teki geçmiş satırı silme/değiştirme (D6), bozuk JSON / eksik köken alanı (D1),
+     kaynak karışması (D3); yalnız sona ekleme geçer (V5). CLI: hata raporu ayrı yazılır, başarısız doğrulama kayda geçmez,
+     doğrulayıcı arşivi değiştirmez (V10); başarılı doğrulama tarih ve sonuçla kaydedilir (V11).
 Kullanım: python scripts/test_arsiv_topla.py
 """
 import copy, json, os, sys, tempfile, glob
 from datetime import datetime, timedelta, timezone
 sys.path.insert(0, os.path.dirname(__file__))
-import arsiv_topla as A
+import arsiv_topla as A, arsiv_dogrula as V, shutil, subprocess
 
 T0 = datetime(2026, 12, 7, 12, 0, tzinfo=timezone.utc)
 def afad_k(i, gun, mag='2.1'): return {'eventID': str(900000 + i), 'date': f'{gun}T0{i % 9}:10:00', 'latitude': '38.1', 'longitude': '35.2',
@@ -70,6 +74,63 @@ with tempfile.TemporaryDirectory() as kok:
     yin = sum(x.get('yinelenen', 0) for x in r2 if x['durum'] == 'basarili')
     dogrula('K5b_yinelenen_yazilmaz', len(af2) == 8 + 4 + 1 and yin == 3 + 4 + 3 + 3, (len(af2), yin))
     dogrula('K2b_eski_baytlar_degismez', all(open(p, 'rb').read().startswith(b) for p, b in once.items()))
+    # V: bütünlük doğrulayıcı
+    say, h = V.dogrula(kok)
+    dogrula('V0_saglam_arsiv_gecer', not h and say['revizyon'] == 1, (say, h[:3]))
+    def kurcala(ad, islem, beklenen, git=False):
+        with tempfile.TemporaryDirectory() as k2:
+            kk = os.path.join(k2, 'arsiv'); shutil.copytree(kok, kk)
+            if git:
+                for c in (['git', 'init', '-q'], ['git', 'add', '-A'], ['git', '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'x']): subprocess.run(c, cwd=k2, check=True)
+            yol = sorted(glob.glob(f'{kk}/afad/ham/*/*.jsonl'))[0]; sat = open(yol, encoding='utf-8').read().splitlines(True)
+            open(yol, 'w', encoding='utf-8').write(''.join(islem(sat)))
+            eski = os.getcwd(); os.chdir(k2)
+            try: _, hh = V.dogrula('arsiv', git)
+            finally: os.chdir(eski)
+            dogrula(ad, any(x.startswith(beklenen) for x in hh), hh[:3])
+    def degistir(sat):
+        r = json.loads(sat[0]); r['kayit']['magnitude'] = '9.9'; return [json.dumps(r, ensure_ascii=False) + '\n'] + sat[1:]
+    def zincir_boz(sat):
+        r = json.loads(sat[0]); r['surum'] = 3; return [json.dumps(r, ensure_ascii=False) + '\n'] + sat[1:]
+    kurcala('V1_kayit_degisirse_D2', degistir, 'D2')
+    kurcala('V2_satir_cogaltilirsa_D4', lambda sat: sat + [sat[0]], 'D4')
+    kurcala('V3_surum_zinciri_D5', zincir_boz, 'D5')
+    kurcala('V4_gecmis_satir_silinirse_D6', lambda sat: sat[1:], 'D6', git=True)
+    kurcala('V6_bozuk_json_D1', lambda sat: ['{bozuk\n'] + sat[1:], 'D1')
+    def kaynak_karistir(sat):
+        r = json.loads(sat[0]); r['kaynak'] = 'EMSC'; return [json.dumps(r, ensure_ascii=False) + '\n'] + sat[1:]
+    kurcala('V7_kaynak_karisirsa_D3', kaynak_karistir, 'D3')
+    def ozet_sil(sat):
+        r = json.loads(sat[0]); del r['icerik_ozeti']; return [json.dumps(r, ensure_ascii=False) + '\n'] + sat[1:]
+    kurcala('V8_koken_alani_eksik_D1', ozet_sil, 'D1')
+    kurcala('V9_gecmis_satir_degisirse_D6', lambda sat: [sat[0].replace('"surum":1', '"surum": 1')] + sat[1:], 'D6', git=True)
+    # V10: CLI — hata raporu ayrı yazılır, BAŞARISIZ doğrulama kayda geçmez, arşiv dosyası doğrulayıcı tarafından değiştirilmez
+    with tempfile.TemporaryDirectory() as k2:
+        kk = os.path.join(k2, 'arsiv'); shutil.copytree(kok, kk)
+        yol = sorted(glob.glob(f'{kk}/afad/ham/*/*.jsonl'))[0]; sat = open(yol, encoding='utf-8').read().splitlines(True)
+        open(yol, 'w', encoding='utf-8').write(''.join(sat + [sat[0]]))
+        bozuk = open(yol, 'rb').read(); betik = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'arsiv_dogrula.py')
+        r1 = subprocess.run([sys.executable, betik, '--kok', kk, '--rapor', f'{k2}/rapor', '--kayit', f'{kk}/dogrulama_kaydi.jsonl'], capture_output=True, text=True)
+        rap = json.load(open(f'{k2}/rapor/dogrulama_raporu.json', encoding='utf-8'))
+        dogrula('V10_hata_raporu_ayri_kayit_yok', r1.returncode == 1 and rap['sonuc'] == 'KALDI' and rap['hatalar'] and not os.path.exists(f'{kk}/dogrulama_kaydi.jsonl')
+                and open(yol, 'rb').read() == bozuk, (r1.returncode, rap.get('sonuc')))
+        open(yol, 'w', encoding='utf-8').write(''.join(sat))
+        r2 = subprocess.run([sys.executable, betik, '--kok', kk, '--kayit', f'{kk}/dogrulama_kaydi.jsonl', '--asama', 'sonra'], capture_output=True, text=True)
+        kay = [json.loads(x) for x in open(f'{kk}/dogrulama_kaydi.jsonl', encoding='utf-8')]
+        dogrula('V11_basarili_dogrulama_kaydedilir', r2.returncode == 0 and len(kay) == 1 and kay[0]['sonuc'] == 'GECTI' and kay[0]['zaman'] and kay[0]['asama'] == 'sonra', kay)
+    # V5: git'te kayıtlı dosyaya yalnız SONA yeni sürüm satırı eklenirse D6 hatası çıkmaz
+    def ekle_yeni(sat):
+        r = json.loads(sat[-1]); k = dict(r['kayit'], magnitude='7.7'); y = dict(r, kayit=k, icerik_ozeti=V.ozet(k), surum=r['surum'] + 1, onceki_ozet=r['icerik_ozeti'])
+        return sat + [json.dumps(y, ensure_ascii=False) + '\n']
+    with tempfile.TemporaryDirectory() as k2:
+        kk = os.path.join(k2, 'arsiv'); shutil.copytree(kok, kk)
+        for c in (['git', 'init', '-q'], ['git', 'add', '-A'], ['git', '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'x']): subprocess.run(c, cwd=k2, check=True)
+        yol = sorted(glob.glob(f'{kk}/afad/ham/*/*.jsonl'))[0]; sat = open(yol, encoding='utf-8').read().splitlines(True)
+        open(yol, 'w', encoding='utf-8').write(''.join(ekle_yeni(sat)))
+        eski = os.getcwd(); os.chdir(k2)
+        try: _, hh = V.dogrula('arsiv', True)
+        finally: os.chdir(eski)
+        dogrula('V5_yalniz_sona_ekleme_gecer', not hh, hh[:3])
     # 3. çalışma: bekleyen kalmadı
     durum['cagri'].clear(); A.calistir(['afad'], 1, kok, simdi_dt=T0 + timedelta(hours=4), bekleme=0, getiriciler=G)
     dogrula('K4c_bekleyen_kalmadi', durum['cagri'] == [('afad', gunler[0])], durum['cagri'])

@@ -23,6 +23,8 @@ import argparse, glob, json, math, os, statistics as st
 from datetime import datetime, timedelta, timezone
 
 ESIK_S, ESIK_KM = 60.0, 100.0
+# Kalıcı yöntem uyarısı (kullanıcı koşulu, 2026-12-07): her raporda, veriden bağımsız olarak yer alır; kaldırılmamalıdır.
+BAGIMLILIK_UYARISI = ("Veri bağımlılığı uyarısı: EMSC'nin Türkiye kayıtlarının önemli bir bölümü AFAD çözümlerinin aktarımıdır. Bu yüzden iki katalog arasındaki yüksek eşleşme oranı ve küçük farklar, iki kataloğun BAĞIMSIZ olarak doğru olduğunun kanıtı DEĞİLDİR; yalnız iki yayının birbirine ne kadar benzediğini gösterir.")
 DUYARLILIK = [(30, 50), (60, 100), (120, 150)]
 
 def zaman(s):
@@ -128,6 +130,7 @@ def rapor(kok):
     for e in E: auth[e['auth'] or '?'] = auth.get(e['auth'] or '?', 0) + 1
     out = dict(
         uretim=datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+        bagimlilik_uyarisi=BAGIMLILIK_UYARISI,
         yontem=dict(esik_sn=ESIK_S, esik_km=ESIK_KM, fark_yonu='AFAD − EMSC', eslestirme='bire-bir, açgözlü, puan (Δt/eşik)²+(d/eşik)²',
                     buyukluk='yalnız aynı tür çiftleri karşılaştırılır', zaman='AFAD date UTC kabul edildi; Δt medyanı sistematik kaymayı gösterir'),
         arsiv=dict(afad_kayit=len(A_all), emsc_kayit=len(E_all)),
@@ -160,6 +163,7 @@ def md(r):
     s = r['sayilar']; f = r['farklar']; od = r['ortak_donem']
     sat = lambda ad, o, b: f"| {ad} | {o.get('n', 0)} | {o.get('ortalama', '–')} | {o.get('medyan', '–')} | {o.get('std', '–')} | {o.get('mad', '–')} | {o.get('p05', '–')} | {o.get('p95', '–')} | {b} |"
     L = [f"# AFAD ↔ EMSC katalog karşılaştırması", '',
+         f"> ⚠️ **{r['bagimlilik_uyarisi']}**", '',
          f"Üretim: {r['uretim']} · Ortak dönem: **{od['baslangic']} – {od['bitis']}** ({od['gun_sayisi']} tam gün; arşiv büyüdükçe genişler) · Kutu: 34–43° K, 25–46° D", '',
          '## Sayılar', '| AFAD | EMSC | Eşleşen | Yalnız AFAD | Yalnız EMSC |', '|---|---|---|---|---|',
          f"| {s['afad']} | {s['emsc']} | {s['eslesen']} | {s['yalniz_afad']} | {s['yalniz_emsc']} |", '',
