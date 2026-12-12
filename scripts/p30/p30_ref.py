@@ -34,7 +34,8 @@ N_YETERLI = 50
 N_DUSUK = 10
 
 UYARI = ('Deprem tahmini değildir. Son bir yıllık deprem etkinliğinden, b = 1 ve sabit oranlı Poisson varsayımıyla '
-         'türetilen dinamik bir göstergedir; her güncellemede yeniden hesaplanır.')
+         'türetilen dinamik bir göstergedir; her güncellemede yeniden hesaplanır. Düşük değer güvence değildir: '
+         'sessiz faylarda (sismik boşluklar) fay tabanlı uzun dönem olasılıklar çok daha yüksek olabilir.')
 
 
 def haversine_km(la1, lo1, la2, lo2):

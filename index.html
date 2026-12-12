@@ -15597,7 +15597,7 @@ const P30 = (() => {
   const yuzde = p => !Number.isFinite(p) ? '—' : p < 0.001 ? '< %0,1' : '%' + (p * 100).toLocaleString('tr-TR', { maximumFractionDigits: p < 0.1 ? 1 : 0 });
   const tarih = s => new Date(s * 1000).toISOString().slice(0, 10);
   function html(r, j) {
-    const not = '<div style="color:#94a3b8;font-size:.68rem;margin-top:4px">Deprem tahmini değildir. Son bir yıllık etkinlikten, b = 1 ve sabit oranlı Poisson varsayımıyla türetilen dinamik göstergedir; her güncellemede yeniden hesaplanır. 30 yıl takvimsel bir aralık değil, herhangi bir 30 yıllık süredir.</div>';
+    const not = '<div style="color:#94a3b8;font-size:.68rem;margin-top:4px">Deprem tahmini değildir. Son bir yıllık etkinlikten, b = 1 ve sabit oranlı Poisson varsayımıyla türetilen dinamik göstergedir; her güncellemede yeniden hesaplanır. 30 yıl takvimsel bir aralık değil, herhangi bir 30 yıllık süredir. <b style="color:#fbbf24">Düşük değer güvence değildir:</b> uzun süredir sessiz faylarda (sismik boşluklar) son bir yıllık etkinlik düşük olabilir; fay tabanlı uzun dönem değerlendirmeler (ör. Marmara için Parsons 2004) çok daha yüksek olasılıklar verir. Bina güvenliği için TDTH ve mühendislik değerlendirmesi esastır.</div>';
     if (r.durum === 'KAPSAM DIŞI') return `<b style="color:#a78bfa">📈 P30 · M≥7 / 100 km / 30 yıl</b><div style="color:#94a3b8">Kapsam dışı: ${r.neden}. Bu gösterge şimdilik Türkiye ve yakın çevresi içindir.</div>${not}`;
     const renk = { 'yeterli': '#22c55e', 'düşük': '#eab308', 'güvenilir değil': '#ef4444' }[r.guven];
     const ana = r.durum === 'HESAPLANDI' ? `<span style="font-size:1.05rem;font-weight:700">${yuzde(r.p30)}</span> <span style="color:#94a3b8">(%95 aralık: ${yuzde(r.p30Aralik[0])} – ${yuzde(r.p30Aralik[1])})</span>`

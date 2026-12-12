@@ -48,7 +48,31 @@
 
 **Şeffaflık tablosu ("Hesap ayrıntısı"):** merkez, R, Tobs tarihleri, Mc (bölge / yerel), N (ve dairedeki tüm olaylar), b, a, λ₇, ortalama dönüş süresi, T, yöntem, katalog.
 
-## 3. Bilinen sınırlamalar
+## 3. Gerçek veriyle ilk sonuçlar (CI kuru çalışma, 2025-12-12 → 2026-12-12)
+
+EMSC: 8737 olay, 73 parça, başarısız parça yok, sayfa sınırına takılan parça yok; Mc_bölge 2.2.
+
+| Şehir | N(≥Mc) | a | λ₇ (1/yıl) | P30 | %95 aralık | Güvenilirlik |
+|---|---|---|---|---|---|---|
+| İstanbul | 91 | 4.11 | 1.29e-03 | %3.8 | %3.1–4.6 | yeterli |
+| İzmir | 194 | 4.44 | 2.74e-03 | %7.9 | %6.9–9.0 | yeterli |
+| Ankara | 105 | 4.17 | 1.48e-03 | %4.4 | %3.6–5.2 | yeterli |
+| Bursa | 103 | 4.16 | 1.46e-03 | %4.3 | %3.5–5.2 | yeterli |
+| Kahramanmaraş | 500 | 4.85 | 7.07e-03 | %19.1 | %17.6–20.7 | yeterli |
+| Malatya | 453 | 4.81 | 6.40e-03 | %17.5 | %16.0–19.0 | yeterli |
+| Van | 132 | 4.27 | 1.87e-03 | %5.4 | %4.6–6.4 | yeterli |
+| Antalya | 55 | 3.89 | 7.77e-04 | %2.3 | %1.7–3.0 | yeterli |
+| Erzincan | 120 | 4.23 | 1.70e-03 | %5.0 | %4.1–5.9 | yeterli |
+| Muğla | 217 | 4.49 | 3.07e-03 | %8.8 | %7.7–10.0 | yeterli |
+
+**Kritik değerlendirme: düşük değer güvence değildir.**
+- Parsons (2004, JGR; Zotero) Marmara bölgesi için 2004–2034 döneminde M ≥ 7 olasılığını Poisson modeliyle yaklaşık %38, zamana bağlı modelle %44 ± 18 veriyor. Murru vd. (2016) de fay tabanlı 30 yıllık olasılıklar hesaplıyor.
+- Bölge tanımları farklı olduğu için sayılar doğrudan karşılaştırılamaz. Yine de büyüklük mertebesi farkı açık: son bir yıllık etkinliğe dayanan gösterge, uzun süredir sessiz bir sismik boşlukta tehlikeyi olduğundan çok düşük gösterebilir.
+- Kahramanmaraş ve Malatya'daki yüksek değerler büyük ölçüde 2023 dizisinin süren artçı etkinliğini yansıtıyor.
+- Bu nedenle arayüz notuna "Düşük değer güvence değildir" uyarısı eklendi. Uyarı TDTH ve mühendislik değerlendirmesine yönlendiriyor.
+- **Öneri (karar sizin):** yayına almadan önce gösterge adını ve sunumunu, örneğin "güncel etkinlik göstergesi" olarak, değerlendirmek.
+
+## 3b. Bilinen sınırlamalar
 
 1. **Kümelenme:** son bir yıldaki artçı dizileri (ör. 2023 Kahramanmaraş bölgesinde süren etkinlik) a'yı ve P30'u yükseltir. Gösterge "güncel etkinlik" ölçer, uzun dönem tehlike değil.
 2. **b = 1 varsayımı ve uzun dışa kestirim:** Mc ≈ 2.5'ten M 7'ye 4.5 birimlik dışa kestirim yapılıyor. b'deki küçük farklar sonucu katlarca değiştirir (Bölüm 2).
@@ -85,6 +109,8 @@
 - Gutenberg, B., Richter, C. F. (1944). Frequency of earthquakes in California. *BSSA* 34, 185–188.
 - Chang vd. (2025). b-Value evaluation and applications to seismic hazard assessment (GR biçimi log N(M ≥ Mc) = a − bM; Zotero).
 - Wiemer, S., Wyss, M. (2000). *BSSA* 90(4), 859–869. doi:10.1785/0119990114 (MAXC).
+- Parsons, T. (2004). Recalculated probability of M ≥ 7 earthquakes beneath the Sea of Marmara, Turkey. *JGR* 109, B05304. doi:10.1029/2003JB002667 (Zotero).
+- Murru vd. (2016). M ≥ 7 earthquake rupture forecast and time-dependent probability for the Sea of Marmara region (Zotero).
 - Greenhough, J., Main, I. G. (2008). A Poisson model for earthquake frequency uncertainties in seismic hazard analysis. *GRL* 35, L19313. doi:10.1029/2008GL035353 (Zotero).
 - Doyle vd. (2019). Communicating model uncertainty for natural hazards: a qualitative systematic thematic review (belirsizliğin iletilmesi; Zotero).
 - Garwood, F. (1936). Fiducial limits for the Poisson distribution. *Biometrika* 28, 437–442.
