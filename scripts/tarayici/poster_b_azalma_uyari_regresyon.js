@@ -125,6 +125,12 @@ const anaMesaj = m => { const r = m.match(/(M6,8 (?:ana şoku )?öncesi[^.]*\.|(
     d(`S1_${k}_secimsiz_oncesi_yorumu_yok`, s0 && !s0.oncesi && s0.tr_sonuc && !s0.tr_sonuc.includes(UYARI_TR) && !/öncesi/.test(s0.tr_sonuc), s0 && [s0.tr_sonuc, s0.en_sonuc]);
     d(`S2_${k}_hesap_secimli_secimsiz_ayni`, s0 && JSON.stringify(s0.hesap) === JSON.stringify(o[`F/${k}`].hesap), s0 && [s0.hesap, o[`F/${k}`].hesap]);
   }
+  // S3 (2026-12-12): harita yıldızı, alt yazısı ve lejantı seçimle tutarlı — seçimliyse "ana şok", seçimsizse "en büyük olay"
+  for (const k of Object.keys(KAT)) {
+    const v = o[`F/${k}`], s0 = o[`F/${k}/secimsiz`];
+    d(`S3_${k}_secimli_alt_yazi_ana_sok`, /Yıldız: ana şok \(M6,8/.test(v.tr_metin) && !/Yıldız: en büyük olay/.test(v.tr_metin), (v.tr_metin.match(/Yıldız: [^)]*\)/) || [])[0]);
+    d(`S3_${k}_secimsiz_alt_yazi_en_buyuk_olay`, s0 && /Yıldız: en büyük olay \(M6,8/.test(s0.tr_metin) && !/Yıldız: ana şok/.test(s0.tr_metin), s0 && (s0.tr_metin.match(/Yıldız: [^)]*\)/) || [])[0]);
+  }
   d('S0_F_secim_arayuzu_var', Object.keys(KAT).every(k => o[`F/${k}`].secimVar), Object.keys(KAT).map(k => o[`F/${k}`].secimVar));
   for (const k of Object.keys(KAT)) d(`H1_${k}_hesaplar_ref_ile_ayni`, JSON.stringify(o[`F/${k}`].hesap) === JSON.stringify(o[`ref/${k}`].hesap), [o[`F/${k}`].hesap, o[`ref/${k}`].hesap]);
   d('Q1_azalma_kosulu_dogru', o['F/azalma'].kosul && o['F/azalma'].kosul.sig === true && o['F/azalma'].kosul.up === false, o['F/azalma'].kosul);
