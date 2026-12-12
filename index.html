@@ -15537,6 +15537,107 @@ fetch(EQ_ANNUAL).then(r=>r.json()).then(json=>{
     mag:e.mag||0, mw:e.mw||e.mag||0, place:e.place||''
   }));
 }).catch(()=>{});
+
+/* P30-BASLA — Konum merkezli dinamik Poisson olasılık göstergesi (P30). Python referansı: scripts/p30/p30_ref.py
+   Sabit: b = 1, R = 100 km, M = 7, Tobs = son 365 gün, T = 30 yıl. Değişken: a (son 1 yıl, tamlığı doğrulanmış GR).
+   log10(λ7) = a − 7;  P30 = 1 − exp(−30·λ7). Tahmin değildir. Mevcut hesaplara/fonksiyonlara dokunmaz:
+   📍 Daire bölge panelinin merkezini izler (🎯 Yakınım ve uzun basış) ve panelin altına ayrı bir blok ekler. */
+const P30 = (() => {
+  const B = 1.0, R_KM = 100, M_HEDEF = 7.0, TOBS_GUN = 365.0, T_YIL = 30.0, DM = 0.1;
+  const N_MIN_MAXC = 50, N_YETERLI = 50, N_DUSUK = 10;
+  const binTo = m => Math.round(m / DM) * DM;
+  const hav = (la1, lo1, la2, lo2) => { const r = Math.PI / 180, a = Math.sin((la2 - la1) * r / 2) ** 2 +
+    Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin((lo2 - lo1) * r / 2) ** 2; return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)); };
+  function mcMaxc(ms) { const say = new Map(); for (const m of ms) { const k = Math.round(binTo(m) * 10); say.set(k, (say.get(k) || 0) + 1); }
+    let enK = null, enS = -1; for (const [k, s] of [...say.entries()].sort((x, y) => x[0] - y[0])) if (s > enS) { enS = s; enK = k; }
+    return Math.round((enK / 10 + 0.2) * 100) / 100; }
+  function lgamma(x) { const g = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+    let y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); let s = 1.000000000190015; for (const c of g) s += c / ++y; return -t + Math.log(2.5066282746310005 * s / x); }
+  function gammaP(s, x) { if (x <= 0) return 0; const gln = lgamma(s);
+    if (x < s + 1) { let ap = s, top = 1 / s, d = 1 / s; for (let i = 0; i < 10000; i++) { ap++; d *= x / ap; top += d; if (Math.abs(d) < Math.abs(top) * 1e-15) break; }
+      return top * Math.exp(-x + s * Math.log(x) - gln); }
+    let b = x + 1 - s, c = 1e300, d = 1 / b, h = d;
+    for (let i = 1; i < 10000; i++) { const an = -i * (i - s); b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300; c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300;
+      d = 1 / d; const de = d * c; h *= de; if (Math.abs(de - 1) < 1e-15) break; }
+    return 1 - Math.exp(-x + s * Math.log(x) - gln) * h; }
+  function gammaTers(s, p) { let lo = 0, hi = Math.max(10, s * 10 + 50); for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (gammaP(s, m) < p) lo = m; else hi = m; } return (lo + hi) / 2; }
+  const poissonGA = n => [n === 0 ? 0 : gammaTers(n, 0.025), gammaTers(n + 1, 0.975)];
+  const pLam = (lam, T = T_YIL) => 1 - Math.exp(-T * lam);
+
+  // olaylar: [{t (saniye), lat, lon, mag}], bitis: saniye, mcBolge: dosyanın Mc'si, kapsam: {minlat,...} veya null
+  function hesapla(olaylar, lat, lon, bitis, mcBolge, kapsam, katalogTam = true) {
+    if (kapsam) { const dlat = R_KM / 111.32, dlon = R_KM / (111.32 * Math.max(1e-6, Math.cos(lat * Math.PI / 180)));
+      if (!(kapsam.minlat <= lat - dlat && lat + dlat <= kapsam.maxlat && kapsam.minlon <= lon - dlon && lon + dlon <= kapsam.maxlon))
+        return { durum: 'KAPSAM DIŞI', neden: `${R_KM} km dairesi katalog sınırları içinde değil`, merkez: [lat, lon] }; }
+    const t0 = bitis - TOBS_GUN * 86400;
+    const m = olaylar.filter(e => e.t > t0 && e.t <= bitis && hav(lat, lon, e.lat, e.lon) <= R_KM).map(e => e.mag);
+    const nTum = m.length, mcYerel = nTum >= N_MIN_MAXC ? mcMaxc(m) : null;
+    const mc = mcYerel === null ? mcBolge : Math.max(mcBolge, mcYerel);
+    const n = m.filter(x => binTo(x) >= mc - DM / 2 - 1e-9).length;
+    const tobsYil = TOBS_GUN / 365.25, taban = mc - DM / 2;
+    const ga = poissonGA(n).map(x => x > 0 ? 10 ** (Math.log10(x / tobsYil) + B * taban - B * M_HEDEF) : 0);
+    const a = n > 0 ? Math.log10(n / tobsYil) + B * taban : NaN, lam7 = n > 0 ? 10 ** (a - B * M_HEDEF) : NaN;
+    const guven = !katalogTam ? 'güvenilir değil' : n >= N_YETERLI ? 'yeterli' : n >= N_DUSUK ? 'düşük' : 'güvenilir değil';
+    return { durum: n > 0 ? 'HESAPLANDI' : 'GÜVENİLİR DEĞİL', merkez: [lat, lon], R: R_KM, b: B, M: M_HEDEF, tobsGun: TOBS_GUN, T: T_YIL,
+      tBas: t0, tBit: bitis, nTum, mcBolge, mcYerel, mc, n, a, lam7, p30: n > 0 ? pLam(lam7) : NaN,
+      p30Aralik: [pLam(ga[0]), pLam(ga[1])], lam7Aralik: ga, donusYil: n > 0 ? 1 / lam7 : NaN, guven, katalogTam };
+  }
+
+  let veri = null, yukleniyor = null;
+  function yukle() {
+    if (veri) return Promise.resolve(veri);
+    if (yukleniyor) return yukleniyor;
+    const url = (typeof BASE !== 'undefined' ? BASE : '') + 'eq_annual_tr.json';
+    yukleniyor = fetch(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(j => {
+      veri = { j, olaylar: (j.events || []).map(e => ({ t: Date.parse(e.time) / 1000, lat: e.lat, lon: e.lon, mag: e.mag }))
+        .filter(e => Number.isFinite(e.t) && Number.isFinite(e.mag)), bitis: Date.parse(j.endtime) / 1000 };
+      return veri; }).catch(e => { yukleniyor = null; throw e; });
+    return yukleniyor;
+  }
+  const yuzde = p => !Number.isFinite(p) ? '—' : p < 0.001 ? '< %0,1' : '%' + (p * 100).toLocaleString('tr-TR', { maximumFractionDigits: p < 0.1 ? 1 : 0 });
+  const tarih = s => new Date(s * 1000).toISOString().slice(0, 10);
+  function html(r, j) {
+    const not = '<div style="color:#94a3b8;font-size:.68rem;margin-top:4px">Deprem tahmini değildir. Son bir yıllık etkinlikten, b = 1 ve sabit oranlı Poisson varsayımıyla türetilen dinamik göstergedir; her güncellemede yeniden hesaplanır. 30 yıl takvimsel bir aralık değil, herhangi bir 30 yıllık süredir.</div>';
+    if (r.durum === 'KAPSAM DIŞI') return `<b style="color:#a78bfa">📈 P30 · M≥7 / 100 km / 30 yıl</b><div style="color:#94a3b8">Kapsam dışı: ${r.neden}. Bu gösterge şimdilik Türkiye ve yakın çevresi içindir.</div>${not}`;
+    const renk = { 'yeterli': '#22c55e', 'düşük': '#eab308', 'güvenilir değil': '#ef4444' }[r.guven];
+    const ana = r.durum === 'HESAPLANDI' ? `<span style="font-size:1.05rem;font-weight:700">${yuzde(r.p30)}</span> <span style="color:#94a3b8">(%95 aralık: ${yuzde(r.p30Aralik[0])} – ${yuzde(r.p30Aralik[1])})</span>`
+      : `<span style="color:#ef4444">Hesaplanamadı</span> <span style="color:#94a3b8">(son 1 yılda M≥Mc olay yok; üst sınır ${yuzde(r.p30Aralik[1])})</span>`;
+    const satir = (k, v) => `<tr><td style="color:#94a3b8;padding-right:8px">${k}</td><td>${v}</td></tr>`;
+    return `<b style="color:#a78bfa">📈 P30 · M≥7 olasılığı (100 km, herhangi bir 30 yıl)</b><div style="margin-top:3px">${ana}</div>
+      <div style="margin-top:2px">Güvenilirlik: <b style="color:${renk}">${r.guven}</b> <span style="color:#94a3b8">(N = ${r.n}; ≥50 yeterli, 10–49 düşük)</span></div>
+      <details style="margin-top:3px"><summary style="cursor:pointer;color:#94a3b8">Hesap ayrıntısı</summary><table style="font-size:.72rem;margin-top:3px">
+      ${satir('Merkez', `${r.merkez[0].toFixed(2)}°, ${r.merkez[1].toFixed(2)}°`)}${satir('Yarıçap R', '100 km (sabit)')}
+      ${satir('Gözlem Tobs', `son 365 gün (${tarih(r.tBas)} → ${tarih(r.tBit)})`)}${satir('Mc (MAXC+0,2)', `${r.mc.toFixed(1)} (bölge ${r.mcBolge.toFixed(1)}${r.mcYerel !== null ? ', yerel ' + r.mcYerel.toFixed(1) : ''})`)}
+      ${satir('N (M≥Mc)', `${r.n} (dairedeki tüm olaylar: ${r.nTum})`)}${satir('b', '1 (sabit)')}
+      ${satir('a (yıllık)', Number.isFinite(r.a) ? r.a.toFixed(2) : '—')}${satir('λ₇ (yıl⁻¹)', Number.isFinite(r.lam7) ? r.lam7.toExponential(2) : '—')}
+      ${satir('Ortalama dönüş', Number.isFinite(r.donusYil) ? Math.round(r.donusYil).toLocaleString('tr-TR') + ' yıl' : '—')}
+      ${satir('T', '30 yıl')}${satir('Yöntem', 'Poisson: P = 1 − exp(−T·λ₇)')}${satir('Katalog', `${j.source}, ham büyüklük, kümelenme giderilmemiş${r.katalogTam ? '' : ' · <b style="color:#ef4444">çekim eksik</b>'}`)}
+      </table></details>${not}`;
+  }
+  function goster(lat, lon) {
+    const sheet = document.getElementById('lpSheet'); if (!sheet) return;
+    let kutu = sheet.querySelector('#lpP30');
+    if (!kutu) { kutu = document.createElement('div'); kutu.id = 'lpP30';
+      kutu.style.cssText = 'margin-top:6px;padding-top:6px;border-top:1px solid #334;font-size:.76rem;line-height:1.35'; sheet.appendChild(kutu); }
+    kutu.innerHTML = '<span style="color:#94a3b8">📈 P30 hesaplanıyor…</span>';
+    yukle().then(v => { const j = v.j;
+      const r = hesapla(v.olaylar, lat, lon, v.bitis, j.mc_bolge, j.bounds || null, !(j.rapor && j.rapor.tam === false));
+      kutu.innerHTML = html(r, j); })
+      .catch(() => { kutu.innerHTML = '<span style="color:#94a3b8">📈 P30: bir yıllık bölge kataloğu henüz hazır değil.</span>'; });
+  }
+  function izle() {
+    const el = document.getElementById('lpCenter'); if (!el || typeof MutationObserver === 'undefined') return false;
+    let son = '';
+    new MutationObserver(() => { const s = el.textContent.trim(); if (!s || s === son) return; son = s;
+      const m = s.match(/(-?\d+(?:\.\d+)?)°\s*,\s*(-?\d+(?:\.\d+)?)°/); if (m) goster(+m[1], +m[2]); })
+      .observe(el, { childList: true, characterData: true, subtree: true });
+    return true;
+  }
+  if (typeof document !== 'undefined') { if (!izle()) document.addEventListener('DOMContentLoaded', izle); }
+  return { hesapla, mcMaxc, poissonGA, goster, yukle };
+})();
+if (typeof window !== 'undefined') window.eqP30 = P30;
+/* P30-BITIR */
 </script>
 <script>
 /* 3. aşama (2026-11-08): "Gelişmiş analiz araçları" bölümünde açık katman sayısı.

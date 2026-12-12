@@ -1,0 +1,87 @@
+name: P30 göstergesi — 1 yıllık Türkiye kataloğu (EMSC)
+
+# P30 (2026-12-13): konum merkezli dinamik Poisson göstergesi için son 365 günlük EMSC kataloğu (Türkiye + ~100 km tampon).
+#  - pull_request: birim + JS↔Python eşitlik testleri; gerçek EMSC ile KURU çalışma (/tmp'ye yazar, depoya eklemez) ve
+#    örnek şehirler için P30 özeti.
+#  - schedule / workflow_dispatch (yalnız ana dal): data/eq_annual_tr.json günlük PR ile (scripts/otomatik_pr.sh, günde tek),
+#    doğrulama geçmeden PR açılmaz. Mevcut eq-update ve diğer veri akışlarına dokunmaz.
+on:
+  schedule:
+    - cron: '41 4 * * *'     # her gün 04:41 UTC
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/p30/**'
+      - '.github/workflows/p30-katalog.yml'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: p30-katalog
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Bagimliliklar
+        run: pip install numpy scipy pytest
+      - name: Birim + yapay katalog + JS↔Python eşitlik testleri
+        run: python -m pytest -q -p no:cacheprovider scripts/p30
+      - name: Kuru çalışma — gerçek EMSC (depoya yazılmaz)
+        continue-on-error: true
+        run: |
+          python scripts/p30/p30_katalog.py --cikti /tmp/eq_annual_tr.json | tee -a "$GITHUB_STEP_SUMMARY"
+          python scripts/p30/p30_ozet.py /tmp/eq_annual_tr.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p30-kuru-calisma
+          path: /tmp/eq_annual_tr.json
+          if-no-files-found: ignore
+
+  topla:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Bagimliliklar
+        run: pip install numpy
+      - name: Katalog (son 365 gün)
+        run: python scripts/p30/p30_katalog.py --cikti data/eq_annual_tr.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Doğrulama — eksik çekim veya az olay varsa PR açılmaz
+        run: |
+          python - <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, sys
+          d = json.load(open('data/eq_annual_tr.json'))
+          ok = d['rapor']['tam'] and d['count'] > 1000 and d['mc_bolge'] is not None and all(
+              33 <= e['lat'] <= 44 and 23.5 <= e['lon'] <= 47.5 and isinstance(e['mag'], (int, float)) for e in d['events'])
+          print(f"\n**Doğrulama:** tam={d['rapor']['tam']} · olay={d['count']} · Mc_bölge={d['mc_bolge']} → {'GEÇTİ' if ok else 'KALDI'}")
+          sys.exit(0 if ok else 1)
+          EOF
+          python scripts/p30/p30_ozet.py data/eq_annual_tr.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Günün PR'ı (yalnız data/eq_annual_tr.json; doğrulama geçti)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.email "actions@github.com"
+          git config user.name "GitHub Actions"
+          G=$(date -u +%Y-%m-%d)
+          bash scripts/otomatik_pr.sh "otomatik/p30-$G" "📈 P30 yıllık Türkiye kataloğu ($G)" "📈 P30 kataloğu — $G (otomatik)" evet data/eq_annual_tr.json
