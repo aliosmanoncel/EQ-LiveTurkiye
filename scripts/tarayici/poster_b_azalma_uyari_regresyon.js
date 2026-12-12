@@ -16,6 +16,12 @@
 //   Q1 Uyarının üretildiği koşul: PRE.sig === true && !PRE.up (ilk ↔ son pencere b'si; bCiDiffSig) — sayfadaki
 //      bCiDiffSig ile ilk ve son ana şok öncesi pencereden yeniden doğrulanır; artis/sabit için koşul yanlış.
 // Ana mesaj, poster tuvaline yazılan metinden okunur (CanvasRenderingContext2D.fillText kaydı); index.html'e dokunulmaz.
+// 2026-12-12 (#45 entegrasyonu): F'de ana şok yalnız KULLANICI SEÇİMİYLE belirlenir. Bu yüzden F'de poster iki kez üretilir:
+//   seçimli (en büyük olay elle seçilir; posterMsSel + posterMsChange) ve seçimsiz. ref'te seçim arayüzü yoktur (otomatik ana şok).
+//   S1 seçimsiz F: "M6,8 öncesi" değerlendirmesi ve uyarı YOK (yanlışlıkla deprem öncesi yorumu yapılmaz).
+//   S2 hesaplar seçimli = seçimsiz = ref (ana şok seçimi hesap değiştirmez).
+//   N1 (değişti): F'nin normal durumdaki mesajı poster motorundan gelir; ref ile metin eşitliği yerine yön doğruluğu denetlenir
+//      (sabit: değişim yok; artis: artış) ve uyarı/azalma ifadesi bulunmaz.
 // Kullanım: KOK altında ref/ ve F/ çalışma kopyaları; (cd KOK && python3 -m http.server PORT);
 //           LB=/tmp/lb SP=/tmp/sp PORT=8788 node scripts/tarayici/poster_b_azalma_uyari_regresyon.js
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
@@ -58,6 +64,11 @@ async function sayfa(b, s, ev) {
   return { ctx, p, errs };
 }
 
+async function anaSokSec(p, sec) {   // F: en büyük olayı ana şok olarak seç (sec=true) ya da seçimi kaldır; ref'te işlev yoktur
+  const var_ = await p.evaluate(sec => { if (typeof posterMsFill !== 'function') return false; posterMsFill();
+    const el = document.getElementById('posterMsSel'), C = posterMsCands(); el.value = sec && C.length ? `${+C[0].time}|${C[0].mw ?? C[0].mag}` : ''; posterMsChange(); return true; }, sec);
+  if (var_) await p.waitForTimeout(1500); return var_;
+}
 async function poster(p, dil) {
   await p.evaluate(dil => { document.getElementById('posterLang').value = dil; document.getElementById('posterRegion').value = '';
     const m = document.getElementById('posterMessage'); if (m) m.value = ''; window.__metin = []; }, dil);
@@ -76,29 +87,51 @@ async function poster(p, dil) {
 const UYARI_TR = 'öncül deprem göstergesi olarak yorumlanmamalıdır', UYARI_EN = 'not to be interpreted as an earthquake precursor';
 const ESKI_TR = 'b-değeri %95 belirsizliği aşacak biçimde azaldı', ARTIS_TR = 'b-değeri %95 belirsizliği aşacak biçimde arttı (azalma yok)', YOK_TR = '%95 belirsizliği aşan b-değeri değişimi yok';
 // Ana mesaj cümlesi: "M6,8 öncesi…" / "Before the M6.8…" ile başlayıp ilk noktaya kadar
-const anaMesaj = m => { const r = m.match(/(M6,8 öncesi[^.]*\.|In the period before the M6\.8[^.]*\.|Before the M6\.8 mainshock:[^.]*\.)/); return r ? r[1] : null; };
+// F (poster motoru): ana mesaj, Sonuçlar/Results kutusunun ilk cümlesidir ("Sonuçlar … ▪"). Aynı ifade, ayrı bir uyarı olan
+// "Zamansal pencere … öncül deprem göstergesi olarak yorumlanmamalıdır" maddesinde de geçebilir; bu yüzden uyarı ana mesajda aranır.
+const sonucMesaj = m => { const r = m.match(/(?:Sonuçlar|Results) (.*?)(?= ▪|$)/); return r ? r[1].trim() : null; };
+const anaMesaj = m => { const r = m.match(/(M6,8 (?:ana şoku )?öncesi[^.]*\.|(?:In the period before|Before|A [^.]*? before|No [^.]*? before) the M6\.8[^.]*\.)/); return r ? r[1] : null; };
 
 (async () => {
   const b = await chromium.launch(), OUT = { parametreler: { B1, B2, N_YARI } }, D = [];
   const KAT = { azalma: katalog('azalma', 43), sabit: katalog('sabit', 4343), artis: katalog('artis', 434343) };
   for (const k of Object.keys(KAT)) for (const s of ['ref', 'F']) {
     const { ctx, p, errs } = await sayfa(b, s, KAT[k]);
+    const secimVar = await anaSokSec(p, true);
     const tr = await poster(p, 'tr'), en = await poster(p, 'en');
     OUT[`${s}/${k}`] = { tr_mesaj: anaMesaj(tr.metin), en_mesaj: anaMesaj(en.metin), kosul: tr.kosul, hesap: tr.hesap, hata: errs,
-      tr_uyari: tr.metin.includes(UYARI_TR), en_uyari: en.metin.includes(UYARI_EN), tr_eski: tr.metin.includes(ESKI_TR) };
+      tr_uyari: tr.metin.includes(UYARI_TR), en_uyari: en.metin.includes(UYARI_EN), tr_eski: tr.metin.includes(ESKI_TR), secimVar, tr_metin: tr.metin,
+      tr_sonuc: sonucMesaj(tr.metin), en_sonuc: sonucMesaj(en.metin) };
+    if (secimVar) { await anaSokSec(p, false); const tr0 = await poster(p, 'tr'), en0 = await poster(p, 'en');
+      OUT[`${s}/${k}/secimsiz`] = { tr_mesaj: anaMesaj(tr0.metin), en_mesaj: anaMesaj(en0.metin), hesap: tr0.hesap,
+        tr_uyari: tr0.metin.includes(UYARI_TR), en_uyari: en0.metin.includes(UYARI_EN), tr_sonuc: sonucMesaj(tr0.metin), en_sonuc: sonucMesaj(en0.metin), tr_metin: tr0.metin,
+        oncesi: /Öncesi Sismisite|Ana şok öncesi b\(t\)|M6,8 öncesi/.test(tr0.metin) || /before the M6\.8|Pre-mainshock b\(t\)/.test(en0.metin) }; }
     await ctx.close(); console.log(s, k, 'tamam');
   }
   const o = OUT, d = (ad, ok, ayr) => D.push([ad, !!ok, ok ? '' : JSON.stringify(ayr)]);
-  d('A1_F_azalma_uyari_TR', o['F/azalma'].tr_uyari, o['F/azalma'].tr_mesaj);
-  d('A1_F_azalma_uyari_EN', o['F/azalma'].en_uyari, o['F/azalma'].en_mesaj);
+  d('A1_F_azalma_uyari_TR', (o['F/azalma'].tr_sonuc || '').includes(UYARI_TR), o['F/azalma'].tr_sonuc);
+  d('A1_F_azalma_uyari_EN', (o['F/azalma'].en_sonuc || '').includes(UYARI_EN), o['F/azalma'].en_sonuc);
   d('A1_F_azalma_eski_ifade_yok', !o['F/azalma'].tr_eski, o['F/azalma'].tr_mesaj);
   d('A2_ref_azalma_eski_ifade_var', o['ref/azalma'].tr_eski && !o['ref/azalma'].tr_uyari, o['ref/azalma'].tr_mesaj);
   for (const k of ['sabit', 'artis']) {
-    d(`N1_F_${k}_uyari_yok`, !o[`F/${k}`].tr_uyari && !o[`F/${k}`].en_uyari, o[`F/${k}`].tr_mesaj);
-    d(`N1_F_${k}_mesaj_ref_ile_ayni`, o[`F/${k}`].tr_mesaj && o[`F/${k}`].tr_mesaj === o[`ref/${k}`].tr_mesaj && o[`F/${k}`].en_mesaj === o[`ref/${k}`].en_mesaj, [o[`F/${k}`].tr_mesaj, o[`ref/${k}`].tr_mesaj]);
+    const v = o[`F/${k}`];
+    d(`N1_F_${k}_ana_mesajda_uyari_yok`, v.tr_sonuc && v.en_sonuc && !v.tr_sonuc.includes(UYARI_TR) && !v.en_sonuc.includes(UYARI_EN), [v.tr_sonuc, v.en_sonuc]);
+    d(`N1_F_${k}_ana_mesajda_azalma_yok`, !/azalma|azaldı|decrease/i.test((v.tr_sonuc || '') + (v.en_sonuc || '')), [v.tr_sonuc, v.en_sonuc]);
   }
-  d('N1_sabit_mesaj_degisim_yok', (o['F/sabit'].tr_mesaj || '').includes(YOK_TR), o['F/sabit'].tr_mesaj);
-  d('N1_artis_mesaj_artti', (o['F/artis'].tr_mesaj || '').includes(ARTIS_TR), o['F/artis'].tr_mesaj);
+  d('N1_sabit_sonuc_degisim_yok', /Ana şok öncesi b\(t\): [^▪]*%95 belirsizliği aşan değişim yok/.test(o['F/sabit'].tr_metin), (o['F/sabit'].tr_metin.match(/Ana şok öncesi b\(t\):[^▪]*/) || [])[0]);
+  d('N1_artis_sonuc_artis', /Ana şok öncesi b\(t\): [^▪]*döneminde artış/.test(o['F/artis'].tr_metin), (o['F/artis'].tr_metin.match(/Ana şok öncesi b\(t\):[^▪]*/) || [])[0]);
+  for (const k of Object.keys(KAT)) {
+    const s0 = o[`F/${k}/secimsiz`];
+    d(`S1_${k}_secimsiz_oncesi_yorumu_yok`, s0 && !s0.oncesi && s0.tr_sonuc && !s0.tr_sonuc.includes(UYARI_TR) && !/öncesi/.test(s0.tr_sonuc), s0 && [s0.tr_sonuc, s0.en_sonuc]);
+    d(`S2_${k}_hesap_secimli_secimsiz_ayni`, s0 && JSON.stringify(s0.hesap) === JSON.stringify(o[`F/${k}`].hesap), s0 && [s0.hesap, o[`F/${k}`].hesap]);
+  }
+  // S3 (2026-12-12): harita yıldızı, alt yazısı ve lejantı seçimle tutarlı — seçimliyse "ana şok", seçimsizse "en büyük olay"
+  for (const k of Object.keys(KAT)) {
+    const v = o[`F/${k}`], s0 = o[`F/${k}/secimsiz`];
+    d(`S3_${k}_secimli_alt_yazi_ana_sok`, /Yıldız: ana şok \(M6,8/.test(v.tr_metin) && !/Yıldız: en büyük olay/.test(v.tr_metin), (v.tr_metin.match(/Yıldız: [^)]*\)/) || [])[0]);
+    d(`S3_${k}_secimsiz_alt_yazi_en_buyuk_olay`, s0 && /Yıldız: en büyük olay \(M6,8/.test(s0.tr_metin) && !/Yıldız: ana şok/.test(s0.tr_metin), s0 && (s0.tr_metin.match(/Yıldız: [^)]*\)/) || [])[0]);
+  }
+  d('S0_F_secim_arayuzu_var', Object.keys(KAT).every(k => o[`F/${k}`].secimVar), Object.keys(KAT).map(k => o[`F/${k}`].secimVar));
   for (const k of Object.keys(KAT)) d(`H1_${k}_hesaplar_ref_ile_ayni`, JSON.stringify(o[`F/${k}`].hesap) === JSON.stringify(o[`ref/${k}`].hesap), [o[`F/${k}`].hesap, o[`ref/${k}`].hesap]);
   d('Q1_azalma_kosulu_dogru', o['F/azalma'].kosul && o['F/azalma'].kosul.sig === true && o['F/azalma'].kosul.up === false, o['F/azalma'].kosul);
   d('Q1_artis_kosulu_yanlis', o['F/artis'].kosul && !(o['F/artis'].kosul.sig === true && !o['F/artis'].kosul.up), o['F/artis'].kosul);

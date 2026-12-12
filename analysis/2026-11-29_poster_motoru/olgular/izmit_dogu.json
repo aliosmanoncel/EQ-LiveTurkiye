@@ -1,21 +1,16 @@
 {
- "olusturma": "2026-11-29T06:17:09.970Z",
  "bolge": {
+  "ad": "İzmit-doğu",
   "bbox": [
    39.56,
    41.83,
    28.96,
    32.22
   ],
-  "ad": "İzmit-doğu",
   "kimlik": "izmit_dogu"
  },
  "katalog": {
   "kaynak": "Tarihsel Katalog (ISC+EMSC, statik)",
-  "kaynakSayim": {
-   "EMSC": 2176,
-   "ISC": 90
-  },
   "N": 2266,
   "t0": "1939-09-15T23:16:24.000Z",
   "t1": "2026-09-10T00:20:41.300Z",
@@ -30,36 +25,9 @@
    "ms": 6
   },
   "mwDonusumlu": 181,
-  "analizKatalogu": {
-   "tr": "",
-   "en": ""
-  },
   "gk74": false,
   "fikstur": "scripts/fixtures/gk74_ctx_izmit_dogu_catalog.json",
   "sha256": "dfe2c9cc62702bc3968526032fcd85309ae78a25155133e8b13309422682c5e6"
- },
- "mc": {
-  "deger": 3.2,
-  "yontem": "maksimum eğrilik + 0,2"
- },
- "gr": {
-  "b": 0.9511,
-  "lo": 0.9006,
-  "hi": 1.0108,
-  "n": 1162,
-  "gof": 90.8892
- },
- "bt": {
-  "N": 100,
-  "adim": 10,
-  "damga": "mean",
-  "nPencere": 107,
-  "bOrt": 1.1686,
-  "bSon": 0.8368,
-  "ilkPencereT0": "1939-09-15T23:16:24.000Z",
-  "sonPencereT1": "2026-06-20T18:32:26.380Z",
-  "nPencereOncesi": 0,
-  "ilkPencereT1": "1998-10-22T23:47:21.800Z"
  },
  "kaynakDonem": {
   "EMSC": {
@@ -73,50 +41,43 @@
    "t1": "1997-10-24T00:11:12.600Z"
   }
  },
- "anaSok": {
+ "donemler": {
+  "analiz": {
+   "t0": "1939-09-15T23:16:24.000Z",
+   "t1": "2026-08-19T14:43:46.530Z"
+  },
+  "grafik": {
+   "t0": "1939-09-15T23:16:24.000Z",
+   "t1": "2026-09-10T00:20:41.300Z"
+  }
+ },
+ "mc": {
+  "deger": 3.2
+ },
+ "gr": {
+  "b": 0.9511,
+  "lo": 0.9006,
+  "hi": 1.0108,
+  "n": 1162
+ },
+ "bt": {
+  "N": 100,
+  "adim": 10,
+  "damga": "mean",
+  "nPencere": 107,
+  "ilkPencereT0": "1939-09-15T23:16:24.000Z",
+  "ilkPencereT1": "1998-10-22T23:47:21.800Z"
+ },
+ "anaSok": null,
+ "refOlay": {
   "t": "1967-07-22T16:56:58.363Z",
   "m": 7.4,
-  "mtype": "MW",
-  "magAsil": 7.4,
-  "mwYontem": "native",
-  "yer": "Turkey",
-  "lat": 40.6575,
-  "lon": 30.7001
+  "secili": false
  },
- "once": {
-  "nOlayMc": 7,
-  "nPencere": 0,
-  "yetersiz": true
- },
- "sonra": {
-  "nPencere": 106,
-  "ilk": {
-   "t": "1989-06-16T03:27:59.422Z",
-   "t0": "1967-07-22T18:08:37.834Z",
-   "t1": "1999-05-27T16:31:11.400Z",
-   "b": 0.5999,
-   "lo": 0.4884,
-   "hi": 0.7248
-  },
-  "son": {
-   "t": "2022-04-23T03:33:59.686Z",
-   "t0": "2017-07-25T15:21:12.800Z",
-   "t1": "2026-06-20T18:32:26.380Z",
-   "b": 0.8368,
-   "lo": 0.6821,
-   "hi": 1.013
-  },
-  "oncekiSon": null,
-  "fark": null,
-  "anlamli": null,
-  "ilkPencereGun": 11631.9323
- },
+ "once": null,
+ "sonra": null,
  "tasma": {
-  "n": 0,
-  "bClean": null,
-  "nClean": 0,
-  "tEarly": null,
-  "t0Early": null
+  "n": 0
  },
  "buyukler": [
   {

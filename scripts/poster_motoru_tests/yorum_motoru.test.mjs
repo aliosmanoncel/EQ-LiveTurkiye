@@ -1,48 +1,56 @@
-// Testler: Bilimsel Yorum Motoru (lab/poster-motoru/yorum_motoru.mjs). Girdi: sitenin hesaplarından çıkarılmış olgular
-// (analysis/2026-11-29_poster_motoru/olgular/*.json; scripts/tarayici/poster_olgular.js) ve yapay olgular.
-// Kullanım (depo kökünde): node scripts/poster_motoru_tests/yorum_motoru.test.mjs
+// Testler: Bilimsel Yorum Motoru (lab/poster-motoru/yorum_motoru.mjs), Aşama 2. Girdi: sitenin KENDİ posterOlgular() fonksiyonundan
+// çıkarılmış olgular (analysis/2026-11-29_poster_motoru/olgular/<bölge>.json = ana şok seçilmedi; <bölge>_anasok.json = kullanıcı seçti;
+// scripts/tarayici/poster_olgular.js) ve yapay değişiklikler. Kullanım (depo kökünde): node scripts/poster_motoru_tests/yorum_motoru.test.mjs
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
-import { yorumla, yasakliIddiaDenetimi, ESIK } from '../../lab/poster-motoru/yorum_motoru.mjs';
+import { yorumla, yasakliIddiaDenetimi, anaSokAdaylari, ESIK } from '../../lab/poster-motoru/yorum_motoru.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const O = nm => JSON.parse(fs.readFileSync(path.join(ROOT, 'analysis/2026-11-29_poster_motoru/olgular', nm + '.json'), 'utf8'));
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('ok  ', m); } else { fail++; console.log('FAIL', m); } };
-const has = (r, k) => r.kurallar.includes(k), txt = r => [r.baslik, r.altBaslik, r.giris, r.anaMesaj, ...r.sonuclar.map(x => x.metin), ...r.veriYontem.map(x => x.metin)].join('\n');
+const has = (r, k) => r.kurallar.includes(k);
+const txt = r => [r.baslik, r.altBaslik, r.giris, r.anaMesaj, ...r.sonuclar.flatMap(x => [x.kisa, x.uzun]), ...r.veriYontem.flatMap(x => [x.kisa, x.uzun])].join('\n');
+const BOLGE = ['adiyaman', 'izmit_dogu', 'van_bati', 'saimbeyli'];
 
-// 1. Dört bölge × iki dil: yasaklı iddia yok, deterministik, başlıkta "öncesi" çerçevesi ve EMSC büyük harfli yer adı yok
-for (const nm of ['adiyaman', 'izmit_dogu', 'van_bati', 'saimbeyli']) for (const dil of ['tr', 'en']) {
-  const o = O(nm), r = yorumla(o, dil), r2 = yorumla(JSON.parse(JSON.stringify(o)), dil);
-  ok(r.denetim.temiz && JSON.stringify(r) === JSON.stringify(r2) && !/Öncesi|before the M/i.test(r.baslik) && !/[A-Z]{4,} TURKEY/.test(r.baslik),
-    `${nm}/${dil}: yasaklı iddia yok, deterministik, başlık bölge-merkezli (${r.kurallar.join(', ')})`);
+// 1. 4 bölge × 2 senaryo × 2 dil: yasaklı iddia yok; deterministik; başlık/giriş nötr (kararı 1); kısa ≤ uzun (kararı 4); kural kimlikleri tekil
+for (const nm of BOLGE) for (const sen of ['', '_anasok']) for (const dil of ['tr', 'en']) {
+  const o = O(nm + sen), r = yorumla(o, dil), r2 = yorumla(JSON.parse(JSON.stringify(o)), dil);
+  ok(r.denetim.temiz && JSON.stringify(r) === JSON.stringify(r2) && !/Öncesi|before the M|precursor|öncül/i.test(r.baslik + r.altBaslik) && !/anlamlı bir değişim ya da hızlanma|significant change or acceleration/.test(r.giris)
+    && r.sonuclar.every(x => x.kisa.length <= x.uzun.length) && new Set(r.kurallar).size === r.kurallar.length,
+    `${nm}${sen}/${dil}: denetim temiz, deterministik, nötr başlık/giriş, kısa ≤ uzun (${r.sonuclar.map(x => x.kural).join(' → ')})`);
 }
-// 2. Adıyaman: A + B + C; ana mesaj kullanıcının onayladığı ifade (#43)
-{ const r = yorumla(O('adiyaman'), 'tr'), e = yorumla(O('adiyaman'), 'en');
-  ok(has(r, 'K5-A-azalma') && has(r, 'K6-B-artci') && has(r, 'K7-C-tasma'), 'Adıyaman: Durum A, B, C tetiklendi');
-  ok(r.anaMesaj === 'M7,8 öncesi dönemde uzun süreli b-değeri azalması gözlenmiştir (öncül deprem göstergesi olarak yorumlanmamalıdır).', 'Adıyaman TR ana mesaj = onaylı ifade');
-  ok(e.anaMesaj === 'In the period before the M7.8 mainshock, a long-term b-value decrease was observed (not to be interpreted as an earthquake precursor).', 'Adıyaman EN ana mesaj = #43 ifadesi');
-  ok(/fiziksel kökeni, katalog tamlığı ve büyüklük türü değişimleri açısından ayrıca değerlendirilmelidir/.test(txt(r)) && /Artçı deprem kümelenmesi ve küçük olayların eksik kaydedilmesi/.test(txt(r)) && /öncül deprem göstergesi olarak yorumlanmamalıdır/.test(r.sonuclar.find(x => x.kural === 'K7-C-tasma').metin), 'Adıyaman: Durum A/B/C metinleri kullanıcı önerisiyle');
-  const o = O('adiyaman'); ok(txt(r).includes(String(o.tasma.n) + ' pencere') && txt(r).includes(o.gr.b.toFixed(2).replace('.', ',')), 'Adıyaman: sayılar olgulardan (taşma sayısı, b)'); }
-// 3. İzmit: öncesi yetersiz → A yok, öncül/azalma iddiası yok
-{ const r = yorumla(O('izmit_dogu'), 'tr');
-  ok(has(r, 'K8-once-yetersiz') && !has(r, 'K5-A-azalma') && !/azalma gözlenmiştir/.test(txt(r)) && /yetersiz/.test(r.anaMesaj), `İzmit: ana şok öncesi yetersiz (${O('izmit_dogu').once.nOlayMc} olay < ${ESIK.enAzOnceOlay}); A üretilmedi`); }
-// 4. Van: anlamlı ARTIŞ → A değil; ölçek notu (Ms → Mw)
-{ const r = yorumla(O('van_bati'), 'tr');
-  ok(has(r, 'K5-artis') && !has(r, 'K5-A-azalma') && has(r, 'K9-olcek') && /Ms 7,3/.test(txt(r)), 'Van: artış kuralı, A yok; Ms 7,3 → Mw ölçek notu'); }
-// 5. Yapay: nedensel damga → C yok; ana şok yok → A/B/C/K8 yok; anlamsız fark → değişim yok
-{ const o = O('adiyaman'); o.bt.damga = 'end'; ok(!has(yorumla(o, 'tr'), 'K7-C-tasma'), 'nedensel damga: Durum C yok');
-  const p = O('adiyaman'); p.anaSok = null; p.once = null; p.sonra = null; p.tasma = null; const r = yorumla(p, 'tr');
-  ok(!['K5-A-azalma', 'K6-B-artci', 'K7-C-tasma', 'K8-once-yetersiz'].some(k => has(r, k)) && /betimleyici/.test(r.anaMesaj) && r.denetim.temiz, 'ana şok yok: A/B/C/K8 yok, ana mesaj betimleyici');
-  const q = O('adiyaman'); q.once.anlamli = false; const rq = yorumla(q, 'tr'); ok(has(rq, 'K5-degisim-yok') && !has(rq, 'K5-A-azalma') && !/azalma/.test(rq.anaMesaj), 'anlamsız fark: A yok, "değişim yok"');
-  const s = O('adiyaman'); s.once.yil = 1.2; ok(!/uzun süreli/.test(yorumla(s, 'tr').anaMesaj), `kısa dönem (< ${ESIK.uzunSureYil} yıl): "uzun süreli" yazılmaz`);
+// 2. Ana şok seçilmedi (kararı 3): ana şok bulgusu yok; bölgesel, betimleyici; C yine uyarır ama "en büyük olay" der
+for (const nm of BOLGE) { const o = O(nm), r = yorumla(o, 'tr');
+  ok(o.anaSok === null && !['K5-A-azalma', 'K5-artis', 'K5-degisim-yok', 'K6-B-artci', 'K8-once-hesaplanamadi', 'K9-olcek'].some(k => has(r, k)) && /^Bölgesel/.test(r.altBaslik) && /betimleyici/.test(r.anaMesaj) && !/ana şok/i.test(r.anaMesaj + r.altBaslik + r.giris),
+    `${nm} seçimsiz: ana şok bulgusu yok, bölgesel/betimleyici; ana mesaj: ${r.anaMesaj}`); }
+{ const r = yorumla(O('adiyaman'), 'tr'), c = r.sonuclar.find(x => x.kural === 'K7-C-tasma');
+  ok(c && /bölgenin en büyük olayını \(M7,8, 6 Şubat 2023\)/.test(c.uzun) && !/ana şok/.test(c.uzun) && /yorumlanmamalıdır/.test(c.kisa), 'Adıyaman seçimsiz: Durum C "bölgenin en büyük olayı" diye anar, kısa metin de uyarır'); }
+// 3. Ana şok seçildi: Adıyaman A + C + B, onaylı ana mesaj; C "ana şok" der
+{ const r = yorumla(O('adiyaman_anasok'), 'tr'), e = yorumla(O('adiyaman_anasok'), 'en');
+  ok(has(r, 'K5-A-azalma') && has(r, 'K6-B-artci') && has(r, 'K7-C-tasma') && /M7,8 ana şokunu/.test(r.sonuclar.find(x => x.kural === 'K7-C-tasma').uzun), 'Adıyaman seçili: A, B, C; C "M7,8 ana şokunu"');
+  ok(r.anaMesaj === 'M7,8 öncesi dönemde uzun süreli b-değeri azalması gözlenmiştir (öncül deprem göstergesi olarak yorumlanmamalıdır).' && e.anaMesaj === 'In the period before the M7.8 mainshock, a long-term b-value decrease was observed (not to be interpreted as an earthquake precursor).', 'Adıyaman seçili: TR/EN ana mesaj = onaylı ifade (#43)');
+  ok(/Kullanıcının seçtiği ana şok: M7,8, 6 Şubat 2023/.test(r.altBaslik) && /fiziksel kökeni, katalog tamlığı ve büyüklük türü değişimleri açısından ayrıca değerlendirilmelidir/.test(txt(r)) && /Artçı deprem kümelenmesi ve küçük olayların eksik kaydedilmesi/.test(txt(r)), 'Adıyaman seçili: alt satır seçimi belirtir; Durum A/B metinleri');
+  ok(r.sonuclar.map(x => x.kural).join(',') === 'K5-A-azalma,K7-C-tasma,K6-B-artci,S-sinirliliklar', `Adıyaman seçili sıra: ${r.sonuclar.map(x => x.kural).join(' → ')}`); }
+// 4. İzmit seçili: 1967 olayı seyrek dönemde → karşılaştırma yapılamadı; Van seçili: artış (A değil), ölçek notu
+{ const r = yorumla(O('izmit_dogu_anasok'), 'tr');
+  ok(has(r, 'K8-once-hesaplanamadi') && !has(r, 'K5-A-azalma') && /seyrek kayıt döneminde/.test(r.altBaslik) && /yetersiz/.test(r.anaMesaj), `İzmit seçili: ${r.sonuclar[0].kisa}`); }
+{ const r = yorumla(O('van_bati_anasok'), 'tr');
+  ok(has(r, 'K5-artis') && !has(r, 'K5-A-azalma') && has(r, 'K9-olcek') && /Ms 7,3/.test(r.sinirliliklar.find(x => x.kural === 'K9-olcek').metin), 'Van seçili: artış kuralı, A yok; Ms 7,3 ölçek notu'); }
+// 5. Eşik altı veri (kararı 2): sonuç sınırlılık notuyla sunulur
+{ const o = O('adiyaman_anasok'); o.once.nOlayMc = 120; const r = yorumla(o, 'tr'), a = r.sonuclar.find(x => x.kural === 'K5-A-azalma');
+  ok(has(r, 'K8-once-az') && a && /Eşik altı veri: öncesinde yalnız 120 olay \(< 150\); sonuç sınırlıdır/.test(a.kisa) && /sınırlıdır/.test(a.uzun), 'eşik altı (120 < 150 olay): A sunulur, sınırlılık notuyla'); }
+// 6. Dönemler (kararı 5): başlık = analiz dönemi; Dönemler maddesi katalog / analiz / Şekil 3 / yoğun kayıt ayrımını verir
+{ const o = O('adiyaman'), r = yorumla(o, 'tr'), d = r.veriYontem[0];
+  ok(/\(1905–2026\)$/.test(r.baslik) && d.kural === 'K2-donem' && /katalog 1905–2026; analiz 1905–2026; Şekil 3 1905–2026; yoğun kayıt 1998–2026 \(EMSC\)/.test(d.kisa) && has(r, 'S5-erken'),
+    `dönemler: ${d.kisa}`); }
+{ const o = O('adiyaman'); o.donemler.analiz = { t0: '1998-01-25T00:00:00Z', t1: '2026-08-28T00:00:00Z' }; ok(/\(1998–2026\)$/.test(yorumla(o, 'tr').baslik), 'başlık analiz dönemini izler (yapay 1998–2026)'); }
+// 7. Yapay: nedensel damga → C yok; anlamsız fark → değişim yok; kısa dönem → "uzun süreli" yok; ad yoksa koordinat
+{ const o = O('adiyaman_anasok'); o.bt.damga = 'end'; ok(!has(yorumla(o, 'tr'), 'K7-C-tasma'), 'nedensel damga: Durum C yok');
+  const q = O('adiyaman_anasok'); q.once.anlamli = false; const rq = yorumla(q, 'tr'); ok(has(rq, 'K5-degisim-yok') && !/azalma/.test(rq.anaMesaj), 'anlamsız fark: "değişim yok", ana mesajda azalma yok');
+  const s = O('adiyaman_anasok'); s.once.yil = 1.2; ok(!/uzun süreli/.test(yorumla(s, 'tr').anaMesaj), `kısa dönem (< ${ESIK.uzunSureYil} yıl): "uzun süreli" yazılmaz`);
   const t = O('adiyaman'); t.bolge.ad = null; ok(/°K/.test(yorumla(t, 'tr').baslik) && /°N/.test(yorumla(t, 'en').baslik), 'bölge adı yoksa başlıkta koordinat'); }
-// 5b. Sıra: bulgular ve uyarılar önce, sınırlılıklar sonra; veri/Mc Sonuçlar'da yok; kural kimlikleri tekil
-{ const r = yorumla(O('adiyaman'), 'tr'), k = r.sonuclar.map(x => x.kural);
-  ok(k.join(',') === 'K5-A-azalma,K7-C-tasma,K6-B-artci,S-sinirliliklar' && r.veriYontem.map(x => x.kural).join(',') === 'K2-veri,K3-mc-b', `Adıyaman sıra: ${k.join(' → ')}`);
-  ok(['adiyaman', 'izmit_dogu', 'van_bati', 'saimbeyli'].every(n => { const q = yorumla(O(n), 'tr').kurallar; return new Set(q).size === q.length; }), 'kural kimlikleri tekil'); }
-// 5c. Dönem: seyrek erken ISC kayıtları başlığı uzatmaz; sınırlılık olarak yazılır
-{ const r = yorumla(O('adiyaman'), 'tr'); ok(/\(1998–2026\)$/.test(r.baslik) && r.kurallar.includes('S5-erken') && /1905–1997 arasında yalnız 79 seyrek kayıt \(ISC\)/.test(txt(r)), `başlık dönemi 1998–2026; S5: ${r.sinirliliklar.find(x => x.kural === 'S5-erken').metin}`); }
-// 5d. İzmit: en büyük olay (1967) seyrek dönemde → alt satır ve K8 bunu söyler; başlık dönemiyle çelişki yok
-{ const r = yorumla(O('izmit_dogu'), 'tr'); ok(/bu dönemden önce, seyrek kayıt döneminde/.test(r.altBaslik) && /seyrek kayıt döneminde yer alır/.test(r.sonuclar[0].metin) && !/içerdiğinden/.test(r.giris), `İzmit alt satır: ${r.altBaslik}`); }
-// 6. Yasaklı iddia denetimi kendisi
+// 8. Aday listesi: en büyük olaylar, hiçbiri otomatik seçilmez (yalnız liste)
+{ const A = anaSokAdaylari([{ time: '2020-01-01T00:00:00Z', mag: 5.1 }, { time: '2021-01-01T00:00:00Z', mag: 6.2, mw: 6.4 }, { time: '2019-01-01T00:00:00Z', mag: 4 }, { time: null, mag: 9 }], 2);
+  ok(A.length === 2 && A[0].m === 6.4 && A[1].m === 5.1, 'aday listesi: Mw öncelikli büyüklük sırası, zamansız olay yok'); }
+// 9. Yasaklı iddia denetimi
 { const v = [['Bu b düşüşü depremin öncülüdür.', 'tr', false], ['Bu sonuçlar öncül deprem göstergesi olarak yorumlanmamalıdır.', 'tr', true], ['Düşük b gerilim birikimine işaret eder.', 'tr', false],
     ['Ana şok b düşüşüne neden olmuştur.', 'tr', false], ['The decrease is a precursor.', 'en', false], ['not to be interpreted as an earthquake precursor.', 'en', true], ['This predicts the next event.', 'en', false]];
   ok(v.every(([m, d, beklenen]) => yasakliIddiaDenetimi(m, d).temiz === beklenen), 'yasaklı iddia denetimi: 7/7 örnek (olumsuzlama ayrımı)'); }
