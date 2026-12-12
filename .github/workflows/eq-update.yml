@@ -6,7 +6,12 @@ on:
   workflow_dispatch:        # Manuel tetikleme (GitHub UI'dan)
 
 permissions:
-  contents: write           # commit + push için gerekli
+  contents: write           # dal push için gerekli
+  pull-requests: write      # 2026-12-12: "Protect main" → güncelleme saatlik PR ile alınır (scripts/otomatik_pr.sh)
+
+concurrency:
+  group: eq-update          # saatlik çalıştırmalar üst üste binmez
+  cancel-in-progress: false
 
 jobs:
   update:
@@ -82,17 +87,19 @@ jobs:
       - name: hazard PNG (Delaunay triangülasyon → imageOverlay)
         run: pip install scipy pillow matplotlib && python scripts/build_hazard_triangulation.py
 
-      - name: Değişiklik varsa commit et
+      - name: Canlı veri doğrulaması (yapısal; kalırsa PR açılmaz)
+        run: python scripts/canli_veri_dogrula.py data | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+
+      - name: Değişiklik varsa saatlik PR ile ana dala al (doğrulama geçti)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name  "eq-bot"
           git config user.email "eq-bot@users.noreply.github.com"
-          git add data/eq_hour.json data/eq_daily.json data/eq_week.json data/eq_month.json data/eq_annual.json data/hazard_grid.json data/hazard_triangulation.png data/hazard_triangulation_meta.json
-          git add data/eq_hour_afad.json data/eq_daily_afad.json data/eq_week_afad.json data/eq_month_afad.json || true
-          git add data/eq_hour_usgs.json data/eq_daily_usgs.json data/eq_week_usgs.json data/eq_month_usgs.json data/eq_annual_usgs.json || true
-          if git diff --cached --quiet; then
-            echo "Yeni veri yok, commit atlanıyor."
-          else
-            COUNT=$(python -c "import json; total=sum(json.load(open(f))['count'] for f in ['data/eq_hour.json','data/eq_daily.json','data/eq_week.json','data/eq_month.json','data/eq_annual.json']); print(total)")
-            git commit -m "🌍 Otomatik deprem güncellemesi — ${COUNT} olay ($(date -u '+%Y-%m-%d %H:%M') UTC)"
-            git push
-          fi
+          for f in data/eq_hour_afad.json data/eq_daily_afad.json data/eq_week_afad.json data/eq_month_afad.json data/eq_hour_usgs.json data/eq_daily_usgs.json data/eq_week_usgs.json data/eq_month_usgs.json data/eq_annual_usgs.json; do [ -f "$f" ] || echo "Uyarı: $f yok"; done
+          COUNT=$(python -c "import json; total=sum(json.load(open(f))['count'] for f in ['data/eq_hour.json','data/eq_daily.json','data/eq_week.json','data/eq_month.json','data/eq_annual.json']); print(total)")
+          ZAMAN=$(date -u '+%Y-%m-%d %H:%M'); DAL="otomatik/canli-$(date -u '+%Y%m%d-%H%M')"
+          bash scripts/otomatik_pr.sh "$DAL" "🌍 Otomatik deprem güncellemesi — ${COUNT} olay (${ZAMAN} UTC)" "🌍 Canlı deprem verisi — ${ZAMAN} UTC (otomatik)" hayır \
+            data/eq_hour.json data/eq_daily.json data/eq_week.json data/eq_month.json data/eq_annual.json data/hazard_grid.json data/hazard_triangulation.png data/hazard_triangulation_meta.json \
+            $(ls data/eq_hour_afad.json data/eq_daily_afad.json data/eq_week_afad.json data/eq_month_afad.json data/eq_hour_usgs.json data/eq_daily_usgs.json data/eq_week_usgs.json data/eq_month_usgs.json data/eq_annual_usgs.json 2>/dev/null)
