@@ -1,0 +1,33 @@
+name: FTLS referans uygulaması (Aşama 1, Python)
+
+# Yalnız scripts/ftls/ ve bu dosya değişince çalışır. index.html, Omori–Utsu,
+# b(t), Mc ve diğer hesaplar bu iş akışından etkilenmez.
+on:
+  pull_request:
+    paths:
+      - 'scripts/ftls/**'
+      - 'scripts/decluster_gk74.py'
+      - '.github/workflows/ftls-referans.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/ftls/**'
+      - 'scripts/decluster_gk74.py'
+      - '.github/workflows/ftls-referans.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ftls:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Bagimliliklar
+        run: pip install numpy pytest seismostats==1.0.1
+      - name: Birim + yapay katalog testleri
+        run: python -m pytest -q -p no:cacheprovider scripts/ftls
