@@ -6187,8 +6187,13 @@ async function exportPosterAGU(scale, evt, bicim) {
     const sig = bCiDiffSig(l, f); return { pre, f, l, mn, sig, up: l.b > f.b, nInc }; })();
   const autoMsg = MSX && !qcFlag ? (() => { const parts = [];
     if (AMR_ON) parts.push(AP.pK <= 0.05 ? L(`AMR kümelenmiş rastgele kataloglardan ayırt edilebiliyor (p = ${DC(AP.pK.toFixed(3))})`, `AMR distinguishable from clustered random catalogues (p = ${AP.pK.toFixed(3)})`) : L(`istatistiksel olarak saptanabilir AMR yok (p = ${DC(AP.pK.toFixed(3))})`, `no statistically detectable AMR (p = ${AP.pK.toFixed(3)})`));
-    if (PRE && PRE.sig !== null) parts.push(PRE.sig ? (PRE.up ? L('b-değeri %95 belirsizliği aşacak biçimde arttı (azalma yok)', 'b-value increased beyond the 95% uncertainty (no decrease)') : L('b-değeri %95 belirsizliği aşacak biçimde azaldı', 'b-value decreased beyond the 95% uncertainty')) : L('%95 belirsizliği aşan b-değeri değişimi yok', 'no b-value change beyond the 95% uncertainty'));
+    // 2026-11-29 (kullanıcı kararı): anlamlı b AZALMASI ana mesajda öncül gösterge gibi okunmasın. İlk ↔ son ana şok öncesi pencere
+    // karşılaştırması uzun dönemli bir değişimdir; büyüklük türü ve tamlık değişimlerinden etkilenebilir (P3 raporu). Metin kullanıcının onayladığı ifadedir.
+    const bDown = !!(PRE && PRE.sig === true && !PRE.up);
+    if (PRE && PRE.sig !== null && !bDown) parts.push(PRE.sig ? (PRE.up ? L('b-değeri %95 belirsizliği aşacak biçimde arttı (azalma yok)', 'b-value increased beyond the 95% uncertainty (no decrease)') : L('b-değeri %95 belirsizliği aşacak biçimde azaldı', 'b-value decreased beyond the 95% uncertainty')) : L('%95 belirsizliği aşan b-değeri değişimi yok', 'no b-value change beyond the 95% uncertainty'));
+    if (bDown) parts.push(L('uzun süreli b-değeri azalması gözlenmiştir (öncül deprem göstergesi olarak yorumlanmamalıdır)', 'a long-term b-value decrease was observed (not to be interpreted as an earthquake precursor)'));
     if (!parts.length) return '';
+    if (bDown) return L(`M${DC(MSX.m.toFixed(1))} öncesi dönemde ${parts.join('; ')}.`, `In the period before the M${MSX.m.toFixed(1)} mainshock, ${parts.join('; ')}.`);
     return L(`M${DC(MSX.m.toFixed(1))} öncesinde ${parts.join('; ')}.`, `Before the M${MSX.m.toFixed(1)} mainshock: ${parts.join('; ')}.`); })() : '';
   const msg = posterVal('posterMessage', '') || autoMsg || (qcFlag ? (mcFlag
     ? L('Tamlık eşikleri veri Mc\'sinin altında; b ve oranlar yeniden çalıştırmayla doğrulanmalıdır.', 'Completeness thresholds lie below the data Mc; verify b and rates by re-running.')
