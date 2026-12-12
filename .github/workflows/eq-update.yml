@@ -92,6 +92,7 @@ jobs:
         shell: bash
 
       - name: Değişiklik varsa saatlik PR ile ana dala al (doğrulama geçti)
+        if: github.ref == 'refs/heads/main'   # yalnız ana daldan (zamanlanmış/elle) çalışmada; başka dallardaki tetiklemeler PR açmaz
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
