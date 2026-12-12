@@ -15565,7 +15565,12 @@ const P30 = (() => {
   const pLam = (lam, T = T_YIL) => 1 - Math.exp(-T * lam);
 
   // olaylar: [{t (saniye), lat, lon, mag}], bitis: saniye, mcBolge: dosyanın Mc'si, kapsam: {minlat,...} veya null
-  function hesapla(olaylar, lat, lon, bitis, mcBolge, kapsam, katalogTam = true) {
+  const BAYAT_GUN = 2;
+  // Veri yaşı (gün) BAYAT_GUN'u aşarsa değer gösterilmez: eski veri güncelmiş gibi sunulmaz.
+  const bayatMi = (bitis, simdi) => (simdi - bitis) / 86400 > BAYAT_GUN;
+  function hesapla(olaylar, lat, lon, bitis, mcBolge, kapsam, katalogTam = true, simdi = null) {
+    if (simdi !== null && bayatMi(bitis, simdi))
+      return { durum: 'VERİ GÜNCEL DEĞİL', neden: `katalog ${((simdi - bitis) / 86400).toFixed(1)} gündür güncellenmedi (sınır ${BAYAT_GUN} gün)`, merkez: [lat, lon], tBit: bitis };
     if (kapsam) { const dlat = R_KM / 111.32, dlon = R_KM / (111.32 * Math.max(1e-6, Math.cos(lat * Math.PI / 180)));
       if (!(kapsam.minlat <= lat - dlat && lat + dlat <= kapsam.maxlat && kapsam.minlon <= lon - dlon && lon + dlon <= kapsam.maxlon))
         return { durum: 'KAPSAM DIŞI', neden: `${R_KM} km dairesi katalog sınırları içinde değil`, merkez: [lat, lon] }; }
@@ -15597,13 +15602,14 @@ const P30 = (() => {
   const yuzde = p => !Number.isFinite(p) ? '—' : p < 0.001 ? '< %0,1' : '%' + (p * 100).toLocaleString('tr-TR', { maximumFractionDigits: p < 0.1 ? 1 : 0 });
   const tarih = s => new Date(s * 1000).toISOString().slice(0, 10);
   function html(r, j) {
-    const not = '<div style="color:#94a3b8;font-size:.68rem;margin-top:4px">Deprem tahmini değildir. Son bir yıllık etkinlikten, b = 1 ve sabit oranlı Poisson varsayımıyla türetilen dinamik göstergedir; her güncellemede yeniden hesaplanır. 30 yıl takvimsel bir aralık değil, herhangi bir 30 yıllık süredir. <b style="color:#fbbf24">Düşük değer güvence değildir:</b> uzun süredir sessiz faylarda (sismik boşluklar) son bir yıllık etkinlik düşük olabilir; fay tabanlı uzun dönem değerlendirmeler (ör. Marmara için Parsons 2004) çok daha yüksek olasılıklar verir. Bina güvenliği için TDTH ve mühendislik değerlendirmesi esastır.</div>';
-    if (r.durum === 'KAPSAM DIŞI') return `<b style="color:#a78bfa">📈 P30 · M≥7 / 100 km / 30 yıl</b><div style="color:#94a3b8">Kapsam dışı: ${r.neden}. Bu gösterge şimdilik Türkiye ve yakın çevresi içindir.</div>${not}`;
+    const not = '<div style="color:#94a3b8;font-size:.68rem;margin-top:4px">Deprem tahmini değildir. Son bir yıllık etkinlikten, b = 1 ve sabit oranlı Poisson varsayımıyla türetilen dinamik göstergedir; her güncellemede yeniden hesaplanır. 30 yıl takvimsel bir aralık değil, herhangi bir 30 yıllık süredir. <b style="color:#fbbf24">Deprem etkinliğinin düşük olması, deprem tehlikesinin düşük olduğu anlamına gelmez.</b> Uzun süredir sessiz faylarda son bir yıllık etkinlik düşük olabilir; bu gösterge uzun dönemli bölgesel deprem tehlikesini temsil etmez. Bina güvenliği için TDTH ve mühendislik değerlendirmesi esastır.</div>';
+    if (r.durum === 'VERİ GÜNCEL DEĞİL') return `<b style="color:#a78bfa">📈 Güncel Deprem Etkinliği Göstergesi</b><div style="color:#ef4444">Veri güncel değil: ${r.neden}. Son katalog tarihi ${tarih(r.tBit)}. Eski veriyle değer gösterilmiyor.</div>${not}`;
+    if (r.durum === 'KAPSAM DIŞI') return `<b style="color:#a78bfa">📈 Güncel Deprem Etkinliği Göstergesi</b><div style="color:#94a3b8">Kapsam dışı: ${r.neden}. Bu gösterge şimdilik Türkiye ve yakın çevresi içindir.</div>${not}`;
     const renk = { 'yeterli': '#22c55e', 'düşük': '#eab308', 'güvenilir değil': '#ef4444' }[r.guven];
     const ana = r.durum === 'HESAPLANDI' ? `<span style="font-size:1.05rem;font-weight:700">${yuzde(r.p30)}</span> <span style="color:#94a3b8">(%95 aralık: ${yuzde(r.p30Aralik[0])} – ${yuzde(r.p30Aralik[1])})</span>`
       : `<span style="color:#ef4444">Hesaplanamadı</span> <span style="color:#94a3b8">(son 1 yılda M≥Mc olay yok; üst sınır ${yuzde(r.p30Aralik[1])})</span>`;
     const satir = (k, v) => `<tr><td style="color:#94a3b8;padding-right:8px">${k}</td><td>${v}</td></tr>`;
-    return `<b style="color:#a78bfa">📈 P30 · M≥7 olasılığı (100 km, herhangi bir 30 yıl)</b><div style="margin-top:3px">${ana}</div>
+    return `<b style="color:#a78bfa">📈 Güncel Deprem Etkinliği Göstergesi</b><div style="color:#94a3b8;font-size:.7rem">Son 365 günlük etkinlikten: 100 km içinde M≥7 için herhangi bir 30 yıllık Poisson olasılığı</div><div style="margin-top:3px">${ana}</div>
       <div style="margin-top:2px">Güvenilirlik: <b style="color:${renk}">${r.guven}</b> <span style="color:#94a3b8">(N = ${r.n}; ≥50 yeterli, 10–49 düşük)</span></div>
       <details style="margin-top:3px"><summary style="cursor:pointer;color:#94a3b8">Hesap ayrıntısı</summary><table style="font-size:.72rem;margin-top:3px">
       ${satir('Merkez', `${r.merkez[0].toFixed(2)}°, ${r.merkez[1].toFixed(2)}°`)}${satir('Yarıçap R', '100 km (sabit)')}
@@ -15619,11 +15625,11 @@ const P30 = (() => {
     let kutu = sheet.querySelector('#lpP30');
     if (!kutu) { kutu = document.createElement('div'); kutu.id = 'lpP30';
       kutu.style.cssText = 'margin-top:6px;padding-top:6px;border-top:1px solid #334;font-size:.76rem;line-height:1.35'; sheet.appendChild(kutu); }
-    kutu.innerHTML = '<span style="color:#94a3b8">📈 P30 hesaplanıyor…</span>';
+    kutu.innerHTML = '<span style="color:#94a3b8">📈 Güncel Deprem Etkinliği Göstergesi hesaplanıyor…</span>';
     yukle().then(v => { const j = v.j;
-      const r = hesapla(v.olaylar, lat, lon, v.bitis, j.mc_bolge, j.bounds || null, !(j.rapor && j.rapor.tam === false));
+      const r = hesapla(v.olaylar, lat, lon, v.bitis, j.mc_bolge, j.bounds || null, !(j.rapor && j.rapor.tam === false), Date.now() / 1000);
       kutu.innerHTML = html(r, j); })
-      .catch(() => { kutu.innerHTML = '<span style="color:#94a3b8">📈 P30: bir yıllık bölge kataloğu henüz hazır değil.</span>'; });
+      .catch(() => { kutu.innerHTML = '<span style="color:#94a3b8">📈 Güncel Deprem Etkinliği Göstergesi: bir yıllık bölge kataloğu henüz hazır değil.</span>'; });
   }
   function izle() {
     const el = document.getElementById('lpCenter'); if (!el || typeof MutationObserver === 'undefined') return false;
@@ -15634,7 +15640,7 @@ const P30 = (() => {
     return true;
   }
   if (typeof document !== 'undefined') { if (!izle()) document.addEventListener('DOMContentLoaded', izle); }
-  return { hesapla, mcMaxc, poissonGA, goster, yukle };
+  return { hesapla, bayatMi, BAYAT_GUN, mcMaxc, poissonGA, goster, yukle };
 })();
 if (typeof window !== 'undefined') window.eqP30 = P30;
 /* P30-BITIR */

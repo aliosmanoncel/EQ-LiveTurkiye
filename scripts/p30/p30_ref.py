@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-p30_ref.py — Konum merkezli dinamik Poisson olasılık göstergesi (P30) için Python referans uygulaması.
+p30_ref.py — Güncel Deprem Etkinliği Göstergesi (çalışma adı P30) için Python referans uygulaması.
+Bu gösterge uzun dönemli bölgesel deprem tehlikesini temsil etmez. Deprem etkinliğinin düşük olması,
+deprem tehlikesinin düşük olduğu anlamına gelmez.
 
 Kullanıcı tanımı (2026-12-13):
   Sabit:   b = 1, R = 100 km, M = 7, Tobs = 1 yıl (son 365 gün), T = 30 yıl (herhangi bir 30 yıllık pencere)
@@ -34,8 +36,13 @@ N_YETERLI = 50
 N_DUSUK = 10
 
 UYARI = ('Deprem tahmini değildir. Son bir yıllık deprem etkinliğinden, b = 1 ve sabit oranlı Poisson varsayımıyla '
-         'türetilen dinamik bir göstergedir; her güncellemede yeniden hesaplanır. Düşük değer güvence değildir: '
-         'sessiz faylarda (sismik boşluklar) fay tabanlı uzun dönem olasılıklar çok daha yüksek olabilir.')
+         'türetilen dinamik bir göstergedir; her güncellemede yeniden hesaplanır. Deprem etkinliğinin düşük olması, '
+         'deprem tehlikesinin düşük olduğu anlamına gelmez; gösterge uzun dönemli bölgesel tehlikeyi temsil etmez.')
+BAYAT_GUN = 2.0   # veri bundan eskiyse değer gösterilmez (eski veri güncelmiş gibi sunulmaz)
+
+
+def bayat_mi(bitis_s, simdi_s, sinir_gun=BAYAT_GUN):
+    return (simdi_s - bitis_s) / 86400.0 > sinir_gun
 
 
 def haversine_km(la1, lo1, la2, lo2):
@@ -100,11 +107,14 @@ def p_lambda(lam, T=T_YIL):
 
 
 def p30(olaylar, lat, lon, bitis_s, mc_bolge, kapsam=None, katalog_tam=True, R=R_KM, b=B, M=M_HEDEF,
-        tobs_gun=TOBS_GUN, T=T_YIL):
+        tobs_gun=TOBS_GUN, T=T_YIL, simdi_s=None):
     """olaylar: {'t': saniye (epoch), 'lat', 'lon', 'mag'} numpy dizileri. bitis_s: katalog bitiş zamanı.
     mc_bolge: tüm bölge dosyasının Mc'si (MAXC+0.2). kapsam: (minlat, maxlat, minlon, maxlon) veya None.
     Dönüş: tüm ara değerleri içeren sözlük (şeffaflık tablosu için)."""
     uyarilar = []
+    if simdi_s is not None and bayat_mi(bitis_s, simdi_s):
+        return dict(durum='VERİ GÜNCEL DEĞİL', merkez=(lat, lon), t_bit=bitis_s,
+                    neden=f'katalog {(simdi_s - bitis_s) / 86400:.1f} gündür güncellenmedi (sınır {BAYAT_GUN:g} gün)', uyari=UYARI)
     if kapsam is not None:
         dlat = R / 111.32
         dlon = R / (111.32 * max(1e-6, math.cos(math.radians(lat))))

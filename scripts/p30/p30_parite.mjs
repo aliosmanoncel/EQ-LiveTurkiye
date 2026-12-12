@@ -12,7 +12,7 @@ vm.runInContext(s.slice(a, b) + '\nglobalThis.__P30 = P30;', ctx);
 const fik = JSON.parse(fs.readFileSync(fikYol, 'utf8'));
 const out = fik.durumlar.map(d => {
   const ol = fik.olaylar.t.map((t, i) => ({ t, lat: fik.olaylar.lat[i], lon: fik.olaylar.lon[i], mag: fik.olaylar.mag[i] }));
-  const r = ctx.__P30.hesapla(ol, d.lat, d.lon, fik.bitis, fik.mc_bolge, fik.kapsam, d.tam);
+  const r = ctx.__P30.hesapla(ol, d.lat, d.lon, fik.bitis, fik.mc_bolge, fik.kapsam, d.tam, d.simdi ?? null);
   return { durum: r.durum, n: r.n ?? null, nTum: r.nTum ?? null, mc: r.mc ?? null, a: Number.isFinite(r.a) ? r.a : null,
     lam7: Number.isFinite(r.lam7) ? r.lam7 : null, p30: Number.isFinite(r.p30) ? r.p30 : null,
     p30Aralik: r.p30Aralik ?? null, guven: r.guven ?? null };

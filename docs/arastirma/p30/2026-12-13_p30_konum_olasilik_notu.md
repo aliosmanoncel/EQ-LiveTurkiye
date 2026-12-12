@@ -1,4 +1,6 @@
-# P30: Konum merkezli dinamik Poisson olasılık göstergesi
+# Güncel Deprem Etkinliği Göstergesi (çalışma adı: P30)
+
+**Temel ilke:** Deprem etkinliğinin düşük olması, deprem tehlikesinin düşük olduğu anlamına gelmez. Bu gösterge son 365 günlük etkinlikten hesaplanır ve uzun dönemli bölgesel deprem tehlikesini temsil etmez.
 
 **Tarih:** 2026-12-13. **Amaç:** sismolojinin toplumsal katkısını görünür kılmak. Vatandaş seçtiği noktanın 100 km çevresindeki güncel deprem etkinliğinden türetilen bir olasılık göstergesini, hesabın bütün ayrıntısıyla birlikte görür.
 
@@ -65,12 +67,13 @@ EMSC: 8737 olay, 73 parça, başarısız parça yok, sayfa sınırına takılan 
 | Erzincan | 120 | 4.23 | 1.70e-03 | %5.0 | %4.1–5.9 | yeterli |
 | Muğla | 217 | 4.49 | 3.07e-03 | %8.8 | %7.7–10.0 | yeterli |
 
-**Kritik değerlendirme: düşük değer güvence değildir.**
-- Parsons (2004, JGR; Zotero) Marmara bölgesi için 2004–2034 döneminde M ≥ 7 olasılığını Poisson modeliyle yaklaşık %38, zamana bağlı modelle %44 ± 18 veriyor. Murru vd. (2016) de fay tabanlı 30 yıllık olasılıklar hesaplıyor.
-- Bölge tanımları farklı olduğu için sayılar doğrudan karşılaştırılamaz. Yine de büyüklük mertebesi farkı açık: son bir yıllık etkinliğe dayanan gösterge, uzun süredir sessiz bir sismik boşlukta tehlikeyi olduğundan çok düşük gösterebilir.
+**Değerlendirme: düşük değer güvence değildir.**
+- Bu değerler, fay tabanlı uzun dönem olasılık çalışmalarıyla (ör. Marmara için Parsons 2004; Murru vd. 2016) **doğrudan karşılaştırılmamalıdır**. Bölge tanımları, veri pencereleri ve modeller farklıdır: burada 100 km daire ve son 365 günlük etkinlik, orada fay segmentleri ve yüzyıllık deprem geçmişi kullanılıyor.
+- Uzun süredir sessiz faylarda son bir yıllık etkinlik düşük olabilir; gösterge bu durumda tehlikeyi yansıtmaz. Vatandaşa düşük değer üzerinden güvence verilmemelidir.
 - Kahramanmaraş ve Malatya'daki yüksek değerler büyük ölçüde 2023 dizisinin süren artçı etkinliğini yansıtıyor.
-- Bu nedenle arayüz notuna "Düşük değer güvence değildir" uyarısı eklendi. Uyarı TDTH ve mühendislik değerlendirmesine yönlendiriyor.
-- **Öneri (karar sizin):** yayına almadan önce gösterge adını ve sunumunu, örneğin "güncel etkinlik göstergesi" olarak, değerlendirmek.
+- Arayüzde ad "Güncel Deprem Etkinliği Göstergesi" olarak değiştirildi; uyarı metni temel ilkeyi içeriyor ve TDTH ile mühendislik değerlendirmesine yönlendiriyor. Arayüzde belirli bir çalışmaya ya da bölgeye karşılaştırma yapılmıyor.
+
+**Eski veri koruması:** Katalog dosyasının bitiş zamanı 2 günden eskiyse (güncelleme başarısız olduysa) değer gösterilmez; panelde "Veri güncel değil" ve son katalog tarihi yazar. Python ve JS'de aynı kural; testli.
 
 ## 3b. Bilinen sınırlamalar
 
@@ -82,13 +85,15 @@ EMSC: 8737 olay, 73 parça, başarısız parça yok, sayfa sınırına takılan 
 
 ## 4. Testler
 
-**Python ve JS (15/15 geçti, `scripts/p30/test_p30.py`)**
+**Python ve JS (17/17 geçti, `scripts/p30/test_p30.py`)**
 - Poisson aralığı: tablo değerleri ve scipy ki-kare ile eşitlik.
 - Formül elle hesaplanmış değerle aynı.
 - T yalnız olasılığı değiştiriyor; λ₇ ve a sabit kalıyor (Tobs ≠ T).
 - 365 günden eski olaylar sayılmıyor.
 - Bilinen oranlı yapay katalogda λ₇ geri kazanılıyor; %95 aralığının kapsama oranı 0.90–0.99 arasında (200 tekrar).
 - Güvenilirlik eşikleri; sıfır olay; eksik katalog; kapsam dışı; Mc'nin bölge Mc'sinin altına düşmemesi.
+- Eski veri: 1.9 günlük veri hesaplanıyor, 2.1 günlük veri "VERİ GÜNCEL DEĞİL" (Python ve JS).
+- Arayüz metni: yeni ad var; doğrudan bölge/çalışma karşılaştırması yok; temel ilke metni var.
 - **JS ↔ Python eşitliği:** `index.html` içindeki blok Node ile çalıştırılıyor; 6 durumda a, λ₇ ve P30 göreli farkı 1e-9 altında, aralıklar 1e-6 altında.
 
 **Tarayıcı duman testi (Playwright, yapay fikstür)**
@@ -100,7 +105,8 @@ EMSC: 8737 olay, 73 parça, başarısız parça yok, sayfa sınırına takılan 
 
 ## 5. Sonraki adımlar (onay gerektirir)
 
-- Ekte önerilen **değişken R ve T** modülü (R: 25–200 km, T: 1–100 yıl): bu PR'da sabit tanım uygulandı; değişken sürüm ayrı karar.
+- **Değişken R ve T** (R: 25–200 km, T: 1–100 yıl): ayrı prototip olarak saklanacak; bu göstergenin sonuçlarıyla karıştırılmayacak.
+- **Omori–Utsu tabanlı günlük artçı etkinliği modülü** (Sındırgı örneği): ayrı hesap ve ayrı sunum olarak planlanacak.
 - Arama kutusu ("searchLocation") açılır penceresine P30 eklenmesi.
 - Kümelenmesi giderilmiş (GK74 / Reasenberg) sayımın ayrıca gösterilmesi.
 

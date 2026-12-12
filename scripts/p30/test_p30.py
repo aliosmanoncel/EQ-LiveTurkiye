@@ -119,6 +119,24 @@ def test_mc_bolgeden_kucuk_olamaz():
 
 def test_uyari_metni():
     assert 'tahmini değildir' in P.UYARI
+    assert 'tehlikesinin düşük olduğu anlamına gelmez' in P.UYARI
+
+
+def test_eski_veri_guncelmis_gibi_gosterilmez():
+    ev = yapay(3000, seed=14)
+    taze = P.p30(ev, 39.0, 35.0, BITIS, 2.2, simdi_s=BITIS + 1.9 * 86400)
+    bayat = P.p30(ev, 39.0, 35.0, BITIS, 2.2, simdi_s=BITIS + 2.1 * 86400)
+    assert taze['durum'] == 'HESAPLANDI' and math.isfinite(taze['p30'])
+    assert bayat['durum'] == 'VERİ GÜNCEL DEĞİL' and 'p30' not in bayat and 'gündür güncellenmedi' in bayat['neden']
+
+
+def test_arayuz_metni_dogrudan_karsilastirma_icermez():
+    s = open(os.path.join(KOK, 'index.html'), encoding='utf-8').read()
+    blok = s[s.index('/* P30-BASLA'):s.index('/* P30-BITIR */')]
+    assert 'Güncel Deprem Etkinliği Göstergesi' in blok
+    assert 'Parsons' not in blok and 'Marmara' not in blok
+    assert 'deprem tehlikesinin düşük olduğu anlamına gelmez' in blok
+    assert 'VERİ GÜNCEL DEĞİL' in blok and 'Date.now() / 1000' in blok
 
 
 # ── JS ↔ Python eşitliği (index.html'deki blok) ────────────────────────────
@@ -127,16 +145,19 @@ def test_js_python_esitligi(tmp_path):
     ev = {k: np.concatenate([yapay(1500, seed=11)[k], yapay(40, seed=12, lat=40.5, lon=29.0)[k],
                              yapay(5, seed=13, lat=37.0, lon=43.0, mmin=3.0)[k]]) for k in ('t', 'lat', 'lon', 'mag')}
     durumlar = [dict(lat=39.0, lon=35.0, tam=True), dict(lat=40.5, lon=29.0, tam=True), dict(lat=37.0, lon=43.0, tam=True),
-                dict(lat=38.0, lon=26.0, tam=True), dict(lat=39.0, lon=35.0, tam=False), dict(lat=33.4, lon=35.0, tam=True)]
+                dict(lat=38.0, lon=26.0, tam=True), dict(lat=39.0, lon=35.0, tam=False), dict(lat=33.4, lon=35.0, tam=True),
+                dict(lat=39.0, lon=35.0, tam=True, simdi=BITIS + 1.5 * 86400),      # taze: hesaplanır
+                dict(lat=39.0, lon=35.0, tam=True, simdi=BITIS + 3.0 * 86400)]      # bayat: değer yok
     fik = dict(olaylar={k: [float(x) for x in v] for k, v in ev.items()}, bitis=BITIS, mc_bolge=2.2,
                kapsam=dict(minlat=KAPSAM[0], maxlat=KAPSAM[1], minlon=KAPSAM[2], maxlon=KAPSAM[3]), durumlar=durumlar)
     f = tmp_path / 'fik.json'; f.write_text(json.dumps(fik))
     out = json.loads(subprocess.run(['node', os.path.join(BURADA, 'p30_parite.mjs'), os.path.join(KOK, 'index.html'), str(f)],
                                     capture_output=True, text=True, check=True).stdout)
     for d, js in zip(durumlar, out['out']):
-        py = P.p30(ev, d['lat'], d['lon'], BITIS, 2.2, kapsam=KAPSAM, katalog_tam=d['tam'])
+        py = P.p30(ev, d['lat'], d['lon'], BITIS, 2.2, kapsam=KAPSAM, katalog_tam=d['tam'], simdi_s=d.get('simdi'))
         assert js['durum'] == py['durum']
-        if py['durum'] == 'KAPSAM DIŞI':
+        if py['durum'] in ('KAPSAM DIŞI', 'VERİ GÜNCEL DEĞİL'):
+            assert js['p30'] is None and js['n'] is None
             continue
         assert js['n'] == py['n'] and js['nTum'] == py['n_tum'] and js['mc'] == pytest.approx(py['mc'])
         assert js['guven'] == py['guven']
