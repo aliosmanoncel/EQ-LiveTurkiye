@@ -5,6 +5,7 @@ on:
     - cron: '17 4 * * 1'   # Haftada bir, pazartesi 04:17 UTC (NGL MIDAS haftalık güncellenir)
   workflow_dispatch:
   push:
+    branches: [main]   # 2026-12-12: yalnız ana dal; özellik dallarındaki push veri PR'ı açmaz
     paths:
       - 'scripts/fetch_gnss_midas.py'
       - '.github/workflows/gnss-update.yml'
@@ -31,6 +32,7 @@ jobs:
       - name: Doğrulama (JSON okunur; > 1000 istasyon, 8 alan, meta.n_kept = istasyon sayısı; kalırsa PR açılmaz)
         run: python -c "import json,sys; d=json.load(open('data/gnss_midas.json')); s=d['s']; ok=len(s) > 1000 and len(d['f']) == 8 and all(len(r) == 8 for r in s) and d['meta']['n_kept'] == len(s); print('istasyon:', len(s), '| meta.n_kept:', d['meta']['n_kept']); sys.exit(0 if ok else 1)"
       - name: Değişiklik varsa haftalık PR ile ana dala al (doğrulama geçti)
+        if: github.ref == 'refs/heads/main'   # yalnız ana daldan (zamanlanmış/elle) çalışmada; başka dallardaki tetiklemeler PR açmaz
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
