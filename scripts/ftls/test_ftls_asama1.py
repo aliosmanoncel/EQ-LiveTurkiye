@@ -12,7 +12,6 @@ sys.path.insert(0, BURADA)
 sys.path.insert(0, os.path.dirname(BURADA))
 import ftls_asama1 as F  # noqa: E402
 import sentetik as S  # noqa: E402
-from decluster_gk74 import gk_window  # noqa: E402
 
 
 # ── tahminci ──────────────────────────────────────────────────────────────
@@ -118,16 +117,56 @@ def test_mindanao_uygulanamaz():
 
 
 # ── referans (K1) ─────────────────────────────────────────────────────────
-def test_m6_ve_sonrasi_referanstan_cikar():
-    ev, ana, dz, T0, mc0 = S.senaryo(n_bg=1500, n_post=3000, stai=False, m6_arka=(5.0, 6.5, 1.5, 3000), seed=7)
+def test_m6_gk74_penceresinde_referansi_keser():
+    # M7.0 için GK74: 915 gün, 70 km. 2 yıl önceki M6.5 dizisi pencere içinde → kesilir.
+    ev, ana, dz, T0, mc0 = S.senaryo(n_bg=1500, n_post=3000, stai=False, m6_arka=(2.0, 6.5, 1.5, 3000), seed=7)
     kutu = F.kutu_ici(ev, ana, dz[0])
     r = F.referans(ev, ana, kutu, T0, mc0)
     assert r['m6_kesim'] is not None
     assert np.all(ev['t'][r['idx']] < r['m6_kesim'])
     assert abs(r['bref'] - 1.0) < 0.08          # arka plan b=1.0
-    # kural uygulanmasaydı b=1.5'lik dizi referansı şişirirdi
     hepsi = np.where(kutu & (ev['t'] < ana['t']) & (ev['t'] >= T0))[0]
     assert F.b_positive(ev['mag'][hepsi])[0] > r['bref'] + 0.15
+
+
+def test_m6_gk74_penceresi_disinda_kesmez():
+    # 5 yıl (> 915 gün) önceki M6.5 yazarların kuralına göre referansı kesmez
+    ev, ana, dz, T0, mc0 = S.senaryo(n_bg=1500, n_post=3000, stai=False, m6_arka=(5.0, 6.5, 1.5, 3000), seed=7)
+    r = F.referans(ev, ana, F.kutu_ici(ev, ana, dz[0]), T0, mc0)
+    assert r['m6_kesim'] is None
+
+
+def test_gk74_tablo_interpolasyonu():
+    assert F.gk74(7.0) == (915.0, 70.0)
+    assert F.gk74(6.25) == pytest.approx((650.0, 57.5))
+
+
+def test_ptb_dalim_ve_tektonik_stil():
+    p, t, b = F.ptb_dalim(0, 45, 90)            # saf ters: T düşey
+    assert t == pytest.approx(90, abs=1e-6)
+    p, t, b = F.ptb_dalim(0, 45, -90)           # saf normal: P düşey
+    assert p == pytest.approx(90, abs=1e-6)
+    p, t, b = F.ptb_dalim(0, 90, 0)             # düşey doğrultu atımlı: B düşey
+    assert b == pytest.approx(90, abs=1e-6)
+    assert F.tektonik_stil(0, 45, 90) == 'R'
+    assert F.tektonik_stil(0, 45, -90) == 'N'
+    assert F.tektonik_stil(0, 90, 0) == 'SS'
+    # T dalımı 50–60° arasında: kod2024 → genel; Frohlich 1992 → ters
+    dip = 10.0                                  # rake 90, dip δ → T dalımı = 45 + δ
+    assert 50 < F.ptb_dalim(0, dip, 90)[1] < 60
+    assert F.tektonik_stil(0, dip, 90, 'kod2024') == 'ALL'
+    assert F.tektonik_stil(0, dip, 90, 'frohlich1992') == 'R'
+
+
+def test_kutu_kose_geometrisi():
+    ana = dict(t=0.0, lat=38.0, lon=35.0, dep=10.0, mag=7.0)
+    duz = (0.0, 90.0, 0.0)
+    L, W = F.wc94_boyut(7.0, 'SS')
+    k = 111.32
+    # köşenin 2.5 km dışında hem doğrultu hem eğim boyunca: uzaklık 3.54 km
+    ev = dict(lat=np.array([38.0 + (L / 2 + 2.5) / k]), lon=np.array([35.0]), dep=np.array([10.0 + W / 2 + 2.5]))
+    assert not F.kutu_ici(ev, ana, duz)[0]
+    assert F.kutu_ici(ev, ana, duz, geometri='dikdortgen')[0]
 
 
 def test_az_olayda_en_yakin_150():
@@ -145,20 +184,20 @@ def test_az_olayda_en_yakin_150():
 # ── uçtan uca (adım 5–7) ──────────────────────────────────────────────────
 def test_artci_b_yuksek_yesil():
     ev, ana, dz, T0, mc0 = S.senaryo(b_post=1.25, n_post=150000, stai=True, seed=21)
-    r = F.ftls(ev, ana, dz, T0, mc0, True, nboot=200, gk_fn=gk_window)
+    r = F.ftls(ev, ana, dz, T0, mc0, True, nboot=200)
     assert r['durum'] == 'YEŞİL'
 
 
-def test_erken_yesil_olmadan_b_dusuk_kirmizi():
-    # protokol dışı karşılaştırma varyantı. b %20 düşük: Δb ≈ 80, sınıf kırmızı/turuncu
+def test_yesil_kurali_olmadan_b_dusuk_kirmizi():
+    # karşılaştırma varyantı (yeşil kuralı yok). b %20 düşük: Δb ≈ 80, sınıf kırmızı/turuncu
     # (Monte Carlo: %95 kırmızı, %5 turuncu — A1_sinif_oranlari.csv)
     ev, ana, dz, T0, mc0 = S.senaryo(b_post=0.8, n_post=150000, stai=True, seed=22)
-    r = F.ftls(ev, ana, dz, T0, mc0, True, nboot=200, gk_fn=gk_window, erken_yesil=False)
+    r = F.ftls(ev, ana, dz, T0, mc0, True, nboot=200, yesil_kurali='yok')
     assert abs(r['db'] - 80) < 12 and r['durum'] in ('KIRMIZI', 'TURUNCU')
     assert 'ci' in r and r['ci'][0] < r['db'] < r['ci'][1]
     # b %30 düşük → kırmızı
     ev, ana, dz, T0, mc0 = S.senaryo(b_post=0.7, n_post=150000, stai=True, seed=22)
-    r = F.ftls(ev, ana, dz, T0, mc0, True, nboot=200, gk_fn=gk_window, erken_yesil=False)
+    r = F.ftls(ev, ana, dz, T0, mc0, True, nboot=200, yesil_kurali='yok')
     assert r['durum'] == 'KIRMIZI'
 
 
@@ -177,6 +216,6 @@ def test_daha_buyuk_olay_ufku_keser():
     ev = {k: np.concatenate([ev[k], ek[k]]) for k in ev}
     o = np.argsort(ev['t'], kind='stable')
     ev = {k: v[o] for k, v in ev.items()}
-    r = F.ftls(ev, ana, dz, T0, mc0, True, nboot=100, gk_fn=gk_window, erken_yesil=False)
+    r = F.ftls(ev, ana, dz, T0, mc0, True, nboot=100, yesil_kurali='yok')
     assert r['ikinci_olay_s'] == pytest.approx(30 * 3600)
     assert all(a['n_pencere'] == 0 for a in r['araliklar'][3:])
