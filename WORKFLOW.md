@@ -21,7 +21,7 @@
 - **Script:** `scripts/fetch_combined_catalog.py`
 - **Girdi:** ISC + EMSC API
 - **İşlem:** ISC + EMSC birleştirme, Scordilis (2006) Mw dönüşümü (ML/mb→Mw)
-- **Çıktı:** `data/eq_historical.json` — 83.918 olay, `mag` (ML) + `mw` (Scordilis) alanları
+- **Çıktı:** `data/eq_historical.json` — 88.333 olay (ISC 7.404 + EMSC 80.929; üst veri, üretim 2026-09-14), `mag` (ML) + `mw` (Scordilis) alanları
 - **Durum:** ✅ TAMAMLANDI
 - **Not:** `mag` = ham ML/mb alanı; `mw` = Scordilis dönüşümü. b hesabında hangisinin kullanılacağı → bkz. Açık Sorular.
 

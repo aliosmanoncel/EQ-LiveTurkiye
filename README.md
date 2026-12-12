@@ -1,5 +1,7 @@
 # EQ-LiveTurkiye — Live Seismic Heat Map
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24947010.svg)](https://doi.org/10.5281/zenodo.24947010)
+
 **Interactive earthquake heat map for the Euro-Mediterranean region, powered by EMSC data.**
 
 🔴 **Live demo:** [aliosmanoncel.github.io/EQ-LiveTurkiye](https://aliosmanoncel.github.io/EQ-LiveTurkiye/)
@@ -68,3 +70,36 @@ Istanbul University–Cerrahpaşa, Department of Geophysics
 ali.oncel@iuc.edu.tr
 
 *Contribution to EMSC open seismological data visualization.*
+
+## Scientific Citation, DOI and Software License / Bilimsel Atıf, DOI ve Yazılım Lisansı
+
+**1. Academic record / Akademik kayıt**
+
+- Zenodo Concept DOI (all versions / tüm sürümler): [10.5281/zenodo.24947010](https://doi.org/10.5281/zenodo.24947010)
+- Version DOI (v1.0.0): [10.5281/zenodo.24947011](https://doi.org/10.5281/zenodo.24947011)
+- GitHub: [aliosmanoncel/EQ-LiveTurkiye](https://github.com/aliosmanoncel/EQ-LiveTurkiye)
+
+**2. How to cite / Nasıl atıf verilir? (APA 7)**
+
+> Öncel, A. O. (2026). *EQ-LiveTürkiye: canlı sismisite haritası ve AFAD–EMSC ham katalog arşivi* [EQ-LiveTürkiye: Live seismicity map and archive of raw AFAD–EMSC earthquake catalogues] (Version 1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24947011
+
+The title is the original (Turkish) title of the Zenodo record; the English translation in square brackets follows APA 7. / Başlık Zenodo kaydındaki özgün başlıktır; köşeli parantez içindeki İngilizce çeviri APA 7'ye göre eklenmiştir.
+
+Machine-readable metadata: [`CITATION.cff`](CITATION.cff) (GitHub "Cite this repository").
+
+**3. Which DOI? / Hangi DOI kullanılmalı?**
+
+| Use / Kullanım | DOI |
+|---|---|
+| General project citation; always resolves to the latest version / Genel proje atfı | Concept DOI · 10.5281/zenodo.24947010 |
+| A specific version, for reproducibility / Belirli sürüme atıf | Version DOI · 10.5281/zenodo.24947011 (v1.0.0) |
+
+**4. Software license / Yazılım lisansı**
+
+MIT License, see [`LICENSE`](LICENSE). It sets the terms for using, modifying and distributing the source code. The usage terms of earthquake catalogues and other third-party data must be assessed separately: they are not covered by MIT and keep their own licenses (e.g. ISC-GEM CC BY-SA 3.0, GSRM CC BY-NC-SA 3.0 non-commercial, EPICA CC BY 4.0, USGS public domain). See [`docs/VERI_LISANSLARI.md`](docs/VERI_LISANSLARI.md).
+
+**5. Source code and documentation / Kaynak koduna ve belgelere erişim**
+
+[EQ-LiveTurkiye GitHub Repository](https://github.com/aliosmanoncel/EQ-LiveTurkiye) · [Zenodo record](https://zenodo.org/records/24947011) · [Technical methodology report / Teknik metodoloji raporu](https://aliosmanoncel.blogspot.com/p/eq-live-turkiye-technical-report.html) (the report documents the software; it has no DOI of its own — cite the software DOI)
+
+The same information is shown in the live app (bottom bar → "📑 Atıf · DOI · Lisans" / "📑 Cite · DOI · License", with a TR/EN switch; direct links [`#atif`](https://aliosmanoncel.github.io/EQ-LiveTurkiye/#atif) (Turkish) and [`#cite`](https://aliosmanoncel.github.io/EQ-LiveTurkiye/#cite) (English)) and in the methodology report.

@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/aliosmanoncel/EQ-LiveTurkiye/docs/analiz_manifesti.schema.json",
+  "title": "EQ-LiveTürkiye analiz manifesti",
+  "description": "docs/ANALIZ_MANIFESTI.md sürüm 0.1'e karşılık gelir. Yalnız teknik biçim ve asgari içerik denetimidir; bilimsel geçerlilik onayı değildir.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sema_surumu", "analiz_kimligi", "olusturma_zamani", "soru", "veri", "yazilim", "yontem", "ciktilar", "gozlem", "sinirliliklar", "dogrulama"],
+  "dependentRequired": {"onceki_analiz": ["degisiklik_nedeni"]},
+  "properties": {
+    "sema_surumu": {"const": "0.1"},
+    "analiz_kimligi": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}_[a-z0-9-]+_[0-9a-f]{8}$"},
+    "olusturma_zamani": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
+    "soru": {"$ref": "#/$defs/metin"},
+    "yazar": {"$ref": "#/$defs/metin"},
+    "onceki_analiz": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}_[a-z0-9-]+_[0-9a-f]{8}$"},
+    "degisiklik_nedeni": {"$ref": "#/$defs/metin"},
+    "veri": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["ad", "yol", "tur", "kaynak", "lisans", "sha256", "bayt", "kayit_sayisi", "zaman_kapsami"],
+        "properties": {
+          "ad": {"$ref": "#/$defs/metin"},
+          "yol": {"$ref": "#/$defs/goreli_yol"},
+          "tur": {"enum": ["katalog", "arsiv_anlik_goruntu", "harici"]},
+          "kaynak": {"$ref": "#/$defs/metin"},
+          "lisans": {"$ref": "#/$defs/metin"},
+          "sha256": {"$ref": "#/$defs/sha256"},
+          "bayt": {"type": "integer", "minimum": 0},
+          "kayit_sayisi": {"type": "integer", "minimum": 0},
+          "zaman_kapsami": {
+            "type": "object", "additionalProperties": false, "required": ["baslangic", "bitis"],
+            "properties": {"baslangic": {"$ref": "#/$defs/metin"}, "bitis": {"$ref": "#/$defs/metin"}}
+          },
+          "arsiv": {"type": "object"}
+        }
+      }
+    },
+    "yazilim": {
+      "type": "object", "additionalProperties": false,
+      "required": ["depo", "commit", "kirli_calisma_agaci", "betik", "ortam"],
+      "properties": {
+        "depo": {"const": "aliosmanoncel/EQ-LiveTurkiye"},
+        "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "kirli_calisma_agaci": {"const": false},
+        "surum": {"$ref": "#/$defs/metin"},
+        "betik": {
+          "type": "object", "additionalProperties": false, "required": ["yol", "sha256", "komut"],
+          "properties": {"yol": {"$ref": "#/$defs/goreli_yol"}, "sha256": {"$ref": "#/$defs/sha256"}, "komut": {"$ref": "#/$defs/metin"}}
+        },
+        "ortam": {
+          "type": "object", "additionalProperties": false, "required": ["python", "paketler", "isletim_sistemi"],
+          "properties": {
+            "python": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$"},
+            "paketler": {"type": "object", "additionalProperties": {"$ref": "#/$defs/metin"}},
+            "isletim_sistemi": {"$ref": "#/$defs/metin"}
+          }
+        },
+        "tohum": {"type": "integer"}
+      }
+    },
+    "yontem": {
+      "type": "object", "additionalProperties": false,
+      "required": ["ad", "kaynaklar", "parametreler"],
+      "properties": {
+        "ad": {"$ref": "#/$defs/metin"},
+        "kaynaklar": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/metin"}},
+        "parametreler": {
+          "type": "object",
+          "required": ["zaman_araligi", "bolge", "buyukluk"],
+          "properties": {
+            "zaman_araligi": {"type": "array", "minItems": 1},
+            "bolge": {"type": "object", "minProperties": 1},
+            "buyukluk": {
+              "type": "object", "required": ["olcek", "alan"],
+              "properties": {
+                "olcek": {"enum": ["ham_tur_bazli", "iscgem_mw", "karisik_tarihsel"]},
+                "alan": {"$ref": "#/$defs/metin"},
+                "turler": {"type": "array", "minItems": 1, "items": {"enum": ["Ms", "mb", "Md", "ML", "Mw", "ms", "md", "ml", "mw"]}}
+              },
+              "if": {"properties": {"olcek": {"const": "ham_tur_bazli"}}},
+              "then": {"required": ["turler"]}
+            }
+          }
+        }
+      }
+    },
+    "ciktilar": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["yol", "sha256", "tur", "aciklama"],
+        "properties": {
+          "yol": {"$ref": "#/$defs/goreli_yol"},
+          "sha256": {"$ref": "#/$defs/sha256"},
+          "tur": {"$ref": "#/$defs/metin"},
+          "aciklama": {"$ref": "#/$defs/metin"}
+        }
+      }
+    },
+    "gozlem": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["no", "metin", "cikti"],
+        "properties": {"no": {"type": "string", "pattern": "^G[0-9]+$"}, "metin": {"$ref": "#/$defs/metin"}, "cikti": {"$ref": "#/$defs/goreli_yol"}}
+      }
+    },
+    "yorum": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["metin", "dayanak"],
+        "properties": {
+          "metin": {"$ref": "#/$defs/metin"},
+          "dayanak": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^G[0-9]+$"}}
+        }
+      }
+    },
+    "sinirliliklar": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/metin"}},
+    "dogrulama": {
+      "type": "object", "additionalProperties": false, "required": ["esitlik"],
+      "properties": {
+        "esitlik": {
+          "oneOf": [
+            {"const": "bayt"},
+            {"type": "object", "additionalProperties": false, "required": ["sayisal_tolerans", "alanlar"],
+             "properties": {"sayisal_tolerans": {"type": "number", "exclusiveMinimum": 0}, "alanlar": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/metin"}}}}
+          ]
+        },
+        "testler": {"type": "array"}
+      }
+    }
+  },
+  "$defs": {
+    "metin": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "goreli_yol": {"type": "string", "minLength": 1, "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$)).+$"}
+  }
+}

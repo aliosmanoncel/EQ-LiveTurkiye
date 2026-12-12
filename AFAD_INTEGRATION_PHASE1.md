@@ -72,3 +72,42 @@ AFAD'ın kendi resmi istatistik grafiği (deprem.afad.gov.tr/event-statistics) 2
 - [ ] **Ancak bunlardan SONRA:** AFAD'ın gerçekte hangi başlangıç tarihinden itibaren güvenilir sunulabileceği kararı — varsayım değil, veriyle doğrulanmış bir tarih
 
 **Bu doküman güncel kalmalı** — AFAD entegrasyonuna dönüldüğünde başlangıç noktası burasıdır. Özellikle API'nin sessiz veri kesme davranışını zamanla değişebileceği için yeniden test etmeden varsaymayın.
+
+---
+
+## F0 — Doğruluk düzeltmesi (2026-12-07)
+
+Canlı veride doğrulanan sorun: `data/eq_month_afad.json` (720 sa, M≥2.5) yalnız ~11 günü içeriyordu; aynı dönemde EMSC dosyası 30 günü kapsıyordu (Türkiye kutusunda 215 olay).
+
+- **Parçalı çekim** (`scripts/eq_fetch_turkey.py`): 24 saatten uzun pencereler ≤24 saatlik parçalarla çekilir ve `eventID` ile tekilleştirilir; kayıtların içeriği değiştirilmez. Çıktıya kapsam raporu yazılır: `requested_start/end`, `chunks`, `chunks_failed`, `chunks_at_limit`, `complete`. Test: `scripts/test_afad_parcali.py`.
+- **Site** (`index.html`): AFAD seçiliyken EMSC verisi AFAD olarak gösterilmez.
+  - 90 Gün ve 1 Yıl için AFAD dosyası yok. Bu pencerelerde artık açık bir durum mesajı gösterilir; eskiden `eq_annual.json` (EMSC) gösteriliyordu.
+  - AFAD dosyası alınamazsa EMSC/USGS yedeğine düşülmez.
+  - Durum satırında gerçek kaynak yazılır (`GitHub/AFAD`).
+  - Canlı EMSC olayları AFAD görünümüne karışmaz.
+  - Kapsam eksikse (`complete=false`) durum satırında uyarı gösterilir.
+  - Test: `scripts/tarayici/afad_kaynak_regresyon.js`.
+
+Bu düzeltme ham kayıtların ayrı saklanmasını (F1) ve EMSC ile karşılaştırmayı (F2) içermez.
+
+---
+
+## Araştırma: geçmiş sorguların boş dönmesi (2026-12-07, GitHub Actions'tan canlı tanı)
+
+Tanı betiği: `scripts/afad_gecmis_tani.py`, yalnız rapor üretir. İş akışı: `afad-katalog.yml` → `gecmis-tani`.
+
+| Sınama | 3 gün önce | 20 gün önce | 2023-02-06 |
+|---|---|---|---|
+| V1 taban (kutu, M≥2.5, limit) | 5 | 0 | 0 |
+| V2 yalın (kutu/büyüklük/limit yok) | 90 | 0 | 0 |
+| V3 boşluklu tarih biçimi | 5 | 0 | 0 |
+| V4 `orderby=timedesc` | 5 | 0 | 0 |
+| V6 alternatif ağ geçidi `servisnet.afad.gov.tr/apigateway/deprem/…` | 5 | 0 | 0 |
+
+- **V5 kimlikle doğrudan sorgu:** `eventid=241286` (2001), `258366` (2005) ve `700768` (2025-12-26). Üçü de iki ağ geçidinde HTTP 200 ile **boş liste** döndü. Bu kayıtlar 2026-06-23'te aynı API'den alınmıştı (`data/eq_marmara_afad.json`).
+- **V7, 219.000 saatlik tek sorgu** (2026-06-23'teki üretimle aynı biçim): yalnız 2026-11-28 … 2026-12-05 arası, 9 olay.
+
+**Değerlendirme**
+- Sorun parametre, tarih biçimi, sıralama ya da ağ geçidi kaynaklı **değil**. İki ağ geçidi aynı sonucu veriyor ve bilinen eski kayıtlar kimlikle de bulunamıyor. Servisin arkasındaki veritabanı şu anda yalnız yaklaşık 2026-11-26/27'den sonraki kayıtları içeriyor.
+- Altı ay önce aynı API 2001–2025 kayıtlarını döndürüyordu. Bu yüzden durum, kalıcı ve belgelenmiş bir saklama süresinden çok bir **veritabanı değişikliği ya da göçüyle** uyumlu. AFAD'ın 2026-12 güncellemesi de bilinen bir olay. Yine de kesin bir neden **varsayılmaz**.
+- **Öneri:** tanı düzenli aralıklarla yeniden çalıştırılmalı; geçmiş geri dönerse F3 (geriye dönük doldurma) yeniden açılır. Bu arada F1 arşivi her gün biriktirilir; böylece bundan sonraki veri kaybı önlenir.
