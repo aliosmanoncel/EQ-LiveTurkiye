@@ -5,12 +5,14 @@ on:
     - cron: '17 4 * * 1'   # Haftada bir, pazartesi 04:17 UTC (NGL MIDAS haftalık güncellenir)
   workflow_dispatch:
   push:
+    branches: [main]   # 2026-12-12: yalnız ana dal; özellik dallarındaki push veri PR'ı açmaz
     paths:
       - 'scripts/fetch_gnss_midas.py'
       - '.github/workflows/gnss-update.yml'
 
 permissions:
   contents: write
+  pull-requests: write   # 2026-12-12: "Protect main" → haftalık güncelleme PR ile alınır (scripts/otomatik_pr.sh)
 
 concurrency:
   group: data-commit
@@ -27,11 +29,14 @@ jobs:
       - name: NGL MIDAS indir ve süz
         run: python scripts/fetch_gnss_midas.py --output data/gnss_midas.json
         timeout-minutes: 30
-      - name: Değişiklik varsa commit et
+      - name: Doğrulama (JSON okunur; > 1000 istasyon, 8 alan, meta.n_kept = istasyon sayısı; kalırsa PR açılmaz)
+        run: python -c "import json,sys; d=json.load(open('data/gnss_midas.json')); s=d['s']; ok=len(s) > 1000 and len(d['f']) == 8 and all(len(r) == 8 for r in s) and d['meta']['n_kept'] == len(s); print('istasyon:', len(s), '| meta.n_kept:', d['meta']['n_kept']); sys.exit(0 if ok else 1)"
+      - name: Değişiklik varsa haftalık PR ile ana dala al (doğrulama geçti)
+        if: github.ref == 'refs/heads/main'   # yalnız ana daldan (zamanlanmış/elle) çalışmada; başka dallardaki tetiklemeler PR açmaz
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/gnss_midas.json
-          if git diff --cached --quiet; then echo "Değişiklik yok"; exit 0; fi
-          git commit -m "🛰 GNSS MIDAS hız alanı güncellemesi ($(date -u +%Y-%m-%d))"
-          for i in 1 2 3; do git pull --rebase origin main && git push && break; sleep 10; done
+          G=$(date -u +%Y-%m-%d)
+          bash scripts/otomatik_pr.sh "otomatik/gnss-$G" "🛰 GNSS MIDAS hız alanı güncellemesi ($G)" "🛰 GNSS MIDAS — $G (otomatik)" evet data/gnss_midas.json
