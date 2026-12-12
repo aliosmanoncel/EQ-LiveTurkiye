@@ -4,10 +4,18 @@ name: Ham katalog arşivi (AFAD + EMSC, günlük)
 # F2 (2026-12-07): AFAD ↔ EMSC karşılaştırma raporu (ortak dönem; arşiv büyüdükçe genişler) — scripts/arsiv_karsilastir.py
 #  - pull_request: birim testi + gerçek API'lerle KURU çalışma (/tmp'ye yazar, depoya hiçbir şey eklemez; yalnız rapor)
 #  - schedule / workflow_dispatch: son 3 gün + bekleyen başarısız pencereler çekilir, data/arsiv/ SONA EKLENEREK güncellenir
+#  - 2026-12-12: "Protect main" kuralı ana dala doğrudan yazmayı engeller → arşiv günün PR'ı ile alınır (scripts/otomatik_pr.sh):
+#    dal otomatik/arsiv-YYYY-MM-DD, günde en çok bir birleştirilmiş PR, yalnız D1–D6 doğrulaması geçtikten sonra otomatik birleştirme.
+#    Gün sayısı: elle verilmezse son arşiv gününden bugüne kadar (en az 3, en çok 10) — 9 Aralık sonrası boşluk kendiliğinden kapanır.
 on:
   schedule:
     - cron: '17 3 * * *'     # her gün 03:17 UTC (06:17 TSİ)
   workflow_dispatch:
+    inputs:
+      gun:
+        description: 'Kaç gün geriye çekilsin (boş = son arşiv gününden bugüne; en az 3, en çok 10)'
+        required: false
+        default: ''
   pull_request:
     paths:
       - 'scripts/arsiv_topla.py'
@@ -19,6 +27,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: arsiv-gunluk
@@ -87,21 +96,39 @@ jobs:
           python-version: '3.12'
       - name: Ön doğrulama — mevcut arşiv (D1–D6). Bozuksa toplama YAPILMAZ.
         run: python scripts/arsiv_dogrula.py --kok data/arsiv --git --asama once --rapor /tmp/dogrulama/once | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Topla (son 3 gün + bekleyenler)
-        run: python scripts/arsiv_topla.py --kaynak afad,emsc --gun 3 --kok data/arsiv
+      - name: Gün sayısı (elle verilmezse son arşiv gününden bugüne; en az 3, en çok 10)
+        id: gun
+        env:
+          GIRDI: ${{ github.event.inputs.gun }}
+        run: |
+          GUN=$(python - <<'EOF'
+          import glob, os, re
+          from datetime import date, datetime, timezone
+          g = os.environ.get('GIRDI', '').strip()
+          if g:
+              print(max(1, min(10, int(g))))
+          else:
+              gunler = [re.sub(r'\.jsonl$', '', os.path.basename(f)) for f in glob.glob('data/arsiv/*/ham/*/*.jsonl')]
+              son = max(date.fromisoformat(x) for x in gunler) if gunler else None
+              bugun = datetime.now(timezone.utc).date()
+              print(max(3, min(10, (bugun - son).days + 1)) if son else 3)
+          EOF
+          )
+          echo "gun=$GUN" >> "$GITHUB_OUTPUT"; echo "Toplanacak gün sayısı: $GUN" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Topla (son N gün + bekleyenler)
+        run: python scripts/arsiv_topla.py --kaynak afad,emsc --gun ${{ steps.gun.outputs.gun }} --kok data/arsiv
       - name: Son doğrulama (D1–D6) — geçerse tarih ve sonuç dogrulama_kaydi.jsonl'e eklenir; geçmezse commit YAPILMAZ
         run: python scripts/arsiv_dogrula.py --kok data/arsiv --git --asama sonra --rapor /tmp/dogrulama/sonra --kayit data/arsiv/dogrulama_kaydi.jsonl | tee -a "$GITHUB_STEP_SUMMARY"
       - name: AFAD ↔ EMSC karşılaştırma raporu (data/arsiv/rapor/; doğrulamadan SONRA, her gün yeniden üretilir)
         run: python scripts/arsiv_karsilastir.py --kok data/arsiv | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Arşive ekle (yalnız data/arsiv/)
+      - name: Arşive ekle — günün PR'ı ile (yalnız data/arsiv/; doğrulamalar geçti)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.email "actions@github.com"
           git config user.name "GitHub Actions"
-          git add data/arsiv
-          git diff --cached --quiet && { echo "Yeni kayıt yok"; exit 0; }
-          git commit -m "📚 Ham katalog arşivi — AFAD + EMSC ($(date -u +%Y-%m-%d))"
-          for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep $((i*10)); done
-          exit 1
+          G=$(date -u +%Y-%m-%d)
+          bash scripts/otomatik_pr.sh "otomatik/arsiv-$G" "📚 Ham katalog arşivi — AFAD + EMSC ($G)" "📚 Ham katalog arşivi — $G (otomatik)" evet data/arsiv
       - name: Doğrulama hata raporu (başarısızlıkta; arşiv düzeltilmez, üzerine yazılmaz)
         if: failure()
         uses: actions/upload-artifact@v4
