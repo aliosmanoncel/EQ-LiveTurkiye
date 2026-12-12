@@ -1,0 +1,25 @@
+{
+ "posterTitle": "İzmit-doğu: b-Değerinin Zamansal Değişimi ve Frekans–Büyüklük Dağılımı (1998–2026)",
+ "posterEvent": "Katalogdaki en büyük olay (M7,4, 22 Temmuz 1967) bu dönemden önce, seyrek kayıt döneminde · betimleyici, geriye dönük analiz",
+ "posterIntro": "**Soru:** İzmit-doğu bölgesinde b-değeri 1998–2026 döneminde nasıl değişti ve bu değişimin ne kadarı katalog özelliklerinden (tamlık, büyüklük türü, kümelenme) kaynaklanıyor olabilir? **Amaç:** b-değerinin zaman içindeki değişimini belirsizlikleriyle birlikte betimlemek. Analiz geriye dönüktür; nedensellik ya da öngörü iddiası taşımaz.",
+ "posterMessage": "M7,4 öncesi dönem için katalog verisi yetersizdir; b(t) yalnızca betimleyicidir.",
+ "posterResults": "**Ana şok öncesi:** En büyük olay (M7,4, 22 Temmuz 1967) seyrek kayıt döneminde yer alır; M7,4 depreminden önce M ≥ 3,2 olay sayısı 7; b(t) karşılaştırması için yetersiz olduğundan deprem öncesi b değişimi değerlendirilmedi.\n**Sınırlılıklar:** Tek ve sabit Mc kullanıldı; tamlık zamanla değişirse b(t) yanlı olabilir. Katalog karışık büyüklük türleri içerir (md %78, ml %12, mb %8, mw %1, diğer); ölçek farkları b(t)'de basamak üretebilir. 1939–1997 arasında yalnız 90 seyrek kayıt (ISC) var; ilk b(t) pencereleri bu kayıtları içerir (ilk pencere 1939–1998). 181 olayın büyüklüğü Mw'ye dönüştürülmüştür; dönüşüm belirsizliği b'ye yansır. Kümesizleştirme uygulanmadı; artçı dizileri ve kısa süreli artçı eksikliği (STAI) ana şok sonrası b'yi etkiler.",
+ "kurallar": [
+  "K0-baslik",
+  "K1-giris",
+  "K2-veri",
+  "K3-mc-b",
+  "K4-buyuk",
+  "K8-once-yetersiz",
+  "S1-tamlik",
+  "S2-tur",
+  "S5-erken",
+  "S3-donusum",
+  "S4-kume",
+  "S-sinirliliklar"
+ ],
+ "denetim": {
+  "temiz": true,
+  "ihlal": []
+ }
+}

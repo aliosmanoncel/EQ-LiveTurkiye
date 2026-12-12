@@ -1,0 +1,28 @@
+{
+ "posterTitle": "Van-batı: b-Değerinin Zamansal Değişimi ve Frekans–Büyüklük Dağılımı (1998–2026)",
+ "posterEvent": "Dönem, M7,4 23 Ekim 2011 depremini içerir · betimleyici, geriye dönük analiz",
+ "posterIntro": "**Soru:** Van-batı bölgesinde b-değeri 1998–2026 döneminde nasıl değişti ve bu değişimin ne kadarı katalog özelliklerinden (tamlık, büyüklük türü, kümelenme) kaynaklanıyor olabilir? Dönem M7,4 depremini (23 Ekim 2011) içerdiğinden deprem öncesi ve sonrası pencereler ayrı raporlanır. **Amaç:** b-değerinin zaman içindeki değişimini belirsizlikleriyle birlikte betimlemek. Analiz geriye dönüktür; nedensellik ya da öngörü iddiası taşımaz.",
+ "posterMessage": "Van-batı: b = 0,96 [0,92–1,00]; b(t) 1998–2026 için betimleyici olarak sunulmuştur.",
+ "posterResults": "**Ana şok öncesi b(t):** İncelenen dönemde (2001–2011) b-değerinde artış gözlenmiştir (0,82 [0,67–0,99] → 1,42 [1,16–1,73]; fark %95 aralıklarının birleşiminden büyük). Katalog tamlığı ve büyüklük türü değişimleri bu değişimi etkileyebilir.\n**Zamansal pencere:** Ortalama zaman damgasıyla gösterilen bazı pencereler sonraki depremleri içermektedir (10 pencere M7,4 ana şokunu içerip ondan önceye çizildi; en erkeni 218 gün önce). Bu sonuçlar öncül deprem göstergesi olarak yorumlanmamalıdır.\n**Ana şok sonrası:** Ana şok sonrasında b-değerinde değişim gözlenmiştir (1,42 → 0,66; fark %95 aralıklarının birleşiminden büyük). Artçı deprem kümelenmesi ve küçük olayların eksik kaydedilmesi sonuçları etkileyebilir.\n**Sınırlılıklar:** Tek ve sabit Mc kullanıldı; tamlık zamanla değişirse b(t) yanlı olabilir. Ana şok büyüklüğü katalogda Ms 7,3 olarak verilmiştir ve Mw 7,4 değerine dönüştürülmüştür (scordilis2006_ms_hi); büyük olaylarda bu ölçek doyabilir. Katalog karışık büyüklük türleri içerir (ml %67, md %24, mb %7, mw %1, diğer); ölçek farkları b(t)'de basamak üretebilir. 1935–1997 arasında yalnız 115 seyrek kayıt (ISC) var; ilk b(t) pencereleri bu kayıtları içerir (ilk pencere 1935–1997). 335 olayın büyüklüğü Mw'ye dönüştürülmüştür; dönüşüm belirsizliği b'ye yansır. Kümesizleştirme uygulanmadı; artçı dizileri ve kısa süreli artçı eksikliği (STAI) ana şok sonrası b'yi etkiler.",
+ "kurallar": [
+  "K0-baslik",
+  "K1-giris",
+  "K2-veri",
+  "K3-mc-b",
+  "K4-buyuk",
+  "K5-artis",
+  "K6-B-artci",
+  "K7-C-tasma",
+  "S1-tamlik",
+  "K9-olcek",
+  "S2-tur",
+  "S5-erken",
+  "S3-donusum",
+  "S4-kume",
+  "S-sinirliliklar"
+ ],
+ "denetim": {
+  "temiz": true,
+  "ihlal": []
+ }
+}

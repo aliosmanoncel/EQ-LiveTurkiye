@@ -1,0 +1,15 @@
+name: poster-motoru
+on:
+  push:
+    paths: ['lab/poster-motoru/**', 'scripts/poster_motoru_tests/**', 'analysis/2026-11-29_poster_motoru/olgular/**', '.github/workflows/poster-motoru.yml']
+  pull_request:
+    paths: ['lab/poster-motoru/**', 'scripts/poster_motoru_tests/**', 'analysis/2026-11-29_poster_motoru/olgular/**', '.github/workflows/poster-motoru.yml']
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Bilimsel yorum motoru (kurallar, TR/EN, yasaklı iddia denetimi)
+        run: node scripts/poster_motoru_tests/yorum_motoru.test.mjs
