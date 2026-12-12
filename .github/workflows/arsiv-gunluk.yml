@@ -122,6 +122,7 @@ jobs:
       - name: AFAD ↔ EMSC karşılaştırma raporu (data/arsiv/rapor/; doğrulamadan SONRA, her gün yeniden üretilir)
         run: python scripts/arsiv_karsilastir.py --kok data/arsiv | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Arşive ekle — günün PR'ı ile (yalnız data/arsiv/; doğrulamalar geçti)
+        if: github.ref == 'refs/heads/main'   # yalnız ana daldan (zamanlanmış/elle) çalışmada; başka dallardaki tetiklemeler PR açmaz
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
