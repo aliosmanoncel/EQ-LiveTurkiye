@@ -17,7 +17,7 @@ Gulia & Wiemer (2019) ve Gulia vd. (2024) öncü şok trafik ışığı yöntemi
 | `scripts/ftls/modul/ftls_modul.py` | İki katalog için sonuç üretir → `data/ftls/ftls_sonuclar.json` |
 | `scripts/ftls/modul/test_ftls_modul.py` | Şema, değişmezler ve yeniden üretilebilirlik testleri |
 | `lab/ftls/index.html` | Sonuç sayfası (yalnız okur; hesap yapmaz) |
-| `.github/workflows/ftls-modul.yml` | PR'da test ve hesap; aylık yeniden hesap (yalnız rapor, ana dala yazmaz) |
+| `.github/workflows/ftls-modul.yml` | PR: ağ kullanmaz; sabit veriyle yeniden üretim depodakiyle birebir aynı olmalı. Aylık/elle: yeni USGS anlık görüntüsüyle yalnız rapor (depoya yazmaz) |
 
 ## Kurallar
 1. **Yalıtım:** GK74, P30, b(t), Omori–Utsu ve canlı harita bu modülden etkilenmez. GK74 yalnız okunur.

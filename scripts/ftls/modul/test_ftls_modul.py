@@ -82,3 +82,30 @@ def test_gk74_degismedi():
     from decluster_gk74 import gk_window
     t, d = gk_window(7.0)
     assert abs(t - 10 ** (0.032 * 7 + 2.7389)) < 1e-9 and abs(d - 10 ** (0.1238 * 7 + 0.983)) < 1e-9
+
+
+USGS = os.path.join(KOK, 'data', 'ftls', 'usgs_turkiye_ftls.csv.gz')
+
+
+def test_usgs_sabit_veriyle_yeniden_uretilebilir(D):
+    """USGS kolu ağ kullanmadan, depodaki sabit anlık görüntüden birebir yeniden üretilir."""
+    import ftls_modul as M
+    import turkiye_test as T
+    assert os.path.exists(USGS), 'sabit USGS anlık görüntüsü depoda olmalı'
+    ev, meta = M.usgs_katalog(USGS)
+    K = M.calistir_kaynak(ev, meta, T.gcmt())
+    eski = D['kaynaklar']['USGS']
+    assert K['meta']['sha256'] == eski['meta']['sha256']
+    assert K['mc_genel'] == eski['mc_genel']
+    assert [o['durum'] for o in K['olaylar']] == [o['durum'] for o in eski['olaylar']]
+    assert K['performans'] == eski['performans']
+    m = json.load(open(USGS.replace('.csv.gz', '.meta.json'), encoding='utf-8'))
+    assert m['sha256'] == eski['meta']['sha256'] and m['eksik_parca'] == []
+
+
+def test_hesap_ag_kullanmaz():
+    """Sonuç üreticisi ve testler ağ modülü içe aktarmaz; ağ yalnız usgs_katalog.py'de (aylık/elle)."""
+    for f in ('ftls_modul.py', os.path.join('..', 'turkiye', 'turkiye_test.py'), os.path.join('..', 'ftls_asama1.py')):
+        s = open(os.path.join(BURADA, f), encoding='utf-8').read()
+        for yasak in ('urllib', 'requests', 'http.client', 'socket'):
+            assert f'import {yasak}' not in s and f'from {yasak}' not in s, (f, yasak)
