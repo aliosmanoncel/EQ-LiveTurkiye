@@ -15768,9 +15768,12 @@ if (typeof window !== 'undefined') { window.eqTehlike = TEHLIKE; if (document.re
      GPS (🎯)      → coords.accuracy. Ülke kararı tarayıcı belleğindeki GPS konumuyla verilir (0,1°'lik yuvarlanmış daire
                      merkeziyle değil: yuvarlama İstanbul'daki bir konumu denize taşıyabiliyor). Konum hiçbir yere yazılmaz.
    Kıyıya (denize) uzaklık eşiğe girmez: deniz kıyısı başka ülkenin DD kodunu doğurmaz. Denizde ya da başka ülkede DD yok.
+   Gösterim alanı (karar 2026-12-13): DD yalnız Türkiye ANA KARASINDA (Anadolu, Trakya: TUR parçaları ≥ ANA_KARA_KM2) gösterilir;
+   denizde ve adalarda gösterilmez. AFAD bağlantıları için ayrı işlev: turkiyeKara() — Türkiye kara alanı (adalar dahil),
+   belirsizlik tamponu yok; DD kararından bağımsızdır. DD değerleri/hesabı değişmez, yalnız gösterim alanı denetlenir.
    Hesaplama motoruna dokunmaz; yalnız gösterim kararıdır. */
 const DD_ROZET = (() => {
-  const ESIK_KM = 5, DOKUNMA_PX = 20, URL = 'data/sinirlar/turkiye_komsular_ne10m.geojson';
+  const ESIK_KM = 5, ANA_KARA_KM2 = 1000, DOKUNMA_PX = 20, URL = 'data/sinirlar/turkiye_komsular_ne10m.geojson';
   let ulkeler = null, yukleniyor = null, son = null, secimZoom = null;   // son: { anahtar, sonuc }; secimZoom: { lat, lon, zoom }
   const kmLat = 111.32;
   const dokunmaKm = (lat, zoom) => DOKUNMA_PX * 156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, zoom) / 1000;
@@ -15793,7 +15796,20 @@ const DD_ROZET = (() => {
       const d = Math.hypot(ax + t * dx, ay + t * dy); if (d < m) m = d; }
     return m;
   }
-  function ayarla(gj) { ulkeler = gj.features.map(f => ({ kod: f.properties.adm0_a3, ad: f.properties.name_tr || f.properties.name, P: halkalar(f.geometry) })); }
+  function alanKm2(r) {                // dış halkanın yaklaşık alanı (yerel eşdikdörtgen, km²)
+    const y0 = r.reduce((t, c) => t + c[1], 0) / r.length, kx = kmLat * Math.cos(y0 * Math.PI / 180); let a = 0;
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] * kx) * (r[i][1] * kmLat) - (r[i][0] * kx) * (r[j][1] * kmLat);
+    return Math.abs(a) / 2;
+  }
+  function ayarla(gj) { ulkeler = gj.features.map(f => { const P = halkalar(f.geometry);
+    return { kod: f.properties.adm0_a3, ad: f.properties.name_tr || f.properties.name, P, ANA: P.filter(p => alanKm2(p[0]) >= ANA_KARA_KM2) }; }); }
+  // AFAD bağlantıları için: nokta Türkiye kara alanında mı? (adalar dahil; tampon yok; DD kararından bağımsız)
+  function turkiyeKara(lat, lon) {
+    if (!ulkeler) return { durum: 'VERI-YOK', kara: false };
+    const ic = ulkeler.filter(u => u.P.some(p => icinde(lon, lat, p))).map(u => u.kod);
+    if (ic.includes('TUR')) return { durum: 'TUR', kara: true };
+    return ic.length ? { durum: 'YABANCI', kara: false, ulke: ic[0] } : { durum: 'DENIZ', kara: false };
+  }
   function yukle() {
     if (ulkeler || yukleniyor) return yukleniyor || Promise.resolve();
     yukleniyor = fetch(URL).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(ayarla)
@@ -15808,6 +15824,7 @@ const DD_ROZET = (() => {
     const esikKm = ESIK_KM + belirsizlikKm;
     if (!icindeki) return { ulke: null, rozet: false, esikKm, neden: 'deniz-ya-da-kapsam-disi' };
     if (icindeki.kod !== 'TUR') return { ulke: icindeki.kod, ulkeAd: icindeki.ad, rozet: false, esikKm, neden: 'baska-ulke' };
+    if (!icindeki.ANA.some(p => icinde(lon, lat, p))) return { ulke: 'TUR', rozet: false, esikKm, neden: 'ada' };
     const komsuKm = Math.min(...ulkeler.filter(u => u.kod !== 'TUR').map(u => kenarKm(lon, lat, u.P)));
     return komsuKm >= esikKm ? { ulke: 'TUR', komsuKm, esikKm, rozet: true, neden: 'turkiye-ic' }
                              : { ulke: 'TUR', komsuKm, esikKm, rozet: false, neden: 'sinira-yakin' };
@@ -15837,7 +15854,7 @@ const DD_ROZET = (() => {
   function rozet(d) { const r = son && son.sonuc; return r && r.rozet && d.dd ? ` <span class="dd" title="TBDY 2018 deprem yer hareketi düzeyi">${d.dd}</span>` : ''; }
   rozet.durum = () => {
     const r = son && son.sonuc;
-    if (!r) return L2('TBDY 2018 DD kodları yalnız Türkiye içinde seçilen bir bölge merkezinde gösterilir.', 'TBDY 2018 DD codes are shown only for a selected region centre inside Türkiye.');
+    if (!r) return L2('TBDY 2018 DD kodları yalnız Türkiye ana karasında seçilen bir bölge merkezinde gösterilir (denizde ve adalarda gösterilmez).', 'TBDY 2018 DD codes are shown only for a selected region centre on the Turkish mainland (not at sea or on islands).');
     if (r.neden === 'veri-yok') return L2('Sınır verisi yükleniyor…', 'Loading boundary data…');
     const kay = r.kaynak === 'gps' ? L2(`GPS doğruluğu ±${f1(r.belirsizlikKm)} km`, `GPS accuracy ±${f1(r.belirsizlikKm)} km`)
                                    : L2(`dokunma (yakınlaştırma ${r.zoom}) ±${f1(r.belirsizlikKm)} km`, `tap (zoom ${r.zoom}) ±${f1(r.belirsizlikKm)} km`);
@@ -15847,6 +15864,8 @@ const DD_ROZET = (() => {
       `${ne} inside Türkiye, ${f1(r.komsuKm)} km from a neighbouring border (threshold ${f1(r.esikKm)} km = 5 km map accuracy + ${kay}). DD codes shown.`);
     if (r.neden === 'sinira-yakin') return L2(`${ne} ülke sınırına ${f1(r.komsuKm)} km; eşik ${f1(r.esikKm)} km (5 km harita doğruluğu + ${kay}). Yanlış ülke kodu gösterilmemesi için DD kodu gösterilmiyor; daha çok yakınlaştırıp yeniden seçebilirsiniz.`,
       `${ne} is ${f1(r.komsuKm)} km from a border; threshold ${f1(r.esikKm)} km (5 km map accuracy + ${kay}). DD codes are not shown to avoid a wrong country code; zoom in and reselect.`);
+    if (r.neden === 'ada') return L2(`${ne} bir adada. TBDY 2018 DD kodları EQ-Live'da yalnız Türkiye ana karasında gösterilir.`,
+      `${ne} is on an island. EQ-Live shows TBDY 2018 DD codes only on the Turkish mainland.`);
     if (r.neden === 'baska-ulke') return L2(`${ne} Türkiye dışında (${r.ulkeAd}). TBDY 2018 DD kodları yalnız Türkiye için geçerlidir; o ülkenin resmî kaynağına bakın.`,
       `${ne} is outside Türkiye (${r.ulkeAd}). TBDY 2018 DD codes apply only to Türkiye; see that country's official source.`);
     return L2(`${ne} kara sınırları içinde değil (deniz ya da kapsam dışı); DD kodu gösterilmiyor.`, `${ne} is not on land within the covered countries (sea or out of coverage); no DD code.`);
@@ -15860,7 +15879,7 @@ const DD_ROZET = (() => {
       if (c && typeof regionIsCircle !== 'undefined' && regionIsCircle && regionCircleCenter && Math.abs(c.lat - regionCircleCenter.lat) < 1e-9 && Math.abs(c.lng - regionCircleCenter.lon) < 1e-9) {
       secimZoom = { lat: regionCircleCenter.lat, lon: regionCircleCenter.lon, zoom: Math.round(map.getZoom() * 100) / 100 }; guncelle(); } });
   }
-  return { ESIK_KM, dokunmaKm, gpsKm, karar, ayarla, guncelle, yukle, rozet, izle };
+  return { ESIK_KM, ANA_KARA_KM2, dokunmaKm, gpsKm, karar, turkiyeKara, ayarla, guncelle, yukle, rozet, izle };
 })();
 if (typeof window !== 'undefined') {
   window.eqDdRozet = DD_ROZET;

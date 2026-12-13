@@ -16,19 +16,21 @@ GJ = os.path.join(KOK, 'data', 'sinirlar', 'turkiye_komsular_ne10m.geojson')
 NOKTALAR = {
     'istanbul': (41.015, 28.979), 'ankara': (39.925, 32.837), 'van': (38.501, 43.373), 'edirne': (41.677, 26.556),
     'kilis': (36.716, 37.115), 'sarp_kapi': (41.5155, 41.549), 'sarp_tr': (41.505, 41.545), 'svilengrad_bg': (41.766, 26.199),
-    'halep_sy': (36.2, 37.15), 'lefkosa_cyn': (35.19, 33.36), 'karadeniz': (42.5, 34.0), 'rodos_gr': (36.43, 28.22)}
+    'halep_sy': (36.2, 37.15), 'lefkosa_cyn': (35.19, 33.36), 'karadeniz': (42.5, 34.0), 'rodos_gr': (36.43, 28.22),
+    'gokceada': (40.16, 25.84), 'bozcaada': (39.835, 26.07), 'marmara_denizi': (40.75, 28.2), 'kas': (36.2, 29.64),
+    'izmir': (38.43, 27.14), 'edirne_trakya_ic': (41.25, 27.0)}
 JS = r"""
 const fs = require('fs'), vm = require('vm'); const s = fs.readFileSync(process.argv[1], 'utf8');
 const a = s.indexOf('/* DD-ROZET-BASLA'), b = s.indexOf('/* DD-ROZET-BITIR */');
 const ctx = { Math, Number, JSON, console, Infinity, Object, fetch: null, setInterval: () => 0, window: {}, document: { readyState: 'complete', documentElement: { lang: 'tr' } } };
 vm.createContext(ctx); vm.runInContext(s.slice(a, b) + '\nglobalThis.__D = DD_ROZET;', ctx);
-const D = ctx.__D; D.ayarla(JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))); const N = JSON.parse(process.argv[3]); const out = { u: {}, k: {} };
+const D = ctx.__D; D.ayarla(JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))); const N = JSON.parse(process.argv[3]); const out = { u: {}, k: {}, kara: {} };
 for (const z of [6, 8, 10, 12]) out.u['z' + z] = D.dokunmaKm(40, z);
 for (const acc of [50, 2000]) out.u['gps' + acc] = D.gpsKm(acc);
 out.u.gpsNaN = D.gpsKm(NaN); out.u.gpsNeg = D.gpsKm(-1); out.belirsizYok = D.karar(39.9, 32.8, NaN);
 for (const [ad, [lat, lon]] of Object.entries(N)) { out.k[ad] = {};
   for (const z of [6, 8, 10, 12]) out.k[ad]['z' + z] = D.karar(lat, lon, D.dokunmaKm(lat, z));
-  for (const acc of [50, 2000]) out.k[ad]['gps' + acc] = D.karar(lat, lon, D.gpsKm(acc)); }
+  for (const acc of [50, 2000]) out.k[ad]['gps' + acc] = D.karar(lat, lon, D.gpsKm(acc)); out.kara[ad] = D.turkiyeKara(lat, lon); }
 
 process.stdout.write(JSON.stringify(out));
 """
@@ -103,3 +105,31 @@ def test_blok_hesaplama_motoruna_dokunmaz():
     blok = s[s.index('/* DD-ROZET-BASLA'):s.index('/* DD-ROZET-BITIR */')]
     for yasak in ('computeBvalue', 'pLam', 'lam7', 'grPois', 'GMPE', 'HAZARD_URL', 'regionCircleCenter =', 'regionCircleCenter='):
         assert yasak not in blok
+
+
+@pytest.mark.parametrize('ad', ['gokceada', 'bozcaada'])
+def test_adalarda_dd_yok_ama_turkiye_karasi(R, ad):
+    """Karar 2026-12-13: DD yalnız ana karada; Türk adaları Türkiye kara alanıdır (AFAD bağlantısı için)."""
+    assert R['kara'][ad] == {'durum': 'TUR', 'kara': True}
+    for k, v in R['k'][ad].items():
+        assert not v['rozet'] and v['neden'] == 'ada', (ad, k, v)
+
+
+def test_denizde_dd_ve_afad_yok(R):
+    for ad in ('marmara_denizi', 'karadeniz'):
+        assert R['kara'][ad] == {'durum': 'DENIZ', 'kara': False}
+        assert all(not v['rozet'] for v in R['k'][ad].values())
+
+
+def test_afad_karari_dd_den_bagimsiz(R):
+    """Sınıra yakın olduğu için DD gizlenen Türkiye noktasında AFAD bağlantısı açık kalır; yabancı noktada kapanır."""
+    assert R['k']['edirne']['z8']['neden'] == 'sinira-yakin' and R['kara']['edirne']['kara'] is True
+    assert R['kara']['svilengrad_bg'] == {'durum': 'YABANCI', 'kara': False, 'ulke': 'BGR'}
+    assert R['kara']['halep_sy']['kara'] is False
+
+
+@pytest.mark.parametrize('ad', ['kas', 'izmir', 'edirne_trakya_ic'])
+def test_ana_kara_kiyi_ve_trakya_rozetli(R, ad):
+    """Ana karadaki kıyı ve Trakya noktaları: DD gösterilir (kara sınırına uzaklık eşiği aşılıyorsa)."""
+    v = R['k'][ad]['z12']
+    assert v['rozet'] and v['neden'] == 'turkiye-ic', (ad, v)
