@@ -105,3 +105,18 @@ def test_yerel_b_mevcut_kestiricileri_kullanir_ve_birlesik_aralik_yayimlamaz():
     assert 'Math.LOG10E /' not in BLOK.split('function yerelB')[1].split('function vatandas')[0]   # yeni Aki formülü yazılmadı
     assert 'güven aralığı değildir' in BLOK and 'birleştirilmemiştir' in BLOK
     assert 'r.yb = yerelB(v.olaylar, r);' in BLOK
+
+
+def test_uc_seviyeli_sunum_ve_mobil_duzen():
+    """2026-12-13 (#112): 1. seviye temel sonuçlar, 2. seviye hesap ayrıntıları, 3. seviye yöntem/sınırlamalar; yalnız sunum."""
+    for parca in ('class="p30-l1"', '🔬 Uzman: temel sonuçlar', '🧮 Hesap ayrıntıları', '📚 Yöntem ve bilimsel sınırlamalar',
+                  'Model-tabanlı ortalama dönüş süresi', 'Fayın gerçek tekrarlanma aralığı değildir', 'bir sonraki depremin ne zaman olacağını göstermez',
+                  'uzun dönemli deprem tehlikesinin doğrudan ölçüsü değildir', '%95 güven aralığı değildir.', 'P30 (b = 1, ana değer)',
+                  'Deprem tahmini veya bina güvenliği değerlendirmesi değildir.', 'Poisson modeli:', 'Gutenberg–Richter varsayımı:',
+                  'Mc ve katalog yeterliliği:', 'Gözlem süresi:', 'Tahmin değildir:', 'birleşik bir aralık yayımlanmaz'):
+        assert parca in BLOK, parca
+    css = open(HTML, encoding='utf-8').read()
+    assert '#lpP30 table.p30-kv td{display:block' not in css  # masaüstü iki sütun korunur
+    assert '@media (max-width:600px){' in css and '#lpP30 table.p30-kv,#lpP30 table.p30-kv tbody,#lpP30 table.p30-kv tr,#lpP30 table.p30-kv td{display:block;width:auto}' in css
+    assert '#lpSheet .lpTop{position:sticky;' in css   # ✕ kaydırmada görünür
+    assert "regionRect.on('click', () => { if (center && !sheet.classList.contains('show')) lpShow(true); });" in css

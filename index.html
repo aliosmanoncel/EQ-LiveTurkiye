@@ -314,6 +314,27 @@
     .thz .dd{display:inline-block;margin-left:3px;padding:0 5px;border:1px solid #64748b;border-radius:999px;font-size:.6rem;color:#cbd5e1}
     @media (max-width:600px){.thz{font-size:.78rem}.thz .thz-not,.thz .thz-satir .kaynak{font-size:.74rem}}
     #lpSheet .lpMeta{color:#9ab0c5;font-size:.72rem;display:flex;justify-content:space-between;gap:8px}
+    /* 2026-12-13 (#112): üç seviyeli uzman paneli. Başlık (✕) kaydırmada görünür kalır; mobilde tek sütun ve okunur yazı. Yalnız sunum. */
+    #lpSheet .lpTop{position:sticky;top:-9px;z-index:2;margin:-9px -12px 4px;padding:9px 12px 4px;background:rgb(20,20,20);border-radius:10px 10px 0 0}
+    #lpP30 .p30-ozet{margin-top:5px;color:#94a3b8;font-size:.7rem;line-height:1.4}
+    #lpP30 details{margin-top:4px} #lpP30 summary{cursor:pointer;color:#cbd5e1;padding:3px 0}
+    #lpP30 .p30-l1{display:grid;grid-template-columns:max-content 1fr;gap:3px 10px;margin:4px 0 2px;font-size:.74rem}
+    #lpP30 .p30-l1 dt{color:#94a3b8} #lpP30 .p30-l1 dd{margin:0}
+    #lpP30 .p30-not{color:#94a3b8;font-size:.68rem;line-height:1.35}
+    #lpP30 .p30-kutu{border:1px dashed #64748b;border-radius:6px;padding:4px 7px;margin:4px 0}
+    #lpP30 table.p30-kv{font-size:.72rem;margin-top:3px;border-collapse:collapse}
+    #lpP30 table.p30-kv td{vertical-align:top;padding:1px 0} #lpP30 table.p30-kv td:first-child{color:#94a3b8;padding-right:8px}
+    #lpP30 ul.p30-liste{margin:3px 0 0;padding-left:16px;font-size:.72rem;color:#cbd5e1;line-height:1.4}
+    @media (max-width:600px){
+      #lpP30{font-size:.82rem!important}
+      #lpP30 .p30-l1,#lpP30 table.p30-kv{grid-template-columns:1fr;gap:0;font-size:.8rem}
+      #lpP30 .p30-l1 dt{font-size:.78rem;margin-top:5px} #lpP30 .p30-l1 dd{font-size:.84rem}
+      #lpP30 table.p30-kv,#lpP30 table.p30-kv tbody,#lpP30 table.p30-kv tr,#lpP30 table.p30-kv td{display:block;width:auto}
+      #lpP30 table.p30-kv td:first-child{font-size:.78rem;padding:5px 0 0}
+      #lpP30 table.p30-kv td:last-child{font-size:.82rem;padding:0 0 1px}
+      #lpP30 .p30-not,#lpP30 .p30-ozet,#lpP30 ul.p30-liste{font-size:.76rem}
+      #lpP30 .p30-alt,#lpP30 .p30-vat{font-size:.78rem!important}
+    }
     .lpPulse{animation:lpPulse .6s ease-out}
     @keyframes lpPulse{0%{opacity:1}100%{opacity:.6}}
 
@@ -9873,6 +9894,8 @@ function mapNotesSync(mobile) {
     regionIsPolygon = false; regionIsCircle = true;
     regionCircleCenter = { lat: center.lat, lon: center.lng }; regionCircleRadiusKm = rKm;
     regionRect = L.circle(center, { radius: rKm * 1000, color: '#06b6d4', weight: 2, fillOpacity: .08, dashArray: '4' }).addTo(map);
+    // 2026-12-13 (#112): kapatılan panel, daireye dokununca aynı koordinat ve yarıçapla yeniden açılır (analiz yeniden çalışmaz)
+    regionRect.on('click', () => { if (center && !sheet.classList.contains('show')) lpShow(true); });
     fetchRegionEvents(regionRect.getBounds());
     const bd = document.getElementById('btnRegionDecluster'); if (bd) bd.style.display = '';
     sheet.querySelector('#lpStat').textContent = 'Analiz ediliyor…';
@@ -15700,7 +15723,7 @@ const P30 = (() => {
     const ozet = r.durum === 'HESAPLANDI' && r.guven === 'yeterli'
       ? `Son bir yılda bu noktanın 100 km çevresinde kaydedilen depremlere göre, bu etkinlik düzeyi sürerse herhangi bir 30 yıllık sürede bu alanda M 7 veya daha büyük en az bir deprem olma olasılığı istatistiksel olarak yaklaşık <b>${yuzde(r.p30)}</b> bulunur. Gerçek belirsizlik parantezdeki aralıktan daha geniştir.`
       : `Bu noktada son bir yılda kaydedilen deprem sayısı güvenilir bir sonuç için yetersiz (N = ${r.n ?? 0}). Bu, deprem tehlikesinin düşük olduğu anlamına <b>gelmez</b>; uzun süre sessiz kalan faylar da büyük deprem üretebilir.`;
-    return `<div style="margin-top:5px;padding:5px 7px;background:rgba(167,139,250,.08);border-left:3px solid #a78bfa;border-radius:4px;font-size:.74rem;line-height:1.4">
+    return `<div class="p30-vat" style="margin-top:5px;padding:5px 7px;background:rgba(167,139,250,.08);border-left:3px solid #a78bfa;border-radius:4px;font-size:.74rem;line-height:1.4">
       <b>🧭 Bu ne demek?</b> ${ozet}
       <div style="margin-top:3px">⚖️ <b>Bu, binanızın yıkılma olasılığı değildir.</b> Deprem riski; bölgenin deprem tehlikesine, zemine ve binanın dayanıklılığına birlikte bağlıdır.</div>
       <div class="p30-afad" style="margin-top:3px">${afadMetni(false)}</div>
@@ -15712,38 +15735,58 @@ const P30 = (() => {
     const tur = y.turlar.slice(0, 3).map(([k, c]) => `${k} %${Math.round(100 * c / y.n)}`).join(', ');
     const karisik = y.turlar.length && y.turlar[0][1] / y.n < 0.8;
     if (y.b === null) return satir('Yerel b', `hesaplanamadı (N = ${y.n} &lt; 10)`);
-    const ci = y.ci && Number.isFinite(y.ci.lo) ? ` · %95: ${f2(y.ci.lo)}–${Number.isFinite(y.ci.hi) ? f2(y.ci.hi) : '∞'} (${y.ci.ciM === 'tm' ? 'Tinti & Mulargia' : y.ci.ciM === 'chi2' ? 'χ²' : 'normal'})` : '';
+    const ci = y.ci && Number.isFinite(y.ci.lo) ? `${f2(y.ci.lo)} – ${Number.isFinite(y.ci.hi) ? f2(y.ci.hi) : '∞'} (${y.ci.ciM === 'tm' ? 'Tinti &amp; Mulargia' : y.ci.ciM === 'chi2' ? 'χ²' : 'normal'})` : '—';
     const pAlt = pB(r, y.b + y.sigma), pOrta = pB(r, y.b), pUst = pB(r, Math.max(0.05, y.b - y.sigma));
-    return satir('Yerel b (Aki–Utsu)', `b̂ = ${f2(y.b)} ± ${f2(y.sigma)} (σ = b/√N) · N = ${y.n}${ci}${y.n < 50 ? ' · <b style="color:#eab308">⚠ N &lt; 50: güvenilirlik sınırlı</b>' : ''}
-        <div style="color:#94a3b8;font-size:.66rem;max-width:260px">Büyüklük türleri: ${tur}${karisik ? ' · <b style="color:#eab308">⚠ karışık büyüklük türü b\'yi etkileyebilir</b>' : ''}</div>`) +
-      satir('Yerel b ile P30', `b̂ − σ / b̂ / b̂ + σ → ${yuzde(pUst)} / ${yuzde(pOrta)} / ${yuzde(pAlt)}
-        <div style="color:#94a3b8;font-size:.66rem;max-width:260px">Duyarlılık gösterimidir, <b>güven aralığı değildir</b>. Sayım, b, Mc ve büyüklük türü belirsizlikleri birleştirilmemiştir. Gösterge ana değeri b = 1 ile hesaplanır.</div>`);
+    return satir('Yerel b ± σ', `${f2(y.b)} ± ${f2(y.sigma)} <span class="p30-not">(Aki–Utsu; σ = b/√N)</span>`) +
+      satir('%95 b aralığı', ci) +
+      satir('Örnek sayısı N', `${y.n}${y.n < 50 ? ' · <b style="color:#eab308">⚠ N &lt; 50: güvenilirlik sınırlı</b>' : ''}`) +
+      satir('Büyüklük türleri', `${tur}${karisik ? ' · <b style="color:#eab308">⚠ karışık tür b\'yi etkileyebilir</b>' : ''}`) +
+      `<tr><td colspan="2"><div class="p30-kutu"><b>Yerel b ile P30 duyarlılığı</b> <span class="p30-not">(b̂ − σ / b̂ / b̂ + σ)</span><br>${yuzde(pUst)} / ${yuzde(pOrta)} / ${yuzde(pAlt)}
+        <div class="p30-not" style="margin-top:2px"><b style="color:#eab308">%95 güven aralığı değildir.</b> Yalnız yerel b'nin ±1σ değişiminin etkisidir. Sayım, b, Mc ve büyüklük türü belirsizlikleri birleştirilmemiştir. Göstergenin ana değeri b = 1 ile hesaplanır.</div></div></td></tr>`;
   }
   function html(r, j) {
-    const not = '<div style="color:#94a3b8;font-size:.68rem;margin-top:4px">Deprem tahmini değildir. Bu gösterge, seçilen noktanın 100 km çevresinde son 365 günde kaydedilen ve kayıt tamlığı eşiğinin (Mc) üzerindeki deprem sayısından hesaplanır; bu sayıdan, Gutenberg–Richter ilişkisinde b = 1 varsayılarak M ≥ 7 için yıllık oran türetilir ve olasılık sabit oranlı Poisson modeliyle verilir. Haritadaki olay sayısından ve üst çubuktaki zaman penceresinden bağımsızdır; her güncellemede yeniden hesaplanır. Parantez içindeki %95 aralık yalnız sayım (Poisson) belirsizliğini yansıtır; b değeri, Mc ve büyüklük belirsizliği bu aralığa dahil değildir, bu yüzden gerçek belirsizlik daha geniştir. 30 yıl takvimsel bir aralık değil, herhangi bir 30 yıllık süredir. <b style="color:#fbbf24">Deprem etkinliğinin düşük olması, deprem tehlikesinin düşük olduğu anlamına gelmez.</b> Uzun süredir sessiz faylarda son bir yıllık etkinlik düşük olabilir; bu gösterge uzun dönemli bölgesel deprem tehlikesini temsil etmez. Bina güvenliği için TDTH ve mühendislik değerlendirmesi esastır.</div>';
-    if (r.durum === 'VERİ GÜNCEL DEĞİL') return `<b style="color:#a78bfa">📈 Güncel Deprem Etkinliği Göstergesi</b><div style="color:#ef4444">Veri güncel değil: ${r.neden}. Son katalog tarihi ${tarih(r.tBit)}. Eski veriyle değer gösterilmiyor.</div>${not}`;
-    if (r.durum === 'KAPSAM DIŞI') return `<b style="color:#a78bfa">📈 Güncel Deprem Etkinliği Göstergesi</b><div style="color:#94a3b8">Kapsam dışı: ${r.neden}. Bu gösterge şimdilik Türkiye ve yakın çevresi içindir.</div>${not}`;
+    const not = '<div class="p30-not" style="margin-top:4px">Deprem tahmini değildir. Bu gösterge, seçilen noktanın 100 km çevresinde son 365 günde kaydedilen ve kayıt tamlığı eşiğinin (Mc) üzerindeki deprem sayısından hesaplanır; bu sayıdan, Gutenberg–Richter ilişkisinde b = 1 varsayılarak M ≥ 7 için yıllık oran türetilir ve olasılık sabit oranlı Poisson modeliyle verilir. Haritadaki olay sayısından ve üst çubuktaki zaman penceresinden bağımsızdır; her güncellemede yeniden hesaplanır. Parantez içindeki %95 aralık yalnız sayım (Poisson) belirsizliğini yansıtır; b değeri, Mc ve büyüklük belirsizliği bu aralığa dahil değildir, bu yüzden gerçek belirsizlik daha geniştir. 30 yıl takvimsel bir aralık değil, herhangi bir 30 yıllık süredir. <b style="color:#fbbf24">Deprem etkinliğinin düşük olması, deprem tehlikesinin düşük olduğu anlamına gelmez.</b> Uzun süredir sessiz faylarda son bir yıllık etkinlik düşük olabilir; bu gösterge uzun dönemli bölgesel deprem tehlikesini temsil etmez. Bina güvenliği için TDTH ve mühendislik değerlendirmesi esastır.</div>';
+    const baslik = '<b style="color:#a78bfa">📈 Güncel Deprem Etkinliği Göstergesi</b>';
+    const ozet = '<div class="p30-ozet">Son 365 günlük katalog · seçilen noktanın 100 km çevresi · Mc üzerindeki olaylardan Gutenberg–Richter (b = 1) ile M ≥ 7 oranı · sabit oranlı Poisson olasılığı. <b>Deprem tahmini veya bina güvenliği değerlendirmesi değildir.</b></div>';
+    const dx = Number.isFinite(r.mc) ? (M_HEDEF - (r.mc - DM / 2)).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) : '—';
+    const yontem = `<details><summary>📚 Yöntem ve bilimsel sınırlamalar</summary><ul class="p30-liste">
+      <li><b>Poisson modeli:</b> Depremlerin bağımsız ve sabit oranlı oluştuğu varsayılır; P = 1 − exp(−T·λ₇), T = 30 yıl. Kümelenme (artçı dizileri) bu varsayımı bozar.</li>
+      <li><b>Gutenberg–Richter varsayımı:</b> Büyüklük 1 arttıkça deprem sayısı b = 1 için yaklaşık 10 kat azalır. Mc'den M 7'ye yaklaşık ${dx} büyüklük birimlik dışdeğerleme yapıldığı için sonuç b değerine çok duyarlıdır.</li>
+      <li><b>Mc ve katalog yeterliliği:</b> Yalnız kayıt tamlığı eşiğinin (Mc) üzerindeki olaylar sayılır; ham büyüklükler kullanılır, kümelenme giderilmez. N ≥ 50 "yeterli", 10–49 "düşük", &lt; 10 "güvenilir değil".</li>
+      <li><b>Gözlem süresi:</b> Yalnız son 365 gün kullanılır; bir yıllık etkinlik uzun dönemi temsil etmeyebilir.</li>
+      <li><b>Tahmin değildir:</b> Sonuç istatistiksel bir göstergedir; deprem tahmini, erken uyarı veya bina güvenliği değerlendirmesi değildir.</li></ul>${not}</details>`;
+    if (r.durum === 'VERİ GÜNCEL DEĞİL') return `${baslik}<div style="color:#ef4444">Veri güncel değil: ${r.neden}. Son katalog tarihi ${tarih(r.tBit)}. Eski veriyle değer gösterilmiyor.</div>${ozet}${yontem}`;
+    if (r.durum === 'KAPSAM DIŞI') return `${baslik}<div style="color:#94a3b8">Kapsam dışı: ${r.neden}. Bu gösterge şimdilik Türkiye ve yakın çevresi içindir.</div>${ozet}${yontem}`;
     const renk = { 'yeterli': '#22c55e', 'düşük': '#eab308', 'güvenilir değil': '#ef4444' }[r.guven];
     const ana = r.durum === 'HESAPLANDI' ? `<span style="font-size:1.05rem;font-weight:700">${yuzde(r.p30)}</span> <span style="color:#94a3b8">(%95 aralık, yalnız sayım belirsizliği: ${yuzde(r.p30Aralik[0])} – ${yuzde(r.p30Aralik[1])})</span>`
       : `<span style="color:#ef4444">Hesaplanamadı</span> <span style="color:#94a3b8">(son 1 yılda M≥Mc olay yok; üst sınır ${yuzde(r.p30Aralik[1])})</span>`;
-    const satir = (k, v) => `<tr><td style="color:#94a3b8;padding-right:8px">${k}</td><td>${v}</td></tr>`;
-    return `<b style="color:#a78bfa">📈 Güncel Deprem Etkinliği Göstergesi</b><div style="color:#94a3b8;font-size:.7rem">Son 365 günlük etkinlikten: 100 km içinde M≥7 için herhangi bir 30 yıllık Poisson olasılığı</div><div style="margin-top:3px">${ana}</div>
-      <div style="margin-top:2px">Güvenilirlik: <b style="color:${renk}">${r.guven}</b> <span style="color:#94a3b8">(N = ${r.n}; ≥50 yeterli, 10–49 düşük)</span></div>
-      ${vatandas(r)}
-      <details style="margin-top:3px"><summary style="cursor:pointer;color:#94a3b8">🔬 Bilimsel açıklama</summary><div style="font-size:.72rem;color:#cbd5e1;margin-top:3px;line-height:1.4">
-      Küçük ve büyük depremlerin sayıları arasında Gutenberg–Richter ilişkisi denen bir düzen vardır: büyüklük 1 arttıkça deprem sayısı yaklaşık b = 1 için 10 kat azalır.
-      Gösterge, son bir yılda kaydı eksiksiz sayılabilen (M ≥ Mc) küçük depremleri sayar, bu düzenle M ≥ 7 için yıllık oranı bulur ve depremlerin bağımsız, sabit oranlı (Poisson) oluştuğunu varsayarak 30 yıllık olasılığa çevirir.
-      <b>Sınır:</b> Mc'den M 7'ye yaklaşık ${Number.isFinite(r.mc) ? (M_HEDEF - (r.mc - DM / 2)).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) : '—'} büyüklük birimlik bir dışdeğerleme yapılır; bu yüzden sonuç b değerine çok duyarlıdır (Uzman ayrıntısına bakın). Bir yıllık etkinlik uzun dönemi temsil etmeyebilir; artçı dizileri oranı geçici olarak artırır.</div></details>
-      <details style="margin-top:3px"><summary style="cursor:pointer;color:#94a3b8">🧮 Uzman: hesap ayrıntısı</summary><table style="font-size:.72rem;margin-top:3px">
+    const satir = (k, v) => `<tr><td>${k}</td><td>${v}</td></tr>`;
+    const y = r.yb, f2 = x => Number.isFinite(x) ? x.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+    // 1. seviye — temel sonuçlar (Uzman bölümü açılınca ilk görünen)
+    const l1 = `<dl class="p30-l1">
+      <dt>Gözlem süresi</dt><dd>son 365 gün (${tarih(r.tBas)} → ${tarih(r.tBit)})</dd>
+      <dt>P30 (b = 1, ana değer)</dt><dd>${r.durum === 'HESAPLANDI' ? `${yuzde(r.p30)} <span class="p30-not">(%95 sayım: ${yuzde(r.p30Aralik[0])} – ${yuzde(r.p30Aralik[1])})</span>` : '—'}</dd>
+      <dt>Model-tabanlı ortalama dönüş süresi</dt><dd>${Number.isFinite(r.donusYil) ? Math.round(r.donusYil).toLocaleString('tr-TR') + ' yıl' : '—'}
+        <div class="p30-not">Poisson modeli ve b = 1 varsayımıyla hesaplanan 1/λ₇ değeridir. Fayın gerçek tekrarlanma aralığı değildir, bir sonraki depremin ne zaman olacağını göstermez ve uzun dönemli deprem tehlikesinin doğrudan ölçüsü değildir.</div></dd>
+      <dt>b duyarlılığı (aynı N ve Mc)</dt><dd>${r.n > 0 ? `<div class="p30-kutu" style="border-style:solid;border-color:#334">b = 0,9 → ${yuzde(pB(r, 0.9))} · b = 1,0 → ${yuzde(pB(r, 1.0))} · b = 1,1 → ${yuzde(pB(r, 1.1))}
+        <div class="p30-not">Varsayılan b değiştirilirse ne olurdu? b'deki 0,1'lik fark sonucu yaklaşık 10^(0,1·(7 − Mc + 0,05)) kat değiştirir; bu belirsizlik %95 sayım aralığına dahil değildir.</div></div>` : '—'}</dd>
+      <dt>Yerel b (yalnız uzman bilgisi)</dt><dd>${y && y.b !== null ? `${f2(y.b)} ± ${f2(y.sigma)} <span class="p30-not">(N = ${y.n}${y.n < 50 ? ', güvenilirlik sınırlı' : ''}; ayrıntı aşağıda)</span>` : y ? `hesaplanamadı (N = ${y.n})` : '—'}</dd>
+    </dl>`;
+    // 2. seviye — uzman hesap ayrıntıları
+    const l2 = `<details><summary>🧮 Hesap ayrıntıları</summary><table class="p30-kv">
       ${satir('Merkez', `${r.merkez[0].toFixed(2)}°, ${r.merkez[1].toFixed(2)}°`)}${satir('Yarıçap R', '100 km (sabit)')}
-      ${satir('Gözlem Tobs', `son 365 gün (${tarih(r.tBas)} → ${tarih(r.tBit)})`)}${satir('Mc (MAXC+0,2)', `${r.mc.toFixed(1)} (bölge ${r.mcBolge.toFixed(1)}${r.mcYerel !== null ? ', yerel ' + r.mcYerel.toFixed(1) : ''})`)}
-      ${satir('N (M≥Mc)', `${r.n} (dairedeki tüm olaylar: ${r.nTum})`)}${satir('b', '1 (sabit)')}
+      ${satir('Mc (MAXC+0,2)', `${r.mc.toFixed(1)} (bölge ${r.mcBolge.toFixed(1)}${r.mcYerel !== null ? ', yerel ' + r.mcYerel.toFixed(1) : ''})`)}
+      ${satir('N (M≥Mc)', `${r.n} (dairedeki tüm olaylar: ${r.nTum})`)}${satir('b (ana hesap)', '1 (sabit)')}
       ${satir('a (yıllık)', Number.isFinite(r.a) ? r.a.toFixed(2) : '—')}${satir('λ₇ (yıl⁻¹)', Number.isFinite(r.lam7) ? r.lam7.toExponential(2) : '—')}
-      ${satir('Ortalama dönüş', Number.isFinite(r.donusYil) ? Math.round(r.donusYil).toLocaleString('tr-TR') + ' yıl' : '—')}
-      ${satir('b duyarlılığı', r.n > 0 ? `b = 0,9 → ${yuzde(pB(r, 0.9))} · b = 1,0 → ${yuzde(pB(r, 1.0))} · b = 1,1 → ${yuzde(pB(r, 1.1))} <div style="color:#94a3b8;font-size:.66rem;max-width:260px">Aynı N ve Mc ile. b'deki 0,1'lik fark sonucu yaklaşık 10^(0,1·(7 − Mc + 0,05)) kat değiştirir; bu belirsizlik %95 sayım aralığına dahil değildir.</div>` : '—')}
       ${uzmanYerelB(r, satir)}
+      ${satir('Belirsizlik', '<span class="p30-not">Ana değerin %95 aralığı yalnız sayım (Poisson, Garwood) belirsizliğidir. Model belirsizlikleri (b, Mc, büyüklük türü, gözlem süresinin temsil gücü) bu aralığa dahil değildir ve birleşik bir aralık yayımlanmaz.</span>')}
       ${satir('T', '30 yıl')}${satir('Yöntem', 'Poisson: P = 1 − exp(−T·λ₇)')}${satir('Katalog', `${j.source}, ham büyüklük, kümelenme giderilmemiş${r.katalogTam ? '' : ' · <b style="color:#ef4444">çekim eksik</b>'}`)}
-      </table></details>${not}`;
+      </table></details>`;
+    return `${baslik}<div class="p30-alt" style="color:#94a3b8;font-size:.7rem">Son 365 günlük etkinlikten: 100 km içinde M≥7 için herhangi bir 30 yıllık Poisson olasılığı</div><div style="margin-top:3px">${ana}</div>
+      <div style="margin-top:2px">Güvenilirlik: <b style="color:${renk}">${r.guven}</b> <span style="color:#94a3b8">(N = ${r.n}; ≥50 yeterli, 10–49 düşük)</span></div>
+      ${vatandas(r)}${ozet}
+      <details><summary>🔬 Uzman: temel sonuçlar</summary>${l1}${l2}</details>
+      ${yontem}`;
   }
   function goster(lat, lon) {
     const sheet = document.getElementById('lpSheet'); if (!sheet) return;
