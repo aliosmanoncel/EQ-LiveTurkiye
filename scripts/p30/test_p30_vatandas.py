@@ -116,7 +116,9 @@ def test_uc_seviyeli_sunum_ve_mobil_duzen():
                   'Mc ve katalog yeterliliği:', 'Gözlem süresi:', 'Tahmin değildir:', 'birleşik bir aralık yayımlanmaz'):
         assert parca in BLOK, parca
     css = open(HTML, encoding='utf-8').read()
-    assert '#lpP30 table.p30-kv td{display:block' not in css  # masaüstü iki sütun korunur
+    mobil = css.index('@media (max-width:600px){\n      #lpP30{font-size:.82rem!important}')
+    masaustu = css.index('#lpP30 table.p30-kv td{vertical-align:top;padding:1px 0}')
+    assert masaustu < mobil   # masaüstü kuralı (tablo hücresi, iki sütun) medya sorgusunun dışında; blok düzen yalnız mobilde
     assert '@media (max-width:600px){' in css and '#lpP30 table.p30-kv,#lpP30 table.p30-kv tbody,#lpP30 table.p30-kv tr,#lpP30 table.p30-kv td{display:block;width:auto}' in css
     assert '#lpSheet .lpTop{position:sticky;' in css   # ✕ kaydırmada görünür
     assert "regionRect.on('click', () => { if (center && !sheet.classList.contains('show')) lpShow(true); });" in css
