@@ -771,7 +771,7 @@
           Mühendislik amaçlı zemin etüdü değildir. TBDY 2018 sınıflaması değildir: Tablo 16.1 ayrıca (N60)30, (cu)30 ister<br>
           ZF (sahaya özel araştırma gerektiren zeminler: sıvılaşabilir, hassas kil, turba vb.) bu gösterimin kapsamı dışındadır<br>
           USGS eğim tabanlı vekil (Wald &amp; Allen 2007) · saha ölçümü değil · su alanları şeffaf<br>
-          <span style="color:#fbbf24">AFAD tehlike haritasına (Hazard, PGA) bağlı değil</span> — o harita referans zemin Vs30 = 760 m/s içindir<br>
+          <span style="color:#fbbf24">AFAD tehlike haritasına (Hazard, PGA) bağlı değil</span> — o haritanın referans zemin koşulu için resmî kaynağa bakınız<br>
           USGS Global Vs30 Mosaic · doi:10.5066/P1NV6UNM
         </div>
       </div>
@@ -785,13 +785,13 @@
         Seismic Hazard (PGA) <span class="tog" id="lgHazardT">▼</span>
       </div>
       <div class="legend-section-body hidden" id="lgHazard">
-        <div style="font-size:.68rem;color:#aaa;margin-bottom:3px">AFAD Türkiye Deprem Tehlike Haritası · PGA · 475 yıl dönüş periyodu (%10/50 yıl)</div>
+        <div style="font-size:.68rem;color:#aaa;margin-bottom:3px">AFAD Türkiye Deprem Tehlike Haritası · PGA · yer hareketinin 50 yılda %10 aşılma olasılığı (ortalama dönüş periyodu ≈ 475 yıl) · TBDY 2018 DD-2</div>
         <div style="color:#aaa;font-size:.66rem;line-height:1.5;margin-bottom:4px">
           Renkler AFAD servisinin kendi ölçeğidir. Bir noktanın değeri için resmî kaynak:
           <a href="https://tdth.afad.gov.tr" target="_blank" rel="noopener" style="color:#64b5f6">tdth.afad.gov.tr</a>
         </div>
         <div style="color:#666;font-size:.65rem;line-height:1.5">
-          Referans zemin koşulu: Vs30 = 760 m/s (ZB–ZC sınırı)<br>
+          Sunulan düzey: yalnız 50 yılda %10 (≈ 475 yıl). Referans zemin koşulu ve diğer düzeyler için resmî kaynak: tdth.afad.gov.tr<br>
           Resmî AFAD/ÇŞB TUCBS WMS servisi (katman TSTH_PGA_475) · EQ-Live hesaplaması değildir<br>
           Tehlike haritasıdır, risk haritası değildir · “deprem bölgesi derecesi” kullanılmaz (1996 haritası 2019'da yürürlükten kalktı)<br>
           EQ-Live'ın EMSC/USGS katalog analizleri (b-değeri vb.) bu haritadan ayrıdır<br>
@@ -807,7 +807,7 @@
         Av. Sismik Tehlike (ESHM20) <span class="tog" id="lgEuHazT">▼</span>
       </div>
       <div class="legend-section-body hidden" id="lgEuHaz">
-        <div style="font-size:.68rem;color:#aaa;margin-bottom:3px">PGA · 475 yıl dönüş periyodu (%10/50yr) · Avrupa + Türkiye</div>
+        <div style="font-size:.68rem;color:#aaa;margin-bottom:3px">PGA · yer hareketinin 50 yılda %10 aşılma olasılığı (ortalama dönüş periyodu ≈ 475 yıl) · Avrupa + Türkiye</div>
         <div style="height:12px;border-radius:3px;margin:4px 0 2px;background:linear-gradient(to right,#313695,#4575b4,#74add1,#fee090,#f46d43,#d73027,#a50026)"></div>
         <div style="display:flex;justify-content:space-between;color:#aaa;font-size:.68rem;margin-bottom:4px">
           <span>Düşük PGA</span><span>Yüksek PGA</span>
@@ -815,7 +815,8 @@
         <div style="color:#666;font-size:.65rem;line-height:1.5">
           ESHM20 · Danciu et al. (2021)<br>
           EFEHR · ETH Zürich · CC-BY 4.0<br>
-          Kapsam: Avrupa + Türkiye + K.Afrika
+          Kapsam: Avrupa + Türkiye + K.Afrika · sunulan düzey: 50 yılda %10<br>
+          Resmî EFEHR/ESHM20 haritasıdır · EQ-Live hesaplaması değildir
         </div>
       </div>
     </div>
@@ -1214,7 +1215,7 @@
   </div>
   <div class="pgrp" role="group" aria-label="Tehlike ve risk">
     <span class="pgrp-lbl">⚠️ Tehlike ve risk</span>
-    <button class="tbtn" id="btnHazard" onclick="toggleLayer('hazard')" title="AFAD Türkiye Deprem Tehlike Haritası (TBDY 2018) · PGA, 475 yıl dönüş periyodu (%10/50 yıl) · referans zemin koşulu Vs30 = 760 m/s · resmî AFAD/ÇŞB TUCBS WMS servisinden gösterilir — EQ-Live hesaplaması değildir">Hazard</button>
+    <button class="tbtn" id="btnHazard" onclick="toggleLayer('hazard')" title="AFAD Türkiye Deprem Tehlike Haritası (TBDY 2018) · PGA · yer hareketinin 50 yılda %10 aşılma olasılığı (ortalama dönüş periyodu ≈ 475 yıl, DD-2) · resmî AFAD/ÇŞB TUCBS WMS servisinden gösterilir — EQ-Live hesaplaması değildir">Hazard</button>
     <button class="tbtn" id="btnRisk"   onclick="toggleLayer('risk')"   title="ESRM20 Sismik Risk Endeksi · EFEHR/GEM · Crowley et al. 2021">Risk</button>
     <button class="tbtn" id="btnEuHaz"  onclick="toggleLayer('euhaz')"  title="ESHM20 Avrupa Sismik Tehlike Haritası · PGA 475yr · EFEHR/ETH Zürich · Danciu et al. 2021">Av.Hazard</button>
   </div>
@@ -1524,8 +1525,8 @@
       <label>M<sub>ref</sub> <input id="grMref" type="number" step="0.5" value="5.0" oninput="onGrBinSizeChange()" style="width:46px;background:#111;border:1px solid #334;color:#e2e8f0;border-radius:3px;font-size:.95em;padding:0 3px;"></label>
       <span style="color:#666">(Weichert/tamlık basamakları etkinken)</span>
     </div>
-    <div id="grPoisInRow" style="font-size:.72rem;color:#9ab0c5;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:3px;" title="Poisson aşılma olasılığı P(t) = 1 − e^(−λt) ve ortalama tekrarlanma süresi Tr = 1/λ (zamandan bağımsız; seçili bölgenin tamamı için). λ tamlık basamakları etkinse Weichert (1980) yönteminden, değilse tek Mc ile hesaplanır.">
-      <span style="color:#cbd5e1;">Poisson olasılığı:</span>
+    <div id="grPoisInRow" style="font-size:.72rem;color:#9ab0c5;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:3px;" title="Poisson oluşma olasılığı: seçili bölgede t yıl içinde M ≥ m olan en az bir depremin oluşma olasılığı, P(t) = 1 − e^(−λt); ortalama tekrarlanma süresi Tr = 1/λ (zamandan bağımsız; seçili bölgenin tamamı için). Bu bir deprem oluşma olasılığıdır; yer hareketi aşılma olasılığı (tehlike düzeyi) değildir. λ tamlık basamakları etkinse Weichert (1980) yönteminden, değilse tek Mc ile hesaplanır.">
+      <span style="color:#cbd5e1;">Oluşma olasılığı (M ≥ m):</span>
       <label>M ≥ <input id="grPM" type="number" step="0.1" value="7.0" oninput="onGrBinSizeChange()" style="width:46px;background:#111;border:1px solid #334;color:#e2e8f0;border-radius:3px;font-size:.95em;padding:0 3px;"></label>
       <label>t <input id="grPt" type="number" step="1" min="1" value="50" oninput="onGrBinSizeChange()" style="width:46px;background:#111;border:1px solid #334;color:#e2e8f0;border-radius:3px;font-size:.95em;padding:0 3px;"> yıl</label>
     </div>
@@ -4417,7 +4418,7 @@ async function cmpReproRecord(S, PR, opt) {
 function reproSvgMeta(rec, cap) {
   const ozet = { ...rec, bolgeler: rec.bolgeler.map(b => { const { girdi_buyukluklar, sonuc, ...k } = b; return k; }), tam_kayit: 'JSON (EQLive-Poisson-olasilik-yeniden-uretim-*.json)' };
   const x = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  return `<title>${x('Poisson exceedance probability — EQ-Live Türkiye')}</title><desc>${x(cap)}</desc><metadata id="eqlive-repro"><![CDATA[${JSON.stringify(ozet, null, 1).replace(/]]>/g, ']]]]><![CDATA[>')}]]></metadata>`;
+  return `<title>${x('Poisson probability of occurrence (M ≥ m) — EQ-Live Türkiye')}</title><desc>${x(cap)}</desc><metadata id="eqlive-repro"><![CDATA[${JSON.stringify(ozet, null, 1).replace(/]]>/g, ']]]]><![CDATA[>')}]]></metadata>`;
 }
 function cmpClear() { CMP = []; cmpSave(); cmpRender(); }
 function cmpStats(r) {
@@ -4659,7 +4660,7 @@ function cmpProbFigSvg(S, PR, o) {
   });
   // eksen başlıkları; lejant panellerin altında (aşama 2: dikey işaretler eklendiği için panel içinden çıkarıldı)
   g += `<text x="${(padL + (W - padL - padR) / 2).toFixed(2)}" y="${yAxT}" font-size="9" text-anchor="middle">${L('Büyüklük', 'Magnitude')}, M</text>`;
-  g += `<text transform="translate(9 ${(top + plotH / 2).toFixed(2)}) rotate(-90)" font-size="9" text-anchor="middle">${L('Aşılma olasılığı (%)', 'Probability of exceedance (%)')}</text>`;
+  g += `<text transform="translate(9 ${(top + plotH / 2).toFixed(2)}) rotate(-90)" font-size="9" text-anchor="middle">${L('Oluşma olasılığı, M ≥ m (%)', 'Probability of occurrence, M ≥ m (%)')}</text>`;
   lgRows.forEach((row, ri) => { const yy = yLg + 10 * ri; row.forEach(it => { const lx = padL + it.dx, tx = `<text x="${(lx + 18).toFixed(2)}" y="${yy}" font-size="7">${it.k === 'trT' || it.k === 'trK' ? `T<tspan font-size="5.5" dy="1.5">r</tspan><tspan dy="-1.5">${it.txt.slice(2).replace('>', '&gt;')}</tspan>` : it.txt.replace('>', '&gt;')}</text>`;
     g += it.k === 't' ? `<line x1="${lx}" x2="${lx + 9}" y1="${yy - 2.5}" y2="${yy - 2.5}" stroke="${F.col[it.t]}" stroke-width="1.1"/><rect x="${lx + 10}" y="${yy - 5.5}" width="6" height="6" fill="${F.col[it.t]}" fill-opacity="0.14"/>`
       : it.k === 'band' ? `<rect x="${lx}" y="${yy - 5.5}" width="15" height="6" fill="#000" fill-opacity="0.14"/>`
@@ -4688,7 +4689,7 @@ function cmpProbFigRender(S, PR) {
   cmpProbFigLast = { svgEn, svgTr, capEn: cmpProbFigCaption(S, PR, true), capTr: cmpProbFigCaption(S, PR, false), S, PR };
   const btn = 'style="background:none;border:1px solid #334;color:#9ab0c5;border-radius:4px;font-size:.78em;padding:1px 6px;cursor:pointer;margin-right:3px"';
   el.style.display = 'block';
-  el.innerHTML = `<div style="color:#94a3b8;font-size:.8em;margin-bottom:3px">📈 ${'Yayın şekli: Poisson aşılma olasılığı — düzen Alkan vd. (2025); eksen ve belirsizlik gösterimi Khodaverdian vd. (2016, BSSA) ve Murru vd. (2016, JGR); çift sütun 174 mm'}</div>`
+  el.innerHTML = `<div style="color:#94a3b8;font-size:.8em;margin-bottom:3px">📈 ${'Yayın şekli: Poisson oluşma olasılığı (M ≥ m olan en az bir deprem) — düzen Alkan vd. (2025); eksen ve belirsizlik gösterimi Khodaverdian vd. (2016, BSSA) ve Murru vd. (2016, JGR); çift sütun 174 mm'}</div>`
     + `<div id="cmpProbFigSvg" style="background:#fff;border-radius:4px;padding:4px;overflow-x:auto">${svgEn}</div>`
     + `<div style="margin-top:4px"><span style="color:#94a3b8;font-size:.78em;margin-right:4px">b kestiricisi:</span><button ${btn} onclick="CMP_B_EST='aki';cmpRender()" ${CMP_B_EST === 'aki' ? 'disabled' : ''}>Aki–Utsu (referans)</button><button ${btn} onclick="CMP_B_EST='bender';cmpRender()" ${CMP_B_EST === 'bender' ? 'disabled' : ''} title="Bender (1983): gruplanmış (ΔM) büyüklükler için kesin en çok olabilirlik; analysis/b_kestirici/RAPOR.md">Bender (1983)</button> · <span style="color:#94a3b8;font-size:.78em;margin-right:4px">Bant:</span><button ${btn} onclick="cmpProbFigBand='95';cmpRender()" ${cmpProbFigBand === '95' ? 'disabled' : ''}>%95</button><button ${btn} onclick="cmpProbFigBand='68';cmpRender()" ${cmpProbFigBand === '68' ? 'disabled' : ''}>16.–84. yüzdelik</button> · <button ${btn} onclick="cmpProbFigDownload('svg','en')">SVG (EN)</button><button ${btn} onclick="cmpProbFigDownload('png','en')">PNG 600 dpi (EN)</button>`
     + `<button ${btn} onclick="cmpProbFigDownload('svg','tr')">SVG (TR)</button><button ${btn} onclick="cmpProbFigDownload('png','tr')">PNG 600 dpi (TR)</button> · <button ${btn} onclick="cmpProbFigDownload('json','en')" title="Şekli ve tabloyu yeniden üretmek için gereken bütün girdiler, ayarlar, katalog ve yazılım kimlikleri (analysis/poisson_olasilik/yeniden_uret.js)">Yeniden üretim (JSON)</button></div>`
@@ -13903,7 +13904,7 @@ function toggleLayer(type) {
   } else if (type === 'vs30') {
     // USGS Global Vs30 Mosaic — statik PNG+meta.json, scripts/build_vs30_layer.py ile üretilir.
     // Türkiye'de topoğrafik eğime dayalı VEKİL (Wald & Allen 2007); saha ölçümü DEĞİLDİR.
-    // Not: 'Hazard' katmanı AFAD Türkiye Deprem Tehlike Haritası'dır (resmî WMS; referans zemin Vs30 = 760 m/s);
+    // Not: 'Hazard' katmanı AFAD Türkiye Deprem Tehlike Haritası'dır (resmî WMS; referans zemin koşulu resmî kaynakta — 2026-12-13: doğrulanmadığı için arayüzde sayı verilmez);
     // EQ-Live hesaplaması değildir. Bu VS30 katmanı o haritaya bağlı DEĞİLDİR.
     showVs30 = !showVs30;
     document.getElementById('btnVs30').classList.toggle('active', showVs30);
@@ -14852,7 +14853,7 @@ async function vs30Query(latlng, src) {
   const lat2 = lat.toFixed(2), lon2 = lon.toFixed(2);
   const coordTxt = src === 'click' ? lat.toFixed(3) + ', ' + lon.toFixed(3) : src === 'locate' ? 'Saha ölçümü değildir' : '≈ ' + lat2 + ', ' + lon2;
   const foot = '<div style="color:#888;font-size:.66rem;margin-top:6px;line-height:1.45">USGS VS30 verilerinden türetilen <b>yaklaşık zemin göstergesi</b> (eğim tabanlı vekil, Wald &amp; Allen 2007) — saha ölçümü değildir. ' +
-    '<b>Mahalle veya parsel ölçeğinde zemin etüdünün yerine geçmez</b> (~0,9 km ızgara). TBDY 2018 sınıflaması değildir; (N60)30, (cu)30 ve saha etüdü gerekir. ZF (sahaya özel araştırma gerektiren zeminler) bu haritayla belirlenemez. AFAD tehlike haritası (Hazard, PGA) bu değeri kullanmaz; o harita referans zemin Vs30 = 760 m/s içindir.</div>';
+    '<b>Mahalle veya parsel ölçeğinde zemin etüdünün yerine geçmez</b> (~0,9 km ızgara). TBDY 2018 sınıflaması değildir; (N60)30, (cu)30 ve saha etüdü gerekir. ZF (sahaya özel araştırma gerektiren zeminler) bu haritayla belirlenemez. AFAD tehlike haritası (Hazard, PGA) bu değeri kullanmaz; o haritanın referans zemin koşulu için resmî kaynağa (tdth.afad.gov.tr) bakınız.</div>';
   const sep = '<div style="margin-top:6px;padding:5px 7px;border-left:3px solid #fbbf24;background:rgba(251,191,36,.08);font-size:.68rem;line-height:1.45;color:#e5e7eb">' +
     'Bu <b>bölgesel</b> bir zemin göstergesidir. Parseldeki <b>yerel zemin etüdünün</b> ve binanın <b>deprem performansı</b> değerlendirmesinin yerine geçmez; ' +
     k.code + ' göstergesi, bölgedeki binaların güvenli ya da güvensiz olduğu anlamına gelmez.</div>';
