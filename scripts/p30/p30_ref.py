@@ -106,6 +106,14 @@ def p_lambda(lam, T=T_YIL):
     return 1.0 - math.exp(-T * lam)
 
 
+def p_sure(lam7, lam7_aralik, T):
+    """PR-B: seçilen süre T (1–500 yıl, tam sayı) için M ≥ 7 oluşma olasılığı ve Garwood (yalnız sayım) uçları.
+    Aynı λ₇ ve λ₇ uçları; P = 1 − exp(−λ₇·T). T = 30 → ana P30."""
+    if not (isinstance(T, int) and 1 <= T <= 500) or not np.isfinite(lam7):
+        return None
+    return dict(T=T, p=p_lambda(lam7, T), lo=p_lambda(lam7_aralik[0], T), hi=p_lambda(lam7_aralik[1], T))
+
+
 def p_b_duyarlilik(n, mc, b, T=T_YIL, M=M_HEDEF, tobs_gun=TOBS_GUN, dm=DM):
     """Uzman gösterimi: aynı N ve Mc ile, b farklı olsaydı P30. Ana değer b = 1 ile hesaplanır (p30()).
     λ_M(b) = (N / T_obs) · 10^(−b·(M − (Mc − ΔM/2))); P = 1 − exp(−T·λ)."""
