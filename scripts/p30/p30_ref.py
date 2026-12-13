@@ -106,6 +106,14 @@ def p_lambda(lam, T=T_YIL):
     return 1.0 - math.exp(-T * lam)
 
 
+def p_b_duyarlilik(n, mc, b, T=T_YIL, M=M_HEDEF, tobs_gun=TOBS_GUN, dm=DM):
+    """Uzman gösterimi: aynı N ve Mc ile, b farklı olsaydı P30. Ana değer b = 1 ile hesaplanır (p30()).
+    λ_M(b) = (N / T_obs) · 10^(−b·(M − (Mc − ΔM/2))); P = 1 − exp(−T·λ)."""
+    if n <= 0:
+        return float('nan')
+    return p_lambda((n / (tobs_gun / 365.25)) * 10 ** (-b * (M - (mc - dm / 2))), T)
+
+
 def p30(olaylar, lat, lon, bitis_s, mc_bolge, kapsam=None, katalog_tam=True, R=R_KM, b=B, M=M_HEDEF,
         tobs_gun=TOBS_GUN, T=T_YIL, simdi_s=None):
     """olaylar: {'t': saniye (epoch), 'lat', 'lon', 'mag'} numpy dizileri. bitis_s: katalog bitiş zamanı.
