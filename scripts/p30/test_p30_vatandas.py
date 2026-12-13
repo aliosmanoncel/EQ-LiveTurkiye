@@ -122,3 +122,14 @@ def test_uc_seviyeli_sunum_ve_mobil_duzen():
     assert '@media (max-width:600px){' in css and '#lpP30 table.p30-kv,#lpP30 table.p30-kv tbody,#lpP30 table.p30-kv tr,#lpP30 table.p30-kv td{display:block;width:auto}' in css
     assert '#lpSheet .lpTop{position:sticky;' in css   # ✕ kaydırmada görünür
     assert "regionRect.on('click', () => { if (center && !sheet.classList.contains('show')) lpShow(true); });" in css
+
+
+def test_t2_iki_yana_yasli_yalniz_uzun_paragraflar_ve_masaustu():
+    """T2: iki yana yaslı yalnız uzun açıklama paragraflarında (7); mobilde (≤600 px) ölçüm gereği sola yaslı; heceleme için dil etiketi."""
+    css = open(HTML, encoding='utf-8').read()
+    assert BLOK.count('p30-yasla') == 7
+    assert '#lpP30 .p30-yasla{text-align:justify;text-align-last:left;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:break-word}' in css
+    assert '@media (max-width:600px){#lpP30 .p30-yasla{text-align:left}}' in css
+    assert "kutu.lang = (document.documentElement.lang || 'tr').slice(0, 2);" in BLOK
+    for etiket in ('<dt>', 'class="p30-kv"', '<td>'):   # etiket, tablo ve sayılar yaslanmaz
+        assert 'p30-yasla' not in BLOK.split(etiket)[0][-40:]
