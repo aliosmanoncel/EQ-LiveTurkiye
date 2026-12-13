@@ -110,7 +110,7 @@ def test_yerel_b_mevcut_kestiricileri_kullanir_ve_birlesik_aralik_yayimlamaz():
 def test_uc_seviyeli_sunum_ve_mobil_duzen():
     """2026-12-13 (#112): 1. seviye temel sonuçlar, 2. seviye hesap ayrıntıları, 3. seviye yöntem/sınırlamalar; yalnız sunum."""
     for parca in ('class="p30-l1"', '🔬 Uzman: temel sonuçlar', '🧮 Hesap ayrıntıları', '📚 Yöntem ve bilimsel sınırlamalar',
-                  'Model-tabanlı ortalama dönüş süresi', 'Fayın gerçek tekrarlanma aralığı değildir', 'bir sonraki depremin ne zaman olacağını göstermez',
+                  'Model-tabanlı ortalama aralık (1/λ₇)', 'Fayın gerçek tekrarlanma aralığı değildir', 'bir sonraki depremin ne zaman olacağını göstermez',
                   'uzun dönemli deprem tehlikesinin doğrudan ölçüsü değildir', '%95 güven aralığı değildir.', 'P30 (b = 1, ana değer)',
                   'Deprem tahmini veya bina güvenliği değerlendirmesi değildir.', 'Poisson modeli:', 'Gutenberg–Richter varsayımı:',
                   'Mc ve katalog yeterliliği:', 'Gözlem süresi:', 'Tahmin değildir:', 'birleşik bir aralık yayımlanmaz'):
@@ -133,3 +133,50 @@ def test_t2_iki_yana_yasli_yalniz_uzun_paragraflar_ve_masaustu():
     assert "kutu.lang = (document.documentElement.lang || 'tr').slice(0, 2);" in BLOK
     for etiket in ('<dt>', 'class="p30-kv"', '<td>'):   # etiket, tablo ve sayılar yaslanmaz
         assert 'p30-yasla' not in BLOK.split(etiket)[0][-40:]
+
+
+SURELER = [1, 2, 10, 30, 43, 50, 72, 75, 95, 100, 101, 250, 475, 500]
+JS_SURE = r"""
+const fs = require('fs'), vm = require('vm'); const s = fs.readFileSync(process.argv[1], 'utf8');
+const a = s.indexOf('/* P30-BASLA'), b = s.indexOf('/* P30-BITIR */');
+const ctx = { Math, Date, Map, Number, JSON, Promise, console }; vm.createContext(ctx);
+vm.runInContext(s.slice(a, b) + '\nglobalThis.__P = P30;', ctx);
+const v = JSON.parse(process.argv[2]); const P = ctx.__P;
+const out = v.map(([lam, lo, hi, T]) => P.pSure({ lam7: lam, lam7Aralik: [lo, hi] }, T));
+const gecersiz = [0, 501, 2.5, NaN, -3].map(T => P.pSure({ lam7: 1e-3, lam7Aralik: [5e-4, 2e-3] }, T));
+const metin = [30, 75, 500, 0].map(T => P.sureMetni({ lam7: 1 / 777, lam7Aralik: [1 / 966, 1 / 633] }, T));
+process.stdout.write(JSON.stringify({ out, gecersiz, metin }));
+"""
+
+
+def test_sure_secimi_python_js_esit_ve_t30_ana_deger():
+    if not shutil.which('node'):
+        pytest.skip('node yok')
+    rng = np.random.default_rng(7)
+    t = np.sort(rng.uniform(0, 365 * 86400, 400))
+    o = dict(t=t, lat=41 + rng.normal(0, .3, 400), lon=29 + rng.normal(0, .3, 400), mag=np.round(2.15 + rng.exponential(1 / np.log(10), 400), 1))
+    r = P.p30(o, 41.0, 29.0, 365 * 86400, 2.2)
+    x30 = P.p_sure(r['lam7'], r['lam7_aralik'], 30)   # T = 30 → ana P30 ve aralığı birebir
+    assert abs(x30['p'] - r['p30']) < 1e-15 and abs(x30['lo'] - r['p30_aralik'][0]) < 1e-15 and abs(x30['hi'] - r['p30_aralik'][1]) < 1e-15
+    vak = [(lam, lam * 0.6, lam * 1.6, T) for lam in (1e-5, 1 / 777, 5e-3, 2e-2) for T in SURELER]
+    j = json.loads(subprocess.check_output(['node', '-e', JS_SURE, HTML, json.dumps(vak)], text=True))
+    for (lam, lo, hi, T), js in zip(vak, j['out']):
+        py = P.p_sure(lam, (lo, hi), T)
+        for k in ('p', 'lo', 'hi'):
+            assert abs(py[k] - js[k]) <= 1e-12 * max(py[k], 1e-300), (T, k)
+        assert py['lo'] <= py['p'] <= py['hi']
+    assert j['gecersiz'] == [None] * 5   # 0, 501, ondalıklı, NaN, negatif reddedilir
+    m30, m75, m500, m0 = j['metin']
+    assert '30 yıllık' in m30 and '%3,8' in m30 and 'yalnız sayım belirsizliği' in m30 and 'tehlike düzeyi) değildir' in m30
+    assert '75 yıllık' in m75 and 'Uzun süre' not in m75
+    assert 'Uzun süre' in m500 and '500 yıllık' in m500
+    assert '1–500' in m0
+    for m in (m30, m75, m500):
+        for yasak in ('olacak.', 'bekleniyor', 'tahmin ediliyor'):
+            assert yasak not in m
+
+
+def test_sure_kutusu_yalniz_yeterli_guvenilirlikte_ve_777_uzmanda():
+    assert "if (r.durum !== 'HESAPLANDI' || r.guven !== 'yeterli') return '';" in BLOK
+    assert '<dt>Model-tabanlı ortalama aralık (1/λ₇)</dt>' in BLOK and 'Model-tabanlı ortalama dönüş süresi' not in BLOK
+    assert '[10, 30, 50, 100]' in BLOK and 'SURE_MIN = 1, SURE_MAX = 500' in BLOK

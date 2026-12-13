@@ -324,6 +324,11 @@
     #lpP30 .p30-kutu{border:1px dashed #64748b;border-radius:6px;padding:4px 7px;margin:4px 0}
     #lpP30 table.p30-kv{font-size:.72rem;margin-top:3px;border-collapse:collapse}
     #lpP30 table.p30-kv td{vertical-align:top;padding:1px 0} #lpP30 table.p30-kv td:first-child{color:#94a3b8;padding-right:8px}
+    #lpP30 .p30-sure{margin-top:5px;padding:5px 7px;border:1px solid #334;border-radius:6px;font-size:.74rem;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+    #lpP30 .p30-sure-btn{min-height:30px;min-width:40px;padding:0 8px;background:#0b1220;color:#cbd5e1;border:1px solid #334;border-radius:6px;cursor:pointer}
+    #lpP30 .p30-sure-btn.on{border-color:#a78bfa;color:#e9d5ff;background:rgba(167,139,250,.15)}
+    #lpP30 .p30-sure-gir{width:64px;min-height:30px;background:#111;border:1px solid #334;color:#e2e8f0;border-radius:6px;padding:0 6px;font-size:.9em}
+    #lpP30 .p30-sure-sonuc{flex-basis:100%;line-height:1.4}
     #lpP30 ul.p30-liste{margin:3px 0 0;padding-left:16px;font-size:.72rem;color:#cbd5e1;line-height:1.4}
     /* T2 (2026-12-13): yalnız uzun açıklama paragrafları iki yana yaslı + heceleme; etiket, sayı, tablo sola yaslı kalır.
        Ölçüm (2026-12-13, Chromium): Türkçe heceleme sözlüğü yok; 390 px'de kelime arası medyan 0,59 em, %90'lık 1,06 em → okunabilirlik
@@ -15644,6 +15649,11 @@ const P30 = (() => {
   const poissonGA = n => [n === 0 ? 0 : gammaTers(n, 0.025), gammaTers(n + 1, 0.975)];
   const pLam = (lam, T = T_YIL) => 1 - Math.exp(-T * lam);
   // Uzman bilgisi (2026-12-13): aynı N ve Mc ile, b farklı olsaydı P30 ne olurdu? Ana değer b = 1 ile hesaplanır; bu yalnız duyarlılık gösterimidir.
+  // PR-B (2026-12-13): vatandaşın seçtiği süre T (1–500 yıl) için M ≥ 7 oluşma olasılığı. Aynı λ₇ ve aynı Garwood λ₇ uçları
+  // (hesapla() çıktısı), aynı Poisson ilişkisi: P(T) = 1 − exp(−λ₇·T). Yeni bir hesap yöntemi değildir; T = 30 → ana P30.
+  const SURE_MIN = 1, SURE_MAX = 500;
+  const pSure = (r, T) => (r && Number.isFinite(r.lam7) && Number.isInteger(T) && T >= SURE_MIN && T <= SURE_MAX)
+    ? { T, p: pLam(r.lam7, T), lo: pLam(r.lam7Aralik[0], T), hi: pLam(r.lam7Aralik[1], T) } : null;
   const pB = (r, b) => r && r.n > 0 ? pLam((r.n / (TOBS_GUN / 365.25)) * 10 ** (-b * (M_HEDEF - (r.mc - DM / 2)))) : NaN;
 
   // olaylar: [{t (saniye), lat, lon, mag}], bitis: saniye, mcBolge: dosyanın Mc'si, kapsam: {minlat,...} veya null
@@ -15724,6 +15734,29 @@ const P30 = (() => {
     const ci = typeof bCiFields === 'function' ? bCiFields(b, n, m.map(x => x - r.mc), DM) : null;
     return { n, b, sigma: b / Math.sqrt(n), ci, turlar };
   }
+  function sureKutusu(r) {
+    if (r.durum !== 'HESAPLANDI' || r.guven !== 'yeterli') return '';
+    const d = [10, 30, 50, 100].map(t => `<button type="button" class="p30-sure-btn${t === 30 ? ' on' : ''}" data-t="${t}">${t}</button>`).join('');
+    return `<div class="p30-sure"><span>⏱ Başka bir süre için:</span> ${d}
+      <label><input type="number" class="p30-sure-gir" min="${SURE_MIN}" max="${SURE_MAX}" step="1" value="30" inputmode="numeric" aria-label="Süre (yıl), 1–500"> yıl</label>
+      <div class="p30-sure-sonuc" aria-live="polite">${sureMetni(r, 30)}</div></div>`;
+  }
+  function sureMetni(r, T) {
+    const x = pSure(r, T);
+    if (!x) return `<span style="color:#eab308">Lütfen ${SURE_MIN}–${SURE_MAX} arasında bir tam sayı (yıl) girin.</span>`;
+    let h = `100 km içinde herhangi bir <b>${T} yıllık</b> sürede en az bir M&nbsp;≥&nbsp;7 deprem oluşma olasılığı: <b>${yuzde(x.p)}</b> <span class="p30-not">(%95 aralık, yalnız sayım belirsizliği: ${yuzde(x.lo)} – ${yuzde(x.hi)})</span>`;
+    if (T > 100) h += `<div class="p30-not" style="color:#eab308">Uzun süre: bir yıllık etkinliğin ${T} yıl boyunca sabit kalacağı varsayılıyor; bu varsayım uzun sürelerde zayıflar.</div>`;
+    if (x.p > 0.9) h += '<div class="p30-not">Yüksek olasılık, belirli bir tarihte deprem olacağı anlamına gelmez.</div>';
+    h += '<div class="p30-not">Deprem oluşma olasılığıdır; yer sarsıntısı aşılma olasılığı (tehlike düzeyi) değildir.</div>';
+    return h;
+  }
+  function sureBagla(kutu, r) {
+    const k = kutu.querySelector('.p30-sure'); if (!k) return;
+    const gir = k.querySelector('.p30-sure-gir'), son = k.querySelector('.p30-sure-sonuc');
+    const uygula = T => { son.innerHTML = sureMetni(r, T); k.querySelectorAll('.p30-sure-btn').forEach(b => b.classList.toggle('on', +b.dataset.t === T)); };
+    k.querySelectorAll('.p30-sure-btn').forEach(b => b.addEventListener('click', () => { gir.value = b.dataset.t; uygula(+b.dataset.t); }));
+    gir.addEventListener('input', () => { const v = gir.value.trim(); uygula(/^\d+$/.test(v) ? +v : NaN); });
+  }
   function vatandas(r) {
     const ozet = r.durum === 'HESAPLANDI' && r.guven === 'yeterli'
       ? `Son bir yılda bu noktanın 100 km çevresinde kaydedilen depremlere göre, bu etkinlik düzeyi sürerse herhangi bir 30 yıllık sürede bu alanda M 7 veya daha büyük en az bir deprem olma olasılığı istatistiksel olarak yaklaşık <b>${yuzde(r.p30)}</b> bulunur. Gerçek belirsizlik parantezdeki aralıktan daha geniştir.`
@@ -15771,8 +15804,8 @@ const P30 = (() => {
     const l1 = `<dl class="p30-l1">
       <dt>Gözlem süresi</dt><dd>son 365 gün (${tarih(r.tBas)} → ${tarih(r.tBit)})</dd>
       <dt>P30 (b = 1, ana değer)</dt><dd>${r.durum === 'HESAPLANDI' ? `${yuzde(r.p30)} <span class="p30-not">(%95 sayım: ${yuzde(r.p30Aralik[0])} – ${yuzde(r.p30Aralik[1])})</span>` : '—'}</dd>
-      <dt>Model-tabanlı ortalama dönüş süresi</dt><dd>${Number.isFinite(r.donusYil) ? Math.round(r.donusYil).toLocaleString('tr-TR') + ' yıl' : '—'}
-        <div class="p30-not p30-yasla">Poisson modeli ve b = 1 varsayımıyla hesaplanan 1/λ₇ değeridir. Fayın gerçek tekrarlanma aralığı değildir, bir sonraki depremin ne zaman olacağını göstermez ve uzun dönemli deprem tehlikesinin doğrudan ölçüsü değildir.</div></dd>
+      <dt>Model-tabanlı ortalama aralık (1/λ₇)</dt><dd>${Number.isFinite(r.donusYil) ? Math.round(r.donusYil).toLocaleString('tr-TR') + ' yıl' : '—'}
+        <div class="p30-not p30-yasla">Poisson modeli ve b = 1 varsayımıyla hesaplanan 1/λ₇ değeridir. Fayın gerçek tekrarlanma aralığı değildir, bir sonraki depremin ne zaman olacağını göstermez ve uzun dönemli deprem tehlikesinin doğrudan ölçüsü değildir. Yer hareketi tehlike düzeylerindeki "ortalama dönüş periyodu" (ör. 475 yıl) ile aynı kavram değildir.</div></dd>
       <dt>b duyarlılığı (aynı N ve Mc)</dt><dd>${r.n > 0 ? `<div class="p30-kutu" style="border-style:solid;border-color:#334">b = 0,9 → ${yuzde(pB(r, 0.9))} · b = 1,0 → ${yuzde(pB(r, 1.0))} · b = 1,1 → ${yuzde(pB(r, 1.1))}
         <div class="p30-not p30-yasla">Varsayılan b değiştirilirse ne olurdu? b'deki 0,1'lik fark sonucu yaklaşık 10^(0,1·(7 − Mc + 0,05)) kat değiştirir; bu belirsizlik %95 sayım aralığına dahil değildir.</div></div>` : '—'}</dd>
       <dt>Yerel b (yalnız uzman bilgisi)</dt><dd>${y && y.b !== null ? `${f2(y.b)} ± ${f2(y.sigma)} <span class="p30-not">(N = ${y.n}${y.n < 50 ? ', güvenilirlik sınırlı' : ''}; ayrıntı aşağıda)</span>` : y ? `hesaplanamadı (N = ${y.n})` : '—'}</dd>
@@ -15789,7 +15822,7 @@ const P30 = (() => {
       </table></details>`;
     return `${baslik}<div class="p30-alt" style="color:#94a3b8;font-size:.7rem">Son 365 günlük etkinlikten: 100 km içinde M≥7 için herhangi bir 30 yıllık Poisson olasılığı</div><div style="margin-top:3px">${ana}</div>
       <div style="margin-top:2px">Güvenilirlik: <b style="color:${renk}">${r.guven}</b> <span style="color:#94a3b8">(N = ${r.n}; ≥50 yeterli, 10–49 düşük)</span></div>
-      ${vatandas(r)}${ozet}
+      ${sureKutusu(r)}${vatandas(r)}${ozet}
       <details><summary>🔬 Uzman: temel sonuçlar</summary>${l1}${l2}</details>
       ${yontem}`;
   }
@@ -15802,7 +15835,7 @@ const P30 = (() => {
     yukle().then(v => { const j = v.j;
       const r = hesapla(v.olaylar, lat, lon, v.bitis, j.mc_bolge, j.bounds || null, !(j.rapor && j.rapor.tam === false), Date.now() / 1000);
       r.yb = yerelB(v.olaylar, r);
-      kutu.innerHTML = html(r, j); afadBagla(kutu, r); })
+      kutu.innerHTML = html(r, j); sureBagla(kutu, r); afadBagla(kutu, r); })
       .catch(() => { kutu.innerHTML = '<span style="color:#94a3b8">📈 Güncel Deprem Etkinliği Göstergesi: bir yıllık bölge kataloğu henüz hazır değil.</span>'; });
   }
   function izle() {
@@ -15814,7 +15847,7 @@ const P30 = (() => {
     return true;
   }
   if (typeof document !== 'undefined') { if (!izle()) document.addEventListener('DOMContentLoaded', izle); }
-  return { hesapla, bayatMi, BAYAT_GUN, mcMaxc, poissonGA, goster, yukle, pB, vatandas, afadMetni, yerelB };
+  return { hesapla, bayatMi, BAYAT_GUN, mcMaxc, poissonGA, goster, yukle, pB, vatandas, afadMetni, yerelB, pSure, sureMetni };
 })();
 if (typeof window !== 'undefined') window.eqP30 = P30;
 /* P30-BITIR */
