@@ -92,7 +92,33 @@ def test_afad_karari_dd_den_bagimsiz_statik():
 
 def test_afad_yeniden_deneme_statik():
     """Sınır verisi geçici olarak yüklenemezse 1, 3, 10 s yeniden deneme; eski panelde durma; DD/P30 hesabına dokunmaz."""
-    blok = BLOK[BLOK.index('const AFAD_YENIDEN_MS'):BLOK.index('function vatandas')]
+    bas = BLOK.index('const AFAD_YENIDEN_MS'); blok = BLOK[bas:BLOK.index('dene(0);', bas)]
     assert 'const AFAD_YENIDEN_MS = [1000, 3000, 10000];' in blok
     assert blok.count('el.isConnected') >= 2 and "durum === 'VERI-YOK'" in blok and 'D.yukle()' in blok
     assert '.karar(' not in blok and 'hesapla(' not in blok
+
+
+def test_yerel_b_mevcut_kestiricileri_kullanir_ve_birlesik_aralik_yayimlamaz():
+    """Yerel b yeni bir kestirici yazmaz: mevcut computeBvalue (Aki–Utsu) ve bCiFields (Tinti & Mulargia) çağrılır.
+    hesapla() değişmez; ana P30 b = 1 ile kalır; birleşik %95 aralık yayımlanmaz."""
+    assert 'function yerelB(olaylar, r)' in BLOK and 'computeBvalue(m, r.mc, DM)' in BLOK and 'bCiFields(b, n' in BLOK
+    assert 'Math.LOG10E /' not in BLOK.split('function yerelB')[1].split('function vatandas')[0]   # yeni Aki formülü yazılmadı
+    assert 'güven aralığı değildir' in BLOK and 'birleştirilmemiştir' in BLOK
+    assert 'r.yb = yerelB(v.olaylar, r);' in BLOK
+
+
+def test_uc_seviyeli_sunum_ve_mobil_duzen():
+    """2026-12-13 (#112): 1. seviye temel sonuçlar, 2. seviye hesap ayrıntıları, 3. seviye yöntem/sınırlamalar; yalnız sunum."""
+    for parca in ('class="p30-l1"', '🔬 Uzman: temel sonuçlar', '🧮 Hesap ayrıntıları', '📚 Yöntem ve bilimsel sınırlamalar',
+                  'Model-tabanlı ortalama dönüş süresi', 'Fayın gerçek tekrarlanma aralığı değildir', 'bir sonraki depremin ne zaman olacağını göstermez',
+                  'uzun dönemli deprem tehlikesinin doğrudan ölçüsü değildir', '%95 güven aralığı değildir.', 'P30 (b = 1, ana değer)',
+                  'Deprem tahmini veya bina güvenliği değerlendirmesi değildir.', 'Poisson modeli:', 'Gutenberg–Richter varsayımı:',
+                  'Mc ve katalog yeterliliği:', 'Gözlem süresi:', 'Tahmin değildir:', 'birleşik bir aralık yayımlanmaz'):
+        assert parca in BLOK, parca
+    css = open(HTML, encoding='utf-8').read()
+    mobil = css.index('@media (max-width:600px){\n      #lpP30{font-size:.82rem!important}')
+    masaustu = css.index('#lpP30 table.p30-kv td{vertical-align:top;padding:1px 0}')
+    assert masaustu < mobil   # masaüstü kuralı (tablo hücresi, iki sütun) medya sorgusunun dışında; blok düzen yalnız mobilde
+    assert '@media (max-width:600px){' in css and '#lpP30 table.p30-kv,#lpP30 table.p30-kv tbody,#lpP30 table.p30-kv tr,#lpP30 table.p30-kv td{display:block;width:auto}' in css
+    assert '#lpSheet .lpTop{position:sticky;' in css   # ✕ kaydırmada görünür
+    assert "regionRect.on('click', () => { if (center && !sheet.classList.contains('show')) lpShow(true); });" in css
