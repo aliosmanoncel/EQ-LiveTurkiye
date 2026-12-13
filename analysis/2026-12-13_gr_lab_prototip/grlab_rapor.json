@@ -1,0 +1,522 @@
+{
+ "sonuc": {
+  "Y1_parametresiz_yukleme_yok": "GEÇTİ",
+  "V2_kaydirici_etkilesimi": "GEÇTİ",
+  "V3_gozlem_simulasyon_ayrimi": "GEÇTİ",
+  "V4_vatandas_dili_ve_diskestirim_yok": "GEÇTİ",
+  "I1_ikiz_faylar": "GEÇTİ",
+  "U1_mle_gozlenen_aralikta_diskestirim_ayri": "GEÇTİ",
+  "U2_uzman_sonuclari_site_fonksiyonlariyla_ayni": "GEÇTİ",
+  "U4_en_kucuk_kareler_ayri_ve_uyarili": "GEÇTİ",
+  "U5_ortak_esik_ve_aralik_disi": "GEÇTİ",
+  "U3_yeterlilik_kapisi": "GEÇTİ",
+  "H1_hesap_esitligi_ana_vs_prototip": "GEÇTİ",
+  "H1_hesap_esitligi_ana_vs_prototip_grlab_acik": "GEÇTİ",
+  "V1_360_yerlesim": "GEÇTİ",
+  "V1_360_dokunma": "GEÇTİ",
+  "I1_360_ikiz_yerlesim": "GEÇTİ",
+  "V1_390_yerlesim": "GEÇTİ",
+  "V1_390_dokunma": "GEÇTİ",
+  "I1_390_ikiz_yerlesim": "GEÇTİ",
+  "V1_1366_yerlesim": "GEÇTİ",
+  "E_sayfa_hatasi_yok": "GEÇTİ",
+  "E_prototip_dis_istek_eklemiyor": "GEÇTİ"
+ },
+ "ayrinti": {
+  "Y1_parametresiz_yukleme_yok": {
+   "ana": [
+    "/data/turkiye_diri_fay_mta2026.geojson",
+    "/index.html",
+    "/lab/emsc-parcali/emsc_chunk.js",
+    "/lab/reasenberg-pyodide/cat_view.mjs",
+    "/lab/reasenberg-pyodide/gates.mjs",
+    "/lab/reasenberg-pyodide/partition.mjs",
+    "/lab/reasenberg-pyodide/rb_core.mjs",
+    "/lab/reasenberg-pyodide/site_rb.mjs",
+    "/vendor/geographiclib-geodesic-2.2.0.min.js",
+    "/vendor/polygon-clipping-0.15.7.umd.min.js"
+   ],
+   "prototip": [
+    "/data/turkiye_diri_fay_mta2026.geojson",
+    "/index.html",
+    "/lab/emsc-parcali/emsc_chunk.js",
+    "/lab/reasenberg-pyodide/cat_view.mjs",
+    "/lab/reasenberg-pyodide/gates.mjs",
+    "/lab/reasenberg-pyodide/partition.mjs",
+    "/lab/reasenberg-pyodide/rb_core.mjs",
+    "/lab/reasenberg-pyodide/site_rb.mjs",
+    "/vendor/geographiclib-geodesic-2.2.0.min.js",
+    "/vendor/polygon-clipping-0.15.7.umd.min.js"
+   ],
+   "dom": {
+    "lab": false,
+    "btn": false,
+    "g": "undefined"
+   }
+  },
+  "V2_kaydirici_etkilesimi": {
+   "once": "<line id=\"grlabSim\" x1=\"44\" y1=\"31.5\" x2=\"330\" y2=\"265.5\" stroke=\"#cbd5e1\" stroke-width=\"2\" stroke-dasharray=\"7 5\" opacity=\".9\"></line>",
+   "sonra": "<line id=\"grlabSim\" x1=\"44\" y1=\"-23.10000000000001\" x2=\"330\" y2=\"164.1\" stroke=\"#cbd5e1\" stroke-width=\"2\" stroke-dasharray=\"7 5\" opacity=\".9\"></line>",
+   "av": "6,5",
+   "bv": "0,80"
+  },
+  "V3_gozlem_simulasyon_ayrimi": {
+   "simKesik": true,
+   "simRenk": "#cbd5e1",
+   "obsDolu": "#f59e0b",
+   "mle": false,
+   "disk": false
+  },
+  "V4_vatandas_dili_ve_diskestirim_yok": {
+   "olasilik": false,
+   "yuzde": false,
+   "tahminDisari": false,
+   "mMax": 7.8,
+   "satir": [
+    4,
+    5
+   ],
+   "N": 25826,
+   "mc": 3.2,
+   "b": 1.1419818858067727,
+   "a": 6.635035417112841
+  },
+  "I1_ikiz_faylar": {
+   "0": {
+    "A": "44,90,330,285",
+    "B": "44,90,330,285",
+    "obs": 0,
+    "tablo": "Büyüklük\tFay A\tFay B\nM 5 ve üstü\t1 yılda bir\t1 yılda bir\nM 6 ve üstü\t10 yılda bir\t10 yılda bir\nM 7 ve üstü\t100 yılda bir\t100 yılda bir",
+    "lej": "Fay A (simülasyon)\nFay B (simülasyon)",
+    "uyari": "Bu sekmedeki tüm değerler simülasyondur. Fay A ve Fay B, öğretim için seçilmiş temsili sayılardır; San Andreas ya da Kuzey Anadolu Fayı'nın ölçülmüş değerleri değildir. Gerçek bir karşılaştırma için katalog dönemi, büyüklük ölçeği, Mc, alan ve veri homojenliği ayrıca doğrulanmalıdır.",
+    "bas": "0"
+   },
+   "1": {
+    "A": "44,90,330,285",
+    "B": "44,70.5,330,265.5",
+    "obs": 0,
+    "tablo": "Büyüklük\tFay A\tFay B\nM 5 ve üstü\t1 yılda bir\tyılda 3,2 kez\nM 6 ve üstü\t10 yılda bir\t3 yılda bir\nM 7 ve üstü\t100 yılda bir\t32 yılda bir",
+    "lej": "Fay A (simülasyon)\nFay B (simülasyon)",
+    "uyari": "Bu sekmedeki tüm değerler simülasyondur. Fay A ve Fay B, öğretim için seçilmiş temsili sayılardır; San Andreas ya da Kuzey Anadolu Fayı'nın ölçülmüş değerleri değildir. Gerçek bir karşılaştırma için katalog dönemi, büyüklük ölçeği, Mc, alan ve veri homojenliği ayrıca doğrulanmalıdır.",
+    "bas": "1"
+   },
+   "2": {
+    "A": "44,90,330,285",
+    "B": "44,66.60000000000002,330,222.6",
+    "obs": 0,
+    "tablo": "Büyüklük\tFay A\tFay B\nM 5 ve üstü\t1 yılda bir\tyılda 10 kez\nM 6 ve üstü\t10 yılda bir\tyılda 1,6 kez\nM 7 ve üstü\t100 yılda bir\t4 yılda bir",
+    "lej": "Fay A (simülasyon)\nFay B (simülasyon)",
+    "uyari": "Bu sekmedeki tüm değerler simülasyondur. Fay A ve Fay B, öğretim için seçilmiş temsili sayılardır; San Andreas ya da Kuzey Anadolu Fayı'nın ölçülmüş değerleri değildir. Gerçek bir karşılaştırma için katalog dönemi, büyüklük ölçeği, Mc, alan ve veri homojenliği ayrıca doğrulanmalıdır.",
+    "bas": "2"
+   },
+   "3": {
+    "A": "44,90,330,285",
+    "B": "44,47.10000000000001,330,203.10000000000002",
+    "obs": 0,
+    "tablo": "Büyüklük\tFay A\tFay B\nM 5 ve üstü\t1 yılda bir\tyılda 32 kez\nM 6 ve üstü\t10 yılda bir\tyılda 5,0 kez\nM 7 ve üstü\t100 yılda bir\t1 yılda bir",
+    "lej": "Fay A (simülasyon)\nFay B (simülasyon)",
+    "uyari": "Bu sekmedeki tüm değerler simülasyondur. Fay A ve Fay B, öğretim için seçilmiş temsili sayılardır; San Andreas ya da Kuzey Anadolu Fayı'nın ölçülmüş değerleri değildir. Gerçek bir karşılaştırma için katalog dönemi, büyüklük ölçeği, Mc, alan ve veri homojenliği ayrıca doğrulanmalıdır.",
+    "bas": "3"
+   }
+  },
+  "U1_mle_gozlenen_aralikta_diskestirim_ayri": {
+   "u1a": {
+    "disk": false,
+    "x1": 101.20000000000002,
+    "x2": 320.4666666666667,
+    "mc": 3.2,
+    "mMax": 7.8,
+    "lej": "Gerçek kayıtlar\nVeriye uydurulan doğru (MLE, gözlenen aralık)\nEn küçük kareler (yalnız karşılaştırma)"
+   },
+   "u1b": {
+    "disk": true,
+    "lej": "Gerçek kayıtlar\nVeriye uydurulan doğru (MLE, gözlenen aralık)\nİstatistiksel dışkestirim (gözlem değil)\nEn küçük kareler (yalnız karşılaştırma)",
+    "kesik": "1.5 4"
+   },
+   "u1x": [
+    101.20000000000002,
+    320.4666666666667
+   ]
+  },
+  "U2_uzman_sonuclari_site_fonksiyonlariyla_ayni": {
+   "lab": {
+    "mc": 3.2,
+    "b": 1.1419818858067727,
+    "bB": 1.148631013134875,
+    "lo": 1.1346181982378853,
+    "hi": 1.1627292097253594,
+    "N": 25826
+   },
+   "site": {
+    "mc": 3.2,
+    "b": 1.1419818858067727,
+    "bB": 1.148631013134875,
+    "lo": 1.1346181982378853,
+    "hi": 1.1627292097253594,
+    "N": 25826
+   },
+   "tablo": "Mc (maks. eğrilik + 0,2)\t3,2\nb (Aki–Utsu) ve %95 aralık\t1,14 [1,13–1,16] (Tinti–Mulargia)\nb (Bender, alternatif)\t1,15\na (yıllık, ham G–R kesişimi)\t6,64 (b aralığından: 6,61–6,70)\nMc üstü olay sayısı N\t25.826 (yeterli)\nBüyüklük aralığı Mc…Mmax\t3,2–7,8 (4,60 birim)\nΔM\t0,10"
+  },
+  "U4_en_kucuk_kareler_ayri_ve_uyarili": {
+   "var": true,
+   "uyari": true,
+   "ayri": true
+  },
+  "U5_ortak_esik_ve_aralik_disi": {
+   "t1": "M ≥ 4,0 gözlenen yıllık sayı\t124,7 (3.366 olay / 27,0 yıl)\nM ≥ 4,0 G–R modeli (a, b)\t116,7",
+   "beklenen": "124,7",
+   "dis": true
+  },
+  "U3_yeterlilik_kapisi": {
+   "n49": {
+    "N": 49,
+    "mc": 3.2,
+    "durum": "yok"
+   },
+   "n50": {
+    "N": 50,
+    "mc": 3.2,
+    "durum": "dusuk"
+   },
+   "n120": {
+    "N": 120,
+    "mc": 3.2,
+    "durum": "dusuk"
+   },
+   "n199": {
+    "N": 199,
+    "mc": 3.2,
+    "durum": "dusuk"
+   },
+   "n200": {
+    "N": 200,
+    "mc": 3.2,
+    "durum": "yeterli"
+   },
+   "n400": {
+    "N": 400,
+    "mc": 3.2,
+    "durum": "yeterli"
+   }
+  },
+  "H1_hesap_esitligi_ana_vs_prototip": {
+   "farkli": []
+  },
+  "H1_hesap_esitligi_ana_vs_prototip_grlab_acik": {
+   "farkli": []
+  },
+  "hesapOzet": {
+   "tr_1998_2024": {
+    "n": 46254,
+    "mc": 3.2,
+    "b": 1.1419818858067727,
+    "bBender": 1.148631013134875,
+    "ci": [
+     1.1346181982378853,
+     1.1627292097253594,
+     "tm"
+    ],
+    "gkKeep": 1555,
+    "gkRemoved": 1811
+   },
+   "tr_1964_2024": {
+    "n": 49830,
+    "mc": 3.2,
+    "b": 0.9826537518135059,
+    "bBender": 0.9868785366397812,
+    "ci": [
+     0.9714472780675036,
+     0.9939236045933981,
+     "chi2"
+    ],
+    "gkKeep": 2408,
+    "gkRemoved": 2480
+   },
+   "tr_1900_2024": {
+    "n": 49919,
+    "mc": 3.2,
+    "b": 0.9658223110794797,
+    "bBender": 0.9698326426318307,
+    "ci": [
+     0.9548243917818251,
+     0.9768823356222035,
+     "chi2"
+    ],
+    "gkKeep": 2487,
+    "gkRemoved": 2490
+   },
+   "marmara_100km": {
+    "n": 1324,
+    "mc": 3.2,
+    "b": 1.0645112864696078,
+    "bBender": 1.0698895167965348,
+    "ci": [
+     0.9889521695756246,
+     1.1539979020072906,
+     "tm"
+    ],
+    "gkKeep": 52,
+    "gkRemoved": 54
+   },
+   "kmaras_100km": {
+    "n": 2603,
+    "mc": 3.2,
+    "b": 0.9756259883418881,
+    "bBender": 0.9797603178407347,
+    "ci": [
+     0.9325647784043936,
+     1.0281129066094787,
+     "tm"
+    ],
+    "gkKeep": 87,
+    "gkRemoved": 191
+   }
+  },
+  "p30": [
+   {
+    "durum": "HESAPLANDI",
+    "n": 20,
+    "mc": 3,
+    "p30": 0.05210513335349454,
+    "guven": "düşük"
+   },
+   {
+    "durum": "HESAPLANDI",
+    "n": 68,
+    "mc": 3.2,
+    "p30": 0.25050454639566244,
+    "guven": "yeterli"
+   },
+   {
+    "durum": "HESAPLANDI",
+    "n": 29,
+    "mc": 3.2,
+    "p30": 0.11571417586933952,
+    "guven": "düşük"
+   },
+   {
+    "durum": "HESAPLANDI",
+    "n": 25,
+    "mc": 3,
+    "p30": 0.064701550966488,
+    "guven": "düşük"
+   }
+  ],
+  "V1_360_yerlesim": {
+   "svg": {
+    "w": 318,
+    "h": 262,
+    "l": 21,
+    "r": 339
+   },
+   "a": {
+    "w": 340,
+    "h": 34,
+    "l": 10,
+    "r": 350
+   },
+   "b": {
+    "w": 340,
+    "h": 34,
+    "l": 10,
+    "r": 350
+   },
+   "lej": {
+    "w": 318,
+    "h": 18,
+    "l": 21,
+    "r": 339
+   },
+   "tasma": false,
+   "iw": 360,
+   "yazi": 15
+  },
+  "V1_360_dokunma": {
+   "once": "5.5",
+   "sonra": {
+    "v": "8",
+    "et": "8,0"
+   }
+  },
+  "I1_360_ikiz_yerlesim": {
+   "tasma": false,
+   "svg": 318
+  },
+  "V1_390_yerlesim": {
+   "svg": {
+    "w": 348,
+    "h": 287,
+    "l": 21,
+    "r": 369
+   },
+   "a": {
+    "w": 370,
+    "h": 34,
+    "l": 10,
+    "r": 380
+   },
+   "b": {
+    "w": 370,
+    "h": 34,
+    "l": 10,
+    "r": 380
+   },
+   "lej": {
+    "w": 348,
+    "h": 18,
+    "l": 21,
+    "r": 369
+   },
+   "tasma": false,
+   "iw": 390,
+   "yazi": 15
+  },
+  "V1_390_dokunma": {
+   "once": "5.5",
+   "sonra": {
+    "v": "8",
+    "et": "8,0"
+   }
+  },
+  "I1_390_ikiz_yerlesim": {
+   "tasma": false,
+   "svg": 348
+  },
+  "V1_1366_yerlesim": {
+   "svg": {
+    "w": 560,
+    "h": 461,
+    "l": 403,
+    "r": 963
+   },
+   "a": {
+    "w": 732,
+    "h": 34,
+    "l": 317,
+    "r": 1049
+   },
+   "b": {
+    "w": 732,
+    "h": 34,
+    "l": 317,
+    "r": 1049
+   },
+   "lej": {
+    "w": 710,
+    "h": 18,
+    "l": 328,
+    "r": 1038
+   },
+   "tasma": false,
+   "iw": 1366,
+   "yazi": 15
+  },
+  "E_sayfa_hatasi_yok": [],
+  "disIstekReddedilen": [
+   "https://earthquake.usgs.gov/fdsnws/event/1/query",
+   "https://raw.githubusercontent.com/aliosmanoncel/EQ-LiveTurkiye/main/data/eq_annual.json",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/4/10",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/4/11",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/4/6",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/4/7",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/4/8",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/4/9",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/5/10",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/5/11",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/5/6",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/5/7",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/5/8",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/5/9",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/6/10",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/6/11",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/6/6",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/6/7",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/6/8",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/6/9",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/7/10",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/7/11",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/7/6",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/7/7",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/7/8",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/7/9",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/4/10",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/4/11",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/4/6",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/4/7",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/4/8",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/4/9",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/5/10",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/5/11",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/5/6",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/5/7",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/5/8",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/5/9",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/6/10",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/6/11",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/6/6",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/6/7",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/6/8",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/6/9",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/7/10",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/7/11",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/7/6",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/7/7",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/7/8",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/7/9",
+   "https://www.seismicportal.eu/fdsnws/event/1/query"
+  ],
+  "E_prototip_dis_istek_eklemiyor": [
+   "https://earthquake.usgs.gov/fdsnws/event/1/query",
+   "https://raw.githubusercontent.com/aliosmanoncel/EQ-LiveTurkiye/main/data/eq_annual.json",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/4/10",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/4/11",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/4/6",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/4/7",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/4/8",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/4/9",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/5/10",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/5/11",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/5/6",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/5/7",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/5/8",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/5/9",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/6/10",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/6/11",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/6/6",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/6/7",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/6/8",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/6/9",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/7/10",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/7/11",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/7/6",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/7/7",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/7/8",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/4/7/9",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/4/10",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/4/11",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/4/6",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/4/7",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/4/8",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/4/9",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/5/10",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/5/11",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/5/6",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/5/7",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/5/8",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/5/9",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/6/10",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/6/11",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/6/6",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/6/7",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/6/8",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/6/9",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/7/10",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/7/11",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/7/6",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/7/7",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/7/8",
+   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/4/7/9",
+   "https://www.seismicportal.eu/fdsnws/event/1/query"
+  ]
+ }
+}

@@ -16034,5 +16034,8 @@ if (typeof window !== 'undefined') {
 </script>
 <script type="module" src="lab/reasenberg-pyodide/site_rb.mjs"></script>
 <script type="module" src="lab/reasenberg-pyodide/cat_view.mjs"></script>
+<!-- Sismoloji Laboratuvarı — G–R vatandaş/uzman prototipi (2026-12-13, ayrı dal). Yalnız adres ?grlab= içerdiğinde yüklenir;
+     aksi hâlde sayfa ve ağ istekleri değişmez. Hesap fonksiyonlarına dokunmaz, yalnız çağırır: lab/gr-lab/grlab.js -->
+<script>if (/[?&]grlab=/.test(location.search)) { const s = document.createElement('script'); s.src = 'lab/gr-lab/grlab.js'; document.body.appendChild(s); }</script>
 </body>
 </html>
