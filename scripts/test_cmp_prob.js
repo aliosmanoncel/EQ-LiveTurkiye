@@ -74,9 +74,9 @@ function kayit(seed, T, lam0, b, Mc, extra) { const r = X.mulberry32(seed), n = 
   ok(q && q.P === cell.P && q.lo === cell.lo && q.hi === cell.hi, 'eğri noktası (M 6, t 50) = tablo hücresi');
   ok(Math.abs(C[10][0].M - r1.Mc) < 1e-9 && C[10].every(z => z.M >= r1.Mc - 1e-9), `eğri bölgenin Mc'sinden (${r1.Mc}) başlıyor`);
   ok(C[10].some(z => z.ex) && C[10].filter(z => z.ex).every(z => z.M > S[0].Mmax) && /stroke-dasharray="3 2"/.test(svg) && /max,obs/.test(svg), `Mmax (${S[0].Mmax}) üstü ekstrapolasyon kesikli; Mmax işaretli`);
-  ok(/Magnitude<\/text>|Magnitude, M/.test(svg) && /Probability of exceedance \(%\)/.test(svg) && /\(a\) Bölge &lt;A&gt;/.test(svg) && /\(b\) B/.test(svg), 'eksen başlıkları, panel harfleri, ad kaçışı');
+  ok(/Magnitude<\/text>|Magnitude, M/.test(svg) && /Probability of occurrence, M ≥ m \(%\)/.test(svg) && /\(a\) Bölge &lt;A&gt;/.test(svg) && /\(b\) B/.test(svg), 'eksen başlıkları, panel harfleri, ad kaçışı');
   ok(R.lo === 4 && R.hi >= 8, `x aralığı ${R.lo}–${R.hi}`);
-  const tr = X.cmpProbFigSvg(S, PR, { en: false }); ok(/Aşılma olasılığı \(%\)/.test(tr) && /t = 10 yıl/.test(tr), 'Türkçe sürüm');
+  const tr = X.cmpProbFigSvg(S, PR, { en: false }); ok(/Oluşma olasılığı, M ≥ m \(%\)/.test(tr) && /t = 10 yıl/.test(tr), 'Türkçe sürüm');
   X.CMP = [r1]; const S1 = [S[0]], one = X.cmpProbFigSvg(S1, [PR[0]], { en: true }); ok(/width="241pt"/.test(one), 'tek bölge: tek sütun 241 pt (85 mm)');
   X.CMP = [r1, r2]; const cap = X.cmpProbFigCaption(S, PR, true), capTr = X.cmpProbFigCaption(S, PR, false);
   { const s68 = X.cmpProbFigSvg(S, PR, { en: true, band: '68' }), c68 = X.cmpProbFigCaption(S, PR, true, '68');
