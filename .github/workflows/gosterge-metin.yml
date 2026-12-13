@@ -24,6 +24,6 @@ jobs:
       - name: Panel kapsam satırı ve gösterge metni
         run: node scripts/tarayici/lp_kapsam_regresyon.js
       - name: P30 referans testleri (hesap değişmedi)
-        run: python -m pytest -q scripts/p30/test_p30.py
+        run: python -m pytest -q scripts/p30/test_p30.py scripts/p30/test_p30_vatandas.py
       - name: Tehlike düzeyleri (T3) ve DD rozeti (T4) — Poisson T_R, TR/EN metin, sınır kararı, EQ-Live PGA hesaplamaz
         run: python -m pytest -q -p no:cacheprovider scripts/tehlike

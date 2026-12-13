@@ -1,0 +1,90 @@
+# -*- coding: utf-8 -*-
+"""Vatandaş katmanı ve b duyarlılığı (2026-12-13): Python ↔ JS eşitliği, hesap değişmezliği ve metin denetimi."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+import numpy as np
+import pytest
+
+BURADA = os.path.dirname(os.path.abspath(__file__))
+KOK = os.path.dirname(os.path.dirname(BURADA))
+sys.path.insert(0, BURADA)
+import p30_ref as P  # noqa: E402
+
+HTML = os.path.join(KOK, 'index.html')
+BLOK = open(HTML, encoding='utf-8').read()
+BLOK = BLOK[BLOK.index('/* P30-BASLA'):BLOK.index('/* P30-BITIR */')]
+VAKALAR = [(n, mc, b) for n in (1, 10, 25, 50, 91, 100, 250, 500, 1000) for mc in (2.2, 3.0) for b in (0.8, 0.9, 1.0, 1.1, 1.2)]
+
+JS = r"""
+const fs = require('fs'), vm = require('vm'); const s = fs.readFileSync(process.argv[1], 'utf8');
+const a = s.indexOf('/* P30-BASLA'), b = s.indexOf('/* P30-BITIR */');
+const ctx = { Math, Date, Map, Number, JSON, Promise, console }; vm.createContext(ctx);
+vm.runInContext(s.slice(a, b) + '\nglobalThis.__P = P30;', ctx);
+const v = JSON.parse(process.argv[2]);
+const pb = v.map(([n, mc, b]) => ctx.__P.pB({ n, mc }, b));
+const vt = [ctx.__P.vatandas({ durum: 'HESAPLANDI', guven: 'yeterli', p30: 0.038, n: 91 }),
+            ctx.__P.vatandas({ durum: 'HESAPLANDI', guven: 'güvenilir değil', p30: 0.002, n: 5 })];
+const af = [ctx.__P.afadMetni(true), ctx.__P.afadMetni(false)];
+process.stdout.write(JSON.stringify({ pb, vt, af }));
+"""
+
+
+@pytest.fixture(scope='module')
+def js():
+    if not shutil.which('node'):
+        pytest.skip('node yok')
+    out = subprocess.check_output(['node', '-e', JS, HTML, json.dumps(VAKALAR)], text=True)
+    return json.loads(out)
+
+
+def test_b_duyarlilik_python_js_esit(js):
+    py = np.array([P.p_b_duyarlilik(*v) for v in VAKALAR])
+    j = np.array(js['pb'], dtype=float)
+    assert np.allclose(py, j, rtol=1e-12, atol=0)
+
+
+def test_b1_ana_degerle_ayni():
+    """b = 1 duyarlılık değeri, p30()'un ana değeriyle birebir aynı (hesap değişmedi)."""
+    rng = np.random.default_rng(1)
+    t = np.sort(rng.uniform(0, 365 * 86400, 400))
+    o = dict(t=t, lat=41 + rng.normal(0, .3, 400), lon=29 + rng.normal(0, .3, 400), mag=np.round(2.15 + rng.exponential(1 / np.log(10), 400), 1))
+    r = P.p30(o, 41.0, 29.0, 365 * 86400, 2.2)
+    assert abs(P.p_b_duyarlilik(r['n'], r['mc'], 1.0) - r['p30']) < 1e-15
+
+
+def test_istanbul_ornegi():
+    """2026-12-13 verisi: N = 91, Mc = 2,2 → b 0,9 / 1,0 / 1,1 = %11,12 / %3,79 / %1,26 (T_obs = 365/365,25 yıl)."""
+    v = [round(100 * P.p_b_duyarlilik(91, 2.2, b), 2) for b in (0.9, 1.0, 1.1)]
+    assert v == [11.12, 3.79, 1.26]
+
+
+def test_vatandas_metni(js):
+    iyi, kotu = js['vt']
+    assert 'Bu ne demek?' in iyi and '%3,8' in iyi and 'binanızın yıkılma olasılığı değildir' in iyi
+    # AFAD bağlantıları ilk çizimde yok: yalnız Türkiye kara alanı doğrulanınca eklenir (test_afad_yalniz_turkiye_karasi)
+    assert 'afad.gov.tr' not in iyi and 'p30-afad' in iyi and 'Çök-Kapan-Tutun' in iyi
+    assert 'yetersiz' in kotu and 'anlamına <b>gelmez</b>' in kotu and '%' not in kotu.split('Bu ne demek?')[1].split('</div>')[0]
+    for yasak in ('tahmin ediyor', 'olacak', 'bekleniyor', 'e-devlet', 'turkiye.gov.tr'):
+        assert yasak not in (iyi + kotu).lower()
+
+
+def test_hesapla_degismedi():
+    assert 'function hesapla(olaylar, lat, lon, bitis, mcBolge, kapsam, katalogTam = true, simdi = null)' in BLOK
+    assert 'const B = 1.0, R_KM = 100, M_HEDEF = 7.0, TOBS_GUN = 365.0, T_YIL = 30.0, DM = 0.1;' in BLOK
+
+
+def test_afad_yalniz_turkiye_karasi(js):
+    """Karar 2026-12-13: AFAD bağlantıları yalnız Türkiye kara alanında; aksi halde tarafsız metin, yanlış ülke kurumu önerilmez."""
+    tr, diger = js['af']
+    assert 'tdth.afad.gov.tr' in tr and 'www.afad.gov.tr' in tr and 'Çök-Kapan-Tutun' in tr
+    assert 'afad' not in diger.lower() and 'o ülkenin yetkili kurumundan' in diger and 'Çök-Kapan-Tutun' in diger
+
+
+def test_afad_karari_dd_den_bagimsiz_statik():
+    """AFAD kararı eqDdRozet.turkiyeKara() ile verilir; DD rozet kararı (karar()) kullanılmaz."""
+    blok = BLOK[BLOK.index('function afadBagla'):BLOK.index('function vatandas')]
+    assert 'turkiyeKara(' in blok and '.karar(' not in blok and 'rozet' not in blok
