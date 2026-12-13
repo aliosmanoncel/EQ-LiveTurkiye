@@ -1,0 +1,76 @@
+name: FTLS deneysel modül
+
+# Deneysel araştırma modülü (lab/ftls). GK74, P30, b(t), Omori–Utsu ve canlı hesaplar bu iş akışından etkilenmez.
+# PR: AĞ KULLANILMAZ. Depodaki sabit USGS anlık görüntüsü ve EMSC dosyasıyla hesap yeniden üretilir; sonuç depodakiyle
+#     birebir aynı olmalıdır (karsilastir.py). Testler de yalnız sabit veriyi kullanır. Bot commit'i yoktur.
+# Aylık/elle: yeni USGS anlık görüntüsüyle yeniden hesap → yalnız rapor (artefakt + özet). Depoya ve ana dala YAZMAZ;
+#     yeni anlık görüntünün yayına alınması ayrı PR ve kullanıcı onayı ister.
+on:
+  pull_request:
+    paths:
+      - 'scripts/ftls/**'
+      - 'lab/ftls/**'
+      - 'data/ftls/**'
+      - '.github/workflows/ftls-modul.yml'
+  schedule:
+    - cron: '23 5 3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  modul:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Bağımlılıklar
+        run: pip install numpy pandas pytest seismostats==1.0.1
+      - name: Yalıtım denetimi (GK74 ve katalog dosyaları değişmemeli)
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch -q origin main
+          git diff --quiet origin/main -- scripts/decluster_gk74.py scripts/gk74_context.py scripts/gk74_mwauth.py data/eq_historical.json data/eq_annual_tr.json \
+            || { echo "GK74 veya katalog dosyaları değişmiş: modül bunlara dokunamaz"; exit 1; }
+      - name: (PR) Sabit veriyle yeniden üretilebilirlik — AĞ YOK
+        if: github.event_name == 'pull_request'
+        run: |
+          test -f data/ftls/usgs_turkiye_ftls.csv.gz || { echo "Sabit USGS anlık görüntüsü depoda yok"; exit 1; }
+          python scripts/ftls/modul/ftls_modul.py /tmp/yeni.json
+          python scripts/ftls/modul/karsilastir.py data/ftls/ftls_sonuclar.json /tmp/yeni.json
+      - name: (Aylık/elle) Yeni USGS anlık görüntüsüyle rapor — depoya YAZILMAZ
+        if: github.event_name != 'pull_request'
+        run: |
+          mkdir -p /tmp/ftls_yeni
+          python scripts/ftls/modul/usgs_katalog.py /tmp/ftls_yeni/usgs_turkiye_ftls.csv.gz
+          python scripts/ftls/modul/ftls_modul.py /tmp/ftls_yeni/ftls_sonuclar.json --usgs /tmp/ftls_yeni/usgs_turkiye_ftls.csv.gz
+      - name: Testler
+        run: python -m pytest -q -p no:cacheprovider scripts/ftls
+      - name: Performans özeti
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          import os
+          y = '/tmp/ftls_yeni/ftls_sonuclar.json'
+          d = json.load(open(y if os.path.exists(y) else 'data/ftls/ftls_sonuclar.json', encoding='utf-8'))
+          print('## FTLS deneysel modül — performans (deneysel; uyarı değildir)\n')
+          print('| Katalog | Mc_genel | Uygulanabilir | Sınıf üretilen | Yanlış alarm | Gerçek öncü | Durumlar |')
+          print('|---|---|---|---|---|---|---|')
+          for k, v in d['kaynaklar'].items():
+              if v.get('durum') == 'VERİ YOK':
+                  print(f'| {k} | — | — | — | — | — | VERİ YOK |'); continue
+              p = v['performans']
+              print(f"| {k} | {v['mc_genel']} | {p['uygulanabilir']} | {p['durum_uretilen']} | {p['karisiklik']['yanlis_alarm']} | {p['gercek_oncu']} | {p['durumlar']} |")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ftls-sonuclar
+          path: |
+            /tmp/ftls_yeni/
+            /tmp/yeni.json
+          if-no-files-found: ignore

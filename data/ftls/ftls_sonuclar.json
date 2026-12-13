@@ -1,0 +1,3921 @@
+{
+ "surum": "ftls-modul-1.0.0",
+ "uretim_utc": "2026-12-13T07:11:56+00:00",
+ "kod_commit": "05fc108ae331eca3c75d3407aa6dcd0ce7a7ac6e",
+ "durum": "deneysel araştırma",
+ "uyari": "DENEYSEL ARAŞTIRMA. Bu sayfadaki sınıflar (KIRMIZI, TURUNCU, SARI, YEŞİL) bilimsel doğrulaması tamamlanmamış bir yöntemin geriye dönük test sonuçlarıdır; deprem tahmini, erken uyarı veya resmî uyarı DEĞİLDİR. Resmî bilgi için AFAD.",
+ "yontem": {
+  "referans": "Gulia & Wiemer (2019) Nature 574; Gulia vd. (2024) SRL 95(6) doi:10.1785/0220240163",
+  "uygulama": "scripts/ftls/ftls_asama1.py (yazar koduyla doğrulandı; 37 test)",
+  "protokol": {
+   "kutu_kalinligi_km": 3.0,
+   "n_onceki": 150,
+   "n_sonraki": 300,
+   "min_pozitif_fark": 50,
+   "ilk_saat_dislama_s": 3600.0,
+   "dm": 0.1,
+   "derinlik_max_km": 40.0,
+   "m_tetik": 6.0,
+   "yesil_kurali": "12 sa ortalama Δb (yazar kodu)",
+   "T0": "1998-01-01",
+   "nboot": 300
+  },
+  "mc_genel": "Türkiye kutusu (34–43,5°K, 25–45,5°D), 1998 sonrası, MAXC + 0,2; her katalog için ayrı",
+  "gercek_sonuc": "Ana şoktan sonra 90 gün içinde GK74 (tablo) mesafesinde daha büyük Mw (GCMT) → öncü",
+  "zorunlu_varsayim": "Kataloglar yerel değildir; test için katalog_yerel=True zorlanır (protokol K5 normalde uygulanamaz sayar).",
+  "ana_soklar": "GCMT 1998–2023, Mw ≥ 5,95, 34–43,5°K / 25–45,5°D (37 olay); 2024 sonrası mekanizma dosyada yok."
+ },
+ "kaynaklar": {
+  "EMSC": {
+   "meta": {
+    "ad": "EMSC",
+    "tur": "bölgesel",
+    "dosya": "data/eq_historical.json",
+    "uretim": "2026-09-14T13:10:40Z",
+    "bitis": "2026-09-14",
+    "kaynak_tanim": "ISC (1900-1997) + EMSC (1998-2026) | ham büyüklük (mw yalnızca gerçek Mw türleri; dönüşüm panelde) | Mc-tabanlı tamamlılık",
+    "sha256": "bd303aa30a17ae590073cfe664fd58c87cf93ed643cdb8374aa33c27a6d7545b",
+    "olay_sayisi": 80934,
+    "turkiye_1998_sonrasi": 66252
+   },
+   "mc_genel": 3.2,
+   "performans": {
+    "olay": 37,
+    "durumlar": {
+     "BEKLENİYOR": 14,
+     "VERİ YETERSİZ": 16,
+     "UYGULANAMAZ": 7
+    },
+    "uygulanabilir": 30,
+    "durum_uretilen": 0,
+    "durum_uretme_orani": 0.0,
+    "gercek_oncu": 0,
+    "karisiklik": {
+     "dogru_alarm": 0,
+     "yanlis_alarm": 0,
+     "dogru_sessiz": 0,
+     "kacirilan": 0
+    },
+    "duyarlilik_olculebilir": false,
+    "not_": "Test kümesinde GK74 ölçütüyle öncü olay yok: doğru alarm oranı (duyarlılık) ölçülemez; yalnız yanlış alarm davranışı gözlenebilir."
+   },
+   "olaylar": [
+    {
+     "tarih": "1998/06/27",
+     "saat": "13:55:52",
+     "t": 898955752,
+     "mw": 6.28,
+     "lat": 36.88,
+     "lon": 35.31,
+     "derinlik": 33.0,
+     "stil": "SS",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 3,
+      "1–6 sa": 3,
+      "6–24 sa": 7,
+      "24–72 sa": 3
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 1,
+      "oran": {
+       "md": 1.0
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 16,
+      "oran": {
+       "md": 0.75,
+       "mb": 0.188,
+       "mw": 0.062
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 666.8,
+      "km": 57.9
+     },
+     "gk74_depo": {
+      "gun": 707.7,
+      "km": 57.6
+     }
+    },
+    {
+     "tarih": "1999/08/17",
+     "saat": "00:01:39",
+     "t": 934848099,
+     "mw": 7.61,
+     "lat": 40.75,
+     "lon": 29.86,
+     "derinlik": 17.0,
+     "stil": "SS",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 1.605,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 4,
+      "1–6 sa": 14,
+      "6–24 sa": 10,
+      "24–72 sa": 7
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 6,
+      "oran": {
+       "md": 1.0
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 35,
+      "oran": {
+       "mb": 0.514,
+       "md": 0.486
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 965.5,
+      "km": 83.9
+     },
+     "gk74_depo": {
+      "gun": 960.3,
+      "km": 84.2
+     }
+    },
+    {
+     "tarih": "1999/11/12",
+     "saat": "16:57:19",
+     "t": 942425839,
+     "mw": 7.18,
+     "lat": 40.76,
+     "lon": 31.16,
+     "derinlik": 10.0,
+     "stil": "ALL",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 0.998,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 7,
+      "1–6 sa": 39,
+      "6–24 sa": 51,
+      "24–72 sa": 45
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 86,
+      "oran": {
+       "md": 0.756,
+       "mb": 0.244
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 142,
+      "oran": {
+       "md": 0.887,
+       "mb": 0.113
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 931.2,
+      "km": 74.0
+     },
+     "gk74_depo": {
+      "gun": 930.4,
+      "km": 74.5
+     }
+    },
+    {
+     "tarih": "2000/06/06",
+     "saat": "02:41:49",
+     "t": 960259309,
+     "mw": 6.0,
+     "lat": 40.69,
+     "lon": 32.99,
+     "derinlik": 10.0,
+     "stil": "N",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 1,
+      "1–6 sa": 5,
+      "6–24 sa": 9,
+      "24–72 sa": 9
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 20,
+      "oran": {
+       "md": 0.9,
+       "mb": 0.1
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 24,
+      "oran": {
+       "md": 0.875,
+       "mb": 0.125
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 510.0,
+      "km": 54.0
+     },
+     "gk74_depo": {
+      "gun": 499.3,
+      "km": 53.2
+     }
+    },
+    {
+     "tarih": "2000/12/15",
+     "saat": "16:44:47",
+     "t": 976898687,
+     "mw": 6.02,
+     "lat": 38.46,
+     "lon": 31.35,
+     "derinlik": 10.0,
+     "stil": "N",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 11,
+      "1–6 sa": 11,
+      "6–24 sa": 6,
+      "24–72 sa": 3
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 3,
+      "oran": {
+       "md": 1.0
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 31,
+      "oran": {
+       "md": 1.0
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 521.2,
+      "km": 54.3
+     },
+     "gk74_depo": {
+      "gun": 511.9,
+      "km": 53.5
+     }
+    },
+    {
+     "tarih": "2002/01/22",
+     "saat": "04:53:52",
+     "t": 1011675232,
+     "mw": 6.18,
+     "lat": 35.79,
+     "lon": 26.62,
+     "derinlik": 88.0,
+     "stil": "ALL",
+     "durum": "UYGULANAMAZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "derinlik > 40 km",
+     "neden_aciklama": "Protokol koşulları sağlanmıyor (ör. derinlik > 40 km, M < 6, referans için olay yok).",
+     "erken_artci_50km": {
+      "0–1 sa": 0,
+      "1–6 sa": 0,
+      "6–24 sa": 0,
+      "24–72 sa": 0
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 18,
+      "oran": {
+       "md": 0.722,
+       "ml": 0.167,
+       "mb": 0.111
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 0,
+      "oran": {}
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 610.8,
+      "km": 56.5
+     },
+     "gk74_depo": {
+      "gun": 624.8,
+      "km": 56.0
+     }
+    },
+    {
+     "tarih": "2002/02/03",
+     "saat": "07:11:28",
+     "t": 1012720288,
+     "mw": 6.49,
+     "lat": 38.57,
+     "lon": 31.27,
+     "derinlik": 5.0,
+     "stil": "N",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 1.318,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 9,
+      "1–6 sa": 30,
+      "6–24 sa": 22,
+      "24–72 sa": 13
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 10,
+      "oran": {
+       "md": 0.8,
+       "mb": 0.2
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 74,
+      "oran": {
+       "md": 0.946,
+       "mb": 0.054
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 784.4,
+      "km": 60.9
+     },
+     "gk74_depo": {
+      "gun": 919.3,
+      "km": 61.2
+     }
+    },
+    {
+     "tarih": "2003/01/27",
+     "saat": "05:26:23",
+     "t": 1043645183,
+     "mw": 6.06,
+     "lat": 39.5,
+     "lon": 39.88,
+     "derinlik": 10.0,
+     "stil": "SS",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 1.12,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 9,
+      "1–6 sa": 10,
+      "6–24 sa": 7,
+      "24–72 sa": 9
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 7,
+      "oran": {
+       "mb": 0.571,
+       "md": 0.429
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 35,
+      "oran": {
+       "md": 1.0
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 543.6,
+      "km": 54.8
+     },
+     "gk74_depo": {
+      "gun": 538.1,
+      "km": 54.1
+     }
+    },
+    {
+     "tarih": "2003/05/01",
+     "saat": "00:27:04",
+     "t": 1051748824,
+     "mw": 6.36,
+     "lat": 39.01,
+     "lon": 40.46,
+     "derinlik": 10.0,
+     "stil": "SS",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 1.169,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 9,
+      "1–6 sa": 20,
+      "6–24 sa": 53,
+      "24–72 sa": 69
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 5,
+      "oran": {
+       "md": 0.8,
+       "mb": 0.2
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 151,
+      "oran": {
+       "md": 0.98,
+       "mb": 0.02
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 711.6,
+      "km": 59.0
+     },
+     "gk74_depo": {
+      "gun": 781.9,
+      "km": 58.9
+     }
+    },
+    {
+     "tarih": "2008/07/15",
+     "saat": "03:26:34",
+     "t": 1216092394,
+     "mw": 6.42,
+     "lat": 35.8,
+     "lon": 27.86,
+     "derinlik": 52.0,
+     "stil": "ALL",
+     "durum": "UYGULANAMAZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "derinlik > 40 km",
+     "neden_aciklama": "Protokol koşulları sağlanmıyor (ör. derinlik > 40 km, M < 6, referans için olay yok).",
+     "erken_artci_50km": {
+      "0–1 sa": 4,
+      "1–6 sa": 1,
+      "6–24 sa": 6,
+      "24–72 sa": 8
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 32,
+      "oran": {
+       "md": 0.875,
+       "mb": 0.094,
+       "mw": 0.031
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 19,
+      "oran": {
+       "md": 0.842,
+       "mb": 0.158
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 745.2,
+      "km": 59.9
+     },
+     "gk74_depo": {
+      "gun": 842.5,
+      "km": 60.0
+     }
+    },
+    {
+     "tarih": "2009/07/01",
+     "saat": "09:30:10",
+     "t": 1246440610,
+     "mw": 6.48,
+     "lat": 34.16,
+     "lon": 25.47,
+     "derinlik": 19.0,
+     "stil": "R",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 8,
+      "1–6 sa": 12,
+      "6–24 sa": 30,
+      "24–72 sa": 55
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 43,
+      "oran": {
+       "md": 0.674,
+       "mb": 0.186,
+       "ml": 0.14
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 105,
+      "oran": {
+       "md": 0.838,
+       "mb": 0.152,
+       "ml": 0.01
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 778.8,
+      "km": 60.7
+     },
+     "gk74_depo": {
+      "gun": 907.9,
+      "km": 61.0
+     }
+    },
+    {
+     "tarih": "2009/09/07",
+     "saat": "22:41:37",
+     "t": 1252363297,
+     "mw": 6.01,
+     "lat": 42.66,
+     "lon": 43.44,
+     "derinlik": 15.0,
+     "stil": "R",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 1.143,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 11,
+      "1–6 sa": 18,
+      "6–24 sa": 13,
+      "24–72 sa": 8
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 4,
+      "oran": {
+       "mb": 1.0
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 50,
+      "oran": {
+       "mb": 0.88,
+       "md": 0.12
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 515.6,
+      "km": 54.1
+     },
+     "gk74_depo": {
+      "gun": 505.6,
+      "km": 53.3
+     }
+    },
+    {
+     "tarih": "2010/03/08",
+     "saat": "02:32:34",
+     "t": 1268015554,
+     "mw": 6.09,
+     "lat": 38.87,
+     "lon": 39.99,
+     "derinlik": 12.0,
+     "stil": "SS",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 3,
+      "1–6 sa": 13,
+      "6–24 sa": 23,
+      "24–72 sa": 7
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 17,
+      "oran": {
+       "md": 0.765,
+       "ml": 0.235
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 46,
+      "oran": {
+       "ml": 0.457,
+       "md": 0.37,
+       "ms": 0.109,
+       "mb": 0.065
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 560.4,
+      "km": 55.3
+     },
+     "gk74_depo": {
+      "gun": 558.6,
+      "km": 54.6
+     }
+    },
+    {
+     "tarih": "2011/04/01",
+     "saat": "13:29:10",
+     "t": 1301664550,
+     "mw": 6.17,
+     "lat": 35.66,
+     "lon": 26.56,
+     "derinlik": 59.9,
+     "stil": "SS",
+     "durum": "UYGULANAMAZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "derinlik > 40 km",
+     "neden_aciklama": "Protokol koşulları sağlanmıyor (ör. derinlik > 40 km, M < 6, referans için olay yok).",
+     "erken_artci_50km": {
+      "0–1 sa": 2,
+      "1–6 sa": 0,
+      "6–24 sa": 0,
+      "24–72 sa": 0
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 58,
+      "oran": {
+       "md": 0.81,
+       "ml": 0.172,
+       "mb": 0.017
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 2,
+      "oran": {
+       "ml": 1.0
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 605.2,
+      "km": 56.4
+     },
+     "gk74_depo": {
+      "gun": 617.1,
+      "km": 55.8
+     }
+    },
+    {
+     "tarih": "2011/10/23",
+     "saat": "10:41:22",
+     "t": 1319366482,
+     "mw": 7.16,
+     "lat": 38.72,
+     "lon": 43.51,
+     "derinlik": 16.0,
+     "stil": "R",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 1.48,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 10,
+      "1–6 sa": 63,
+      "6–24 sa": 141,
+      "24–72 sa": 198
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 9,
+      "oran": {
+       "ml": 0.667,
+       "md": 0.333
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 412,
+      "oran": {
+       "ml": 0.786,
+       "mb": 0.17,
+       "md": 0.036,
+       "ms": 0.007
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 929.4,
+      "km": 73.5
+     },
+     "gk74_depo": {
+      "gun": 929.0,
+      "km": 74.0
+     }
+    },
+    {
+     "tarih": "2011/10/23",
+     "saat": "20:45:34",
+     "t": 1319402734,
+     "mw": 5.99,
+     "lat": 38.63,
+     "lon": 43.08,
+     "derinlik": 5.0,
+     "stil": "R",
+     "durum": "UYGULANAMAZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "M < 6.0",
+     "neden_aciklama": "Protokol koşulları sağlanmıyor (ör. derinlik > 40 km, M < 6, referans için olay yok).",
+     "erken_artci_50km": {
+      "0–1 sa": 10,
+      "1–6 sa": 43,
+      "6–24 sa": 72,
+      "24–72 sa": 166
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 107,
+      "oran": {
+       "ml": 0.645,
+       "mb": 0.28,
+       "md": 0.056,
+       "ms": 0.019
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 291,
+      "oran": {
+       "ml": 0.832,
+       "mb": 0.127,
+       "md": 0.041
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 505.6,
+      "km": 53.9
+     },
+     "gk74_depo": {
+      "gun": 493.2,
+      "km": 53.0
+     }
+    },
+    {
+     "tarih": "2012/06/10",
+     "saat": "12:44:16",
+     "t": 1339332256,
+     "mw": 6.17,
+     "lat": 36.42,
+     "lon": 28.88,
+     "derinlik": 35.0,
+     "stil": "SS",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 4,
+      "1–6 sa": 6,
+      "6–24 sa": 6,
+      "24–72 sa": 7
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 29,
+      "oran": {
+       "ml": 0.966,
+       "mb": 0.034
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 23,
+      "oran": {
+       "ml": 0.957,
+       "mb": 0.043
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 605.2,
+      "km": 56.4
+     },
+     "gk74_depo": {
+      "gun": 617.1,
+      "km": 55.8
+     }
+    },
+    {
+     "tarih": "2013/06/15",
+     "saat": "16:11:02",
+     "t": 1371312662,
+     "mw": 6.35,
+     "lat": 34.4,
+     "lon": 25.02,
+     "derinlik": 10.0,
+     "stil": "ALL",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 8,
+      "1–6 sa": 12,
+      "6–24 sa": 7,
+      "24–72 sa": 19
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 24,
+      "oran": {
+       "ml": 0.792,
+       "mb": 0.208
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 46,
+      "oran": {
+       "ml": 0.63,
+       "mb": 0.348,
+       "mw": 0.022
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 706.0,
+      "km": 58.9
+     },
+     "gk74_depo": {
+      "gun": 772.2,
+      "km": 58.8
+     }
+    },
+    {
+     "tarih": "2013/06/16",
+     "saat": "21:39:05",
+     "t": 1371418745,
+     "mw": 6.15,
+     "lat": 34.35,
+     "lon": 25.16,
+     "derinlik": 19.0,
+     "stil": "ALL",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 0,
+      "1–6 sa": 6,
+      "6–24 sa": 10,
+      "24–72 sa": 10
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 53,
+      "oran": {
+       "ml": 0.642,
+       "mb": 0.34,
+       "mw": 0.019
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 26,
+      "oran": {
+       "ml": 0.769,
+       "mb": 0.231
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 594.0,
+      "km": 56.1
+     },
+     "gk74_depo": {
+      "gun": 601.9,
+      "km": 55.5
+     }
+    },
+    {
+     "tarih": "2013/12/28",
+     "saat": "15:21:04",
+     "t": 1388244064,
+     "mw": 5.96,
+     "lat": 36.04,
+     "lon": 31.31,
+     "derinlik": 39.3,
+     "stil": "R",
+     "durum": "UYGULANAMAZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "M < 6.0",
+     "neden_aciklama": "Protokol koşulları sağlanmıyor (ör. derinlik > 40 km, M < 6, referans için olay yok).",
+     "erken_artci_50km": {
+      "0–1 sa": 0,
+      "1–6 sa": 2,
+      "6–24 sa": 1,
+      "24–72 sa": 0
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 14,
+      "oran": {
+       "ml": 1.0
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 3,
+      "oran": {
+       "ml": 0.667,
+       "mb": 0.333
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 492.4,
+      "km": 53.4
+     },
+     "gk74_depo": {
+      "gun": 475.1,
+      "km": 52.6
+     }
+    },
+    {
+     "tarih": "2014/05/24",
+     "saat": "09:25:03",
+     "t": 1400923503,
+     "mw": 6.9,
+     "lat": 40.3,
+     "lon": 25.38,
+     "derinlik": 10.0,
+     "stil": "SS",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 3,
+      "1–6 sa": 5,
+      "6–24 sa": 10,
+      "24–72 sa": 9
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 11,
+      "oran": {
+       "ml": 0.727,
+       "mw": 0.273
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 27,
+      "oran": {
+       "ml": 0.963,
+       "mb": 0.037
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 890.0,
+      "km": 68.2
+     },
+     "gk74_depo": {
+      "gun": 911.4,
+      "km": 68.7
+     }
+    },
+    {
+     "tarih": "2015/04/16",
+     "saat": "18:07:43",
+     "t": 1429207663,
+     "mw": 6.15,
+     "lat": 35.15,
+     "lon": 26.83,
+     "derinlik": 20.0,
+     "stil": "ALL",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 12,
+      "1–6 sa": 10,
+      "6–24 sa": 16,
+      "24–72 sa": 13
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 20,
+      "oran": {
+       "ml": 0.8,
+       "mb": 0.2
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 51,
+      "oran": {
+       "ml": 0.627,
+       "m": 0.255,
+       "mb": 0.078,
+       "mw": 0.039
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 594.0,
+      "km": 56.1
+     },
+     "gk74_depo": {
+      "gun": 601.9,
+      "km": 55.5
+     }
+    },
+    {
+     "tarih": "2017/06/12",
+     "saat": "12:28:39",
+     "t": 1497270519,
+     "mw": 6.39,
+     "lat": 38.93,
+     "lon": 26.36,
+     "derinlik": 12.0,
+     "stil": "N",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 1.209,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 10,
+      "1–6 sa": 13,
+      "6–24 sa": 12,
+      "24–72 sa": 10
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 4,
+      "oran": {
+       "ml": 1.0
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 45,
+      "oran": {
+       "ml": 0.978,
+       "mb": 0.022
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 728.4,
+      "km": 59.5
+     },
+     "gk74_depo": {
+      "gun": 811.6,
+      "km": 59.4
+     }
+    },
+    {
+     "tarih": "2017/07/20",
+     "saat": "22:31:11",
+     "t": 1500589871,
+     "mw": 6.68,
+     "lat": 36.92,
+     "lon": 27.41,
+     "derinlik": 7.0,
+     "stil": "N",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 1.897,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 16,
+      "1–6 sa": 40,
+      "6–24 sa": 39,
+      "24–72 sa": 24
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 4,
+      "oran": {
+       "ml": 0.75,
+       "mb": 0.25
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 119,
+      "oran": {
+       "ml": 0.941,
+       "mb": 0.034,
+       "mw": 0.025
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 835.0,
+      "km": 64.2
+     },
+     "gk74_depo": {
+      "gun": 896.7,
+      "km": 64.6
+     }
+    },
+    {
+     "tarih": "2020/01/24",
+     "saat": "17:55:14",
+     "t": 1579888514,
+     "mw": 6.8,
+     "lat": 38.41,
+     "lon": 39.07,
+     "derinlik": 10.0,
+     "stil": "SS",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 1.404,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 13,
+      "1–6 sa": 15,
+      "6–24 sa": 23,
+      "24–72 sa": 19
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 14,
+      "oran": {
+       "ml": 0.857,
+       "mb": 0.071,
+       "mw": 0.071
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 70,
+      "oran": {
+       "ml": 0.871,
+       "mb": 0.114,
+       "mw": 0.014
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 865.0,
+      "km": 66.4
+     },
+     "gk74_depo": {
+      "gun": 904.7,
+      "km": 66.8
+     }
+    },
+    {
+     "tarih": "2020/02/23",
+     "saat": "16:00:31",
+     "t": 1582473631,
+     "mw": 6.01,
+     "lat": 38.5,
+     "lon": 44.37,
+     "derinlik": 10.0,
+     "stil": "SS",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 9,
+      "1–6 sa": 11,
+      "6–24 sa": 5,
+      "24–72 sa": 14
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 30,
+      "oran": {
+       "ml": 0.7,
+       "mb": 0.2,
+       "mw": 0.1
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 39,
+      "oran": {
+       "ml": 0.821,
+       "mb": 0.179
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 515.6,
+      "km": 54.1
+     },
+     "gk74_depo": {
+      "gun": 505.6,
+      "km": 53.3
+     }
+    },
+    {
+     "tarih": "2020/05/02",
+     "saat": "12:51:05",
+     "t": 1588423865,
+     "mw": 6.64,
+     "lat": 34.18,
+     "lon": 25.71,
+     "derinlik": 10.0,
+     "stil": "R",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 4,
+      "1–6 sa": 5,
+      "6–24 sa": 5,
+      "24–72 sa": 6
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 5,
+      "oran": {
+       "ml": 0.6,
+       "mw": 0.2,
+       "mb": 0.2
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 20,
+      "oran": {
+       "mb": 0.55,
+       "ml": 0.35,
+       "mw": 0.1
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 825.0,
+      "km": 63.5
+     },
+     "gk74_depo": {
+      "gun": 894.1,
+      "km": 63.8
+     }
+    },
+    {
+     "tarih": "2020/09/18",
+     "saat": "16:28:17",
+     "t": 1600446497,
+     "mw": 6.13,
+     "lat": 35.04,
+     "lon": 25.3,
+     "derinlik": 44.0,
+     "stil": "ALL",
+     "durum": "UYGULANAMAZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "derinlik > 40 km",
+     "neden_aciklama": "Protokol koşulları sağlanmıyor (ör. derinlik > 40 km, M < 6, referans için olay yok).",
+     "erken_artci_50km": {
+      "0–1 sa": 1,
+      "1–6 sa": 0,
+      "6–24 sa": 0,
+      "24–72 sa": 0
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 8,
+      "oran": {
+       "ml": 0.875,
+       "mb": 0.125
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 1,
+      "oran": {
+       "ml": 1.0
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 582.8,
+      "km": 55.8
+     },
+     "gk74_depo": {
+      "gun": 587.1,
+      "km": 55.2
+     }
+    },
+    {
+     "tarih": "2020/10/30",
+     "saat": "11:51:27",
+     "t": 1604058687,
+     "mw": 7.02,
+     "lat": 37.91,
+     "lon": 26.78,
+     "derinlik": 21.0,
+     "stil": "N",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 1.648,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 25,
+      "1–6 sa": 55,
+      "6–24 sa": 63,
+      "24–72 sa": 45
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 8,
+      "oran": {
+       "ml": 1.0
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 188,
+      "oran": {
+       "ml": 0.968,
+       "mb": 0.027,
+       "mw": 0.005
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 916.8,
+      "km": 70.4
+     },
+     "gk74_depo": {
+      "gun": 919.5,
+      "km": 71.1
+     }
+    },
+    {
+     "tarih": "2021/09/27",
+     "saat": "06:17:22",
+     "t": 1632723442,
+     "mw": 5.97,
+     "lat": 35.25,
+     "lon": 25.26,
+     "derinlik": 8.7,
+     "stil": "N",
+     "durum": "UYGULANAMAZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "M < 6.0",
+     "neden_aciklama": "Protokol koşulları sağlanmıyor (ör. derinlik > 40 km, M < 6, referans için olay yok).",
+     "erken_artci_50km": {
+      "0–1 sa": 6,
+      "1–6 sa": 14,
+      "6–24 sa": 17,
+      "24–72 sa": 25
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 45,
+      "oran": {
+       "ml": 0.911,
+       "mb": 0.089
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 62,
+      "oran": {
+       "ml": 0.919,
+       "mb": 0.065,
+       "mw": 0.016
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 496.8,
+      "km": 53.6
+     },
+     "gk74_depo": {
+      "gun": 481.0,
+      "km": 52.7
+     }
+    },
+    {
+     "tarih": "2021/10/12",
+     "saat": "09:24:03",
+     "t": 1634030643,
+     "mw": 6.53,
+     "lat": 35.19,
+     "lon": 26.26,
+     "derinlik": 10.0,
+     "stil": "ALL",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 1.513,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 2,
+      "1–6 sa": 0,
+      "6–24 sa": 0,
+      "24–72 sa": 2
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 31,
+      "oran": {
+       "ml": 0.903,
+       "mb": 0.065,
+       "mw": 0.032
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 4,
+      "oran": {
+       "ml": 1.0
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 797.5,
+      "km": 61.5
+     },
+     "gk74_depo": {
+      "gun": 886.9,
+      "km": 61.9
+     }
+    },
+    {
+     "tarih": "2022/01/11",
+     "saat": "01:07:48",
+     "t": 1641863268,
+     "mw": 6.62,
+     "lat": 35.15,
+     "lon": 31.91,
+     "derinlik": 19.6,
+     "stil": "ALL",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 0,
+      "1–6 sa": 0,
+      "6–24 sa": 1,
+      "24–72 sa": 0
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 0,
+      "oran": {}
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 1,
+      "oran": {
+       "ml": 1.0
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 820.0,
+      "km": 63.2
+     },
+     "gk74_depo": {
+      "gun": 892.8,
+      "km": 63.5
+     }
+    },
+    {
+     "tarih": "2022/11/23",
+     "saat": "01:08:15",
+     "t": 1669165695,
+     "mw": 6.13,
+     "lat": 40.85,
+     "lon": 30.97,
+     "derinlik": 10.0,
+     "stil": "SS",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 1,
+      "1–6 sa": 1,
+      "6–24 sa": 1,
+      "24–72 sa": 2
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 1,
+      "oran": {
+       "mb": 1.0
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 5,
+      "oran": {
+       "ml": 0.8,
+       "mb": 0.2
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 582.8,
+      "km": 55.8
+     },
+     "gk74_depo": {
+      "gun": 587.1,
+      "km": 55.2
+     }
+    },
+    {
+     "tarih": "2023/02/06",
+     "saat": "01:17:35",
+     "t": 1675646255,
+     "mw": 7.82,
+     "lat": 37.17,
+     "lon": 37.03,
+     "derinlik": 17.9,
+     "stil": "SS",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 1.222,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 8,
+      "1–6 sa": 39,
+      "6–24 sa": 40,
+      "24–72 sa": 33
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 17,
+      "oran": {
+       "ml": 0.824,
+       "mb": 0.176
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 120,
+      "oran": {
+       "ml": 0.842,
+       "mb": 0.142,
+       "mw": 0.017
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 976.0,
+      "km": 89.3
+     },
+     "gk74_depo": {
+      "gun": 975.3,
+      "km": 89.4
+     }
+    },
+    {
+     "tarih": "2023/02/06",
+     "saat": "01:28:16",
+     "t": 1675646896,
+     "mw": 6.81,
+     "lat": 37.13,
+     "lon": 36.94,
+     "derinlik": 14.5,
+     "stil": "SS",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 1.06,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 8,
+      "1–6 sa": 39,
+      "6–24 sa": 38,
+      "24–72 sa": 29
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 21,
+      "oran": {
+       "ml": 0.714,
+       "mb": 0.238,
+       "mw": 0.048
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 114,
+      "oran": {
+       "ml": 0.842,
+       "mb": 0.149,
+       "mw": 0.009
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 867.5,
+      "km": 66.6
+     },
+     "gk74_depo": {
+      "gun": 905.4,
+      "km": 67.0
+     }
+    },
+    {
+     "tarih": "2023/02/06",
+     "saat": "10:24:49",
+     "t": 1675679089,
+     "mw": 7.76,
+     "lat": 38.02,
+     "lon": 37.2,
+     "derinlik": 10.0,
+     "stil": "ALL",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 1.405,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 4,
+      "1–6 sa": 27,
+      "6–24 sa": 69,
+      "24–72 sa": 62
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 13,
+      "oran": {
+       "ml": 0.692,
+       "mb": 0.308
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 162,
+      "oran": {
+       "ml": 0.796,
+       "mb": 0.185,
+       "mw": 0.019
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 973.0,
+      "km": 87.8
+     },
+     "gk74_depo": {
+      "gun": 971.0,
+      "km": 87.8
+     }
+    },
+    {
+     "tarih": "2023/02/20",
+     "saat": "17:04:29",
+     "t": 1676912669,
+     "mw": 6.36,
+     "lat": 36.11,
+     "lon": 36.02,
+     "derinlik": 16.0,
+     "stil": "ALL",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 0.969,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 10,
+      "1–6 sa": 12,
+      "6–24 sa": 9,
+      "24–72 sa": 9
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 72,
+      "oran": {
+       "ml": 0.819,
+       "mb": 0.167,
+       "mw": 0.014
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 40,
+      "oran": {
+       "ml": 0.875,
+       "mb": 0.1,
+       "mw": 0.025
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 711.6,
+      "km": 59.0
+     },
+     "gk74_depo": {
+      "gun": 781.9,
+      "km": 58.9
+     }
+    }
+   ]
+  },
+  "USGS": {
+   "meta": {
+    "ad": "USGS",
+    "tur": "küresel",
+    "dosya": "data/ftls/usgs_turkiye_ftls.csv.gz",
+    "cekim_utc": "2026-12-13T07:11:54+00:00",
+    "sorgu": {
+     "yaricap_km": 300,
+     "minmag": 2.0,
+     "baslangic": "1998-01-01T00:00:00"
+    },
+    "lisans": "USGS: kamu malı (public domain)",
+    "sha256": "818f691025e85eebd1ab2139be1207741b8b3277b8ff73909d81e6f1f20f97a4",
+    "olay_sayisi": 21275,
+    "turkiye_1998_sonrasi": 14503
+   },
+   "mc_genel": 3.4,
+   "performans": {
+    "olay": 37,
+    "durumlar": {
+     "BEKLENİYOR": 17,
+     "VERİ YETERSİZ": 13,
+     "UYGULANAMAZ": 7
+    },
+    "uygulanabilir": 30,
+    "durum_uretilen": 0,
+    "durum_uretme_orani": 0.0,
+    "gercek_oncu": 0,
+    "karisiklik": {
+     "dogru_alarm": 0,
+     "yanlis_alarm": 0,
+     "dogru_sessiz": 0,
+     "kacirilan": 0
+    },
+    "duyarlilik_olculebilir": false,
+    "not_": "Test kümesinde GK74 ölçütüyle öncü olay yok: doğru alarm oranı (duyarlılık) ölçülemez; yalnız yanlış alarm davranışı gözlenebilir."
+   },
+   "olaylar": [
+    {
+     "tarih": "1998/06/27",
+     "saat": "13:55:52",
+     "t": 898955752,
+     "mw": 6.28,
+     "lat": 36.88,
+     "lon": 35.31,
+     "derinlik": 33.0,
+     "stil": "SS",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 2,
+      "1–6 sa": 3,
+      "6–24 sa": 6,
+      "24–72 sa": 3
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 1,
+      "oran": {
+       "mb": 1.0
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 14,
+      "oran": {
+       "md": 0.643,
+       "mb": 0.286,
+       "ml": 0.071
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 666.8,
+      "km": 57.9
+     },
+     "gk74_depo": {
+      "gun": 707.7,
+      "km": 57.6
+     }
+    },
+    {
+     "tarih": "1999/08/17",
+     "saat": "00:01:39",
+     "t": 934848099,
+     "mw": 7.61,
+     "lat": 40.75,
+     "lon": 29.86,
+     "derinlik": 17.0,
+     "stil": "SS",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 1.592,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 4,
+      "1–6 sa": 9,
+      "6–24 sa": 8,
+      "24–72 sa": 0
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 4,
+      "oran": {
+       "md": 1.0
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 21,
+      "oran": {
+       "mb": 1.0
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 965.5,
+      "km": 83.9
+     },
+     "gk74_depo": {
+      "gun": 960.3,
+      "km": 84.2
+     }
+    },
+    {
+     "tarih": "1999/11/12",
+     "saat": "16:57:19",
+     "t": 942425839,
+     "mw": 7.18,
+     "lat": 40.76,
+     "lon": 31.16,
+     "derinlik": 10.0,
+     "stil": "ALL",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 0.942,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 8,
+      "1–6 sa": 21,
+      "6–24 sa": 9,
+      "24–72 sa": 4
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 44,
+      "oran": {
+       "mb": 0.864,
+       "md": 0.114,
+       "mwc": 0.023
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 42,
+      "oran": {
+       "mb": 0.976,
+       "md": 0.024
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 931.2,
+      "km": 74.0
+     },
+     "gk74_depo": {
+      "gun": 930.4,
+      "km": 74.5
+     }
+    },
+    {
+     "tarih": "2000/06/06",
+     "saat": "02:41:49",
+     "t": 960259309,
+     "mw": 6.0,
+     "lat": 40.69,
+     "lon": 32.99,
+     "derinlik": 10.0,
+     "stil": "N",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 0,
+      "1–6 sa": 1,
+      "6–24 sa": 1,
+      "24–72 sa": 1
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 8,
+      "oran": {
+       "md": 0.625,
+       "mb": 0.375
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 3,
+      "oran": {
+       "mb": 1.0
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 510.0,
+      "km": 54.0
+     },
+     "gk74_depo": {
+      "gun": 499.3,
+      "km": 53.2
+     }
+    },
+    {
+     "tarih": "2000/12/15",
+     "saat": "16:44:47",
+     "t": 976898687,
+     "mw": 6.02,
+     "lat": 38.46,
+     "lon": 31.35,
+     "derinlik": 10.0,
+     "stil": "N",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 0,
+      "1–6 sa": 0,
+      "6–24 sa": 0,
+      "24–72 sa": 0
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 1,
+      "oran": {
+       "md": 1.0
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 0,
+      "oran": {}
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 521.2,
+      "km": 54.3
+     },
+     "gk74_depo": {
+      "gun": 511.9,
+      "km": 53.5
+     }
+    },
+    {
+     "tarih": "2002/01/22",
+     "saat": "04:53:52",
+     "t": 1011675232,
+     "mw": 6.18,
+     "lat": 35.79,
+     "lon": 26.62,
+     "derinlik": 88.0,
+     "stil": "ALL",
+     "durum": "UYGULANAMAZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "derinlik > 40 km",
+     "neden_aciklama": "Protokol koşulları sağlanmıyor (ör. derinlik > 40 km, M < 6, referans için olay yok).",
+     "erken_artci_50km": {
+      "0–1 sa": 0,
+      "1–6 sa": 0,
+      "6–24 sa": 0,
+      "24–72 sa": 0
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 20,
+      "oran": {
+       "md": 0.75,
+       "mb": 0.2,
+       "ml": 0.05
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 0,
+      "oran": {}
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 610.8,
+      "km": 56.5
+     },
+     "gk74_depo": {
+      "gun": 624.8,
+      "km": 56.0
+     }
+    },
+    {
+     "tarih": "2002/02/03",
+     "saat": "07:11:28",
+     "t": 1012720288,
+     "mw": 6.49,
+     "lat": 38.57,
+     "lon": 31.27,
+     "derinlik": 5.0,
+     "stil": "N",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 0.96,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 2,
+      "1–6 sa": 9,
+      "6–24 sa": 2,
+      "24–72 sa": 0
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 3,
+      "oran": {
+       "mb": 0.667,
+       "md": 0.333
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 13,
+      "oran": {
+       "mb": 0.692,
+       "md": 0.154,
+       "mwb": 0.077,
+       "mwc": 0.077
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 784.4,
+      "km": 60.9
+     },
+     "gk74_depo": {
+      "gun": 919.3,
+      "km": 61.2
+     }
+    },
+    {
+     "tarih": "2003/01/27",
+     "saat": "05:26:23",
+     "t": 1043645183,
+     "mw": 6.06,
+     "lat": 39.5,
+     "lon": 39.88,
+     "derinlik": 10.0,
+     "stil": "SS",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 0,
+      "1–6 sa": 0,
+      "6–24 sa": 0,
+      "24–72 sa": 0
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 4,
+      "oran": {
+       "mb": 0.75,
+       "mwr": 0.25
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 0,
+      "oran": {}
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 543.6,
+      "km": 54.8
+     },
+     "gk74_depo": {
+      "gun": 538.1,
+      "km": 54.1
+     }
+    },
+    {
+     "tarih": "2003/05/01",
+     "saat": "00:27:04",
+     "t": 1051748824,
+     "mw": 6.36,
+     "lat": 39.01,
+     "lon": 40.46,
+     "derinlik": 10.0,
+     "stil": "SS",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 1,
+      "1–6 sa": 0,
+      "6–24 sa": 1,
+      "24–72 sa": 0
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 0,
+      "oran": {}
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 2,
+      "oran": {
+       "mb": 1.0
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 711.6,
+      "km": 59.0
+     },
+     "gk74_depo": {
+      "gun": 781.9,
+      "km": 58.9
+     }
+    },
+    {
+     "tarih": "2008/07/15",
+     "saat": "03:26:34",
+     "t": 1216092394,
+     "mw": 6.42,
+     "lat": 35.8,
+     "lon": 27.86,
+     "derinlik": 52.0,
+     "stil": "ALL",
+     "durum": "UYGULANAMAZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "derinlik > 40 km",
+     "neden_aciklama": "Protokol koşulları sağlanmıyor (ör. derinlik > 40 km, M < 6, referans için olay yok).",
+     "erken_artci_50km": {
+      "0–1 sa": 1,
+      "1–6 sa": 1,
+      "6–24 sa": 5,
+      "24–72 sa": 6
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 18,
+      "oran": {
+       "md": 0.833,
+       "ml": 0.111,
+       "mb": 0.056
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 13,
+      "oran": {
+       "md": 0.769,
+       "mb": 0.154,
+       "mwc": 0.077
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 745.2,
+      "km": 59.9
+     },
+     "gk74_depo": {
+      "gun": 842.5,
+      "km": 60.0
+     }
+    },
+    {
+     "tarih": "2009/07/01",
+     "saat": "09:30:10",
+     "t": 1246440610,
+     "mw": 6.48,
+     "lat": 34.16,
+     "lon": 25.47,
+     "derinlik": 19.0,
+     "stil": "R",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 3,
+      "1–6 sa": 0,
+      "6–24 sa": 1,
+      "24–72 sa": 5
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 13,
+      "oran": {
+       "mb": 0.538,
+       "md": 0.308,
+       "m": 0.154
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 9,
+      "oran": {
+       "mb": 0.889,
+       "mwc": 0.111
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 778.8,
+      "km": 60.7
+     },
+     "gk74_depo": {
+      "gun": 907.9,
+      "km": 61.0
+     }
+    },
+    {
+     "tarih": "2009/09/07",
+     "saat": "22:41:37",
+     "t": 1252363297,
+     "mw": 6.01,
+     "lat": 42.66,
+     "lon": 43.44,
+     "derinlik": 15.0,
+     "stil": "R",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 1.057,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 2,
+      "1–6 sa": 0,
+      "6–24 sa": 1,
+      "24–72 sa": 1
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 0,
+      "oran": {}
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 4,
+      "oran": {
+       "mb": 1.0
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 515.6,
+      "km": 54.1
+     },
+     "gk74_depo": {
+      "gun": 505.6,
+      "km": 53.3
+     }
+    },
+    {
+     "tarih": "2010/03/08",
+     "saat": "02:32:34",
+     "t": 1268015554,
+     "mw": 6.09,
+     "lat": 38.87,
+     "lon": 39.99,
+     "derinlik": 12.0,
+     "stil": "SS",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 1,
+      "1–6 sa": 2,
+      "6–24 sa": 4,
+      "24–72 sa": 2
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 0,
+      "oran": {}
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 9,
+      "oran": {
+       "mb": 0.556,
+       "mwc": 0.444
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 560.4,
+      "km": 55.3
+     },
+     "gk74_depo": {
+      "gun": 558.6,
+      "km": 54.6
+     }
+    },
+    {
+     "tarih": "2011/04/01",
+     "saat": "13:29:10",
+     "t": 1301664550,
+     "mw": 6.17,
+     "lat": 35.66,
+     "lon": 26.56,
+     "derinlik": 59.9,
+     "stil": "SS",
+     "durum": "UYGULANAMAZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "derinlik > 40 km",
+     "neden_aciklama": "Protokol koşulları sağlanmıyor (ör. derinlik > 40 km, M < 6, referans için olay yok).",
+     "erken_artci_50km": {
+      "0–1 sa": 1,
+      "1–6 sa": 0,
+      "6–24 sa": 0,
+      "24–72 sa": 0
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 4,
+      "oran": {
+       "mb": 0.75,
+       "ml": 0.25
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 1,
+      "oran": {
+       "mb": 1.0
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 605.2,
+      "km": 56.4
+     },
+     "gk74_depo": {
+      "gun": 617.1,
+      "km": 55.8
+     }
+    },
+    {
+     "tarih": "2011/10/23",
+     "saat": "10:41:22",
+     "t": 1319366482,
+     "mw": 7.16,
+     "lat": 38.72,
+     "lon": 43.51,
+     "derinlik": 16.0,
+     "stil": "R",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 10,
+      "1–6 sa": 21,
+      "6–24 sa": 27,
+      "24–72 sa": 25
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 0,
+      "oran": {}
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 83,
+      "oran": {
+       "mb": 0.855,
+       "ml": 0.06,
+       "mwc": 0.06,
+       "mww": 0.024
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 929.4,
+      "km": 73.5
+     },
+     "gk74_depo": {
+      "gun": 929.0,
+      "km": 74.0
+     }
+    },
+    {
+     "tarih": "2011/10/23",
+     "saat": "20:45:34",
+     "t": 1319402734,
+     "mw": 5.99,
+     "lat": 38.63,
+     "lon": 43.08,
+     "derinlik": 5.0,
+     "stil": "R",
+     "durum": "UYGULANAMAZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "M < 6.0",
+     "neden_aciklama": "Protokol koşulları sağlanmıyor (ör. derinlik > 40 km, M < 6, referans için olay yok).",
+     "erken_artci_50km": {
+      "0–1 sa": 2,
+      "1–6 sa": 5,
+      "6–24 sa": 14,
+      "24–72 sa": 20
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 38,
+      "oran": {
+       "mb": 0.895,
+       "ml": 0.053,
+       "mww": 0.026,
+       "mwc": 0.026
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 41,
+      "oran": {
+       "mb": 0.854,
+       "mwc": 0.098,
+       "ml": 0.049
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 505.6,
+      "km": 53.9
+     },
+     "gk74_depo": {
+      "gun": 493.2,
+      "km": 53.0
+     }
+    },
+    {
+     "tarih": "2012/06/10",
+     "saat": "12:44:16",
+     "t": 1339332256,
+     "mw": 6.17,
+     "lat": 36.42,
+     "lon": 28.88,
+     "derinlik": 35.0,
+     "stil": "SS",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 1.619,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 1,
+      "1–6 sa": 1,
+      "6–24 sa": 0,
+      "24–72 sa": 2
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 5,
+      "oran": {
+       "ml": 0.6,
+       "mb": 0.4
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 4,
+      "oran": {
+       "mb": 0.75,
+       "ml": 0.25
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 605.2,
+      "km": 56.4
+     },
+     "gk74_depo": {
+      "gun": 617.1,
+      "km": 55.8
+     }
+    },
+    {
+     "tarih": "2013/06/15",
+     "saat": "16:11:02",
+     "t": 1371312662,
+     "mw": 6.35,
+     "lat": 34.4,
+     "lon": 25.02,
+     "derinlik": 10.0,
+     "stil": "ALL",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 10,
+      "1–6 sa": 7,
+      "6–24 sa": 3,
+      "24–72 sa": 12
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 6,
+      "oran": {
+       "mb": 1.0
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 32,
+      "oran": {
+       "mb": 0.844,
+       "ml": 0.125,
+       "mww": 0.031
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 706.0,
+      "km": 58.9
+     },
+     "gk74_depo": {
+      "gun": 772.2,
+      "km": 58.8
+     }
+    },
+    {
+     "tarih": "2013/06/16",
+     "saat": "21:39:05",
+     "t": 1371418745,
+     "mw": 6.15,
+     "lat": 34.35,
+     "lon": 25.16,
+     "derinlik": 19.0,
+     "stil": "ALL",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 4,
+      "1–6 sa": 2,
+      "6–24 sa": 5,
+      "24–72 sa": 4
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 27,
+      "oran": {
+       "mb": 0.926,
+       "mww": 0.037,
+       "ml": 0.037
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 15,
+      "oran": {
+       "mb": 0.733,
+       "ml": 0.267
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 594.0,
+      "km": 56.1
+     },
+     "gk74_depo": {
+      "gun": 601.9,
+      "km": 55.5
+     }
+    },
+    {
+     "tarih": "2013/12/28",
+     "saat": "15:21:04",
+     "t": 1388244064,
+     "mw": 5.96,
+     "lat": 36.04,
+     "lon": 31.31,
+     "derinlik": 39.3,
+     "stil": "R",
+     "durum": "UYGULANAMAZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "M < 6.0",
+     "neden_aciklama": "Protokol koşulları sağlanmıyor (ör. derinlik > 40 km, M < 6, referans için olay yok).",
+     "erken_artci_50km": {
+      "0–1 sa": 0,
+      "1–6 sa": 1,
+      "6–24 sa": 0,
+      "24–72 sa": 0
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 2,
+      "oran": {
+       "mb": 1.0
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 1,
+      "oran": {
+       "mb": 1.0
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 492.4,
+      "km": 53.4
+     },
+     "gk74_depo": {
+      "gun": 475.1,
+      "km": 52.6
+     }
+    },
+    {
+     "tarih": "2014/05/24",
+     "saat": "09:25:03",
+     "t": 1400923503,
+     "mw": 6.9,
+     "lat": 40.3,
+     "lon": 25.38,
+     "derinlik": 10.0,
+     "stil": "SS",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 0,
+      "1–6 sa": 3,
+      "6–24 sa": 1,
+      "24–72 sa": 1
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 3,
+      "oran": {
+       "ml": 0.667,
+       "mb": 0.333
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 5,
+      "oran": {
+       "mb": 1.0
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 890.0,
+      "km": 68.2
+     },
+     "gk74_depo": {
+      "gun": 911.4,
+      "km": 68.7
+     }
+    },
+    {
+     "tarih": "2015/04/16",
+     "saat": "18:07:43",
+     "t": 1429207663,
+     "mw": 6.15,
+     "lat": 35.15,
+     "lon": 26.83,
+     "derinlik": 20.0,
+     "stil": "ALL",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 4,
+      "1–6 sa": 1,
+      "6–24 sa": 5,
+      "24–72 sa": 3
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 8,
+      "oran": {
+       "mb": 0.75,
+       "mwr": 0.25
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 13,
+      "oran": {
+       "mb": 0.923,
+       "mww": 0.077
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 594.0,
+      "km": 56.1
+     },
+     "gk74_depo": {
+      "gun": 601.9,
+      "km": 55.5
+     }
+    },
+    {
+     "tarih": "2017/06/12",
+     "saat": "12:28:39",
+     "t": 1497270519,
+     "mw": 6.39,
+     "lat": 38.93,
+     "lon": 26.36,
+     "derinlik": 12.0,
+     "stil": "N",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 1.54,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 0,
+      "1–6 sa": 1,
+      "6–24 sa": 0,
+      "24–72 sa": 1
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 0,
+      "oran": {}
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 2,
+      "oran": {
+       "mb": 1.0
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 728.4,
+      "km": 59.5
+     },
+     "gk74_depo": {
+      "gun": 811.6,
+      "km": 59.4
+     }
+    },
+    {
+     "tarih": "2017/07/20",
+     "saat": "22:31:11",
+     "t": 1500589871,
+     "mw": 6.68,
+     "lat": 36.92,
+     "lon": 27.41,
+     "derinlik": 7.0,
+     "stil": "N",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 1.176,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 3,
+      "1–6 sa": 10,
+      "6–24 sa": 6,
+      "24–72 sa": 1
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 2,
+      "oran": {
+       "mb": 1.0
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 20,
+      "oran": {
+       "mb": 0.95,
+       "mww": 0.05
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 835.0,
+      "km": 64.2
+     },
+     "gk74_depo": {
+      "gun": 896.7,
+      "km": 64.6
+     }
+    },
+    {
+     "tarih": "2020/01/24",
+     "saat": "17:55:14",
+     "t": 1579888514,
+     "mw": 6.8,
+     "lat": 38.41,
+     "lon": 39.07,
+     "derinlik": 10.0,
+     "stil": "SS",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 0.811,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 3,
+      "1–6 sa": 6,
+      "6–24 sa": 10,
+      "24–72 sa": 2
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 2,
+      "oran": {
+       "mww": 1.0
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 21,
+      "oran": {
+       "mb": 0.952,
+       "mww": 0.048
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 865.0,
+      "km": 66.4
+     },
+     "gk74_depo": {
+      "gun": 904.7,
+      "km": 66.8
+     }
+    },
+    {
+     "tarih": "2020/02/23",
+     "saat": "16:00:31",
+     "t": 1582473631,
+     "mw": 6.01,
+     "lat": 38.5,
+     "lon": 44.37,
+     "derinlik": 10.0,
+     "stil": "SS",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 1.301,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 5,
+      "1–6 sa": 0,
+      "6–24 sa": 1,
+      "24–72 sa": 4
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 10,
+      "oran": {
+       "mb": 0.8,
+       "mwr": 0.1,
+       "mww": 0.1
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 10,
+      "oran": {
+       "mb": 1.0
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 515.6,
+      "km": 54.1
+     },
+     "gk74_depo": {
+      "gun": 505.6,
+      "km": 53.3
+     }
+    },
+    {
+     "tarih": "2020/05/02",
+     "saat": "12:51:05",
+     "t": 1588423865,
+     "mw": 6.64,
+     "lat": 34.18,
+     "lon": 25.71,
+     "derinlik": 10.0,
+     "stil": "R",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 2,
+      "1–6 sa": 5,
+      "6–24 sa": 6,
+      "24–72 sa": 7
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 2,
+      "oran": {
+       "mww": 0.5,
+       "mb": 0.5
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 20,
+      "oran": {
+       "mb": 0.9,
+       "mww": 0.1
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 825.0,
+      "km": 63.5
+     },
+     "gk74_depo": {
+      "gun": 894.1,
+      "km": 63.8
+     }
+    },
+    {
+     "tarih": "2020/09/18",
+     "saat": "16:28:17",
+     "t": 1600446497,
+     "mw": 6.13,
+     "lat": 35.04,
+     "lon": 25.3,
+     "derinlik": 44.0,
+     "stil": "ALL",
+     "durum": "UYGULANAMAZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "derinlik > 40 km",
+     "neden_aciklama": "Protokol koşulları sağlanmıyor (ör. derinlik > 40 km, M < 6, referans için olay yok).",
+     "erken_artci_50km": {
+      "0–1 sa": 0,
+      "1–6 sa": 0,
+      "6–24 sa": 0,
+      "24–72 sa": 0
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 1,
+      "oran": {
+       "mb": 1.0
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 0,
+      "oran": {}
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 582.8,
+      "km": 55.8
+     },
+     "gk74_depo": {
+      "gun": 587.1,
+      "km": 55.2
+     }
+    },
+    {
+     "tarih": "2020/10/30",
+     "saat": "11:51:27",
+     "t": 1604058687,
+     "mw": 7.02,
+     "lat": 37.91,
+     "lon": 26.78,
+     "derinlik": 21.0,
+     "stil": "N",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 2,
+      "1–6 sa": 5,
+      "6–24 sa": 5,
+      "24–72 sa": 6
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 1,
+      "oran": {
+       "mb": 1.0
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 18,
+      "oran": {
+       "mb": 0.889,
+       "mww": 0.111
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 916.8,
+      "km": 70.4
+     },
+     "gk74_depo": {
+      "gun": 919.5,
+      "km": 71.1
+     }
+    },
+    {
+     "tarih": "2021/09/27",
+     "saat": "06:17:22",
+     "t": 1632723442,
+     "mw": 5.97,
+     "lat": 35.25,
+     "lon": 25.26,
+     "derinlik": 8.7,
+     "stil": "N",
+     "durum": "UYGULANAMAZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "M < 6.0",
+     "neden_aciklama": "Protokol koşulları sağlanmıyor (ör. derinlik > 40 km, M < 6, referans için olay yok).",
+     "erken_artci_50km": {
+      "0–1 sa": 2,
+      "1–6 sa": 6,
+      "6–24 sa": 6,
+      "24–72 sa": 2
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 14,
+      "oran": {
+       "mb": 0.929,
+       "mwr": 0.071
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 16,
+      "oran": {
+       "mb": 0.75,
+       "mwr": 0.188,
+       "mww": 0.062
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 496.8,
+      "km": 53.6
+     },
+     "gk74_depo": {
+      "gun": 481.0,
+      "km": 52.7
+     }
+    },
+    {
+     "tarih": "2021/10/12",
+     "saat": "09:24:03",
+     "t": 1634030643,
+     "mw": 6.53,
+     "lat": 35.19,
+     "lon": 26.26,
+     "derinlik": 10.0,
+     "stil": "ALL",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 1,
+      "1–6 sa": 0,
+      "6–24 sa": 0,
+      "24–72 sa": 0
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 13,
+      "oran": {
+       "mb": 1.0
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 1,
+      "oran": {
+       "mb": 1.0
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 797.5,
+      "km": 61.5
+     },
+     "gk74_depo": {
+      "gun": 886.9,
+      "km": 61.9
+     }
+    },
+    {
+     "tarih": "2022/01/11",
+     "saat": "01:07:48",
+     "t": 1641863268,
+     "mw": 6.62,
+     "lat": 35.15,
+     "lon": 31.91,
+     "derinlik": 19.6,
+     "stil": "ALL",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 0,
+      "1–6 sa": 0,
+      "6–24 sa": 0,
+      "24–72 sa": 0
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 0,
+      "oran": {}
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 0,
+      "oran": {}
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 820.0,
+      "km": 63.2
+     },
+     "gk74_depo": {
+      "gun": 892.8,
+      "km": 63.5
+     }
+    },
+    {
+     "tarih": "2022/11/23",
+     "saat": "01:08:15",
+     "t": 1669165695,
+     "mw": 6.13,
+     "lat": 40.85,
+     "lon": 30.97,
+     "derinlik": 10.0,
+     "stil": "SS",
+     "durum": "BEKLENİYOR",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": null,
+     "ref_yontem": null,
+     "ref_n": null,
+     "neden": "düzlemler ilk iki saatte ayırt edilemedi",
+     "neden_aciklama": "İlk 2 saatte iki düğüm düzlemi kutusu ayırt edilemedi (fay düzlemi seçilemedi).",
+     "erken_artci_50km": {
+      "0–1 sa": 0,
+      "1–6 sa": 1,
+      "6–24 sa": 0,
+      "24–72 sa": 0
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 1,
+      "oran": {
+       "mb": 1.0
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 1,
+      "oran": {
+       "mwr": 1.0
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 582.8,
+      "km": 55.8
+     },
+     "gk74_depo": {
+      "gun": 587.1,
+      "km": 55.2
+     }
+    },
+    {
+     "tarih": "2023/02/06",
+     "saat": "01:17:35",
+     "t": 1675646255,
+     "mw": 7.82,
+     "lat": 37.17,
+     "lon": 37.03,
+     "derinlik": 17.9,
+     "stil": "SS",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 0.963,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 9,
+      "1–6 sa": 22,
+      "6–24 sa": 8,
+      "24–72 sa": 12
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 6,
+      "oran": {
+       "mb": 1.0
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 51,
+      "oran": {
+       "mb": 0.863,
+       "mwr": 0.098,
+       "mww": 0.039
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 976.0,
+      "km": 89.3
+     },
+     "gk74_depo": {
+      "gun": 975.3,
+      "km": 89.4
+     }
+    },
+    {
+     "tarih": "2023/02/06",
+     "saat": "01:28:16",
+     "t": 1675646896,
+     "mw": 6.81,
+     "lat": 37.13,
+     "lon": 36.94,
+     "derinlik": 14.5,
+     "stil": "SS",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 0.878,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 10,
+      "1–6 sa": 15,
+      "6–24 sa": 8,
+      "24–72 sa": 13
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 8,
+      "oran": {
+       "mb": 0.875,
+       "mww": 0.125
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 46,
+      "oran": {
+       "mb": 0.87,
+       "mwr": 0.109,
+       "mww": 0.022
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 867.5,
+      "km": 66.6
+     },
+     "gk74_depo": {
+      "gun": 905.4,
+      "km": 67.0
+     }
+    },
+    {
+     "tarih": "2023/02/06",
+     "saat": "10:24:49",
+     "t": 1675679089,
+     "mw": 7.76,
+     "lat": 38.02,
+     "lon": 37.2,
+     "derinlik": 10.0,
+     "stil": "ALL",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 1.179,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 10,
+      "1–6 sa": 23,
+      "6–24 sa": 23,
+      "24–72 sa": 19
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 7,
+      "oran": {
+       "mb": 0.857,
+       "mwr": 0.143
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 75,
+      "oran": {
+       "mb": 0.76,
+       "mwr": 0.2,
+       "mww": 0.04
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 973.0,
+      "km": 87.8
+     },
+     "gk74_depo": {
+      "gun": 971.0,
+      "km": 87.8
+     }
+    },
+    {
+     "tarih": "2023/02/20",
+     "saat": "17:04:29",
+     "t": 1676912669,
+     "mw": 6.36,
+     "lat": 36.11,
+     "lon": 36.02,
+     "derinlik": 16.0,
+     "stil": "ALL",
+     "durum": "VERİ YETERSİZ",
+     "db": null,
+     "ci": null,
+     "kesin": null,
+     "bref": 1.149,
+     "ref_yontem": "en_yakin_150",
+     "ref_n": 150,
+     "neden": "72 saatte ≥50 pozitif farklı pencere oluşmadı",
+     "neden_aciklama": "72 saat içinde ≥ 50 pozitif büyüklük farkı içeren 300 olaylık bir artçı penceresi oluşmadı.",
+     "erken_artci_50km": {
+      "0–1 sa": 2,
+      "1–6 sa": 3,
+      "6–24 sa": 1,
+      "24–72 sa": 1
+     },
+     "buyukluk_turu_once_1yil": {
+      "n": 32,
+      "oran": {
+       "mb": 0.875,
+       "mwr": 0.062,
+       "mww": 0.062
+      }
+     },
+     "buyukluk_turu_sonra_72sa": {
+      "n": 7,
+      "oran": {
+       "mb": 0.857,
+       "mww": 0.143
+      }
+     },
+     "gercek": "değil",
+     "gk74_tablo": {
+      "gun": 711.6,
+      "km": 59.0
+     },
+     "gk74_depo": {
+      "gun": 781.9,
+      "km": 58.9
+     }
+    }
+   ]
+  }
+ },
+ "arsiv_testleri": {
+  "rapor": "docs/arastirma/ftls/2026-12-13_ftls_turkiye_katalog_testi.md",
+  "tarih": "2026-12-13",
+  "katalog": "EMSC",
+  "ozet": "Protokolle (kutu 3 km) 30 uygulanabilir olayda durum üretilemedi. Kutu 20 km (protokol dışı) iken yalnız 1–2 durum üretildi; hepsi yanlış alarm (Van 2011, Elbistan 2023). Kök nedenler: erken artçı eksikliği, 3 km düzlem koşuluna yetmeyen konum/derinlik, referans (Md) ile artçı (ML) büyüklük ölçeği uyumsuzluğu.",
+  "duyarlilik": [
+   {
+    "kalinlik_km": 3.0,
+    "Mc": 3.0,
+    "N_post": 300,
+    "uygulanabilir": 30,
+    "durum_uretildi": 0,
+    "KIRMIZI": 0,
+    "TURUNCU": 0,
+    "SARI": 0,
+    "YESIL": 0,
+    "VERI_YETERSIZ": 16,
+    "BEKLENIYOR": 14,
+    "ref_kutu": 0,
+    "kesin": 0
+   },
+   {
+    "kalinlik_km": 3.0,
+    "Mc": 3.0,
+    "N_post": 150,
+    "uygulanabilir": 30,
+    "durum_uretildi": 0,
+    "KIRMIZI": 0,
+    "TURUNCU": 0,
+    "SARI": 0,
+    "YESIL": 0,
+    "VERI_YETERSIZ": 16,
+    "BEKLENIYOR": 14,
+    "ref_kutu": 0,
+    "kesin": 0
+   },
+   {
+    "kalinlik_km": 3.0,
+    "Mc": 3.2,
+    "N_post": 300,
+    "uygulanabilir": 30,
+    "durum_uretildi": 0,
+    "KIRMIZI": 0,
+    "TURUNCU": 0,
+    "SARI": 0,
+    "YESIL": 0,
+    "VERI_YETERSIZ": 16,
+    "BEKLENIYOR": 14,
+    "ref_kutu": 0,
+    "kesin": 0
+   },
+   {
+    "kalinlik_km": 3.0,
+    "Mc": 3.2,
+    "N_post": 150,
+    "uygulanabilir": 30,
+    "durum_uretildi": 0,
+    "KIRMIZI": 0,
+    "TURUNCU": 0,
+    "SARI": 0,
+    "YESIL": 0,
+    "VERI_YETERSIZ": 16,
+    "BEKLENIYOR": 14,
+    "ref_kutu": 0,
+    "kesin": 0
+   },
+   {
+    "kalinlik_km": 3.0,
+    "Mc": 3.5,
+    "N_post": 300,
+    "uygulanabilir": 30,
+    "durum_uretildi": 0,
+    "KIRMIZI": 0,
+    "TURUNCU": 0,
+    "SARI": 0,
+    "YESIL": 0,
+    "VERI_YETERSIZ": 16,
+    "BEKLENIYOR": 14,
+    "ref_kutu": 0,
+    "kesin": 0
+   },
+   {
+    "kalinlik_km": 3.0,
+    "Mc": 3.5,
+    "N_post": 150,
+    "uygulanabilir": 30,
+    "durum_uretildi": 0,
+    "KIRMIZI": 0,
+    "TURUNCU": 0,
+    "SARI": 0,
+    "YESIL": 0,
+    "VERI_YETERSIZ": 16,
+    "BEKLENIYOR": 14,
+    "ref_kutu": 0,
+    "kesin": 0
+   },
+   {
+    "kalinlik_km": 10.0,
+    "Mc": 3.0,
+    "N_post": 300,
+    "uygulanabilir": 30,
+    "durum_uretildi": 0,
+    "KIRMIZI": 0,
+    "TURUNCU": 0,
+    "SARI": 0,
+    "YESIL": 0,
+    "VERI_YETERSIZ": 21,
+    "BEKLENIYOR": 9,
+    "ref_kutu": 5,
+    "kesin": 0
+   },
+   {
+    "kalinlik_km": 10.0,
+    "Mc": 3.0,
+    "N_post": 150,
+    "uygulanabilir": 30,
+    "durum_uretildi": 0,
+    "KIRMIZI": 0,
+    "TURUNCU": 0,
+    "SARI": 0,
+    "YESIL": 0,
+    "VERI_YETERSIZ": 21,
+    "BEKLENIYOR": 9,
+    "ref_kutu": 5,
+    "kesin": 0
+   },
+   {
+    "kalinlik_km": 10.0,
+    "Mc": 3.2,
+    "N_post": 300,
+    "uygulanabilir": 30,
+    "durum_uretildi": 0,
+    "KIRMIZI": 0,
+    "TURUNCU": 0,
+    "SARI": 0,
+    "YESIL": 0,
+    "VERI_YETERSIZ": 21,
+    "BEKLENIYOR": 9,
+    "ref_kutu": 1,
+    "kesin": 0
+   },
+   {
+    "kalinlik_km": 10.0,
+    "Mc": 3.2,
+    "N_post": 150,
+    "uygulanabilir": 30,
+    "durum_uretildi": 0,
+    "KIRMIZI": 0,
+    "TURUNCU": 0,
+    "SARI": 0,
+    "YESIL": 0,
+    "VERI_YETERSIZ": 21,
+    "BEKLENIYOR": 9,
+    "ref_kutu": 1,
+    "kesin": 0
+   },
+   {
+    "kalinlik_km": 10.0,
+    "Mc": 3.5,
+    "N_post": 300,
+    "uygulanabilir": 30,
+    "durum_uretildi": 0,
+    "KIRMIZI": 0,
+    "TURUNCU": 0,
+    "SARI": 0,
+    "YESIL": 0,
+    "VERI_YETERSIZ": 21,
+    "BEKLENIYOR": 9,
+    "ref_kutu": 0,
+    "kesin": 0
+   },
+   {
+    "kalinlik_km": 10.0,
+    "Mc": 3.5,
+    "N_post": 150,
+    "uygulanabilir": 30,
+    "durum_uretildi": 0,
+    "KIRMIZI": 0,
+    "TURUNCU": 0,
+    "SARI": 0,
+    "YESIL": 0,
+    "VERI_YETERSIZ": 21,
+    "BEKLENIYOR": 9,
+    "ref_kutu": 0,
+    "kesin": 0
+   },
+   {
+    "kalinlik_km": 20.0,
+    "Mc": 3.0,
+    "N_post": 300,
+    "uygulanabilir": 30,
+    "durum_uretildi": 2,
+    "KIRMIZI": 2,
+    "TURUNCU": 0,
+    "SARI": 0,
+    "YESIL": 0,
+    "VERI_YETERSIZ": 14,
+    "BEKLENIYOR": 14,
+    "ref_kutu": 8,
+    "kesin": 0
+   },
+   {
+    "kalinlik_km": 20.0,
+    "Mc": 3.0,
+    "N_post": 150,
+    "uygulanabilir": 30,
+    "durum_uretildi": 1,
+    "KIRMIZI": 1,
+    "TURUNCU": 0,
+    "SARI": 0,
+    "YESIL": 0,
+    "VERI_YETERSIZ": 15,
+    "BEKLENIYOR": 14,
+    "ref_kutu": 8,
+    "kesin": 1
+   },
+   {
+    "kalinlik_km": 20.0,
+    "Mc": 3.2,
+    "N_post": 300,
+    "uygulanabilir": 30,
+    "durum_uretildi": 1,
+    "KIRMIZI": 1,
+    "TURUNCU": 0,
+    "SARI": 0,
+    "YESIL": 0,
+    "VERI_YETERSIZ": 15,
+    "BEKLENIYOR": 14,
+    "ref_kutu": 6,
+    "kesin": 0
+   },
+   {
+    "kalinlik_km": 20.0,
+    "Mc": 3.2,
+    "N_post": 150,
+    "uygulanabilir": 30,
+    "durum_uretildi": 1,
+    "KIRMIZI": 1,
+    "TURUNCU": 0,
+    "SARI": 0,
+    "YESIL": 0,
+    "VERI_YETERSIZ": 15,
+    "BEKLENIYOR": 14,
+    "ref_kutu": 6,
+    "kesin": 1
+   },
+   {
+    "kalinlik_km": 20.0,
+    "Mc": 3.5,
+    "N_post": 300,
+    "uygulanabilir": 30,
+    "durum_uretildi": 0,
+    "KIRMIZI": 0,
+    "TURUNCU": 0,
+    "SARI": 0,
+    "YESIL": 0,
+    "VERI_YETERSIZ": 16,
+    "BEKLENIYOR": 14,
+    "ref_kutu": 1,
+    "kesin": 0
+   },
+   {
+    "kalinlik_km": 20.0,
+    "Mc": 3.5,
+    "N_post": 150,
+    "uygulanabilir": 30,
+    "durum_uretildi": 1,
+    "KIRMIZI": 0,
+    "TURUNCU": 1,
+    "SARI": 0,
+    "YESIL": 0,
+    "VERI_YETERSIZ": 15,
+    "BEKLENIYOR": 14,
+    "ref_kutu": 1,
+    "kesin": 0
+   }
+  ]
+ },
+ "etkilenmeyen": [
+  "GK74 (gk74Window/decluster_gk74)",
+  "P30",
+  "b(t)",
+  "Omori–Utsu",
+  "GR/Poisson paneli",
+  "canlı harita"
+ ]
+}
