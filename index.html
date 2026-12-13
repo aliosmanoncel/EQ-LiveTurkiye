@@ -15663,10 +15663,24 @@ const P30 = (() => {
       binanızın durumu için yetkili bir inşaat mühendisine danışın; afet ve acil durum çantası, aile afet planı ve Çök-Kapan-Tutun için <a href="https://www.afad.gov.tr" target="_blank" rel="noopener" style="color:#a78bfa">AFAD</a>'ın önerilerini izleyin.`
       : `✅ <b>Ne yapabilirim?</b> Bulunduğunuz yerin resmî deprem tehlikesini o ülkenin yetkili kurumundan öğrenin; binanızın durumu için yetkili bir inşaat mühendisine danışın; afet ve acil durum çantası, aile afet planı ve Çök-Kapan-Tutun önerilerini izleyin.`;
   }
+  // Sınır verisinin ilk yüklemesi geçici olarak başarısız olursa 1, 3 ve 10 s sonra yeniden denenir (en çok 3 kez).
+  // Aynı anda tek istek: eqDdRozet.yukle() süren yüklemeyi paylaşır. Panel başka bir nokta için yeniden çizilirse
+  // (eski öğe belgeden çıkar) denemeler durur. Üç deneme de başarısız olursa tarafsız metin kalır.
+  const AFAD_YENIDEN_MS = [1000, 3000, 10000];
   function afadBagla(kutu, r) {
-    const D = window.eqDdRozet, el = kutu.querySelector('.p30-afad');
-    if (!D || !el || !Array.isArray(r.merkez)) return;
-    Promise.resolve(D.yukle()).then(() => { if (D.turkiyeKara(r.merkez[0], r.merkez[1]).kara && el.isConnected) el.innerHTML = afadMetni(true); });
+    const el = kutu.querySelector('.p30-afad');
+    if (!el || !Array.isArray(r.merkez)) return;
+    const dene = i => {
+      if (!el.isConnected) return;
+      const D = window.eqDdRozet;
+      Promise.resolve(D ? D.yukle() : null).then(() => {
+        if (!el.isConnected) return;
+        const k = D ? D.turkiyeKara(r.merkez[0], r.merkez[1]) : { durum: 'VERI-YOK' };
+        if (k.durum === 'VERI-YOK') { if (i < AFAD_YENIDEN_MS.length) setTimeout(() => dene(i + 1), AFAD_YENIDEN_MS[i]); return; }
+        if (k.kara) el.innerHTML = afadMetni(true);
+      });
+    };
+    dene(0);
   }
   function vatandas(r) {
     const ozet = r.durum === 'HESAPLANDI' && r.guven === 'yeterli'
