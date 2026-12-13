@@ -4,6 +4,8 @@
 - **Kapsam:** yalnız belge.
 - **GK74 kodu değişmedi:** `gk74Window`, `gk74Decluster`, `decluster_gk74.py`. Sürüm `gk74-ctx-frozen-2026-10-06`.
 
+> **Bu notun niteliği:** Bu belge, EQ-Live'daki GK74 uygulamasının **betimlemesi ve literatürdeki tabloyla karşılaştırmasıdır**. Algoritmanın **bağımsız bilimsel doğrulaması değildir**. Bağımsız doğrulama için ayrı bir test gerekir: başka bir yazılımla ya da yayımlanmış bir ayıklama sonucuyla aynı katalog üzerinde karşılaştırma (Faz 1 doğrulama vakaları). Python–JS parite testi yalnız iki uygulamanın birbiriyle tutarlılığını gösterir.
+
 ## 1. EQ-Live ne kullanıyor?
 EQ-Live, GK74 Tablo 1'in kendisini değil, yaygın üstel uydurmasını (van Stiphout vd. 2012) kullanır:
 - D(M) = 10^(0,1238M + 0,983) km.
