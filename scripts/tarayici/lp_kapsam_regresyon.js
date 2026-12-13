@@ -12,12 +12,15 @@ const t = (y) => new Date(y + 'T00:00:00Z');
 let h = ctx.f({ n: 108, kaynak: 'EMSC', bas: t('2026-09-14'), bit: t('2026-12-13'), magMin: '', sinir: 500, sinirda: false, parcali: false, ilk: +t('2026-09-15'), son: +t('2026-12-09') });
 ok(/EMSC canlı sorgu · 2026-09-14 → 2026-12-13/.test(h), 'pencere tarihleri ve kaynak yazılıyor');
 ok(/tüm büyüklükler/.test(h), 'boş büyüklük kutusu "tüm büyüklükler" olarak yazılıyor');
-ok(!/sınırına ulaşıldı/.test(h), 'sınıra ulaşılmadığında uyarı yok');
+ok(!/en yeni 500 olayla sınırlı/.test(h) && /tamamı alındı \(108 < 500/.test(h), 'sınıra ulaşılmadığında uyarı yok, tam alındığı yazıyor');
 ok(/son 365 gün/.test(h) && /bağımsızdır/.test(h), 'göstergenin ayrı penceresi belirtiliyor');
 // 2) 1 Yıl, 500 sınırına ulaşılmış
 h = ctx.f({ n: 449, kaynak: 'EMSC', bas: t('2025-12-13'), bit: t('2026-12-13'), magMin: '2.5', sinir: 500, sinirda: true, parcali: false, ilk: +t('2026-03-23'), son: +t('2026-12-09') });
-ok(/500 olay sınırına ulaşıldı/.test(h) && /2026-03-23 → 2026-12-09/.test(h), 'sınır uyarısı ve gerçek kapsanan aralık');
-ok(/M ≥ 2.5/.test(h), 'büyüklük eşiği yazılıyor');
+ok(/en yeni 500 olayla sınırlı/.test(h) && /2026-03-23 → 2026-12-09 \(261 gün\)/.test(h), 'sınır uyarısı, gerçek kapsanan aralık ve gün sayısı');
+ok(/b, Mc ve diğer dinamik hesaplar bu 500 olayla/.test(h) && /20\.000/.test(h), 'dinamik hesapların 500 olayla yapıldığı ve çözüm yolu');
+h = ctx.f({ n: 500, kaynak: 'EMSC', bas: t('2026-09-14'), bit: t('2026-12-13'), magMin: '', sinir: 500, sinirda: true, parcali: false, ilk: +t('2026-12-12') + 3600e3 * 6, son: +t('2026-12-12') + 3600e3 * 18 });
+ok(/\(12 saat\)/.test(h), 'çok etkin bölgede kapsam saat olarak yazılıyor');
+ok(/M ≥ 2.5/.test(ctx.f({ n: 1, kaynak: 'EMSC', bas: t('2026-01-01'), bit: t('2026-02-01'), magMin: '2.5', sinir: 500, sinirda: false, parcali: false, ilk: null, son: null })), 'büyüklük eşiği yazılıyor');
 // 3) Parçalı sorgu
 h = ctx.f({ n: 20000, kaynak: 'USGS', bas: t('2020-01-01'), bit: t('2026-12-13'), magMin: '', sinir: 20000, sinirda: true, parcali: true, ilk: null, son: null });
 ok(/Parçalı sorguda/.test(h) && /USGS/.test(h), 'parçalı sorgu uyarısı');

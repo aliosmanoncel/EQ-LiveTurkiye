@@ -11377,8 +11377,13 @@ function lpKapsamMetni(o) {
   const g = t => { const d = t instanceof Date ? t : (t === null || t === undefined ? null : new Date(t)); return d && Number.isFinite(+d) ? d.toISOString().slice(0, 10) : '—'; };
   const m = o.magMin === '' || o.magMin === null || o.magMin === undefined ? 'tüm büyüklükler' : `M ≥ ${o.magMin}`;
   let h = `Harita ve sayaç: ${o.kaynak} canlı sorgu · ${g(o.bas)} → ${g(o.bit)} (üst çubuktaki zaman penceresi) · ${m}`;
-  if (o.sinirda && !o.parcali) h += `<br><b style="color:#f59e0b">⚠ ${o.sinir.toLocaleString('tr-TR')} olay sınırına ulaşıldı:</b> pencerenin tamamı değil, en yeni ${o.sinir.toLocaleString('tr-TR')} kayıt alındı; kapsanan aralık ${g(o.ilk)} → ${g(o.son)}. Tamamı için Bölge Analizi'nde limiti artırın veya parçalı sorguyu açın.`;
+  const L = o.sinir.toLocaleString('tr-TR');
+  const gun = Number.isFinite(o.ilk) && Number.isFinite(o.son) ? Math.max(0, (o.son - o.ilk) / 86400000) : null;
+  const sure = gun === null ? '' : gun < 1 ? ` (${Math.max(1, Math.round(gun * 24))} saat)` : ` (${Math.round(gun).toLocaleString('tr-TR')} gün)`;
+  if (o.sinirda && !o.parcali) h += `<br><b style="color:#f59e0b">⚠ Canlı sorgu en yeni ${L} olayla sınırlı:</b> bu bölgede son ${L} olay günümüzden geriye ${g(o.ilk)} → ${g(o.son)}${sure} aralığını kapsıyor; seçilen pencerenin tamamı değil. ` +
+    `Etkinliğe göre bu aralık 1 gün de olabilir, 1 yıl da. Bölge Analizi'ndeki b, Mc ve diğer dinamik hesaplar bu ${L} olayla yapılır. Daha uzun dönem için Bölge Analizi'nde limiti artırın (en çok 20.000) veya parçalı sorguyu açın.`;
   else if (o.sinirda) h += `<br><b style="color:#f59e0b">⚠ Parçalı sorguda bir parça sunucu sınırına ulaştı;</b> sayı eksik olabilir.`;
+  else if (Number.isFinite(o.n)) h += `<br>Seçilen penceredeki olayların tamamı alındı (${o.n.toLocaleString('tr-TR')} < ${L} sınırı).`;
   h += `<br>Aşağıdaki gösterge bu pencereden bağımsızdır: her zaman son 365 gün ve tamlık eşiği (Mc) üstündeki olaylar.`;
   return h;
 }
