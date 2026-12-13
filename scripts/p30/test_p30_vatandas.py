@@ -88,3 +88,11 @@ def test_afad_karari_dd_den_bagimsiz_statik():
     """AFAD kararı eqDdRozet.turkiyeKara() ile verilir; DD rozet kararı (karar()) kullanılmaz."""
     blok = BLOK[BLOK.index('function afadBagla'):BLOK.index('function vatandas')]
     assert 'turkiyeKara(' in blok and '.karar(' not in blok and 'rozet' not in blok
+
+
+def test_afad_yeniden_deneme_statik():
+    """Sınır verisi geçici olarak yüklenemezse 1, 3, 10 s yeniden deneme; eski panelde durma; DD/P30 hesabına dokunmaz."""
+    blok = BLOK[BLOK.index('const AFAD_YENIDEN_MS'):BLOK.index('function vatandas')]
+    assert 'const AFAD_YENIDEN_MS = [1000, 3000, 10000];' in blok
+    assert blok.count('el.isConnected') >= 2 and "durum === 'VERI-YOK'" in blok and 'D.yukle()' in blok
+    assert '.karar(' not in blok and 'hesapla(' not in blok
