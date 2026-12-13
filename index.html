@@ -2465,7 +2465,13 @@ function pmsrLinkHtml(e, prov) {
   if (isNaN(t)) return '';
   const p = prov === 'usgs' ? 'usgs' : 'emsc';
   const q = `src=${p}&lat=${(+e.lat).toFixed(4)}&lon=${(+e.lon).toFixed(4)}&date=${t.toISOString().slice(0, 10)}&t=${Math.round(t.getTime() / 1000)}`;
-  return `<br><a href="lab/premainshock-rate/?${q}" target="_blank" rel="noopener" style="color:#fb923c" title="Bu depremden önceki 20 günlük sismisite, önceki yıla göre anlamlı biçimde arttı mı? (${p.toUpperCase()} verisiyle)">🔬 Öncesi Sismisite Testi</a>`;
+  return `<br><a href="lab/premainshock-rate/?${q}" target="_blank" rel="noopener" style="color:#fb923c" title="Bu depremden önceki 20 günlük sismisite, önceki yıla göre anlamlı biçimde arttı mı? (${p.toUpperCase()} verisiyle)">🔬 Öncesi Sismisite Testi</a>` + ftlsLabLinkHtml(m, e.lat, e.lon, t);
+}
+/* FTLS deneysel araştırma modülü (2026-12-13) — yalnız bağlantı: M ≥ 6 ve Türkiye test kutusu (34–43,5°K, 25–45,5°D).
+   Modül sayfası lab/ftls/ hesap yapmaz; önceden üretilmiş, iki katalog için ayrı sonuçları gösterir. Uyarı değildir. */
+function ftlsLabLinkHtml(m, lat, lon, t) {
+  if (!(m >= 6) || !(lat >= 34 && lat <= 43.5 && lon >= 25 && lon <= 45.5)) return '';
+  return `<br><a href="lab/ftls/?t=${Math.round(t.getTime() / 1000)}" target="_blank" rel="noopener" style="color:#a8b3c2" title="Öncü şok trafik ışığı (Gulia vd. 2024) Türkiye testleri — deneysel araştırma, uyarı değildir">🧪 FTLS (deneysel araştırma)</a>`;
 }
 
 /* ══════════════════════════════════════════

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EQ-Live Araştırma · FTLS (deneysel)</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --bg:#0f1115; --panel:#161a21; --line:#262b33; --text:#d7dee8; --mute:#8fa3b8; --acc:#06b6d4; --warn:#f59e0b; --neutral:#a8b3c2; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1 { font-size: 1.25rem; margin: 0 0 2px; } h2 { font-size: 1rem; margin: 0 0 10px; color:#a9bccf; } h3 { font-size:.9rem; margin:12px 0 6px; color:#a9bccf; }
+  .brand { color: var(--acc); font-weight: 700; letter-spacing: .02em; font-size: .85rem; }
+  .note { color: var(--mute); font-size: .85rem; }
+  .box { background: var(--panel); border:1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin: 14px 0; }
+  .banner { border-left: 4px solid var(--warn); }
+  .banner b { color: var(--warn); }
+  .tabs button { margin-right: 6px; } .tabs button.on { background: var(--acc); color:#001; border-color: var(--acc); font-weight:600; }
+  button { background:#1e2530; color:var(--text); border:1px solid #334; border-radius:6px; padding:6px 12px; cursor:pointer; font:inherit; }
+  table { border-collapse: collapse; width:100%; font-size:.8rem; margin-top:8px; }
+  th, td { text-align:left; padding:4px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color: var(--mute); font-weight:600; position: sticky; top: 0; background: var(--panel); }
+  tr.sel { background:#1f2a36; outline:1px solid var(--acc); }
+  .kart { display:inline-block; min-width:150px; margin:0 10px 10px 0; padding:8px 12px; border:1px solid var(--line); border-radius:8px; vertical-align:top; }
+  .kart .v { font-size:1.2rem; font-weight:700; } .kart .k { color:var(--mute); font-size:.75rem; }
+  .lab { display:inline-block; padding:1px 7px; border-radius:999px; font-weight:600; font-size:.72rem; white-space:nowrap; border:1px dashed var(--neutral); color:var(--neutral); }
+  .lab.sorun { border-style:solid; border-color: rgba(245,158,11,.6); color: var(--warn); }
+  .bar { height:16px; display:flex; border-radius:4px; overflow:hidden; border:1px solid var(--line); margin:6px 0; }
+  .bar span { display:block; height:100%; }
+  .scroll { max-height: 560px; overflow:auto; }
+  code { background:#0b0e13; padding:1px 5px; border-radius:4px; }
+  a { color: var(--acc); }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">EQ-LIVE TÜRKİYE · ARAŞTIRMA MODÜLÜ</div>
+  <h1>Öncü Şok Trafik Işığı Sistemi (FTLS) — deneysel araştırma</h1>
+  <div class="note">Gulia &amp; Wiemer (2019), Gulia vd. (2024) yönteminin Türkiye kataloglarında geriye dönük, sürekli belgelenen testi.</div>
+
+  <div class="box banner" id="uyari"><b>⚠ Deneysel araştırma — uyarı değildir.</b> <span id="uyariMetin"></span></div>
+
+  <div class="box">
+    <div class="tabs" id="sekmeler"></div>
+    <div id="meta" class="note" style="margin-top:8px"></div>
+  </div>
+
+  <div class="box"><h2>Performans raporu</h2><div id="perf"></div></div>
+  <div class="box"><h2>Olaylar <span class="note" id="olayNot"></span></h2><div class="scroll"><table id="tablo"></table></div></div>
+  <div class="box"><h2>EMSC ↔ USGS karşılaştırması</h2><div class="note">Aynı ana şok, aynı yöntem, farklı katalog. Sonuçlar birleştirilmez; yalnız yan yana gösterilir.</div><div class="scroll"><table id="kars"></table></div></div>
+  <div class="box"><h2>Arşivlenmiş testler ve başarısızlık nedenleri</h2><div id="arsiv"></div></div>
+  <div class="box"><h2>Yöntem, varsayımlar ve sınırlar</h2><div id="yontem" class="note"></div>
+    <p class="note">Belgeler: <a href="../../docs/model_kartlari/ftls.md">model kartı</a> ·
+    <a href="../../docs/arastirma/ftls/2026-12-13_ftls_turkiye_katalog_testi.md">Türkiye katalog testi raporu</a> ·
+    <a href="README.md">modül README</a> · <a href="PROVENANCE.md">veri kökeni</a></p></div>
+  <div id="durum" class="note"></div>
+</main>
+<script>
+'use strict';
+const VERI = '../../data/ftls/ftls_sonuclar.json';
+const SORUN = new Set(['UYGULANAMAZ', 'BEKLENİYOR', 'VERİ YETERSİZ']);
+const RENK = { 'UYGULANAMAZ': '#475569', 'BEKLENİYOR': '#64748b', 'VERİ YETERSİZ': '#94a3b8', 'sınıf (deneysel)': '#e2e8f0' };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const q = new URLSearchParams(location.search);
+let D = null, aktif = q.get('kaynak') === 'USGS' ? 'USGS' : 'EMSC';
+
+// Sınıflar nötr gösterilir: operasyonel trafik ışığı renkleri KULLANILMAZ.
+function etiket(d) {
+  if (SORUN.has(d)) return `<span class="lab sorun">${esc(d)}</span>`;
+  return `<span class="lab" title="Doğrulanmamış deneysel sınıf; uyarı değildir">${esc(d)} · deneysel</span>`;
+}
+const sayi = x => x === null || x === undefined ? '—' : Number(x).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+const bil = b => !b || !b.n ? '—' : `n=${b.n}: ` + Object.entries(b.oran).map(([k, v]) => `${esc(k)} %${Math.round(v * 100)}`).join(', ');
+
+function secilenOlay(olaylar) {
+  const t = +q.get('t'); if (!Number.isFinite(t) || !t) return null;
+  let en = null; for (const o of olaylar) { const d = Math.abs(o.t - t); if (d <= 180 && (!en || d < en.d)) en = { o, d }; }
+  return en ? en.o : undefined;
+}
+
+function ciz() {
+  const K = D.kaynaklar[aktif];
+  document.getElementById('sekmeler').innerHTML = Object.keys(D.kaynaklar).map(k =>
+    `<button class="${k === aktif ? 'on' : ''}" data-k="${k}">${k} · ${esc(D.kaynaklar[k].meta.tur || '')}</button>`).join('');
+  document.querySelectorAll('#sekmeler button').forEach(b => b.onclick = () => { aktif = b.dataset.k; ciz(); });
+  const m = K.meta || {};
+  document.getElementById('meta').innerHTML = K.durum === 'VERİ YOK'
+    ? `<span class="lab sorun">VERİ YOK</span> ${esc(K.neden)}`
+    : `Katalog: <code>${esc(m.dosya)}</code> · ${sayi(m.olay_sayisi)} olay (Türkiye kutusu, 1998+: ${sayi(m.turkiye_1998_sonrasi)}) · Mc_genel = ${K.mc_genel} (MAXC + 0,2)` +
+      (m.cekim_utc ? ` · çekim ${esc(m.cekim_utc)}` : '') + (m.bitis ? ` · katalog sonu ${esc(String(m.bitis).slice(0, 10))}` : '') +
+      ` · SHA-256 <code>${esc((m.sha256 || '').slice(0, 12))}…</code>`;
+  if (K.durum === 'VERİ YOK') { ['perf', 'tablo'].forEach(i => document.getElementById(i).innerHTML = ''); return; }
+  const P = K.performans, kat = {};
+  for (const [d, n] of Object.entries(P.durumlar)) { const k = SORUN.has(d) ? d : 'sınıf (deneysel)'; kat[k] = (kat[k] || 0) + n; }
+  const bar = Object.entries(kat).map(([k, n]) => `<span style="width:${100 * n / P.olay}%;background:${RENK[k]}" title="${esc(k)}: ${n}"></span>`).join('');
+  const kk = P.karisiklik;
+  document.getElementById('perf').innerHTML =
+    `<div class="kart"><div class="v">${P.olay}</div><div class="k">test olayı (GCMT)</div></div>` +
+    `<div class="kart"><div class="v">${P.uygulanabilir}</div><div class="k">protokole uygun</div></div>` +
+    `<div class="kart"><div class="v">${P.durum_uretilen} <span class="note">(%${Math.round(100 * (P.durum_uretme_orani || 0))})</span></div><div class="k">sınıf üretilen</div></div>` +
+    `<div class="kart"><div class="v">${P.gercek_oncu}</div><div class="k">gerçek öncü (GK74 ölçütü)</div></div>` +
+    `<div class="kart"><div class="v">${kk.yanlis_alarm}</div><div class="k">yanlış alarm (KIRMIZI/TURUNCU, öncü değil)</div></div>` +
+    `<div class="bar">${bar}</div><div class="note">${Object.entries(kat).map(([k, n]) => `<span style="color:${RENK[k]}">■</span> ${esc(k)}: ${n}`).join(' · ')}</div>` +
+    `<table><tr><th></th><th>gerçek: öncü</th><th>gerçek: değil</th></tr>` +
+    `<tr><td>alarm sınıfı (KIRMIZI/TURUNCU)</td><td>${kk.dogru_alarm}</td><td>${kk.yanlis_alarm}</td></tr>` +
+    `<tr><td>sessiz sınıf (SARI/YEŞİL)</td><td>${kk.kacirilan}</td><td>${kk.dogru_sessiz}</td></tr></table>` +
+    (P.not_ ? `<p class="note">${esc(P.not_)}</p>` : '');
+  const sec = secilenOlay(K.olaylar);
+  document.getElementById('olayNot').textContent = sec === undefined ? '· seçilen deprem bu test kümesinde yok (yalnız 1998–2023 GCMT, Mw ≥ 5,95)' : '';
+  const sat = K.olaylar.map(o => {
+    const e = o.erken_artci_50km || {};
+    return `<tr id="o${o.t}" class="${sec && sec.t === o.t ? 'sel' : ''}"><td>${esc(o.tarih)} ${esc(o.saat)}</td><td>${o.mw.toFixed(2)}</td><td>${sayi(o.derinlik)}</td><td>${esc(o.stil)}</td>` +
+      `<td>${etiket(o.durum)}</td><td>${o.db === null ? '—' : sayi(o.db) + (o.ci ? ` [${sayi(o.ci[0])}–${sayi(o.ci[1])}]` : '')}</td>` +
+      `<td>${o.bref === null ? '—' : o.bref.toFixed(2)} ${o.ref_yontem ? `<span class="note">(${esc(o.ref_yontem)}, n=${o.ref_n})</span>` : ''}</td>` +
+      `<td>${Object.values(e).join(' / ')}</td><td>${bil(o.buyukluk_turu_once_1yil)}<br>${bil(o.buyukluk_turu_sonra_72sa)}</td>` +
+      `<td>${esc(o.gercek)}</td><td>${esc(o.neden_aciklama || o.neden || '')}</td></tr>`; }).join('');
+  document.getElementById('tablo').innerHTML = `<tr><th>Tarih (UTC)</th><th>Mw</th><th>Derinlik</th><th>Stil</th><th>Durum</th><th>Δb % [%95]</th><th>b_ref</th>` +
+    `<th>Erken artçı, 50 km<br><span class="note">0–1 / 1–6 / 6–24 / 24–72 sa</span></th><th>Büyüklük türleri<br><span class="note">önceki 1 yıl · sonraki 72 sa</span></th><th>Gerçek</th><th>Neden</th></tr>` + sat;
+  if (sec) document.getElementById('o' + sec.t)?.scrollIntoView({ block: 'center' });
+  karsilastir();
+}
+
+function karsilastir() {
+  const E = D.kaynaklar.EMSC, U = D.kaynaklar.USGS;
+  if (!U || U.durum === 'VERİ YOK') { document.getElementById('kars').innerHTML = '<tr><td class="note">USGS sonuçları henüz yok.</td></tr>'; return; }
+  const top = o => Object.values(o.erken_artci_50km || {}).reduce((a, b) => a + b, 0);
+  document.getElementById('kars').innerHTML = `<tr><th>Tarih</th><th>Mw</th><th>EMSC durum</th><th>USGS durum</th><th>EMSC 72 sa artçı</th><th>USGS 72 sa artçı</th><th>Gerçek</th></tr>` +
+    E.olaylar.map((o, i) => { const u = U.olaylar[i];
+      return `<tr><td>${esc(o.tarih)}</td><td>${o.mw.toFixed(2)}</td><td>${etiket(o.durum)}</td><td>${etiket(u.durum)}</td><td>${top(o)}</td><td>${top(u)}</td><td>${esc(o.gercek)}</td></tr>`; }).join('') +
+    `<tr><td colspan="2"><b>Mc_genel</b></td><td>${E.mc_genel}</td><td>${U.mc_genel}</td><td colspan="3"></td></tr>`;
+}
+
+function arsiv() {
+  const A = D.arsiv_testleri;
+  const s = A.duyarlilik || [];
+  document.getElementById('arsiv').innerHTML = `<p>${esc(A.ozet)}</p><p class="note">Rapor: <a href="../../${esc(A.rapor)}">${esc(A.rapor)}</a> (${esc(A.tarih)}, ${esc(A.katalog)})</p>` +
+    (s.length ? `<h3>Duyarlılık taraması (kutu kalınlığı × Mc × N_sonraki)</h3><div class="scroll" style="max-height:300px"><table><tr>${Object.keys(s[0]).map(k => `<th>${esc(k)}</th>`).join('')}</tr>` +
+      s.map(r => `<tr>${Object.values(r).map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('') + '</table></div>' : '');
+  const Y = D.yontem, p = Y.protokol;
+  document.getElementById('yontem').innerHTML = `<p>${esc(Y.referans)}. Uygulama: <code>${esc(Y.uygulama)}</code>.</p>` +
+    `<p>Protokol: kutu ±${p.kutu_kalinligi_km} km · referans ${p.n_onceki} olay · artçı penceresi ${p.n_sonraki} olay · ≥${p.min_pozitif_fark} pozitif fark · ilk ${p.ilk_saat_dislama_s / 3600} saat dışlanır · derinlik ≤ ${p.derinlik_max_km} km · M ≥ ${p.m_tetik} · yeşil kuralı: ${esc(p.yesil_kurali)} · T0 ${esc(p.T0)}.</p>` +
+    `<p>Mc_genel: ${esc(Y.mc_genel)}. Gerçek sonuç: ${esc(Y.gercek_sonuc)}. Ana şoklar: ${esc(Y.ana_soklar)}</p><p><b>Zorunlu varsayım:</b> ${esc(Y.zorunlu_varsayim)}</p>` +
+    `<p>Etkilenmeyen EQ-Live bileşenleri: ${D.etkilenmeyen.map(esc).join(', ')}.</p><p>Sürüm ${esc(D.surum)} · üretim ${esc(D.uretim_utc)} · kod ${esc((D.kod_commit || '').slice(0, 10))}</p>`;
+}
+
+fetch(VERI, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(j => {
+  D = j; document.getElementById('uyariMetin').textContent = j.uyari; ciz(); arsiv();
+}).catch(e => { document.getElementById('durum').textContent = 'Sonuç dosyası yüklenemedi: ' + e.message; });
+</script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+name: FTLS deneysel modül
+
+# Deneysel araştırma modülü (lab/ftls). GK74, P30, b(t), Omori–Utsu ve canlı hesaplar bu iş akışından etkilenmez.
+# PR: testler + USGS anlık görüntüsü (yoksa) + sonuç dosyası; sonuç değiştiyse PR dalına commit edilir.
+# Aylık: yeni USGS anlık görüntüsüyle yeniden hesap → yalnız rapor (artefakt + özet); ana dala YAZMAZ.
+on:
+  pull_request:
+    paths:
+      - 'scripts/ftls/**'
+      - 'lab/ftls/**'
+      - 'data/ftls/**'
+      - '.github/workflows/ftls-modul.yml'
+  schedule:
+    - cron: '23 5 3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  modul:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Bağımlılıklar
+        run: pip install numpy pandas pytest seismostats==1.0.1
+      - name: Yalıtım denetimi (GK74 ve katalog dosyaları değişmemeli)
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch -q origin main
+          git diff --quiet origin/main -- scripts/decluster_gk74.py scripts/gk74_context.py scripts/gk74_mwauth.py data/eq_historical.json data/eq_annual_tr.json \
+            || { echo "GK74 veya katalog dosyaları değişmiş: modül bunlara dokunamaz"; exit 1; }
+      - name: USGS anlık görüntüsü (PR'da yoksa / aylık her zaman yeniden)
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ] || [ ! -f data/ftls/usgs_turkiye_ftls.csv.gz ]; then
+            python scripts/ftls/modul/usgs_katalog.py data/ftls/usgs_turkiye_ftls.csv.gz
+          fi
+      - name: Sonuçları hesapla (EMSC ve USGS ayrı)
+        run: |
+          cp data/ftls/ftls_sonuclar.json /tmp/eski.json 2>/dev/null || echo '{}' > /tmp/eski.json
+          python scripts/ftls/modul/ftls_modul.py data/ftls/ftls_sonuclar.json
+      - name: Testler
+        run: python -m pytest -q -p no:cacheprovider scripts/ftls
+      - name: Performans özeti
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          d = json.load(open('data/ftls/ftls_sonuclar.json', encoding='utf-8'))
+          print('## FTLS deneysel modül — performans (deneysel; uyarı değildir)\n')
+          print('| Katalog | Mc_genel | Uygulanabilir | Sınıf üretilen | Yanlış alarm | Gerçek öncü | Durumlar |')
+          print('|---|---|---|---|---|---|---|')
+          for k, v in d['kaynaklar'].items():
+              if v.get('durum') == 'VERİ YOK':
+                  print(f'| {k} | — | — | — | — | — | VERİ YOK |'); continue
+              p = v['performans']
+              print(f"| {k} | {v['mc_genel']} | {p['uygulanabilir']} | {p['durum_uretilen']} | {p['karisiklik']['yanlis_alarm']} | {p['gercek_oncu']} | {p['durumlar']} |")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ftls-sonuclar
+          path: |
+            data/ftls/ftls_sonuclar.json
+            data/ftls/usgs_turkiye_ftls.meta.json
+      - name: PR dalına yaz (yalnız içerik değiştiyse)
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          python - <<'PY'
+          import json, sys
+          yok = {'uretim_utc', 'kod_commit'}
+          a = json.load(open('/tmp/eski.json', encoding='utf-8')); b = json.load(open('data/ftls/ftls_sonuclar.json', encoding='utf-8'))
+          ayni = {k: v for k, v in a.items() if k not in yok} == {k: v for k, v in b.items() if k not in yok}
+          open('/tmp/degisti', 'w').write('0' if ayni else '1')
+          PY
+          git add data/ftls/usgs_turkiye_ftls.csv.gz data/ftls/usgs_turkiye_ftls.meta.json 2>/dev/null || true
+          if [ "$(cat /tmp/degisti)" = "1" ] || ! git diff --cached --quiet; then
+            git add data/ftls/ftls_sonuclar.json
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "FTLS modül: sonuçlar yeniden hesaplandı (EMSC + USGS anlık görüntüsü)"
+            git push -q origin HEAD:${{ github.head_ref }}
+          else
+            echo "Sonuç içeriği değişmedi; commit yok."
+          fi
