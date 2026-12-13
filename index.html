@@ -295,6 +295,22 @@
     #lpSheet .lpBtns{display:flex;gap:6px}
     #lpSheet button{background:#0b1220;color:#cbd5e1;border:1px solid #334;border-radius:6px;min-height:34px;padding:0 10px;font-size:.78rem;cursor:pointer}
     #lpSheet input[type=range]{width:100%;height:30px;accent-color:#06b6d4}
+    /* T3 (2026-12-13): deprem tehlike düzeyleri paneli (yer hareketi). Yalnız sunum; EQ-Live PGA/SA hesaplamaz. */
+    .thz{margin:6px 0 8px;padding:6px 7px;border:1px solid #334;border-radius:6px;font-size:.7rem;line-height:1.35;color:#cbd5e1}
+    .thz .thz-b{font-weight:700;color:#e2e8f0;margin-bottom:2px;cursor:pointer;min-height:24px}
+    /* Masaüstü göstergesi alttan sabit ve yüksekliği sınırsızdı; bölümler açılınca ekranın üstüne taşıyordu. Gövde ekranda kalır, fazlası kaydırılır. */
+    body:not(.mobileDock) #lgBody{max-height:calc(100vh - 200px);overflow-y:auto}
+    .thz .thz-not{color:#94a3b8;font-size:.66rem;line-height:1.4;margin-top:4px}
+    .thz label{display:inline-flex;gap:5px;align-items:center;margin:3px 0}
+    .thz input{width:58px;min-height:28px;background:#111;border:1px solid #334;color:#e2e8f0;border-radius:5px;padding:0 5px}
+    .thz .thz-satir{display:grid;grid-template-columns:1fr 1fr;gap:1px 6px;align-items:center;padding:3px 0;border-top:1px solid #222}
+    .thz .thz-satir .kaynak{grid-column:1 / -1}
+    .thz .thz-satir.pasif{opacity:.45}
+    .thz .thz-satir .p{font-weight:700} .thz .thz-satir .tr{color:#94a3b8}
+    .thz .thz-satir .kaynak{font-size:.64rem;color:#94a3b8}
+    .thz button{min-height:28px;padding:0 7px;background:#0b1220;color:#cbd5e1;border:1px solid #334;border-radius:5px;cursor:pointer;font-size:.66rem}
+    .thz .dd{display:inline-block;margin-left:3px;padding:0 5px;border:1px solid #64748b;border-radius:999px;font-size:.6rem;color:#cbd5e1}
+    @media (max-width:600px){.thz{font-size:.78rem}.thz .thz-not,.thz .thz-satir .kaynak{font-size:.74rem}}
     #lpSheet .lpMeta{color:#9ab0c5;font-size:.72rem;display:flex;justify-content:space-between;gap:8px}
     .lpPulse{animation:lpPulse .6s ease-out}
     @keyframes lpPulse{0%{opacity:1}100%{opacity:.6}}
@@ -786,6 +802,7 @@
       </div>
       <div class="legend-section-body hidden" id="lgHazard">
         <div style="font-size:.68rem;color:#aaa;margin-bottom:3px">AFAD Türkiye Deprem Tehlike Haritası · PGA · yer hareketinin 50 yılda %10 aşılma olasılığı (ortalama dönüş periyodu ≈ 475 yıl) · TBDY 2018 DD-2</div>
+        <div id="thzPanel" class="thz" aria-label="Deprem tehlike düzeyleri"></div>
         <div style="color:#aaa;font-size:.66rem;line-height:1.5;margin-bottom:4px">
           Renkler AFAD servisinin kendi ölçeğidir. Bir noktanın değeri için resmî kaynak:
           <a href="https://tdth.afad.gov.tr" target="_blank" rel="noopener" style="color:#64b5f6">tdth.afad.gov.tr</a>
@@ -15677,6 +15694,70 @@ const P30 = (() => {
 })();
 if (typeof window !== 'undefined') window.eqP30 = P30;
 /* P30-BITIR */
+/* TEHLIKE-DUZEY-BASLA (T3, 2026-12-13) ──────────────────────────────────────────────────────────────────────────────
+   EQ-Live global referans düzeyleri: yer hareketinin (PGA/SA) aşılma olasılığı. EQ-Live tehlike değeri HESAPLAMAZ;
+   yalnız resmî katmanların sunduğu düzeyleri gösterir. Referans süre t değişirse ortalama dönüş periyodu T_R sabit kalır,
+   olasılık Poisson ilişkisiyle yeniden yazılır: P(t) = 1 − exp(−t / T_R). Sunulmayan düzey gri ve seçilemez. */
+const TEHLIKE = (() => {
+  const DUZEYLER = [   // p50: 50 yılda nominal aşılma olasılığı; tr: ortalama dönüş periyodu (yıl, yuvarlanmış)
+    { p50: 0.01, tr: 4975 }, { p50: 0.02, tr: 2475, dd: 'DD-1' }, { p50: 0.05, tr: 975 },
+    { p50: 0.10, tr: 475, dd: 'DD-2', katman: ['AFAD (TSTH_PGA_475)', 'ESHM20'] }, { p50: 0.20, tr: 224 }, { p50: 0.50, tr: 72, dd: 'DD-3' }];
+  const DD4 = { p50: 0.68, tr: 43, dd: 'DD-4', yaklasik: true };   // TBDY 2018: "≈ 43 yıl"; yalnız Türkiye bağlamında, gri
+  const T_MIN = 1, T_MAX = 500;
+  const poe = (tr, t) => 1 - Math.exp(-t / tr);
+  const yuzde = x => '%' + (x * 100 < 1 ? (x * 100).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) : (x * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 }));
+  // t = 50'de tablo tanımı nominal yüzdedir (T_R yuvarlanmış olduğundan 72 yıl → %50,06 yerine %50 gösterilir)
+  const olasilik = (d, t) => t === 50 ? d.p50 : poe(d.tr, t);
+  const METIN = {
+    tr: { baslik: 'Deprem tehlike düzeyleri (yer hareketi)', alt: 'EQ-Live global referans düzeyleri; evrensel ya da zorunlu bir sınıflama değildir.',
+      ref: 'Referans süre', yil: 'yıl', sut: ['Aşılma olasılığı', 'Ort. dönüş periyodu', 'EQ-Live\'daki resmî katman'],
+      yok: 'EQ-Live\'da bu düzeyde katman yok', goster: 'Haritada göster',
+      dd4: '≈ 43 yıl (TBDY 2018). Poisson ile %68/50 yıl → 43,9 yıl; aynı düzeyin "%50/30 yıl" tanımı → 43,3 yıl. İki karşılık yaklaşık ve yuvarlanmıştır; EQ-Live resmî değeri gösterir.',
+      aciklama: 'Belirli bir yer sarsıntısı düzeyinin bir sahada referans süre içinde en az bir kez aşılma olasılığıdır. Belirli büyüklükte bir depremin oluşma olasılığı değildir; ortalama dönüş periyodu bir sonraki depremin zamanı değildir. EQ-Live PGA/SA değeri hesaplamaz; yalnız resmî haritaları kaynaklarıyla gösterir.',
+      usgs: 'USGS NSHM (ABD) 50 yılda %2, %5 ve %10 düzeylerini yayımlar; EQ-Live\'da katmanı yoktur.', gecersiz: 'Referans süre 1–500 arası tam sayı olmalı.' },
+    en: { baslik: 'Seismic hazard levels (ground motion)', alt: 'EQ-Live global reference levels; not a universal or mandatory classification.',
+      ref: 'Reference time period', yil: 'years', sut: ['Probability of exceedance', 'Mean return period', 'Official layer in EQ-Live'],
+      yok: 'No layer at this level in EQ-Live', goster: 'Show on map',
+      dd4: '≈ 43 years (TBDY 2018). Poisson: 68% in 50 years → 43.9 years; the equivalent "50% in 30 years" → 43.3 years. Both are approximate and rounded; EQ-Live shows the official value.',
+      aciklama: 'Probability that a specified level of ground shaking is exceeded at least once at a site within the reference time period. It is not the probability that an earthquake of a given magnitude occurs, and the mean return period is not the time of the next earthquake. EQ-Live does not compute PGA/SA values; it only shows official maps with their sources.',
+      usgs: 'USGS NSHM (US) publishes 2%, 5% and 10% in 50 years; no layer in EQ-Live.', gecersiz: 'Reference period must be an integer between 1 and 500.' } };
+  const dil = () => ((document.documentElement.lang || 'tr').slice(0, 2) === 'en' ? 'en' : 'tr');
+  let tRef = 50, ddFn = null;   // ddFn: T4 (ülke belirleme) bağlanınca DD rozetini döndürür
+  function satir(d, t, M, ekSinif) {
+    const etkin = !!d.katman, dd = ddFn ? ddFn(d) : '';
+    return `<div class="thz-satir${etkin ? '' : ' pasif'}${ekSinif || ''}" data-tr="${d.tr}">
+      <span class="p">${yuzde(olasilik(d, t))} <span class="tr">/ ${t} ${M.yil}</span>${dd}</span>
+      <span>${d.yaklasik ? '≈ ' : ''}${d.tr.toLocaleString('tr-TR')} ${M.yil}</span>
+      <span class="kaynak">${etkin ? d.katman.join(' · ') + (d.tr === 475 ? ` <button type="button" data-goster="1">${M.goster}</button>` : '') : M.yok}</span></div>`;
+  }
+  function tablo(M) {   // yalnız tablo bölümü yenilenir; giriş kutusu yerinde kalır (blur sırasında DOM silinmez)
+    const gecerli = Number.isInteger(tRef) && tRef >= T_MIN && tRef <= T_MAX;
+    return gecerli ? `<div class="thz-satir" style="border-top:0;color:#94a3b8"><span>${M.sut[0]}</span><span>${M.sut[1]}</span><span class="kaynak">${M.sut[2]}</span></div>` +
+      DUZEYLER.map(d => satir(d, tRef, M)).join('') + (ddFn ? satir(DD4, tRef, M, ' thz-dd4') + `<div class="thz-not">${M.dd4}</div>` : '')
+      : `<div class="thz-not" style="color:#eab308">${M.gecersiz}</div>`;
+  }
+  function tabloYaz() {
+    const t = document.getElementById('thzTablo'); if (!t) return;
+    t.innerHTML = tablo(METIN[dil()]);
+    const b = t.querySelector('[data-goster]');
+    if (b) b.addEventListener('click', () => { if (typeof showHazard !== 'undefined' && !showHazard && typeof toggleLayer === 'function') toggleLayer('hazard'); });
+  }
+  function ciz() {
+    const el = document.getElementById('thzPanel'); if (!el) return;
+    const M = METIN[dil()], acik = !!(el.querySelector('details') || {}).open;
+    el.innerHTML = `<details${acik ? ' open' : ''}><summary class="thz-b">${M.baslik}</summary><div class="thz-not" style="margin-top:0">${M.alt}</div>
+      <label>${M.ref} <input id="thzT" type="number" min="${T_MIN}" max="${T_MAX}" step="1" value="${Number.isInteger(tRef) ? tRef : ''}" inputmode="numeric"> ${M.yil}</label>
+      <div id="thzTablo"></div>
+      <div class="thz-not">${M.aciklama}</div><div class="thz-not">${M.usgs}</div></details>`;
+    const inp = el.querySelector('#thzT');
+    const oku = () => { const v = inp.value.trim(); tRef = /^\d+$/.test(v) ? +v : NaN; tabloYaz(); };
+    inp.addEventListener('change', oku); inp.addEventListener('input', oku);
+    tabloYaz();
+  }
+  return { DUZEYLER, DD4, poe, olasilik, METIN, ciz, ayarlaT: t => { tRef = t; tabloYaz(); }, ddBagla: f => { ddFn = f; ciz(); } };
+})();
+if (typeof window !== 'undefined') { window.eqTehlike = TEHLIKE; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', TEHLIKE.ciz); else TEHLIKE.ciz(); }
+/* TEHLIKE-DUZEY-BITIR */
 </script>
 <script>
 /* 3. aşama (2026-11-08): "Gelişmiş analiz araçları" bölümünde açık katman sayısı.
