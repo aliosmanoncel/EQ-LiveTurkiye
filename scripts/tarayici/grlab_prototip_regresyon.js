@@ -16,6 +16,10 @@
 //  U2  Uzman: laboratuvarın b, Mc, Bender b ve %95 aralığı, aynı sayfada sitenin fonksiyonlarıyla doğrudan hesaplananla aynı.
 //  U3  Yeterlilik: N = 49 → sonuç yok; N = 120 → düşük güven; N = 400 → yeterli (sentetik G–R, b = 1, sitenin analiz zinciri).
 //  U5  Ortak eşik (Mref): gözlenen aralıkta sayım/T gösterilir; aralık dışında (ör. 8,5) değer verilmez.
+//  U6  Bölge ve tarih seçimi: N bağımsız sayımla aynı; 1964 başlangıçta Mc ≥ katalog tamlık tabanı 4,5.
+//  U7  Dönüşüm seçimi ve duyarlılık tablosu (tüm MAG_CONVERSIONS; seçili satır = ana sonuç; uyarı).
+//  U8  Katalog bilgisi, tür tablosu, yöntem açıklaması, sınıf (ΔM) sayıları.
+//  U9  Bölge Analizi 360 ve 390 px'te taşmasız.
 //  U4  En küçük kareler ayrı kutuda ve yanlılık uyarısıyla.
 //  E   Sayfa hatası (pageerror) yok; dış (CDN) isteği yok (Leaflet yerel kopyadan verilir, öteki dış istekler reddedilir ve sayılır).
 // Ortam: LB = leaflet@1.9.4 ve leaflet.heat@0.2.0 klasörü (npm pack), SP = ekran görüntüsü klasörü, REF / YENI = sunucu kökleri.
@@ -122,7 +126,8 @@ const HESAP = async () => {
   const u1x = await C.p.evaluate(() => { const R = eqGrLab.durum().uzR, xMin = Math.max(1, Math.floor(R.mc - 1)), X = M => 44 + (M - xMin) / (8 - xMin) * 286; return [X(R.mc), X(R.mMax)]; });
   dogrula('U1_mle_gozlenen_aralikta_diskestirim_ayri', !u1a.disk && Math.abs(u1a.x1 - u1x[0]) < 0.01 && Math.abs(u1a.x2 - u1x[1]) < 0.01 && !/dışkestirim/i.test(u1a.lej)
     && u1b.disk && /gözlem değil/.test(u1b.lej) && !!u1b.kesik, { u1a, u1b, u1x });
-  const u2 = await C.p.evaluate(async () => { const R = eqGrLab.durum().uzR, q = await eqGrLab.referansOlaylar(1998, 2024, true), ev = q.ev;
+  const u2 = await C.p.evaluate(async () => { const R = eqGrLab.durum().uzR, u = eqGrLab.durum().uz;
+    const q = await eqGrLab.bolgeOlaylar({ lat: u.lat, lon: u.lon, r: u.r, t0: u.t0, t1: u.t1 }), ev = applyMagConversionForDisplay(q.ev, 'none').list;
     const mags = ev.map(e => e.mw ?? e.mag).filter(m => m > 0), ms = computeMcScale(ev), sub = mags.filter(m => m >= ms.mc - 1e-9), b = computeBvalue(mags, ms.mc, ms.dm);
     const ci = bCiFields(b, sub.length, sub.map(m => m - ms.mc), ms.dm);
     return { lab: { mc: R.mc, b: R.b, bB: R.bBender, lo: R.ci.lo, hi: R.ci.hi, N: R.N }, site: { mc: ms.mc, b, bB: computeBvalueBender(mags, ms.mc, ms.dm), lo: ci.lo, hi: ci.hi, N: sub.length },
@@ -137,6 +142,31 @@ const HESAP = async () => {
     await set('8.5'); const dis = !!document.getElementById('grlabMrefDisi') && !document.getElementById('grlabMrefTablo');
     await set('4'); return { t1, beklenen: (n4 / R.T).toFixed(1).replace('.', ','), dis }; });
   dogrula('U5_ortak_esik_ve_aralik_disi', !!u5.t1 && u5.t1.includes(u5.beklenen) && u5.dis, u5);
+  // U6 — bölge ve tarih seçimi: N sayfada bağımsız (büyük daire, tarih) sayımla aynı; uzun pencerede Mc katalog tamlık tabanının altına inmez
+  const setForm = async (o) => { await C.p.evaluate(o => { for (const [k, v] of Object.entries(o)) { const e = document.getElementById(k); e.value = v; } }, o); await C.p.click('#grlabHesap'); await C.p.waitForFunction(() => { const R = eqGrLab.durum().uzR; return R && (R.durum === 'yok' || document.getElementById('grlabSonuc')); }, null, { timeout: 60000 }); };
+  await setForm({ grlabLat: '38.00', grlabLon: '27.00', grlabR: '120', grlabT0: '2005-01-01', grlabT1: '2020-12-31', grlabConv: 'none' });
+  const u6a = await C.p.evaluate(async () => { const R = eqGrLab.durum().uzR, cat = await (await fetch('data/eq_historical.json')).json();
+    const h = (a, b, c, d) => { const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 6371 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)); };
+    const t0 = Date.parse('2005-01-01T00:00:00Z'), t1 = Date.parse('2020-12-31T23:59:59.999Z');
+    const n = cat.events.filter(e => (e.mag || 0) > 0 && Date.parse(e.time.endsWith('Z') || /[+-]\d\d:?\d\d$/.test(e.time) ? e.time : e.time) >= t0 && Date.parse(e.time) <= t1 && h(38, 27, e.lat, e.lon) <= 120).length;
+    return { lab: R.nTum, bagimsiz: n, T: R.T, mc: R.mc }; });
+  await setForm({ grlabT0: '1964-01-01', grlabT1: '2024-12-31' });
+  const u6b = await C.p.evaluate(() => { const R = eqGrLab.durum().uzR; return { mc: R.mc, maxc: R.mcMaxc, taban: R.mcTaban, uyg: !!R.mcTabanUyg, metin: document.getElementById('grlabSonuc').innerText.split('\n')[0] }; });
+  dogrula('U6_bolge_tarih_secimi_ve_tamlik_tabani', Math.abs(u6a.lab - u6a.bagimsiz) <= 0 && Math.abs(u6a.T - 16) < 0.01 && u6b.taban === 4.5 && u6b.mc >= 4.5 && u6b.uyg && /tamlık tabanı 4,5/.test(u6b.metin), { u6a, u6b });
+  await C.p.screenshot({ path: `${SP}/G6-masaustu-1366-bolge-1964.png` });
+  // U7 — dönüşüm seçimi ve duyarlılık tablosu: tüm bağıntılar listelenir, seçili satır vurgulu, çatallanan yollar uyarısı var
+  await setForm({ grlabLat: '40.70', grlabLon: '29.00', grlabR: '150', grlabT0: '1998-01-01', grlabT1: '2024-12-31', grlabConv: 'civgin2019' });
+  await C.p.click('#grlabDuyBtn'); await C.p.waitForSelector('#grlabDuyTablo', { timeout: 120000 });
+  const u7 = await C.p.evaluate(() => { const rows = [...document.querySelectorAll('#grlabDuyTablo tr')].slice(1), D = eqGrLab.durum();
+    const sec = rows.filter(r => r.style.background).map(r => r.cells[0].innerText); const k = D.uzDuy.find(d => d.k === 'civgin2019');
+    return { n: rows.length, nConv: Object.keys(MAG_CONVERSIONS).length, sec, uyari: /duyarlılık analizidir/.test(document.getElementById('grlabDuyKutu').innerText) && /güzel/.test(document.getElementById('grlabDuyKutu').innerText),
+      ayni: k && Math.abs(k.R.b - D.uzR.b) < 1e-12 && k.R.N === D.uzR.N, katalog: document.getElementById('grlabKatalog').innerText.includes('Çıvgın') }; });
+  dogrula('U7_donusum_ve_duyarlilik', u7.n === u7.nConv && u7.sec.length === 1 && /Çıvgın/.test(u7.sec[0]) && u7.uyari && u7.ayni && u7.katalog, u7);
+  await C.p.screenshot({ path: `${SP}/G7-masaustu-1366-duyarlilik.png`, fullPage: false });
+  // U8 — katalog bilgisi, tür tablosu ve yöntem açıklaması
+  const u8 = await C.p.evaluate(() => ({ kat: !!document.getElementById('grlabKatalog'), tur: document.querySelectorAll('#grlabTurTablo tr').length, yontem: (document.getElementById('grlabYontem') || {}).textContent || '', inc: document.querySelectorAll('.grlabInc').length }));
+  dogrula('U8_katalog_tur_yontem_sinif', u8.kat && u8.tur >= 2 && /Aki–Utsu/.test(u8.yontem) && /Tinti–Mulargia/.test(u8.yontem) && /tamlık tablosu/.test(u8.yontem) && u8.inc > 5, { ...u8, yontem: u8.yontem.slice(0, 80) });
+  await setForm({ grlabConv: 'none' });
   // U3 — sentetik G–R (b = 1, ΔM = 0,1, Mc = 3,0): sitenin analiz zinciriyle yeterlilik kapısı
   const u3 = await C.p.evaluate(() => { let s = 12345; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
     // Mc'yi sabitlemek için 200 olay M 3,0 sınıfında (maks. eğrilik → Mc = 3,0 + 0,2 = 3,2); hedef sayıda olay M ≥ 3,2'den G–R (b = 1) ile.
@@ -182,7 +212,11 @@ const HESAP = async () => {
       await D.p.evaluate(() => document.getElementById('grlabIkizTablo').scrollIntoView({ block: 'start' })); await D.p.waitForTimeout(150);
       await D.p.screenshot({ path: `${SP}/M-${w}-ikiz-faylar-tablo.png` });
       await D.p.click('.sekme button[data-mod=uzman]'); await D.p.waitForSelector('#grlabSonuc', { timeout: 60000 }); await D.p.waitForTimeout(200);
-      await D.p.screenshot({ path: `${SP}/M-${w}-uzman.png` }); }
+      const uo = await D.p.evaluate(() => { const k = document.getElementById('grlab'); return { tasma: k.scrollWidth > k.clientWidth + 1, sel: Math.round(document.getElementById('grlabConv').getBoundingClientRect().right), w: innerWidth, svg: Math.round(document.querySelector('#grlabSonuc') ? 1 : 0) }; });
+      dogrula(`U9_${w}_bolge_analizi_mobil`, !uo.tasma && uo.sel <= uo.w && uo.svg === 1, uo);
+      await D.p.screenshot({ path: `${SP}/M-${w}-uzman.png` });
+      await D.p.evaluate(() => document.getElementById('grlabSonuc').scrollIntoView({ block: 'start' })); await D.p.waitForTimeout(150);
+      await D.p.screenshot({ path: `${SP}/M-${w}-uzman-sonuc.png` }); }
     tumErr.push(...D.errs); await D.ctx.close();
   }
   dogrula('E_sayfa_hatasi_yok', tumErr.length === 0, tumErr.slice(0, 5));
