@@ -137,6 +137,10 @@ def test_arayuz_metni_dogrudan_karsilastirma_icermez():
     assert 'Parsons' not in blok and 'Marmara' not in blok
     assert 'deprem tehlikesinin düşük olduğu anlamına gelmez' in blok
     assert 'VERİ GÜNCEL DEĞİL' in blok and 'Date.now() / 1000' in blok
+    # "Ortalama dönüş" ifadesi tahmin gibi okunabilir; yerine açıklamalı istatistiksel ifade (2026-12-13 kararı)
+    assert 'Ortalama dönüş' not in blok
+    assert 'İstatistiksel ortalama aralık' in blok
+    assert 'belirli aralıklarla gerçekleşeceği anlamına gelmez' in blok
 
 
 # ── JS ↔ Python eşitliği (index.html'deki blok) ────────────────────────────

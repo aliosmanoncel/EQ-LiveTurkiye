@@ -15616,7 +15616,7 @@ const P30 = (() => {
       ${satir('Gözlem Tobs', `son 365 gün (${tarih(r.tBas)} → ${tarih(r.tBit)})`)}${satir('Mc (MAXC+0,2)', `${r.mc.toFixed(1)} (bölge ${r.mcBolge.toFixed(1)}${r.mcYerel !== null ? ', yerel ' + r.mcYerel.toFixed(1) : ''})`)}
       ${satir('N (M≥Mc)', `${r.n} (dairedeki tüm olaylar: ${r.nTum})`)}${satir('b', '1 (sabit)')}
       ${satir('a (yıllık)', Number.isFinite(r.a) ? r.a.toFixed(2) : '—')}${satir('λ₇ (yıl⁻¹)', Number.isFinite(r.lam7) ? r.lam7.toExponential(2) : '—')}
-      ${satir('Ortalama dönüş', Number.isFinite(r.donusYil) ? Math.round(r.donusYil).toLocaleString('tr-TR') + ' yıl' : '—')}
+      ${satir('İstatistiksel ortalama aralık', Number.isFinite(r.donusYil) ? Math.round(r.donusYil).toLocaleString('tr-TR') + ' yıl<div style="color:#94a3b8;font-size:.66rem;max-width:260px">Bu değer, depremlerin belirli aralıklarla gerçekleşeceği anlamına gelmez; gözlenen olay sıklığından hesaplanan istatistiksel bir göstergedir.</div>' : '—')}
       ${satir('T', '30 yıl')}${satir('Yöntem', 'Poisson: P = 1 − exp(−T·λ₇)')}${satir('Katalog', `${j.source}, ham büyüklük, kümelenme giderilmemiş${r.katalogTam ? '' : ' · <b style="color:#ef4444">çekim eksik</b>'}`)}
       </table></details>${not}`;
   }

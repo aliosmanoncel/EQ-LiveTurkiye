@@ -48,7 +48,9 @@
 - Mevcut fonksiyonlar değiştirilmedi: `index.html` farkı yalnız ekleme (101 satır, `P30-BASLA … P30-BITIR`).
 - Konum izni davranışı değişmedi: konum yalnız 🎯'e basılınca istenir, ~10 km yuvarlanır ve tarayıcıda kalır.
 
-**Şeffaflık tablosu ("Hesap ayrıntısı"):** merkez, R, Tobs tarihleri, Mc (bölge / yerel), N (ve dairedeki tüm olaylar), b, a, λ₇, ortalama dönüş süresi, T, yöntem, katalog.
+**Şeffaflık tablosu ("Hesap ayrıntısı"):** merkez, R, Tobs tarihleri, Mc (bölge / yerel), N (ve dairedeki tüm olaylar), b, a, λ₇, istatistiksel ortalama aralık (1/λ₇; açıklamasıyla), T, yöntem, katalog.
+
+> 2026-12-13: "Ortalama dönüş" ifadesi "İstatistiksel ortalama aralık" olarak değiştirildi. Altına şu not eklendi: "Bu değer, depremlerin belirli aralıklarla gerçekleşeceği anlamına gelmez; gözlenen olay sıklığından hesaplanan istatistiksel bir göstergedir." Gerekçe: ifade, bir depremin belirli aralıklarla gerçekleşeceği şeklinde yorumlanabiliyordu.
 
 ## 3. Gerçek veriyle ilk sonuçlar (CI kuru çalışma, 2025-12-12 → 2026-12-12)
 
