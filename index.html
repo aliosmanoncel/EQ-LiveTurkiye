@@ -15656,6 +15656,18 @@ const P30 = (() => {
   const yuzde = p => !Number.isFinite(p) ? '—' : p < 0.001 ? '< %0,1' : '%' + (p * 100).toLocaleString('tr-TR', { maximumFractionDigits: p < 0.1 ? 1 : 0 });
   const tarih = s => new Date(s * 1000).toISOString().slice(0, 10);
   // Vatandaş katmanı (2026-12-13): sade dil, tehlike ≠ risk, güvenilir kaynaklara yönlendirme. Hesap değişmez.
+  // AFAD bağlantıları yalnız Türkiye kara alanında (karar 2026-12-13): eqDdRozet.turkiyeKara(), DD kararından bağımsız.
+  // Sınır verisi yüklenene kadar ve Türkiye dışı ya da deniz noktalarında tarafsız metin; yanlış ülke kurumu önerilmez.
+  function afadMetni(turkiye) {
+    return turkiye ? `✅ <b>Ne yapabilirim?</b> Bulunduğunuz yerin resmî deprem tehlikesini <a href="https://tdth.afad.gov.tr" target="_blank" rel="noopener" style="color:#a78bfa">AFAD Deprem Tehlike Haritaları</a>'ndan öğrenin;
+      binanızın durumu için yetkili bir inşaat mühendisine danışın; afet ve acil durum çantası, aile afet planı ve Çök-Kapan-Tutun için <a href="https://www.afad.gov.tr" target="_blank" rel="noopener" style="color:#a78bfa">AFAD</a>'ın önerilerini izleyin.`
+      : `✅ <b>Ne yapabilirim?</b> Bulunduğunuz yerin resmî deprem tehlikesini o ülkenin yetkili kurumundan öğrenin; binanızın durumu için yetkili bir inşaat mühendisine danışın; afet ve acil durum çantası, aile afet planı ve Çök-Kapan-Tutun önerilerini izleyin.`;
+  }
+  function afadBagla(kutu, r) {
+    const D = window.eqDdRozet, el = kutu.querySelector('.p30-afad');
+    if (!D || !el || !Array.isArray(r.merkez)) return;
+    Promise.resolve(D.yukle()).then(() => { if (D.turkiyeKara(r.merkez[0], r.merkez[1]).kara && el.isConnected) el.innerHTML = afadMetni(true); });
+  }
   function vatandas(r) {
     const ozet = r.durum === 'HESAPLANDI' && r.guven === 'yeterli'
       ? `Son bir yılda bu noktanın 100 km çevresinde kaydedilen depremlere göre, bu etkinlik düzeyi sürerse herhangi bir 30 yıllık sürede bu alanda M 7 veya daha büyük en az bir deprem olma olasılığı istatistiksel olarak yaklaşık <b>${yuzde(r.p30)}</b> bulunur. Gerçek belirsizlik parantezdeki aralıktan daha geniştir.`
@@ -15663,8 +15675,7 @@ const P30 = (() => {
     return `<div style="margin-top:5px;padding:5px 7px;background:rgba(167,139,250,.08);border-left:3px solid #a78bfa;border-radius:4px;font-size:.74rem;line-height:1.4">
       <b>🧭 Bu ne demek?</b> ${ozet}
       <div style="margin-top:3px">⚖️ <b>Bu, binanızın yıkılma olasılığı değildir.</b> Deprem riski; bölgenin deprem tehlikesine, zemine ve binanın dayanıklılığına birlikte bağlıdır.</div>
-      <div style="margin-top:3px">✅ <b>Ne yapabilirim?</b> Bulunduğunuz yerin resmî deprem tehlikesini <a href="https://tdth.afad.gov.tr" target="_blank" rel="noopener" style="color:#a78bfa">AFAD Deprem Tehlike Haritaları</a>'ndan öğrenin;
-      binanızın durumu için yetkili bir inşaat mühendisine danışın; afet ve acil durum çantası, aile afet planı ve Çök-Kapan-Tutun için <a href="https://www.afad.gov.tr" target="_blank" rel="noopener" style="color:#a78bfa">AFAD</a>'ın önerilerini izleyin.</div>
+      <div class="p30-afad" style="margin-top:3px">${afadMetni(false)}</div>
       <div style="margin-top:3px;color:#c4b5fd;font-style:italic">Yaşadığın çevreyi tanı, riskini azalt.</div></div>`;
   }
   function html(r, j) {
@@ -15700,7 +15711,7 @@ const P30 = (() => {
     kutu.innerHTML = '<span style="color:#94a3b8">📈 Güncel Deprem Etkinliği Göstergesi hesaplanıyor…</span>';
     yukle().then(v => { const j = v.j;
       const r = hesapla(v.olaylar, lat, lon, v.bitis, j.mc_bolge, j.bounds || null, !(j.rapor && j.rapor.tam === false), Date.now() / 1000);
-      kutu.innerHTML = html(r, j); })
+      kutu.innerHTML = html(r, j); afadBagla(kutu, r); })
       .catch(() => { kutu.innerHTML = '<span style="color:#94a3b8">📈 Güncel Deprem Etkinliği Göstergesi: bir yıllık bölge kataloğu henüz hazır değil.</span>'; });
   }
   function izle() {
@@ -15712,7 +15723,7 @@ const P30 = (() => {
     return true;
   }
   if (typeof document !== 'undefined') { if (!izle()) document.addEventListener('DOMContentLoaded', izle); }
-  return { hesapla, bayatMi, BAYAT_GUN, mcMaxc, poissonGA, goster, yukle, pB, vatandas };
+  return { hesapla, bayatMi, BAYAT_GUN, mcMaxc, poissonGA, goster, yukle, pB, vatandas, afadMetni };
 })();
 if (typeof window !== 'undefined') window.eqP30 = P30;
 /* P30-BITIR */

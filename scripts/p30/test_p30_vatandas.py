@@ -28,7 +28,8 @@ const v = JSON.parse(process.argv[2]);
 const pb = v.map(([n, mc, b]) => ctx.__P.pB({ n, mc }, b));
 const vt = [ctx.__P.vatandas({ durum: 'HESAPLANDI', guven: 'yeterli', p30: 0.038, n: 91 }),
             ctx.__P.vatandas({ durum: 'HESAPLANDI', guven: 'güvenilir değil', p30: 0.002, n: 5 })];
-process.stdout.write(JSON.stringify({ pb, vt }));
+const af = [ctx.__P.afadMetni(true), ctx.__P.afadMetni(false)];
+process.stdout.write(JSON.stringify({ pb, vt, af }));
 """
 
 
@@ -64,7 +65,8 @@ def test_istanbul_ornegi():
 def test_vatandas_metni(js):
     iyi, kotu = js['vt']
     assert 'Bu ne demek?' in iyi and '%3,8' in iyi and 'binanızın yıkılma olasılığı değildir' in iyi
-    assert 'tdth.afad.gov.tr' in iyi and 'www.afad.gov.tr' in iyi and 'Çök-Kapan-Tutun' in iyi
+    # AFAD bağlantıları ilk çizimde yok: yalnız Türkiye kara alanı doğrulanınca eklenir (test_afad_yalniz_turkiye_karasi)
+    assert 'afad.gov.tr' not in iyi and 'p30-afad' in iyi and 'Çök-Kapan-Tutun' in iyi
     assert 'yetersiz' in kotu and 'anlamına <b>gelmez</b>' in kotu and '%' not in kotu.split('Bu ne demek?')[1].split('</div>')[0]
     for yasak in ('tahmin ediyor', 'olacak', 'bekleniyor', 'e-devlet', 'turkiye.gov.tr'):
         assert yasak not in (iyi + kotu).lower()
@@ -73,3 +75,16 @@ def test_vatandas_metni(js):
 def test_hesapla_degismedi():
     assert 'function hesapla(olaylar, lat, lon, bitis, mcBolge, kapsam, katalogTam = true, simdi = null)' in BLOK
     assert 'const B = 1.0, R_KM = 100, M_HEDEF = 7.0, TOBS_GUN = 365.0, T_YIL = 30.0, DM = 0.1;' in BLOK
+
+
+def test_afad_yalniz_turkiye_karasi(js):
+    """Karar 2026-12-13: AFAD bağlantıları yalnız Türkiye kara alanında; aksi halde tarafsız metin, yanlış ülke kurumu önerilmez."""
+    tr, diger = js['af']
+    assert 'tdth.afad.gov.tr' in tr and 'www.afad.gov.tr' in tr and 'Çök-Kapan-Tutun' in tr
+    assert 'afad' not in diger.lower() and 'o ülkenin yetkili kurumundan' in diger and 'Çök-Kapan-Tutun' in diger
+
+
+def test_afad_karari_dd_den_bagimsiz_statik():
+    """AFAD kararı eqDdRozet.turkiyeKara() ile verilir; DD rozet kararı (karar()) kullanılmaz."""
+    blok = BLOK[BLOK.index('function afadBagla'):BLOK.index('function vatandas')]
+    assert 'turkiyeKara(' in blok and '.karar(' not in blok and 'rozet' not in blok
