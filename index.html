@@ -9838,7 +9838,8 @@ function mapNotesSync(mobile) {
   sheet.innerHTML = `<div class="lpTop"><span class="lpTitle">📍 Daire bölge</span><span class="lpBtns"><button type="button" id="lpRemove">🗑 Kaldır</button><button type="button" id="lpClose">✕</button></span></div>
     <div class="lpMeta"><span id="lpCenter"></span><span>Yarıçap: <b id="lpR"></b> km</span></div>
     <input type="range" id="lpRange" min="25" max="200" step="5" aria-label="Yarıçap (km)">
-    <div class="lpMeta"><span id="lpStat">Analiz ediliyor…</span><span>25–200 km</span></div>`;
+    <div class="lpMeta"><span id="lpStat">Analiz ediliyor…</span><span>25–200 km</span></div>
+    <div id="lpKapsam" style="color:#94a3b8;font-size:.68rem;line-height:1.35;margin-top:2px"></div>`;
   document.body.appendChild(sheet);
   if (window.L && L.DomEvent) { L.DomEvent.disableClickPropagation(sheet); L.DomEvent.disableScrollPropagation(sheet); }
   const rng = sheet.querySelector('#lpRange'), rLbl = sheet.querySelector('#lpR');
@@ -9870,7 +9871,15 @@ function mapNotesSync(mobile) {
   sheet.querySelector('#lpRemove').addEventListener('click', () => { regionDeselect(); center = null; lpShow(false); });
   setInterval(() => { if (!sheet.classList.contains('show') || !center) return;
     const n = (typeof regionEvents !== 'undefined' && regionEvents && regionIsCircle) ? regionEvents.length : null;
-    if (n !== null) sheet.querySelector('#lpStat').textContent = `N = ${n.toLocaleString('tr-TR')} olay · ayrıntı: 🔍 Bölge Analizi`; }, 800);
+    if (n !== null) sheet.querySelector('#lpStat').textContent = `N = ${n.toLocaleString('tr-TR')} olay · ayrıntı: 🔍 Bölge Analizi`;
+    /* LPKAPSAM: harita/sayaç penceresini, büyüklük eşiğini ve sorgu sınırını açıkça yazar (yalnız gösterim; sorgu ve hesap değişmez) */
+    const kp = sheet.querySelector('#lpKapsam');
+    if (kp && n !== null) { const ts = regionEvents.map(e => +new Date(e.time)).filter(Number.isFinite);
+      kp.innerHTML = lpKapsamMetni({ n, kaynak: (typeof regionSource !== 'undefined' && regionSource === 'usgs') ? 'USGS' : 'EMSC',
+        bas: regionWindowStart, bit: regionWindowEnd, magMin: document.getElementById('regionMagMin')?.value || '',
+        sinir: +document.getElementById('regionLimit')?.value || 500, sinirda: !!regionCapped, parcali: regionOrderUsed === 'chunked',
+        ilk: ts.length ? Math.min(...ts) : null, son: ts.length ? Math.max(...ts) : null }); }
+  }, 800);
   const el = map.getContainer();
   const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
   el.addEventListener('pointerdown', e => {
@@ -11368,6 +11377,23 @@ async function fetchRegionEventsFromScedc(bounds) {
   }
 }
 
+// LPKAPSAM (2026-12-13): "Yakınımdaki Depremler" paneli için kapsam satırı. Saf fonksiyon; window.eqLpKapsamMetni ile test edilir.
+// Harita/sayaç üst çubuktaki zaman penceresini izler; Güncel Deprem Etkinliği Göstergesi ise her zaman son 365 günü kullanır.
+function lpKapsamMetni(o) {
+  const g = t => { const d = t instanceof Date ? t : (t === null || t === undefined ? null : new Date(t)); return d && Number.isFinite(+d) ? d.toISOString().slice(0, 10) : '—'; };
+  const m = o.magMin === '' || o.magMin === null || o.magMin === undefined ? 'tüm büyüklükler' : `M ≥ ${o.magMin}`;
+  let h = `Harita ve sayaç: ${o.kaynak} canlı sorgu · ${g(o.bas)} → ${g(o.bit)} (üst çubuktaki zaman penceresi) · ${m}`;
+  const L = o.sinir.toLocaleString('tr-TR');
+  const gun = Number.isFinite(o.ilk) && Number.isFinite(o.son) ? Math.max(0, (o.son - o.ilk) / 86400000) : null;
+  const sure = gun === null ? '' : gun < 1 ? ` (${Math.max(1, Math.round(gun * 24))} saat)` : ` (${Math.round(gun).toLocaleString('tr-TR')} gün)`;
+  if (o.sinirda && !o.parcali) h += `<br><b style="color:#f59e0b">⚠ Canlı sorgu en yeni ${L} olayla sınırlı:</b> bu bölgede son ${L} olay günümüzden geriye ${g(o.ilk)} → ${g(o.son)}${sure} aralığını kapsıyor; seçilen pencerenin tamamı değil. ` +
+    `Etkinliğe göre bu aralık 1 gün de olabilir, 1 yıl da. Bölge Analizi'ndeki b, Mc ve diğer dinamik hesaplar bu ${L} olayla yapılır. Daha uzun dönem için Bölge Analizi'nde limiti artırın (en çok 20.000) veya parçalı sorguyu açın.`;
+  else if (o.sinirda) h += `<br><b style="color:#f59e0b">⚠ Parçalı sorguda bir parça sunucu sınırına ulaştı;</b> sayı eksik olabilir.`;
+  else if (Number.isFinite(o.n)) h += `<br>Seçilen penceredeki olayların tamamı alındı (${o.n.toLocaleString('tr-TR')} < ${L} sınırı).`;
+  h += `<br>Aşağıdaki gösterge bu pencereden bağımsızdır: her zaman son 365 gün ve tamlık eşiği (Mc) üstündeki olaylar.`;
+  return h;
+}
+if (typeof window !== 'undefined') window.eqLpKapsamMetni = lpKapsamMetni;
 async function fetchRegionEventsLive(bounds, provider) {
   const providerLabel = provider === 'usgs' ? 'USGS' : 'EMSC';
   setStatus(`Bölgedeki küçük depremler ${providerLabel}'den getiriliyor…`);
@@ -15608,11 +15634,11 @@ const P30 = (() => {
   const yuzde = p => !Number.isFinite(p) ? '—' : p < 0.001 ? '< %0,1' : '%' + (p * 100).toLocaleString('tr-TR', { maximumFractionDigits: p < 0.1 ? 1 : 0 });
   const tarih = s => new Date(s * 1000).toISOString().slice(0, 10);
   function html(r, j) {
-    const not = '<div style="color:#94a3b8;font-size:.68rem;margin-top:4px">Deprem tahmini değildir. Son bir yıllık etkinlikten, b = 1 ve sabit oranlı Poisson varsayımıyla türetilen dinamik göstergedir; her güncellemede yeniden hesaplanır. 30 yıl takvimsel bir aralık değil, herhangi bir 30 yıllık süredir. <b style="color:#fbbf24">Deprem etkinliğinin düşük olması, deprem tehlikesinin düşük olduğu anlamına gelmez.</b> Uzun süredir sessiz faylarda son bir yıllık etkinlik düşük olabilir; bu gösterge uzun dönemli bölgesel deprem tehlikesini temsil etmez. Bina güvenliği için TDTH ve mühendislik değerlendirmesi esastır.</div>';
+    const not = '<div style="color:#94a3b8;font-size:.68rem;margin-top:4px">Deprem tahmini değildir. Bu gösterge, seçilen noktanın 100 km çevresinde son 365 günde kaydedilen ve kayıt tamlığı eşiğinin (Mc) üzerindeki deprem sayısından hesaplanır; bu sayıdan, Gutenberg–Richter ilişkisinde b = 1 varsayılarak M ≥ 7 için yıllık oran türetilir ve olasılık sabit oranlı Poisson modeliyle verilir. Haritadaki olay sayısından ve üst çubuktaki zaman penceresinden bağımsızdır; her güncellemede yeniden hesaplanır. Parantez içindeki %95 aralık yalnız sayım (Poisson) belirsizliğini yansıtır; b değeri, Mc ve büyüklük belirsizliği bu aralığa dahil değildir, bu yüzden gerçek belirsizlik daha geniştir. 30 yıl takvimsel bir aralık değil, herhangi bir 30 yıllık süredir. <b style="color:#fbbf24">Deprem etkinliğinin düşük olması, deprem tehlikesinin düşük olduğu anlamına gelmez.</b> Uzun süredir sessiz faylarda son bir yıllık etkinlik düşük olabilir; bu gösterge uzun dönemli bölgesel deprem tehlikesini temsil etmez. Bina güvenliği için TDTH ve mühendislik değerlendirmesi esastır.</div>';
     if (r.durum === 'VERİ GÜNCEL DEĞİL') return `<b style="color:#a78bfa">📈 Güncel Deprem Etkinliği Göstergesi</b><div style="color:#ef4444">Veri güncel değil: ${r.neden}. Son katalog tarihi ${tarih(r.tBit)}. Eski veriyle değer gösterilmiyor.</div>${not}`;
     if (r.durum === 'KAPSAM DIŞI') return `<b style="color:#a78bfa">📈 Güncel Deprem Etkinliği Göstergesi</b><div style="color:#94a3b8">Kapsam dışı: ${r.neden}. Bu gösterge şimdilik Türkiye ve yakın çevresi içindir.</div>${not}`;
     const renk = { 'yeterli': '#22c55e', 'düşük': '#eab308', 'güvenilir değil': '#ef4444' }[r.guven];
-    const ana = r.durum === 'HESAPLANDI' ? `<span style="font-size:1.05rem;font-weight:700">${yuzde(r.p30)}</span> <span style="color:#94a3b8">(%95 aralık: ${yuzde(r.p30Aralik[0])} – ${yuzde(r.p30Aralik[1])})</span>`
+    const ana = r.durum === 'HESAPLANDI' ? `<span style="font-size:1.05rem;font-weight:700">${yuzde(r.p30)}</span> <span style="color:#94a3b8">(%95 aralık, yalnız sayım belirsizliği: ${yuzde(r.p30Aralik[0])} – ${yuzde(r.p30Aralik[1])})</span>`
       : `<span style="color:#ef4444">Hesaplanamadı</span> <span style="color:#94a3b8">(son 1 yılda M≥Mc olay yok; üst sınır ${yuzde(r.p30Aralik[1])})</span>`;
     const satir = (k, v) => `<tr><td style="color:#94a3b8;padding-right:8px">${k}</td><td>${v}</td></tr>`;
     return `<b style="color:#a78bfa">📈 Güncel Deprem Etkinliği Göstergesi</b><div style="color:#94a3b8;font-size:.7rem">Son 365 günlük etkinlikten: 100 km içinde M≥7 için herhangi bir 30 yıllık Poisson olasılığı</div><div style="margin-top:3px">${ana}</div>
