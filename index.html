@@ -15648,7 +15648,7 @@ const P30 = (() => {
     if (yukleniyor) return yukleniyor;
     const url = (typeof BASE !== 'undefined' ? BASE : '') + 'eq_annual_tr.json';
     yukleniyor = fetch(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(j => {
-      veri = { j, olaylar: (j.events || []).map(e => ({ t: Date.parse(e.time) / 1000, lat: e.lat, lon: e.lon, mag: e.mag }))
+      veri = { j, olaylar: (j.events || []).map(e => ({ t: Date.parse(e.time) / 1000, lat: e.lat, lon: e.lon, mag: e.mag, mt: e.mtype || '' }))
         .filter(e => Number.isFinite(e.t) && Number.isFinite(e.mag)), bitis: Date.parse(j.endtime) / 1000 };
       return veri; }).catch(e => { yukleniyor = null; throw e; });
     return yukleniyor;
@@ -15682,6 +15682,20 @@ const P30 = (() => {
     };
     dene(0);
   }
+  // Uzman: yerel b (2026-12-13, kullanıcı onayı). Mevcut EQ-Live kestiricileri kullanılır: computeBvalue (Aki 1965 + Utsu ΔM/2),
+  // σ = b/√N (Aki 1965), %95 aralık bCiFields (ızgarada Tinti & Mulargia 1987; değilse χ²). hesapla() ve ana P30 (b = 1) DEĞİŞMEZ.
+  // Sayım, b, Mc ve büyüklük türü belirsizlikleri BİRLEŞTİRİLMEZ; birleşik %95 aralık yayımlanmaz.
+  function yerelB(olaylar, r) {
+    if (!r || r.durum !== 'HESAPLANDI' || typeof computeBvalue !== 'function') return null;
+    const sec = olaylar.filter(e => e.t > r.tBas && e.t <= r.tBit && hav(r.merkez[0], r.merkez[1], e.lat, e.lon) <= R_KM && binTo(e.mag) >= r.mc - DM / 2 - 1e-9);
+    const m = sec.map(e => binTo(e.mag)), n = m.length;
+    const b = computeBvalue(m, r.mc, DM);
+    const tur = {}; for (const e of sec) { const k = (e.mt || '?').toLowerCase(); tur[k] = (tur[k] || 0) + 1; }
+    const turlar = Object.entries(tur).sort((x, y) => y[1] - x[1]);
+    if (b === null) return { n, b: null, turlar };
+    const ci = typeof bCiFields === 'function' ? bCiFields(b, n, m.map(x => x - r.mc), DM) : null;
+    return { n, b, sigma: b / Math.sqrt(n), ci, turlar };
+  }
   function vatandas(r) {
     const ozet = r.durum === 'HESAPLANDI' && r.guven === 'yeterli'
       ? `Son bir yılda bu noktanın 100 km çevresinde kaydedilen depremlere göre, bu etkinlik düzeyi sürerse herhangi bir 30 yıllık sürede bu alanda M 7 veya daha büyük en az bir deprem olma olasılığı istatistiksel olarak yaklaşık <b>${yuzde(r.p30)}</b> bulunur. Gerçek belirsizlik parantezdeki aralıktan daha geniştir.`
@@ -15691,6 +15705,19 @@ const P30 = (() => {
       <div style="margin-top:3px">⚖️ <b>Bu, binanızın yıkılma olasılığı değildir.</b> Deprem riski; bölgenin deprem tehlikesine, zemine ve binanın dayanıklılığına birlikte bağlıdır.</div>
       <div class="p30-afad" style="margin-top:3px">${afadMetni(false)}</div>
       <div style="margin-top:3px;color:#c4b5fd;font-style:italic">Yaşadığın çevreyi tanı, riskini azalt.</div></div>`;
+  }
+  function uzmanYerelB(r, satir) {
+    const y = r.yb; if (!y) return '';
+    const f2 = x => Number.isFinite(x) ? x.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+    const tur = y.turlar.slice(0, 3).map(([k, c]) => `${k} %${Math.round(100 * c / y.n)}`).join(', ');
+    const karisik = y.turlar.length && y.turlar[0][1] / y.n < 0.8;
+    if (y.b === null) return satir('Yerel b', `hesaplanamadı (N = ${y.n} &lt; 10)`);
+    const ci = y.ci && Number.isFinite(y.ci.lo) ? ` · %95: ${f2(y.ci.lo)}–${Number.isFinite(y.ci.hi) ? f2(y.ci.hi) : '∞'} (${y.ci.ciM === 'tm' ? 'Tinti & Mulargia' : y.ci.ciM === 'chi2' ? 'χ²' : 'normal'})` : '';
+    const pAlt = pB(r, y.b + y.sigma), pOrta = pB(r, y.b), pUst = pB(r, Math.max(0.05, y.b - y.sigma));
+    return satir('Yerel b (Aki–Utsu)', `b̂ = ${f2(y.b)} ± ${f2(y.sigma)} (σ = b/√N) · N = ${y.n}${ci}${y.n < 50 ? ' · <b style="color:#eab308">⚠ N &lt; 50: güvenilirlik sınırlı</b>' : ''}
+        <div style="color:#94a3b8;font-size:.66rem;max-width:260px">Büyüklük türleri: ${tur}${karisik ? ' · <b style="color:#eab308">⚠ karışık büyüklük türü b\'yi etkileyebilir</b>' : ''}</div>`) +
+      satir('Yerel b ile P30', `b̂ − σ / b̂ / b̂ + σ → ${yuzde(pUst)} / ${yuzde(pOrta)} / ${yuzde(pAlt)}
+        <div style="color:#94a3b8;font-size:.66rem;max-width:260px">Duyarlılık gösterimidir, <b>güven aralığı değildir</b>. Sayım, b, Mc ve büyüklük türü belirsizlikleri birleştirilmemiştir. Gösterge ana değeri b = 1 ile hesaplanır.</div>`);
   }
   function html(r, j) {
     const not = '<div style="color:#94a3b8;font-size:.68rem;margin-top:4px">Deprem tahmini değildir. Bu gösterge, seçilen noktanın 100 km çevresinde son 365 günde kaydedilen ve kayıt tamlığı eşiğinin (Mc) üzerindeki deprem sayısından hesaplanır; bu sayıdan, Gutenberg–Richter ilişkisinde b = 1 varsayılarak M ≥ 7 için yıllık oran türetilir ve olasılık sabit oranlı Poisson modeliyle verilir. Haritadaki olay sayısından ve üst çubuktaki zaman penceresinden bağımsızdır; her güncellemede yeniden hesaplanır. Parantez içindeki %95 aralık yalnız sayım (Poisson) belirsizliğini yansıtır; b değeri, Mc ve büyüklük belirsizliği bu aralığa dahil değildir, bu yüzden gerçek belirsizlik daha geniştir. 30 yıl takvimsel bir aralık değil, herhangi bir 30 yıllık süredir. <b style="color:#fbbf24">Deprem etkinliğinin düşük olması, deprem tehlikesinin düşük olduğu anlamına gelmez.</b> Uzun süredir sessiz faylarda son bir yıllık etkinlik düşük olabilir; bu gösterge uzun dönemli bölgesel deprem tehlikesini temsil etmez. Bina güvenliği için TDTH ve mühendislik değerlendirmesi esastır.</div>';
@@ -15714,6 +15741,7 @@ const P30 = (() => {
       ${satir('a (yıllık)', Number.isFinite(r.a) ? r.a.toFixed(2) : '—')}${satir('λ₇ (yıl⁻¹)', Number.isFinite(r.lam7) ? r.lam7.toExponential(2) : '—')}
       ${satir('Ortalama dönüş', Number.isFinite(r.donusYil) ? Math.round(r.donusYil).toLocaleString('tr-TR') + ' yıl' : '—')}
       ${satir('b duyarlılığı', r.n > 0 ? `b = 0,9 → ${yuzde(pB(r, 0.9))} · b = 1,0 → ${yuzde(pB(r, 1.0))} · b = 1,1 → ${yuzde(pB(r, 1.1))} <div style="color:#94a3b8;font-size:.66rem;max-width:260px">Aynı N ve Mc ile. b'deki 0,1'lik fark sonucu yaklaşık 10^(0,1·(7 − Mc + 0,05)) kat değiştirir; bu belirsizlik %95 sayım aralığına dahil değildir.</div>` : '—')}
+      ${uzmanYerelB(r, satir)}
       ${satir('T', '30 yıl')}${satir('Yöntem', 'Poisson: P = 1 − exp(−T·λ₇)')}${satir('Katalog', `${j.source}, ham büyüklük, kümelenme giderilmemiş${r.katalogTam ? '' : ' · <b style="color:#ef4444">çekim eksik</b>'}`)}
       </table></details>${not}`;
   }
@@ -15725,6 +15753,7 @@ const P30 = (() => {
     kutu.innerHTML = '<span style="color:#94a3b8">📈 Güncel Deprem Etkinliği Göstergesi hesaplanıyor…</span>';
     yukle().then(v => { const j = v.j;
       const r = hesapla(v.olaylar, lat, lon, v.bitis, j.mc_bolge, j.bounds || null, !(j.rapor && j.rapor.tam === false), Date.now() / 1000);
+      r.yb = yerelB(v.olaylar, r);
       kutu.innerHTML = html(r, j); afadBagla(kutu, r); })
       .catch(() => { kutu.innerHTML = '<span style="color:#94a3b8">📈 Güncel Deprem Etkinliği Göstergesi: bir yıllık bölge kataloğu henüz hazır değil.</span>'; });
   }
@@ -15737,7 +15766,7 @@ const P30 = (() => {
     return true;
   }
   if (typeof document !== 'undefined') { if (!izle()) document.addEventListener('DOMContentLoaded', izle); }
-  return { hesapla, bayatMi, BAYAT_GUN, mcMaxc, poissonGA, goster, yukle, pB, vatandas, afadMetni };
+  return { hesapla, bayatMi, BAYAT_GUN, mcMaxc, poissonGA, goster, yukle, pB, vatandas, afadMetni, yerelB };
 })();
 if (typeof window !== 'undefined') window.eqP30 = P30;
 /* P30-BITIR */
