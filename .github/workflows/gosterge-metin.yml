@@ -7,6 +7,7 @@ on:
       - 'scripts/tarayici/lp_kapsam_regresyon.js'
       - 'scripts/p30/**'
       - 'scripts/tehlike/**'
+      - 'data/sinirlar/**'
       - '.github/workflows/gosterge-metin.yml'
 permissions:
   contents: read
@@ -24,5 +25,5 @@ jobs:
         run: node scripts/tarayici/lp_kapsam_regresyon.js
       - name: P30 referans testleri (hesap değişmedi)
         run: python -m pytest -q scripts/p30/test_p30.py
-      - name: Tehlike düzeyleri paneli (T3) — Poisson T_R tablosu, TR/EN metin, EQ-Live PGA hesaplamaz
+      - name: Tehlike düzeyleri (T3) ve DD rozeti (T4) — Poisson T_R, TR/EN metin, sınır kararı, EQ-Live PGA hesaplamaz
         run: python -m pytest -q -p no:cacheprovider scripts/tehlike
