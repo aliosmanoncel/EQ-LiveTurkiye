@@ -1,0 +1,25 @@
+name: gosterge-metin
+# "Yakınımdaki Depremler" kapsam satırı ve Güncel Deprem Etkinliği Göstergesi metni regresyonu (ağ gerekmez).
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'scripts/tarayici/lp_kapsam_regresyon.js'
+      - 'scripts/p30/**'
+      - '.github/workflows/gosterge-metin.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install numpy pytest
+      - name: Panel kapsam satırı ve gösterge metni
+        run: node scripts/tarayici/lp_kapsam_regresyon.js
+      - name: P30 referans testleri (hesap değişmedi)
+        run: python -m pytest -q scripts/p30/test_p30.py

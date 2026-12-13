@@ -1,0 +1,32 @@
+// Düğüm testi (CI): "Yakınımdaki Depremler" panelinin kapsam satırı ve Güncel Deprem Etkinliği Göstergesi metni (2026-12-13).
+// Ağ ve tarayıcı gerekmez: index.html'den lpKapsamMetni() ve P30 bloğu çıkarılıp vm içinde çalıştırılır.
+// Kullanım: node scripts/tarayici/lp_kapsam_regresyon.js [index.html]
+const fs = require('fs'), vm = require('vm'), path = require('path');
+const s = fs.readFileSync(process.argv[2] || path.join(__dirname, '..', '..', 'index.html'), 'utf8');
+let hata = 0; const ok = (c, m) => { console.log((c ? 'GEÇTİ ' : 'KALDI ') + m); if (!c) hata++; };
+const a = s.indexOf('function lpKapsamMetni(o) {'), b = s.indexOf('if (typeof window !== \'undefined\') window.eqLpKapsamMetni');
+ok(a > 0 && b > a, 'lpKapsamMetni bulundu');
+const ctx = { Date, Number, Math }; vm.createContext(ctx); vm.runInContext(s.slice(a, b) + '\nglobalThis.f = lpKapsamMetni;', ctx);
+const t = (y) => new Date(y + 'T00:00:00Z');
+// 1) Sınıra ulaşılmamış, 90 gün, büyüklük kutusu boş
+let h = ctx.f({ n: 108, kaynak: 'EMSC', bas: t('2026-09-14'), bit: t('2026-12-13'), magMin: '', sinir: 500, sinirda: false, parcali: false, ilk: +t('2026-09-15'), son: +t('2026-12-09') });
+ok(/EMSC canlı sorgu · 2026-09-14 → 2026-12-13/.test(h), 'pencere tarihleri ve kaynak yazılıyor');
+ok(/tüm büyüklükler/.test(h), 'boş büyüklük kutusu "tüm büyüklükler" olarak yazılıyor');
+ok(!/sınırına ulaşıldı/.test(h), 'sınıra ulaşılmadığında uyarı yok');
+ok(/son 365 gün/.test(h) && /bağımsızdır/.test(h), 'göstergenin ayrı penceresi belirtiliyor');
+// 2) 1 Yıl, 500 sınırına ulaşılmış
+h = ctx.f({ n: 449, kaynak: 'EMSC', bas: t('2025-12-13'), bit: t('2026-12-13'), magMin: '2.5', sinir: 500, sinirda: true, parcali: false, ilk: +t('2026-03-23'), son: +t('2026-12-09') });
+ok(/500 olay sınırına ulaşıldı/.test(h) && /2026-03-23 → 2026-12-09/.test(h), 'sınır uyarısı ve gerçek kapsanan aralık');
+ok(/M ≥ 2.5/.test(h), 'büyüklük eşiği yazılıyor');
+// 3) Parçalı sorgu
+h = ctx.f({ n: 20000, kaynak: 'USGS', bas: t('2020-01-01'), bit: t('2026-12-13'), magMin: '', sinir: 20000, sinirda: true, parcali: true, ilk: null, son: null });
+ok(/Parçalı sorguda/.test(h) && /USGS/.test(h), 'parçalı sorgu uyarısı');
+// 4) P30 metni: algoritmaya uygun açıklama ve aralığın kapsamı
+const pa = s.indexOf('/* P30-BASLA'), pb = s.indexOf('/* P30-BITIR */'); const blok = s.slice(pa, pb);
+ok(/yalnız sayım \(Poisson\) belirsizliğini/.test(blok) && /b değeri, Mc ve büyüklük belirsizliği bu aralığa dahil değildir/.test(blok), 'aralığın yalnız sayım belirsizliği olduğu açıklanıyor');
+ok(/son 365 günde kaydedilen ve kayıt tamlığı eşiğinin \(Mc\)/.test(blok), 'pencere ve Mc açıklaması');
+ok(!/değişim dikkate alınarak/.test(blok), 'algoritmaya uymayan "değişim" ifadesi yok');
+ok(/Deprem etkinliğinin düşük olması, deprem tehlikesinin düşük olduğu anlamına gelmez/.test(blok), 'temel ilke korunuyor');
+// 5) Varsayılan pencere 90 Gün korunuyor
+ok(/let hours\s*=\s*2160\b/.test(s) || /hours\s*=\s*2160/.test(s), 'varsayılan zaman penceresi 2160 saat (90 Gün)');
+console.log(hata ? `${hata} test KALDI` : 'Tüm testler GEÇTİ'); process.exit(hata ? 1 : 0);
