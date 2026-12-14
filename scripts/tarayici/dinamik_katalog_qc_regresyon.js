@@ -10,6 +10,9 @@
 //      K2b Doğal (kesilmemiş) katalog → Auto-Mc gösterilir, uyarı yok.
 //      K2c Elle Mc (2,5) girilince b hesaplanır, kesme uyarısı eklenir.
 //      K2d Tarihsel Katalog modunda kural uygulanmaz (davranış değişmez).
+//      K2e (v2) Gerçek EMSC Türkiye 2016 dağılımı (2,0 altında %1,2 sızıntı) uçtan uca → "belirlenemez".
+//      K2f (v2) Saf sınıflayıcı dkKesmeSinifla, gerçek katalog fikstürü (238 pencere: EMSC/USGS dinamik, statik
+//          tarihsel ve Marmara) üzerinde Python referans kuralıyla BİREBİR aynı karar (parite).
 //  K3  USGS 20.000 sınırına ulaşan parça yeniden bölünür: count servisi eskimiş (gerçeğin %60'ı) → plan 1 parça,
 //      sorgu 20.000 döner → yeniden bölünür; tüm 25.000 olay benzersiz gelir, anyCapped=false, nResplit ≥ 1.
 //  K4  USGS kaynak ajans ve olay türü korunur: parseGeoJSON net/sources/evtype alanlarını taşır; bilgi kutusu
@@ -109,6 +112,21 @@ function usgsYanit(url, sayac) {
   const k2d = await p.evaluate(([mags]) => { historicalMode = true; document.getElementById('regionMcOverride').value = ''; const ev = mags.map((m, i) => ({ mag: m, time: new Date(1.6e12 + i * 1e6) }));
     const s = computeRegionStatsLine(ev, 'time', false, null); historicalMode = false; return s; }, [kesik]);
   dogrula('K2d_tarihselde_kural_yok', /Auto-Mc/.test(k2d) && !/belirlenemez/.test(k2d), k2d.slice(0, 200));
+
+  // K2e — gerçek 2016 dağılımı (fikstürden), uçtan uca
+  const FX = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'fixtures', 'qc2_gercek_katalog_histogramlari.json'), 'utf8'));
+  const h16 = FX.find(f => f.id === 'EMSC dinamik|Türkiye|2016').h, m16 = [];
+  Object.entries(h16).forEach(([b, n]) => { for (let i = 0; i < n; i++) m16.push(+b / 10); });
+  emscGovde = emscText(m16); await hazirla('emsc', { limit: 20000 });
+  const k2e = await calistir('emsc');
+  dogrula('K2e_gercek_2016_sizintili_kesme', /Mc\/b: belirlenemez/.test(k2e.info) && /M 2\.0'de kesilmiş/.test(k2e.info) && !/Auto-Mc/.test(k2e.info), { N: k2e.N, info: k2e.info.slice(-300) });
+  // K2f — parite (saf fonksiyon)
+  const k2f = await p.evaluate(fx => { if (typeof dkKesmeSinifla !== 'function') return { yok: true };
+    const fark = []; let n = 0;
+    for (const f of fx) { const k = []; for (const [b, c] of Object.entries(f.h)) for (let i = 0; i < c; i++) k.push(+b);
+      const r = dkKesmeSinifla(k); const js = k.length < 50 ? null : !!r; n++; if (js !== f.beklenen) fark.push([f.id, js, f.beklenen]); }
+    return { n, fark: fark.slice(0, 5), nFark: fark.length }; }, FX);
+  dogrula('K2f_python_parite_238', !k2f.yok && k2f.n === FX.length && k2f.nFark === 0, k2f);
 
   // K3 — USGS yeniden bölme
   const k3 = await p.evaluate(() => fetchUsgsChunked(regionRect.getBounds(), new Date('2020-01-01T00:00:00Z'), new Date('2020-12-31T23:59:59Z'), { magMin: 0 })

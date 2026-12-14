@@ -10729,27 +10729,44 @@ function usgsKaynakQcSatiri(evs) {
     ` · olay türü: ${nDisi ? `<b style="color:#f59e0b">${nDisi} deprem dışı</b> (${disi.slice(0, 3).map(([k, n]) => `${esc(k)} ${n}`).join(', ')}) — süzülmedi` : 'tümü earthquake'}</span>`;
 }
 
-/* 2026-12-14 QC-2 (Rapor 4, dinamik katalog): katalog kesme sınırı tespiti.
-   Kural: N ≥ 50 ve en küçük 0,1 sınıfı = en kalabalık 0,1 sınıfı (MAXC) ise katalog o değerde kesilmiştir.
-   Doğal (kesilmemiş) bir katalogda en küçük büyüklükler tamlık eşiğinin altında kalır ve tepe sınıfında olmaz.
-   Gerekçe: EMSC Türkiye 2015–2022'de en küçük M her yıl 2,0 = tepe (Rapor 4, Bölüm 2). Yalnız canlı EMSC/USGS
-   bölge sorgusunda uygulanır; Tarihsel Katalog ve statik kaynakların davranışı değişmez. Sorguda "Min M"
-   girildiyse kesme kullanıcı süzgecidir; metin bunu belirtir. Dönüş: null | { m, n, N, kullanici } */
-function dkKesmeTespit(evs) {
-  if (historicalMode || !(regionSource === 'emsc' || regionSource === 'usgs')) return null;
-  const k = evs.map(e => Math.round(+e.mag * 10)).filter(Number.isFinite);
+/* 2026-12-14 QC-2 (Rapor 4, dinamik katalog): katalog kesme sınırı tespiti — sürüm 2 (PR #122 inceleme düzeltmesi).
+   Kural (N ≥ 50; büyüklükler 0,1 sınıflarına yuvarlanır; mod = en kalabalık sınıf, eşitlikte küçük olan):
+     (i)  basamak:  mod'un hemen altındaki İKİ sınıfın toplamı < KESME_R × mod sınıfı  (KESME_R = 0,10)
+     (ii) sızıntı:  mod'un altındaki tüm olaylar < KESME_S × N                         (KESME_S = 0,05)
+   İkisi birden sağlanırsa katalog mod değerinde kesilmiştir. Doğal (kesilmemiş) katalogda algılama eşiğinin
+   altında yumuşak bir düşüş olur; (i) ve (ii) sağlanmaz.
+   Neden eski kural (en küçük M = mod) değişti: kesmenin altında %0,3–1,8 "sızıntı" olay (başka katkıcı,
+   elle girilmiş olay) bulunan katalogları kaçırıyordu — EMSC Türkiye 2016 ve 2015–2022 çok yıllı sorgular.
+   İki sınıf kullanılır: 0,2 adımla raporlanan kataloglarda tek alt sınıf yapısal olarak boştur.
+   Eşiklerin gerekçesi (analysis/2026-12-14_dinamik_katalog_qc/QC2_ESIK_DOGRULAMA.md):
+     gerçek kataloglar (EMSC/USGS dinamik, statik tarihsel ve Marmara; 238 pencere): kesik 56/60 yakalandı,
+     kesik olmayan 0/18 ve USGS 0/45 yanlış alarm; simülasyon (r ∈ 0,02–0,30 × s ∈ 0,01–0,20 ızgarası):
+     r = 0,10 yanlış alarmı en çok %1,3'te tutar (N ≥ 300), r ≥ 0,20 ile %16'ya çıkar.
+   Yalnız canlı EMSC/USGS bölge sorgusunda; Tarihsel Katalog ve statik kaynaklarda davranış değişmez.
+   Dönüş: null | { m, n, N, kullanici, alt, oran } */
+const KESME_R = 0.10, KESME_S = 0.05;
+function dkKesmeSinifla(k) {   // saf fonksiyon: 0,1 sınıf indeksleri (Math.round(M*10)) → null | { mode, n, N, alt, oran }
   if (k.length < 50) return null;
   const h = new Map(); k.forEach(b => h.set(b, (h.get(b) || 0) + 1));
-  let lo = Infinity, mode = null, nm = -1;
-  for (const [b, n] of h) { if (b < lo) lo = b; if (n > nm || (n === nm && b < mode)) { nm = n; mode = b; } }
-  if (lo !== mode) return null;
+  let mode = null, nm = -1;
+  for (const [b, n] of h) if (n > nm || (n === nm && b < mode)) { nm = n; mode = b; }
+  const yakin = (h.get(mode - 1) || 0) + (h.get(mode - 2) || 0);
+  let alt = 0; for (const [b, n] of h) if (b < mode) alt += n;
+  if (!(yakin < KESME_R * nm && alt < KESME_S * k.length)) return null;
+  return { mode, n: nm, N: k.length, alt, oran: yakin / nm };
+}
+function dkKesmeTespit(evs) {
+  if (historicalMode || !(regionSource === 'emsc' || regionSource === 'usgs')) return null;
+  const r = dkKesmeSinifla(evs.map(e => Math.round(+e.mag * 10)).filter(Number.isFinite));
+  if (!r) return null;
   const mmRaw = document.getElementById('regionMagMin')?.value, mm = mmRaw !== '' && mmRaw != null ? parseFloat(mmRaw) : null;
-  return { m: lo / 10, n: nm, N: k.length, kullanici: mm != null && Number.isFinite(mm) && Math.abs(mm - lo / 10) < 0.051 };
+  return { m: r.mode / 10, n: r.n, N: r.N, alt: r.alt, oran: r.oran, kullanici: mm != null && Number.isFinite(mm) && Math.abs(mm - r.mode / 10) < 0.051 };
 }
 function dkKesmeMetni(c) {
+  const alt = c.alt ? ` Altında yalnız ${c.alt} olay (%${(100 * c.alt / c.N).toFixed(1)}) var.` : '';
   return c.kullanici
-    ? `Katalog M ${c.m.toFixed(1)}'de kesilmiş görünüyor: sorgudaki "Min M" süzgeci (en küçük büyüklük histogramın tepesiyle aynı, ${c.n}/${c.N} olay).`
-    : `Katalog M ${c.m.toFixed(1)}'de kesilmiş görünüyor: en küçük büyüklük histogramın tepesiyle aynı (${c.n}/${c.N} olay) — kaynak veri tabanı bu değerin altını vermiyor.`;
+    ? `Katalog M ${c.m.toFixed(1)}'de kesilmiş görünüyor: sorgudaki "Min M" süzgeci (histogram tepesi ${c.n}/${c.N} olay bu sınıfta, altında keskin basamak).${alt}`
+    : `Katalog M ${c.m.toFixed(1)}'de kesilmiş görünüyor: histogram tepesinin (${c.n}/${c.N} olay) altında keskin basamak — kaynak veri tabanı bu değerin altını (neredeyse) vermiyor.${alt}`;
 }
 
 // Kalıcı bilgi kutusunu (pencere/eşikler/bölge/Mc-b) son fetch'ten kalan
