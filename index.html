@@ -11275,16 +11275,23 @@ async function fetchUsgsChunked(bounds, s, endT, f) {
   const total = await usgsCount(usgsFilterQS(bounds, T0, T1, f));
   let nCountCalls = 1;
   const plan = [];
+  // 2026-12-14 QC-3 sınır düzeltmesi (PR #122 incelemesi): USGS starttime/endtime değerlerini SANİYEYE YUVARLAR
+  // (canlı sınama: bitiş = olay anı .613 ms → olay dışarıda; başlangıç = olay + 1 ms → olay içeride). Eski düzen
+  // [t0, mid] + [mid+1 ms, t1] bölme noktası .999 ms'ye düşerse o saniyeyi İKİ parçadan da düşürüyordu.
+  // Yeni düzen: bölme noktası m TAM SANİYE; parçalar [t0, m] ve [m, t1] — kapsayıcı bitiş ve saniye
+  // yuvarlamasıyla birleşimleri [t0, t1]'i boşluksuz örter; yalnız tam m.000 anındaki olaylar iki parçaya
+  // da girer ve eventid ile tekilleştirilir (byId). Bkz. analysis/2026-12-14_dinamik_katalog_qc/QC3_SINIR.md
+  const tamSaniyeOrta = (t0, t1) => Math.floor((t0 + (t1 - t0) / 2) / 1000) * 1000;
   async function split(t0, t1, c, out = plan) {   // out: QC-3 yeniden bölmede alt parça listesi
     if (c <= CHUNK_SAFE) { out.push({ t0, t1, count: c }); return; }
     if (t1 - t0 < 3600e3) throw new Error(`1 saatten kısa aralıkta ${c} olay — parçalanamıyor (${new Date(t0).toISOString()})`);
-    const mid = t0 + Math.floor((t1 - t0) / 2);
+    const mid = tamSaniyeOrta(t0, t1);
     setStatus(`USGS parçalı sorgu: aralıklar planlanıyor (${out.length} parça hazır)…`);
     const c1 = await usgsCount(usgsFilterQS(bounds, t0, mid, f));
-    const c2 = await usgsCount(usgsFilterQS(bounds, mid + 1, t1, f));
+    const c2 = await usgsCount(usgsFilterQS(bounds, mid, t1, f));
     nCountCalls += 2;
     await split(t0, mid, c1, out);
-    await split(mid + 1, t1, c2, out);
+    await split(mid, t1, c2, out);
   }
   await split(T0, T1, total);
   const toFetch = plan.filter(p => p.count > 0);
@@ -11305,10 +11312,10 @@ async function fetchUsgsChunked(bounds, s, endT, f) {
     // ve split() ile ≤ CHUNK_SAFE olana dek bölünür; alt parçalar kuyruğa eklenir, bu parçanın (kesik)
     // olayları KULLANILMAZ. 1 saatten kısa aralık bölünemezse eski davranış: işaretle (anyCapped → QC).
     if (c.capped && c.t1 - c.t0 >= 2 * 3600e3) {
-      const mid = c.t0 + Math.floor((c.t1 - c.t0) / 2);
-      const sub = [], cA = await usgsCount(usgsFilterQS(bounds, c.t0, mid, f)), cB = await usgsCount(usgsFilterQS(bounds, mid + 1, c.t1, f));
+      const mid = tamSaniyeOrta(c.t0, c.t1);   // sınır düzeltmesi: tam saniye, [t0, m] + [m, t1]
+      const sub = [], cA = await usgsCount(usgsFilterQS(bounds, c.t0, mid, f)), cB = await usgsCount(usgsFilterQS(bounds, mid, c.t1, f));
       nCountCalls += 2;
-      await split(c.t0, mid, Math.max(cA, 0), sub); await split(mid + 1, c.t1, Math.max(cB, 0), sub);
+      await split(c.t0, mid, Math.max(cA, 0), sub); await split(mid, c.t1, Math.max(cB, 0), sub);
       c.resplit = true; c.capped = false; c.parsed = 0; nResplit++;
       toFetch.splice(i + 1, 0, ...sub.filter(p => p.count > 0).map(p => ({ ...p, sub: true })));
       plan.push(...sub.map(p => ({ ...p, sub: true })));
