@@ -58,3 +58,30 @@ Ham çıktılar: `kabul_testi_dal.txt`, `kabul_testi_main_eski_davranis.txt`.
   orada Mc hesabı kapatılmadı.
 - QC-2 kesmeyi tüm sorgu dönemi için test eder; dönem içi (ör. yalnız 2015–2022) kesmeyi bulmak Mc(t) özelliğinin işidir.
 - QC-4 olayları süzmez; deprem dışı olaylar istatistiklere girmeye devam eder (yalnız sayıları gösterilir).
+
+
+---
+
+## Sürüm 2 — bağımsız inceleme düzeltmeleri (2026-12-14, commit 0952008 · 3605aba · 8af3816)
+
+İnceleme kararı "B — küçük düzeltmelerden sonra hazır" üzerine yapılan üç düzeltme. Hesap yöntemleri ve mevcut
+hesap sonuçları değişmedi (aşağıda regresyon). Ayrıntı: `QC2_ESIK_DOGRULAMA.md`, `QC3_SINIR.md`.
+
+| # | Düzeltme | Önce (d5ff074) | Sonra |
+| --- | --- | --- | --- |
+| 1 | QC-2 v2: basamak (alt iki sınıf < 0,10 × mod) + sızıntı (mod altı < 0,05 × N) | gerçek kesik pencere 48/60; EMSC 2016 kaçırılıyor (K2e KALDI) | 56/60, kesik olmayanda 0/18, USGS 0/45 yanlış alarm; K2e GEÇTİ; JS–Python paritesi 238/238 (K2f) |
+| 2 | QC-3 sınır: tam saniye bölme, [t0, m] + [m, t1] | .999 bölmede 50/50 olay kayıp, işaretsiz (U2) | kayıp 0; çiftler eventid ile atılıyor (U3: 20) |
+| 3 | QC-3 son sayım + sıfır toplam doğrulaması | sayım hep 0 → 30.000 olay sessizce yok (U7); alt aralık sayımı 0 → 10.080 sessiz kayıp (U8); uçtan uca 12.500 olay sessiz eksik (K5) | U7 açık hata; U8 ve K5 "EKSİK İNDİRME" + Mc/b hesaplanmaz |
+
+Kabul testi (`dinamik_katalog_qc_regresyon.js`, 14 denetim): d5ff074 11/14 → düzeltme 2 sonrası 13/14 →
+düzeltme 3 sonrası **14/14**. USGS sınır testi (`usgs_parcali_sinir_regresyon.js`, 9 senaryo): d5ff074 6/9 →
+düzeltme 2 sonrası 7/9 → düzeltme 3 sonrası **9/9**.
+
+Regresyon (ref = main 1102799, aday = 8af3816): fonksiyon metni — korunan 56 fonksiyonun hiçbiri değişmedi;
+ref–dal eşdeğerlik 214 hesap alanında 0 fark; P30/yerel b 105 nokta bayt bayt aynı (md5 62900521…); poster
+alanlarında 0 fark ve 7 PNG piksel piksel aynı; JS birim 20/20 (çıktılar main ile aynı), EMSC parçalı 8/8,
+P30 Python 30/30.
+
+Ayrı bulgu (düzeltilmedi, P30/Poisson'a dokunmamak için): kesilmiş sorguda (500/500) Bölge Analizi "Mc/b:
+hesaplanmadı" derken Zaman–Büyüklük paneli Mc = 2,5 ve b = 0,93 gösteriyor; gerçek 2016 kesmesinde Bölge Analizi
+"belirlenemez", G–R paneli Mc = 2,2 ve b = 1,03. Panelde kesilme/kesme uyarısı görünmüyor.
