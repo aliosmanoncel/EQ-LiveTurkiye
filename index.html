@@ -11274,6 +11274,13 @@ async function fetchUsgsChunked(bounds, s, endT, f) {
   setStatus('USGS parçalı sorgu: toplam olay sayısı sorgulanıyor…');
   const total = await usgsCount(usgsFilterQS(bounds, T0, T1, f));
   let nCountCalls = 1;
+  // 2026-12-14 QC-3 son sayım düzeltmesi (PR #122 incelemesi): sayım 0 ise bir doğrulama sorgusu (limit=1).
+  // Sorgu olay bulursa sayım servisi tutarsızdır → sessizce boş katalog kabul edilmez, hata verilir.
+  if (total === 0) {
+    const pr = await fetchTimeout(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson${usgsFilterQS(bounds, T0, T1, f)}&limit=1`, {}, 60000);
+    if (pr.ok && ((await pr.json()).features || []).length > 0)
+      throw new Error('USGS sayım servisi 0 döndürdü ama sorgu olay buldu — sayım tutarsız; eksik katalogla analiz yapılmadı. Daha sonra yeniden deneyin.');
+  }
   const plan = [];
   // 2026-12-14 QC-3 sınır düzeltmesi (PR #122 incelemesi): USGS starttime/endtime değerlerini SANİYEYE YUVARLAR
   // (canlı sınama: bitiş = olay anı .613 ms → olay dışarıda; başlangıç = olay + 1 ms → olay içeride). Eski düzen
@@ -11298,7 +11305,7 @@ async function fetchUsgsChunked(bounds, s, endT, f) {
   if (total > USGS_MAX && !confirm(`USGS parçalı sorgu\nN = ${total.toLocaleString('tr-TR')} olay, ${toFetch.length} parça indirilecek.\nDevam edilsin mi?`)) {
     setStatus('Parçalı sorgu iptal edildi.'); return null;
   }
-  const byId = new Map(); let nMerged = 0, anyCapped = false, nResplit = 0;
+  const byId = new Map(), hamId = new Set(); let nMerged = 0, anyCapped = false, nResplit = 0;   // hamId: son sayım için ayrıştırma öncesi benzersiz kimlikler
   for (let i = 0; i < toFetch.length; i++) {
     const c = toFetch[i];
     setStatus(`USGS parçalı sorgu: parça ${i + 1}/${toFetch.length} indiriliyor (${new Date(c.t0).toISOString().slice(0, 10)} → ${new Date(c.t1).toISOString().slice(0, 10)}, ~${c.count} olay)…`);
@@ -11322,13 +11329,23 @@ async function fetchUsgsChunked(bounds, s, endT, f) {
       continue;
     }
     if (c.capped) anyCapped = true;
+    (js.features || []).forEach(ft => hamId.add(ft.id || `${ft.properties && ft.properties.time}|${ft.geometry && ft.geometry.coordinates}`));
     const evs = parseGeoJSON(js);
     c.parsed = evs.length; nMerged += evs.length;
     evs.forEach(e => { const k = e.eid || `${+e.time}|${e.lat}|${e.lon}|${e.mag}`; if (!byId.has(k)) byId.set(k, e); });
   }
   const events = [...byId.values()].sort((a, b) => a.time - b.time);
   plan.sort((a, b) => a.t0 - b.t0 || (a.sub ? 1 : 0) - (b.sub ? 1 : 0));
-  const info = { t0: T0, t1: T1, total, plan, nChunks: toFetch.length - nResplit, nResplit, nCountCalls, nMerged, nUnique: events.length,
+  // 2026-12-14 QC-3 son sayım: tüm aralık indirme sonunda yeniden sayılır; indirilen benzersiz ham olay sayısı
+  // bundan AZSA katalog eksiktir (ör. bir alt aralığın sayımı hatalı 0 döndü ve atlandı) → eksik + anyCapped
+  // (QC-1 Mc/b'yi engeller). Fazlası (indirme sırasında eklenen olaylar) bilgi olarak gösterilir. Sayım
+  // alınamazsa (ağ hatası) katalog doğrulanamamış sayılır → yine eksik işaretlenir; sessiz kabul yoktur.
+  let totalEnd = null, eksik = null;
+  try { setStatus('USGS parçalı sorgu: son sayım…'); totalEnd = await usgsCount(usgsFilterQS(bounds, T0, T1, f)); nCountCalls++; }
+  catch (e) { eksik = { neden: 'son sayım alınamadı', alinan: hamId.size }; }
+  if (totalEnd != null && hamId.size < totalEnd) eksik = { neden: 'indirilen < son sayım', beklenen: totalEnd, alinan: hamId.size, fark: totalEnd - hamId.size };
+  if (eksik) anyCapped = true;
+  const info = { t0: T0, t1: T1, total, totalEnd, eksik, nHam: hamId.size, plan, nChunks: toFetch.length - nResplit, nResplit, nCountCalls, nMerged, nUnique: events.length,
                  tFirst: events.length ? +events[0].time : null, tLast: events.length ? +events[events.length - 1].time : null, anyCapped };
   return { events, info };
 }
@@ -11381,13 +11398,15 @@ function renderChunkLog() {
   el.style.display = 'block';
   el.innerHTML = `<b style="color:#cbd5e1">USGS parçalı sorgu</b><br>${d(c.t0)} → ${d(c.t1)}` +
     `<br>Toplam N (count): <b>${c.total.toLocaleString('tr-TR')}</b>` +
+    (c.totalEnd != null ? ` → son sayım <b>${c.totalEnd.toLocaleString('tr-TR')}</b> · indirilen ham ${(c.nHam ?? 0).toLocaleString('tr-TR')}` : '') +
+    (c.eksik ? `<div style="color:#f87171">🔴 EKSİK İNDİRME: ${c.eksik.neden}${c.eksik.fark ? ` (${c.eksik.fark.toLocaleString('tr-TR')} olay eksik)` : ''} — Mc/b hesaplanmaz; yeniden sorgulayın.</div>` : '') +
     `<br>Parça sayısı: <b>${c.nChunks}</b> <span style="color:#666">(${c.nCountCalls} count sorgusu)</span>` +
     `<br>Birleştirilmiş N: ${c.nMerged.toLocaleString('tr-TR')}` +
     `<br>Benzersiz eventID: <b>${c.nUnique.toLocaleString('tr-TR')}</b>` +
     (c.nMerged !== c.nUnique ? ` <span style="color:#f59e0b">(${c.nMerged - c.nUnique} tekrar atıldı)</span>` : '') +
     `<br>Gerçek katalog başlangıcı: ${d(c.tFirst)}<br>Gerçek katalog bitişi: ${d(c.tLast)}` +
     (c.nResplit ? `<br><span style="color:#9ab0c5">↯ ${c.nResplit} parça 20.000'e ulaştı ve yeniden bölündü (kesik olayları kullanılmadı)</span>` : '') +
-    (c.anyCapped ? `<div style="color:#f87171">🔴 Bir parça yine 20.000 kayda ulaştı — o aralık eksik olabilir (query-limit QC etkin).</div>` : '') +
+    (c.anyCapped && !c.eksik ? `<div style="color:#f87171">🔴 Bir parça yine 20.000 kayda ulaştı — o aralık eksik olabilir (query-limit QC etkin).</div>` : '') +
     `<details style="margin-top:3px"><summary style="cursor:pointer;color:#888">Parça günlüğü</summary>` +
     c.plan.map((p, i) => `${i + 1}. ${dt(p.t0)} → ${dt(p.t1)} · count ${p.count}` + (p.resplit ? ` · indirilen ${p.raw} ↯ yeniden bölündü` : p.raw !== undefined ? ` · indirilen ${p.raw}${p.capped ? ' 🔴' : ''} · ayrıştırılan ${p.parsed}` : (p.count === 0 ? ' · boş, indirilmedi' : ''))).join('<br>') +
     `</details>`;
@@ -11642,7 +11661,7 @@ async function fetchRegionEventsLive(bounds, provider) {
     } else if (chunked) {
       const ci = chunked.info, d = t => t ? new Date(t).toISOString().slice(0, 10) : '—';
       setStatus(`Bölgede ${shapeLabel} deprem — USGS parçalı sorgu: ${ci.nChunks} parça, ${ci.nUnique} benzersiz olay, katalog ${d(ci.tFirst)} → ${d(ci.tLast)}` +
-        (ci.anyCapped ? ' — 🔴 bir parça 20.000 sınırına ulaştı' : '') + sampleNote, ci.anyCapped);
+        (ci.eksik ? ` — 🔴 EKSİK İNDİRME (${ci.eksik.neden}${ci.eksik.fark ? `, ${ci.eksik.fark} olay` : ''})` : ci.anyCapped ? ' — 🔴 bir parça 20.000 sınırına ulaştı' : '') + sampleNote, ci.anyCapped);
     }
     renderRegionInfo();
     if (tmAnyOpen()) renderTimeMag(regionEvents); // panel açıksa bölge verisiyle anında güncelle

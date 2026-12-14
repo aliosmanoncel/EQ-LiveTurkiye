@@ -17,6 +17,8 @@
 //      sorgu 20.000 döner → yeniden bölünür; tüm 25.000 olay benzersiz gelir, anyCapped=false, nResplit ≥ 1.
 //  K4  USGS kaynak ajans ve olay türü korunur: parseGeoJSON net/sources/evtype alanlarını taşır; bilgi kutusu
 //      "USGS kaynak ağ" ve "deprem dışı" sayısını gösterir; olaylar süzülmez (N aynı).
+//  K5  (düzeltme 3) Son sayım: bir alt aralığın sayımı hatalı 0 dönerse eksik indirme sessizce kabul edilmez —
+//      parça günlüğünde "EKSİK İNDİRME", bilgi kutusunda "Mc/b: hesaplanmadı" (QC-1 zinciri, uçtan uca).
 //  E   Sayfa hatası yok.
 // Ortam: LB (leaflet paketleri), PORT (yerel sunucu), BEKLENEN=yeni|eski (eski: main davranışını belgelemek için,
 //        çıkış kodu her zaman 0, sonuçlar yazdırılır).
@@ -46,11 +48,12 @@ const emscText = mags => '#EventID|Time|Latitude|Longitude|Depth/km|Author|Catal
 const NUS = 25000, usTimes = Array.from({ length: NUS }, (_, i) => T0 + Math.floor((i + 0.5) * (T1 - T0) / NUS));
 const usMags = grMags(NUS, 2.5, 1.0, 7);
 const usNet = i => (i % 10 === 0 ? 'ak' : 'us'), usType = i => (i % 97 === 0 ? 'quarry blast' : 'earthquake');
+let sayimOran = 0.6, sifirAralik = null;   // K5 için: doğru sayım + bir alt aralıkta hatalı 0
 function usgsYanit(url, sayac) {
   const u = new URL(url), q = u.searchParams;
   const t0 = Date.parse(q.get('starttime') + (/Z$/.test(q.get('starttime')) ? '' : 'Z')), t1 = Date.parse(q.get('endtime') + (/Z$/.test(q.get('endtime')) ? '' : 'Z'));
   const idx = []; for (let i = 0; i < NUS; i++) if (usTimes[i] >= t0 && usTimes[i] <= t1) idx.push(i);
-  if (/\/count/.test(u.pathname)) { sayac.count++; return { count: Math.round(idx.length * 0.6) }; }
+  if (/\/count/.test(u.pathname)) { sayac.count++; if (sifirAralik && t0 >= sifirAralik[0] && t1 <= sifirAralik[1]) return { count: 0 }; return { count: Math.round(idx.length * sayimOran) }; }
   sayac.query++;
   const lim = +(q.get('limit') || 20000), sec = idx.slice(0, lim);
   return { type: 'FeatureCollection', features: sec.map(i => ({ type: 'Feature', id: `us${i}`,
@@ -147,6 +150,15 @@ function usgsYanit(url, sayac) {
       info: document.getElementById('regionInfo').textContent })); });
   dogrula('K4a_parse_alanlari', k4.net === 'ak' && k4.sources === ',ak,us,' && k4.evtype === 'quarry blast', k4);
   dogrula('K4b_bilgi_kutusu_ve_suzme_yok', /USGS kaynak ağ: us %\d+ · ak %\d+/.test(k4b.info) && new RegExp(`${k4b.nDisi} deprem dışı`).test(k4b.info) && k4b.nDisi > 0, { N: k4b.N, nDisi: k4b.nDisi, info: k4b.info.slice(-400) });
+
+  // K5 — son sayım ve eksik indirme (uçtan uca)
+  sayimOran = 1; sifirAralik = [Date.parse('2020-06-30T00:00:00Z'), Date.parse('2021-01-01T00:00:00Z')];   // ikinci yarının parçası (plan ~2 Temmuz'da böler)
+  await hazirla('usgs', { limit: 20000, parcali: true });
+  const k5 = await p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'usgs').then(() => ({ capped: regionCapped,
+    info: document.getElementById('regionInfo').textContent, log: (document.getElementById('regionChunkLog') || {}).textContent || '',
+    eksik: regionChunkInfo && regionChunkInfo.eksik })).catch(e => ({ hata: String(e) })));
+  sayimOran = 0.6; sifirAralik = null;
+  dogrula('K5_eksik_indirme_sessiz_kabul_yok', k5.capped === true && !!k5.eksik && /EKSİK İNDİRME/.test(k5.log) && /Mc\/b: hesaplanmadı/.test(k5.info) && !/Auto-Mc/.test(k5.info), { eksik: k5.eksik, hata: k5.hata, info: (k5.info || '').slice(-200), log: (k5.log || '').slice(0, 300) });
 
   dogrula('E_sayfa_hatasi_yok', errs.length === 0, errs);
   await b.close();
