@@ -2253,7 +2253,11 @@ function parseGeoJSON(data) {
     // eid (2026-09-27): USGS eventid — parçalı sorguda tekilleştirme için.
     // ('id' yerine 'eid': GK74 2026-09-28'den beri kimlik eşleştirmesi
     // kullanmıyor, olaylar üzerinde hesaplanıyor; alan adı geriye uyum için.)
-    return { eid: f.id || null, lat, lon, dep:depNum(dep), mag:parseFloat(p.mag||0), mtype:(p.magType||'').trim(), place:p.place||p.flynn_region||'', time:new Date(p.time||Date.now()) };
+    // net/sources/evtype (2026-12-14 QC-4, Rapor 4): kaynak ajans (USGS 'net': olayı yayınlayan ağ; 'sources':
+    // katkı veren ağlar) ve olay türü ('type': earthquake, quarry blast, explosion…) korunur. Olaylar SÜZÜLMEZ;
+    // bölge bilgi kutusu dağılımı ve deprem dışı olay sayısını gösterir.
+    return { eid: f.id || null, lat, lon, dep:depNum(dep), mag:parseFloat(p.mag||0), mtype:(p.magType||'').trim(), place:p.place||p.flynn_region||'', time:new Date(p.time||Date.now()),
+             net: p.net || null, sources: p.sources || null, evtype: p.type || null };
   }).filter(e=>!isNaN(e.mag)&&e.mag>0);
 }
 
@@ -10669,7 +10673,15 @@ function computeRegionStatsLine(evs, orderby, capped, areaKm2) {
   if (orderby === 'magnitude') {
     return `Mc/b: hesaplanmadı — "En büyük" sıralamasında örneklem yanlı (Mc'yi elle girmek bunu düzeltmez; "En yeni" sıralamasına geçin)`;
   }
+  // 2026-12-14 QC-1 (Rapor 4): eksik/kesilmiş katalogda Mc/b HİÇ hesaplanmaz (önceden "düşük olabilir"
+  // uyarısıyla hesaplanıyordu). capped: tek sorgu limite takıldı ya da parçalı sorguda bir parça
+  // 20.000'e ulaştı / EMSC parçalı sorgu eksik. Hesap yöntemi (computeMc, computeBvalue) değişmedi.
+  if (capped) return `Mc/b: <b>hesaplanmadı</b> <span style="color:#f87171">— katalog eksik/kesilmiş (sorgu limiti ya da parça sınırı). Kesilmiş örneklemde Mc ve b yanlıdır; "Parçalı" sorguyu açın ya da aralığı daraltın.</span>`;
   if (evs.length < 10) return `Mc/b: N=${evs.length} (min. 10 olay gerekir)`;
+  // 2026-12-14 QC-2 (Rapor 4): katalog kesme sınırı. Yalnız canlı EMSC/USGS bölge sorgusunda.
+  // En küçük büyüklük histogramın tepesiyle (MAXC) aynıysa katalog o değerde kesilmiştir;
+  // otomatik Mc ağın tamlık eşiği değil kesme eşiği olur → otomatik Mc gösterilmez.
+  const kesme = dkKesmeTespit(evs);
 
   const magsG = bGridVals(evs.map(e => e.mag), 0, 0.1), mags = magsG.vals;   // 2026-10-25: karma çözünürlükte ortak 0,1 sınıfı (RAPOR §16)
   const overrideRaw = document.getElementById('regionMcOverride').value;
@@ -10680,6 +10692,7 @@ function computeRegionStatsLine(evs, orderby, capped, areaKm2) {
     Mc = override;
     mcLabel = `Selected-Mc = <b>${Mc.toFixed(1)}</b> (elle)`;
   } else {
+    if (kesme) return `Mc/b: <b>belirlenemez</b> <span style="color:#f87171">— ${dkKesmeMetni(kesme)} Bu durumda bulunacak Mc ağın tamlık eşiği değil kesme eşiğidir. b için Mc'yi kesmenin üstünde elle girebilirsiniz.</span>`;
     Mc = computeMc(evs);
     if (Mc === null) return `Mc/b: hesaplanamadı (N=${evs.length})`;
     mcLabel = `Auto-Mc = <b>${Mc.toFixed(1)}</b> (Maximum Curvature)`;
@@ -10699,8 +10712,61 @@ function computeRegionStatsLine(evs, orderby, capped, areaKm2) {
       line += ` · Aktivite Yoğunluğu = <b>${density.toFixed(2)}</b>/10⁶km²/yıl <span style="color:#888" title="${POIS_CI_AD}; artçı kümelenmesi ve zamansal bağımlılık dahil değildir">[${(ci[0] * f6).toFixed(2)}–${(ci[1] * f6).toFixed(2)}, ${POIS_CI_AD}]</span> · A = ${Math.round(areaKm2).toLocaleString('tr-TR')} km² <span style="color:#888">(${AREA_METHOD_AD[AREA_METHOD]})</span>`;
     }
   }
-  if (capped) line += ` <span style="color:#f59e0b">⚠ limite takıldı, Mc/b düşük olabilir</span>`;
+  if (kesme) line += ` <span style="color:#f59e0b">⚠ ${dkKesmeMetni(kesme)} Elle girilen Mc kesmenin üstünde olmalı.</span>`;
   return line;
+}
+
+/* 2026-12-14 QC-4 (Rapor 4): USGS bölge sorgusunda kaynak ajans (net) ve olay türü (type) özeti.
+   Bilgi amaçlıdır; olay listesi ve tüm hesaplar değişmez. */
+function usgsKaynakQcSatiri(evs) {
+  if (historicalMode || regionSource !== 'usgs' || !evs || !evs.length) return '';
+  const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const say = k => { const m = new Map(); evs.forEach(e => { const v = e[k] || '?'; m.set(v, (m.get(v) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]); };
+  const N = evs.length, pc = n => (100 * n / N).toFixed(n * 1000 < N ? 1 : 0);
+  const nets = say('net'), tur = say('evtype'), disi = tur.filter(([t]) => t !== 'earthquake');
+  const nDisi = disi.reduce((a, [, n]) => a + n, 0);
+  return `<br><span style="color:#9ab0c5" title="USGS GeoJSON 'net' (olayı yayınlayan ağ) ve 'type' alanları; olaylar süzülmedi">USGS kaynak ağ: ${nets.slice(0, 4).map(([k, n]) => `${esc(k)} %${pc(n)}`).join(' · ')}${nets.length > 4 ? ` · +${nets.length - 4}` : ''}` +
+    ` · olay türü: ${nDisi ? `<b style="color:#f59e0b">${nDisi} deprem dışı</b> (${disi.slice(0, 3).map(([k, n]) => `${esc(k)} ${n}`).join(', ')}) — süzülmedi` : 'tümü earthquake'}</span>`;
+}
+
+/* 2026-12-14 QC-2 (Rapor 4, dinamik katalog): katalog kesme sınırı tespiti — sürüm 2 (PR #122 inceleme düzeltmesi).
+   Kural (N ≥ 50; büyüklükler 0,1 sınıflarına yuvarlanır; mod = en kalabalık sınıf, eşitlikte küçük olan):
+     (i)  basamak:  mod'un hemen altındaki İKİ sınıfın toplamı < KESME_R × mod sınıfı  (KESME_R = 0,10)
+     (ii) sızıntı:  mod'un altındaki tüm olaylar < KESME_S × N                         (KESME_S = 0,05)
+   İkisi birden sağlanırsa katalog mod değerinde kesilmiştir. Doğal (kesilmemiş) katalogda algılama eşiğinin
+   altında yumuşak bir düşüş olur; (i) ve (ii) sağlanmaz.
+   Neden eski kural (en küçük M = mod) değişti: kesmenin altında %0,3–1,8 "sızıntı" olay (başka katkıcı,
+   elle girilmiş olay) bulunan katalogları kaçırıyordu — EMSC Türkiye 2016 ve 2015–2022 çok yıllı sorgular.
+   İki sınıf kullanılır: 0,2 adımla raporlanan kataloglarda tek alt sınıf yapısal olarak boştur.
+   Eşiklerin gerekçesi (analysis/2026-12-14_dinamik_katalog_qc/QC2_ESIK_DOGRULAMA.md):
+     gerçek kataloglar (EMSC/USGS dinamik, statik tarihsel ve Marmara; 238 pencere): kesik 56/60 yakalandı,
+     kesik olmayan 0/18 ve USGS 0/45 yanlış alarm; simülasyon (r ∈ 0,02–0,30 × s ∈ 0,01–0,20 ızgarası):
+     r = 0,10 yanlış alarmı en çok %1,3'te tutar (N ≥ 300), r ≥ 0,20 ile %16'ya çıkar.
+   Yalnız canlı EMSC/USGS bölge sorgusunda; Tarihsel Katalog ve statik kaynaklarda davranış değişmez.
+   Dönüş: null | { m, n, N, kullanici, alt, oran } */
+const KESME_R = 0.10, KESME_S = 0.05;
+function dkKesmeSinifla(k) {   // saf fonksiyon: 0,1 sınıf indeksleri (Math.round(M*10)) → null | { mode, n, N, alt, oran }
+  if (k.length < 50) return null;
+  const h = new Map(); k.forEach(b => h.set(b, (h.get(b) || 0) + 1));
+  let mode = null, nm = -1;
+  for (const [b, n] of h) if (n > nm || (n === nm && b < mode)) { nm = n; mode = b; }
+  const yakin = (h.get(mode - 1) || 0) + (h.get(mode - 2) || 0);
+  let alt = 0; for (const [b, n] of h) if (b < mode) alt += n;
+  if (!(yakin < KESME_R * nm && alt < KESME_S * k.length)) return null;
+  return { mode, n: nm, N: k.length, alt, oran: yakin / nm };
+}
+function dkKesmeTespit(evs) {
+  if (historicalMode || !(regionSource === 'emsc' || regionSource === 'usgs')) return null;
+  const r = dkKesmeSinifla(evs.map(e => Math.round(+e.mag * 10)).filter(Number.isFinite));
+  if (!r) return null;
+  const mmRaw = document.getElementById('regionMagMin')?.value, mm = mmRaw !== '' && mmRaw != null ? parseFloat(mmRaw) : null;
+  return { m: r.mode / 10, n: r.n, N: r.N, alt: r.alt, oran: r.oran, kullanici: mm != null && Number.isFinite(mm) && Math.abs(mm - r.mode / 10) < 0.051 };
+}
+function dkKesmeMetni(c) {
+  const alt = c.alt ? ` Altında yalnız ${c.alt} olay (%${(100 * c.alt / c.N).toFixed(1)}) var.` : '';
+  return c.kullanici
+    ? `Katalog M ${c.m.toFixed(1)}'de kesilmiş görünüyor: sorgudaki "Min M" süzgeci (histogram tepesi ${c.n}/${c.N} olay bu sınıfta, altında keskin basamak).${alt}`
+    : `Katalog M ${c.m.toFixed(1)}'de kesilmiş görünüyor: histogram tepesinin (${c.n}/${c.N} olay) altında keskin basamak — kaynak veri tabanı bu değerin altını (neredeyse) vermiyor.${alt}`;
 }
 
 // Kalıcı bilgi kutusunu (pencere/eşikler/bölge/Mc-b) son fetch'ten kalan
@@ -10805,6 +10871,7 @@ function renderRegionInfo() {
     line += `<br><span style="color:#38bdf8">📊 Analiz kataloğu: <b>${catLabel(c)}</b>, N = <b>${statsEvs.length.toLocaleString('tr-TR')}</b>${c.method !== 'none' ? ` (ham ${regionEvents.length.toLocaleString('tr-TR')})` : ''}</span>` +
       (c.note ? `<br><span style="color:#fbbf24">⚠ ${c.note}</span>` : ''); }
   line += dkOzetSatiri(regionEvents);   // 2.0.0-aday derinlik kalite özeti (yalnız Tarihsel Katalog)
+  line += usgsKaynakQcSatiri(regionEvents);   // 2026-12-14 QC-4: USGS kaynak ajans / olay türü (yalnız USGS)
   line += `<br>${computeRegionStatsLine(statsEvs, regionOrderUsed, regionCapped, regAreaKm2)}`;
   info.innerHTML = line;
   syncDeclusterBtn();
@@ -11207,24 +11274,38 @@ async function fetchUsgsChunked(bounds, s, endT, f) {
   setStatus('USGS parçalı sorgu: toplam olay sayısı sorgulanıyor…');
   const total = await usgsCount(usgsFilterQS(bounds, T0, T1, f));
   let nCountCalls = 1;
+  // 2026-12-14 QC-3 son sayım düzeltmesi (PR #122 incelemesi): sayım 0 ise bir doğrulama sorgusu (limit=1).
+  // Sorgu olay bulursa sayım servisi tutarsızdır → sessizce boş katalog kabul edilmez, hata verilir.
+  if (total === 0) {
+    const pr = await fetchTimeout(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson${usgsFilterQS(bounds, T0, T1, f)}&limit=1`, {}, 60000);
+    if (pr.ok && ((await pr.json()).features || []).length > 0)
+      throw new Error('USGS sayım servisi 0 döndürdü ama sorgu olay buldu — sayım tutarsız; eksik katalogla analiz yapılmadı. Daha sonra yeniden deneyin.');
+  }
   const plan = [];
-  async function split(t0, t1, c) {
-    if (c <= CHUNK_SAFE) { plan.push({ t0, t1, count: c }); return; }
+  // 2026-12-14 QC-3 sınır düzeltmesi (PR #122 incelemesi): USGS starttime/endtime değerlerini SANİYEYE YUVARLAR
+  // (canlı sınama: bitiş = olay anı .613 ms → olay dışarıda; başlangıç = olay + 1 ms → olay içeride). Eski düzen
+  // [t0, mid] + [mid+1 ms, t1] bölme noktası .999 ms'ye düşerse o saniyeyi İKİ parçadan da düşürüyordu.
+  // Yeni düzen: bölme noktası m TAM SANİYE; parçalar [t0, m] ve [m, t1] — kapsayıcı bitiş ve saniye
+  // yuvarlamasıyla birleşimleri [t0, t1]'i boşluksuz örter; yalnız tam m.000 anındaki olaylar iki parçaya
+  // da girer ve eventid ile tekilleştirilir (byId). Bkz. analysis/2026-12-14_dinamik_katalog_qc/QC3_SINIR.md
+  const tamSaniyeOrta = (t0, t1) => Math.floor((t0 + (t1 - t0) / 2) / 1000) * 1000;
+  async function split(t0, t1, c, out = plan) {   // out: QC-3 yeniden bölmede alt parça listesi
+    if (c <= CHUNK_SAFE) { out.push({ t0, t1, count: c }); return; }
     if (t1 - t0 < 3600e3) throw new Error(`1 saatten kısa aralıkta ${c} olay — parçalanamıyor (${new Date(t0).toISOString()})`);
-    const mid = t0 + Math.floor((t1 - t0) / 2);
-    setStatus(`USGS parçalı sorgu: aralıklar planlanıyor (${plan.length} parça hazır)…`);
+    const mid = tamSaniyeOrta(t0, t1);
+    setStatus(`USGS parçalı sorgu: aralıklar planlanıyor (${out.length} parça hazır)…`);
     const c1 = await usgsCount(usgsFilterQS(bounds, t0, mid, f));
-    const c2 = await usgsCount(usgsFilterQS(bounds, mid + 1, t1, f));
+    const c2 = await usgsCount(usgsFilterQS(bounds, mid, t1, f));
     nCountCalls += 2;
-    await split(t0, mid, c1);
-    await split(mid + 1, t1, c2);
+    await split(t0, mid, c1, out);
+    await split(mid, t1, c2, out);
   }
   await split(T0, T1, total);
   const toFetch = plan.filter(p => p.count > 0);
   if (total > USGS_MAX && !confirm(`USGS parçalı sorgu\nN = ${total.toLocaleString('tr-TR')} olay, ${toFetch.length} parça indirilecek.\nDevam edilsin mi?`)) {
     setStatus('Parçalı sorgu iptal edildi.'); return null;
   }
-  const byId = new Map(); let nMerged = 0, anyCapped = false;
+  const byId = new Map(), hamId = new Set(); let nMerged = 0, anyCapped = false, nResplit = 0;   // hamId: son sayım için ayrıştırma öncesi benzersiz kimlikler
   for (let i = 0; i < toFetch.length; i++) {
     const c = toFetch[i];
     setStatus(`USGS parçalı sorgu: parça ${i + 1}/${toFetch.length} indiriliyor (${new Date(c.t0).toISOString().slice(0, 10)} → ${new Date(c.t1).toISOString().slice(0, 10)}, ~${c.count} olay)…`);
@@ -11233,13 +11314,38 @@ async function fetchUsgsChunked(bounds, s, endT, f) {
     const js = await res.json();
     c.raw = (js.features || []).length;
     c.capped = c.raw >= USGS_MAX;
+    // 2026-12-14 QC-3 (Rapor 4): 20.000'e ulaşan parça artık yalnız işaretlenmez, EMSC modülündeki gibi
+    // YENİDEN BÖLÜNÜR (sayım plandan sonra artmış olabilir). Parça ikiye ayrılır, her yarı yeniden sayılır
+    // ve split() ile ≤ CHUNK_SAFE olana dek bölünür; alt parçalar kuyruğa eklenir, bu parçanın (kesik)
+    // olayları KULLANILMAZ. 1 saatten kısa aralık bölünemezse eski davranış: işaretle (anyCapped → QC).
+    if (c.capped && c.t1 - c.t0 >= 2 * 3600e3) {
+      const mid = tamSaniyeOrta(c.t0, c.t1);   // sınır düzeltmesi: tam saniye, [t0, m] + [m, t1]
+      const sub = [], cA = await usgsCount(usgsFilterQS(bounds, c.t0, mid, f)), cB = await usgsCount(usgsFilterQS(bounds, mid, c.t1, f));
+      nCountCalls += 2;
+      await split(c.t0, mid, Math.max(cA, 0), sub); await split(mid, c.t1, Math.max(cB, 0), sub);
+      c.resplit = true; c.capped = false; c.parsed = 0; nResplit++;
+      toFetch.splice(i + 1, 0, ...sub.filter(p => p.count > 0).map(p => ({ ...p, sub: true })));
+      plan.push(...sub.map(p => ({ ...p, sub: true })));
+      continue;
+    }
     if (c.capped) anyCapped = true;
+    (js.features || []).forEach(ft => hamId.add(ft.id || `${ft.properties && ft.properties.time}|${ft.geometry && ft.geometry.coordinates}`));
     const evs = parseGeoJSON(js);
     c.parsed = evs.length; nMerged += evs.length;
     evs.forEach(e => { const k = e.eid || `${+e.time}|${e.lat}|${e.lon}|${e.mag}`; if (!byId.has(k)) byId.set(k, e); });
   }
   const events = [...byId.values()].sort((a, b) => a.time - b.time);
-  const info = { t0: T0, t1: T1, total, plan, nChunks: toFetch.length, nCountCalls, nMerged, nUnique: events.length,
+  plan.sort((a, b) => a.t0 - b.t0 || (a.sub ? 1 : 0) - (b.sub ? 1 : 0));
+  // 2026-12-14 QC-3 son sayım: tüm aralık indirme sonunda yeniden sayılır; indirilen benzersiz ham olay sayısı
+  // bundan AZSA katalog eksiktir (ör. bir alt aralığın sayımı hatalı 0 döndü ve atlandı) → eksik + anyCapped
+  // (QC-1 Mc/b'yi engeller). Fazlası (indirme sırasında eklenen olaylar) bilgi olarak gösterilir. Sayım
+  // alınamazsa (ağ hatası) katalog doğrulanamamış sayılır → yine eksik işaretlenir; sessiz kabul yoktur.
+  let totalEnd = null, eksik = null;
+  try { setStatus('USGS parçalı sorgu: son sayım…'); totalEnd = await usgsCount(usgsFilterQS(bounds, T0, T1, f)); nCountCalls++; }
+  catch (e) { eksik = { neden: 'son sayım alınamadı', alinan: hamId.size }; }
+  if (totalEnd != null && hamId.size < totalEnd) eksik = { neden: 'indirilen < son sayım', beklenen: totalEnd, alinan: hamId.size, fark: totalEnd - hamId.size };
+  if (eksik) anyCapped = true;
+  const info = { t0: T0, t1: T1, total, totalEnd, eksik, nHam: hamId.size, plan, nChunks: toFetch.length - nResplit, nResplit, nCountCalls, nMerged, nUnique: events.length,
                  tFirst: events.length ? +events[0].time : null, tLast: events.length ? +events[events.length - 1].time : null, anyCapped };
   return { events, info };
 }
@@ -11292,14 +11398,17 @@ function renderChunkLog() {
   el.style.display = 'block';
   el.innerHTML = `<b style="color:#cbd5e1">USGS parçalı sorgu</b><br>${d(c.t0)} → ${d(c.t1)}` +
     `<br>Toplam N (count): <b>${c.total.toLocaleString('tr-TR')}</b>` +
+    (c.totalEnd != null ? ` → son sayım <b>${c.totalEnd.toLocaleString('tr-TR')}</b> · indirilen ham ${(c.nHam ?? 0).toLocaleString('tr-TR')}` : '') +
+    (c.eksik ? `<div style="color:#f87171">🔴 EKSİK İNDİRME: ${c.eksik.neden}${c.eksik.fark ? ` (${c.eksik.fark.toLocaleString('tr-TR')} olay eksik)` : ''} — Mc/b hesaplanmaz; yeniden sorgulayın.</div>` : '') +
     `<br>Parça sayısı: <b>${c.nChunks}</b> <span style="color:#666">(${c.nCountCalls} count sorgusu)</span>` +
     `<br>Birleştirilmiş N: ${c.nMerged.toLocaleString('tr-TR')}` +
     `<br>Benzersiz eventID: <b>${c.nUnique.toLocaleString('tr-TR')}</b>` +
     (c.nMerged !== c.nUnique ? ` <span style="color:#f59e0b">(${c.nMerged - c.nUnique} tekrar atıldı)</span>` : '') +
     `<br>Gerçek katalog başlangıcı: ${d(c.tFirst)}<br>Gerçek katalog bitişi: ${d(c.tLast)}` +
-    (c.anyCapped ? `<div style="color:#f87171">🔴 Bir parça yine 20.000 kayda ulaştı — o aralık eksik olabilir (query-limit QC etkin).</div>` : '') +
+    (c.nResplit ? `<br><span style="color:#9ab0c5">↯ ${c.nResplit} parça 20.000'e ulaştı ve yeniden bölündü (kesik olayları kullanılmadı)</span>` : '') +
+    (c.anyCapped && !c.eksik ? `<div style="color:#f87171">🔴 Bir parça yine 20.000 kayda ulaştı — o aralık eksik olabilir (query-limit QC etkin).</div>` : '') +
     `<details style="margin-top:3px"><summary style="cursor:pointer;color:#888">Parça günlüğü</summary>` +
-    c.plan.map((p, i) => `${i + 1}. ${dt(p.t0)} → ${dt(p.t1)} · count ${p.count}` + (p.raw !== undefined ? ` · indirilen ${p.raw}${p.capped ? ' 🔴' : ''} · ayrıştırılan ${p.parsed}` : (p.count === 0 ? ' · boş, indirilmedi' : ''))).join('<br>') +
+    c.plan.map((p, i) => `${i + 1}. ${dt(p.t0)} → ${dt(p.t1)} · count ${p.count}` + (p.resplit ? ` · indirilen ${p.raw} ↯ yeniden bölündü` : p.raw !== undefined ? ` · indirilen ${p.raw}${p.capped ? ' 🔴' : ''} · ayrıştırılan ${p.parsed}` : (p.count === 0 ? ' · boş, indirilmedi' : ''))).join('<br>') +
     `</details>`;
 }
 
@@ -11552,7 +11661,7 @@ async function fetchRegionEventsLive(bounds, provider) {
     } else if (chunked) {
       const ci = chunked.info, d = t => t ? new Date(t).toISOString().slice(0, 10) : '—';
       setStatus(`Bölgede ${shapeLabel} deprem — USGS parçalı sorgu: ${ci.nChunks} parça, ${ci.nUnique} benzersiz olay, katalog ${d(ci.tFirst)} → ${d(ci.tLast)}` +
-        (ci.anyCapped ? ' — 🔴 bir parça 20.000 sınırına ulaştı' : '') + sampleNote, ci.anyCapped);
+        (ci.eksik ? ` — 🔴 EKSİK İNDİRME (${ci.eksik.neden}${ci.eksik.fark ? `, ${ci.eksik.fark} olay` : ''})` : ci.anyCapped ? ' — 🔴 bir parça 20.000 sınırına ulaştı' : '') + sampleNote, ci.anyCapped);
     }
     renderRegionInfo();
     if (tmAnyOpen()) renderTimeMag(regionEvents); // panel açıksa bölge verisiyle anında güncelle
