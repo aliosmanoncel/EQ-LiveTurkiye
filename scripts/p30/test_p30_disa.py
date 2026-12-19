@@ -75,7 +75,7 @@ def test_f2_1_apa_tablo_yapisi(tmp_path):
 
 def test_f2_2_not_zorunlu_alanlar(tmp_path):
     n = kos(g(41.0123, 28.9876), str(tmp_path))['tr']['not']
-    for k in ('EMSC SeismicPortal FDSN', 'sorgu', 'son 365 gün', "0,1°'ye yuvarlanmış", 'R = 100 km', 'Mc = ', 'N = ',
+    for k in ('EMSC SeismicPortal FDSN', 'katalog güncellemesi', 'son 365 gün', "0,1°'ye yuvarlanmış", 'R = 100 km', 'Mc = ', 'N = ',
               'karşılaştırılamaz', 'Deprem tahmini veya bina güvenliği değerlendirmesi değildir', 'https://doi.org/10.5281/zenodo.24947010',
               'Kümelenme giderilmemiştir', '%95 aralık yalnız sayım'):
         assert k in n, k
