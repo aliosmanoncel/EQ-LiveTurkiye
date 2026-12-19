@@ -16408,7 +16408,7 @@ const P30D = (() => {
     const t = T[dil], W = Math.round(SEKIL_GEN_IN * DPI), pad = 90, PH = 780, fNot = 34, fEks = 34, fBas = 42;
     const v = sekilVerisi(m), nt = notMetni(m, dil, sayfaTarihi);
     const olc = document.createElement('canvas').getContext('2d'); olc.font = `${fNot}px Arial, Helvetica, sans-serif`;
-    const nSat = sarmala(olc, `${t.not} ${nt}`, W - 2 * pad), H = 200 + PH + 40 + nSat.length * Math.round(fNot * 1.3) + 60;
+    const nSat = sarmala(olc, `${t.not} ${nt}`, W - 2 * pad), NY = 200 + PH + 110, H = NY + nSat.length * Math.round(fNot * 1.3) + 60;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
     c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.fillStyle = '#000'; c.textBaseline = 'alphabetic';
     c.font = `bold ${fBas}px Arial, Helvetica, sans-serif`; c.fillText(`${t.sekil} 1`, pad, 70);
@@ -16433,20 +16433,22 @@ const P30D = (() => {
     if (v.gr) { c.lineWidth = 3; c.beginPath(); c.moveTo(lx, ly + 100); c.lineTo(lx + 30, ly + 100); c.stroke(); c.fillText(t.gr, lx + 40, ly + 112); }
     c.font = `bold ${fEks}px Arial, Helvetica, sans-serif`; c.fillText('(a)', ax.x0 + 10, ax.y1 - 10);
     // (b) P30
-    const bx = { x0: Math.round(W * 0.72), x1: W - pad, y0: ax.y0, y1: ax.y1 }, PY = p => bx.y0 - p * (bx.y0 - bx.y1), xm = (bx.x0 + bx.x1) / 2 + 20;
+    // P30 ekseni: üst sınır aralığın ve b duyarlılığının üstündeki ilk 'yuvarlak' değer (5, 10, 25, 50, 100 %)
+    const ustDeger = v.p ? Math.max(v.p.ust, Number.isFinite(v.p.b09) ? v.p.b09 : 0) : 1, PMAX = [0.05, 0.1, 0.25, 0.5, 1].find(x => x >= ustDeger * 1.15) || 1;
+    const bx = { x0: Math.round(W * 0.72), x1: W - pad, y0: ax.y0, y1: ax.y1 }, PY = p => bx.y0 - p / PMAX * (bx.y0 - bx.y1), xm = (bx.x0 + bx.x1) / 2 - 10;
     c.font = `${fEks}px Arial, Helvetica, sans-serif`; c.lineWidth = 3; c.beginPath(); c.moveTo(bx.x0, bx.y1); c.lineTo(bx.x0, bx.y0); c.lineTo(bx.x1, bx.y0); c.stroke();
-    c.textAlign = 'right'; for (let p = 0; p <= 100; p += 25) { const y = PY(p / 100); c.beginPath(); c.moveTo(bx.x0 - 12, y); c.lineTo(bx.x0, y); c.stroke(); c.fillText(String(p), bx.x0 - 20, y + 12); }
+    c.textAlign = 'right'; for (let i = 0; i <= 5; i++) { const p = PMAX * i / 5, y = PY(p); c.beginPath(); c.moveTo(bx.x0 - 12, y); c.lineTo(bx.x0, y); c.stroke(); c.fillText(sayi(p * 100, PMAX < 0.1 ? 1 : 0, dil), bx.x0 - 20, y + 12); }
     c.save(); c.translate(bx.x0 - 95, (bx.y0 + bx.y1) / 2); c.rotate(-Math.PI / 2); c.textAlign = 'center'; c.fillText(t.pY, 0, 0); c.restore();
     c.textAlign = 'center'; c.fillText(`R = ${m.R} km`, xm, bx.y0 + 50);
     if (v.p) {
       c.lineWidth = 4; c.beginPath(); c.moveTo(xm, PY(v.p.alt)); c.lineTo(xm, PY(v.p.ust)); c.stroke();
       for (const q of [v.p.alt, v.p.ust]) { c.beginPath(); c.moveTo(xm - 24, PY(q)); c.lineTo(xm + 24, PY(q)); c.stroke(); }
       if (v.p.nokta !== null) { c.beginPath(); c.arc(xm, PY(v.p.nokta), 13, 0, 2 * Math.PI); c.fill(); }
-      c.fillStyle = '#555'; for (const [q, et] of [[v.p.b09, 'b 0,9'], [v.p.b11, 'b 1,1']]) if (Number.isFinite(q)) { c.beginPath(); c.moveTo(xm + 60, PY(q)); c.lineTo(xm + 80, PY(q) - 11); c.lineTo(xm + 80, PY(q) + 11); c.closePath(); c.fill(); c.textAlign = 'left'; c.fillText(dil === 'en' ? et.replace(',', '.') : et, xm + 90, PY(q) + 12); }
+      c.fillStyle = '#555'; for (const [q, et] of [[v.p.b09, 'b 0,9'], [v.p.b11, 'b 1,1']]) if (Number.isFinite(q)) { c.beginPath(); c.moveTo(xm + 60, PY(q)); c.lineTo(xm + 80, PY(q) - 11); c.lineTo(xm + 80, PY(q) + 11); c.closePath(); c.fill(); c.textAlign = 'left'; c.fillText(dil === 'en' ? et.replace(',', '.') : et, xm + 90, Math.min(PY(q) + 12, bx.y0 - 8)); }
       c.fillStyle = '#000';
     } else { c.textAlign = 'center'; for (const [i, s] of sarmala(c, t.yok, bx.x1 - bx.x0 - 20).entries()) c.fillText(s, (bx.x0 + bx.x1) / 2, (bx.y0 + bx.y1) / 2 + i * 44); }
     c.textAlign = 'left'; c.font = `bold ${fEks}px Arial, Helvetica, sans-serif`; c.fillText('(b)', bx.x0 + 10, bx.y1 - 10);
-    c.font = `${fNot}px Arial, Helvetica, sans-serif`; let y = 200 + PH + 40;
+    c.font = `${fNot}px Arial, Helvetica, sans-serif`; let y = NY;
     for (const [i, s] of nSat.entries()) { if (i === 0 && s.startsWith(t.not)) { c.font = `italic ${fNot}px Arial, Helvetica, sans-serif`; c.fillText(t.not, pad, y); const w = c.measureText(t.not + ' ').width; c.font = `${fNot}px Arial, Helvetica, sans-serif`; c.fillText(s.slice(t.not.length + 1), pad + w, y); } else c.fillText(s, pad, y); y += Math.round(fNot * 1.3); }
     return cv;
   }
