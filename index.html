@@ -16445,7 +16445,8 @@ const P30D = (() => {
       for (const q of [v.p.alt, v.p.ust]) { c.beginPath(); c.moveTo(xm - 24, PY(q)); c.lineTo(xm + 24, PY(q)); c.stroke(); }
       if (v.p.nokta !== null) { c.beginPath(); c.arc(xm, PY(v.p.nokta), 13, 0, 2 * Math.PI); c.fill(); }
       const yakin = Number.isFinite(v.p.b09) && Number.isFinite(v.p.b11) && Math.abs(PY(v.p.b09) - PY(v.p.b11)) < 50;   // üst üste binen etiketler tek yazılır
-      c.fillStyle = '#555'; for (const [q, et] of (yakin ? [[v.p.b09, 'b 0,9–1,1']] : [[v.p.b09, 'b 0,9'], [v.p.b11, 'b 1,1']])) if (Number.isFinite(q)) { c.beginPath(); c.moveTo(xm + 60, PY(q)); c.lineTo(xm + 80, PY(q) - 11); c.lineTo(xm + 80, PY(q) + 11); c.closePath(); c.fill(); c.textAlign = 'left'; c.fillText(dil === 'en' ? et.replace(',', '.') : et, xm + 90, Math.min(PY(q) + 12, bx.y0 - 8)); }
+      c.fillStyle = '#555'; for (const [q, et] of (yakin ? [[v.p.b09, 'b 0,9–1,1']] : [[v.p.b09, 'b 0,9'], [v.p.b11, 'b 1,1']])) if (Number.isFinite(q)) { const yq = Math.max(bx.y1 + 14, Math.min(PY(q), bx.y0 - 14));   // işaret ve etiket aynı yükseklikte, eksen içinde
+        c.beginPath(); c.moveTo(xm + 60, yq); c.lineTo(xm + 80, yq - 11); c.lineTo(xm + 80, yq + 11); c.closePath(); c.fill(); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(dil === 'en' ? et.replace(',', '.') : et, xm + 90, yq); c.textBaseline = 'alphabetic'; }
       c.fillStyle = '#000';
       if (v.p.ust > 0.95 && Number.isFinite(v.lam)) { c.textAlign = 'center'; c.fillText(`λ₇ = ${anlamli(v.lam, dil)} ${dil === 'en' ? 'yr⁻¹' : 'yıl⁻¹'}`, (bx.x0 + bx.x1) / 2, (bx.y0 + bx.y1) / 2); }   // doygunlukta oran bilgisi
     } else { c.textAlign = 'center'; for (const [i, s] of sarmala(c, t.yok, bx.x1 - bx.x0 - 20).entries()) c.fillText(s, (bx.x0 + bx.x1) / 2, (bx.y0 + bx.y1) / 2 + i * 44); }
