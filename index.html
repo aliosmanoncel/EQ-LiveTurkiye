@@ -11350,18 +11350,60 @@ async function fetchUsgsChunked(bounds, s, endT, f) {
     c.parsed = evs.length; nMerged += evs.length;
     evs.forEach(e => { const k = e.eid || `${+e.time}|${e.lat}|${e.lon}|${e.mag}`; if (!byId.has(k)) byId.set(k, e); });
   }
+  // 2026-12-14 QC-3 son sayım + C2 (PR #122 D2): tüm aralık indirme sonunda yeniden sayılır. İndirilen benzersiz
+  // ham olay sayısı bundan AZSA eskiden hemen "eksik" deniyordu; bu, indirme sırasında USGS'ye eklenen olayı da
+  // kayıp sayıyordu. Şimdi TEK bir kurtarma turu yapılır:
+  //   1) plandaki tüm yaprak parçalar (sayımı 0 olup atlananlar dahil) yeniden sayılır;
+  //   2) yeniden sayımı ilk indirilenden fazla olan parçalar BİR KEZ yeniden indirilir, olaylar eventid ile
+  //      birleştirilir (var olan kayıt korunur, çift kayıt oluşmaz);
+  //   3) bu turdan sonra hâlâ açık varsa AÇIK HATA verilir — eksik katalogla analiz yapılmaz.
+  // Son sayım, yeniden sayım ya da yeniden indirme sırasında ağ / HTTP / zaman aşımı / geçersiz yanıt hatası da
+  // açık hatadır (C1 ile aynı ilke). İkinci tur yapılmaz.
+  // BİLİNEN SINIR: yalnız SAYI karşılaştırılır. İndirme sırasında kaynakta bir olay silinir ya da iki olay
+  // birleştirilirse sayım düşer ve aynı anda gerçekleşen bir kayıp bununla örtülebilir (indirilen ≥ son sayım
+  // görünür). Bu yöntem kaynaktaki her değişikliği yakalamaz; olay kimlikleri tek tek doğrulanmaz.
+  // Bkz. analysis/2026-12-14_dinamik_katalog_qc/QC3_SINIR.md
+  const sayimHatasi = (asama, e) => new Error(`USGS ${asama} başarısız (${e && e.name === 'AbortError' ? 'zaman aşımı' : (e && e.message) || 'ağ hatası'}) — katalog doğrulanamadı, analiz yapılmadı. Daha sonra yeniden deneyin.`);
+  let totalEnd = null, kurtarma = null;
+  try { setStatus('USGS parçalı sorgu: son sayım…'); totalEnd = await usgsCount(usgsFilterQS(bounds, T0, T1, f)); nCountCalls++; }
+  catch (e) { throw sayimHatasi('son sayım', e); }
+  if (hamId.size < totalEnd) {
+    const ilkAcik = totalEnd - hamId.size, nHamOnce = hamId.size;
+    // yaprak parçalar: indirilmiş ve yeniden bölünmemiş olanlar + sayımı 0 olduğu için hiç indirilmeyenler
+    const yapraklar = [...toFetch.filter(c => !c.resplit), ...plan.filter(p => p.count === 0)];
+    let nYenidenSayim = 0, nYenidenIndirme = 0;
+    for (let k = 0; k < yapraklar.length; k++) {
+      const c = yapraklar[k], once = c.raw || 0;
+      setStatus(`USGS parçalı sorgu: son sayımda ${ilkAcik} olay açık — parçalar yeniden sayılıyor (${k + 1}/${yapraklar.length})…`);
+      let cNow;
+      try { cNow = await usgsCount(usgsFilterQS(bounds, c.t0, c.t1, f)); } catch (e) { throw sayimHatasi('yeniden sayım', e); }
+      nCountCalls++; nYenidenSayim++;
+      if (cNow <= once) continue;
+      let js2;
+      try {
+        const r2 = await fetchTimeout(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson${usgsFilterQS(bounds, c.t0, c.t1, f)}&orderby=time-asc&limit=${USGS_MAX}`, {}, 180000);
+        if (r2.status === 204) js2 = { features: [] };
+        else { if (!r2.ok) throw new Error(`HTTP ${r2.status}`); js2 = await r2.json(); }
+        if (!js2 || !Array.isArray(js2.features)) throw new Error('yanıtta olay listesi yok');
+      } catch (e) { throw sayimHatasi('eksik parça yeniden indirmesi', e); }
+      nYenidenIndirme++;
+      if (js2.features.length >= USGS_MAX)
+        throw new Error(`USGS eksik parça yeniden indirmesi 20.000 kayıt sınırına ulaştı (${new Date(c.t0).toISOString().slice(0, 10)} → ${new Date(c.t1).toISOString().slice(0, 10)}) — katalog doğrulanamadı, analiz yapılmadı. Daha sonra yeniden deneyin.`);
+      js2.features.forEach(ft => hamId.add(ft.id || `${ft.properties && ft.properties.time}|${ft.geometry && ft.geometry.coordinates}`));
+      const evs2 = parseGeoJSON(js2);
+      nMerged += evs2.length;
+      evs2.forEach(e => { const key = e.eid || `${+e.time}|${e.lat}|${e.lon}|${e.mag}`; if (!byId.has(key)) byId.set(key, e); });
+      c.raw = Math.max(once, js2.features.length); c.parsed = Math.max(c.parsed || 0, evs2.length); c.yenidenIndirildi = true;
+    }
+    kurtarma = { ilkAcik, nYenidenSayim, nYenidenIndirme, kurtarilan: hamId.size - nHamOnce };
+    if (hamId.size < totalEnd)
+      throw new Error(`USGS son sayım: bir kez yeniden sayım ve eksik parça indirmesinden sonra hâlâ ${(totalEnd - hamId.size).toLocaleString('tr-TR')} olay eksik (beklenen ${totalEnd.toLocaleString('tr-TR')}, alınan ${hamId.size.toLocaleString('tr-TR')}) — eksik katalogla analiz yapılmadı. Daha sonra yeniden deneyin.`);
+  }
+  // Sıralama değişmedi: zamana göre artan, eşit zamanda ilk eklenen önce (eventid birleştirmesinden sonra).
   const events = [...byId.values()].sort((a, b) => a.time - b.time);
   plan.sort((a, b) => a.t0 - b.t0 || (a.sub ? 1 : 0) - (b.sub ? 1 : 0));
-  // 2026-12-14 QC-3 son sayım: tüm aralık indirme sonunda yeniden sayılır; indirilen benzersiz ham olay sayısı
-  // bundan AZSA katalog eksiktir (ör. bir alt aralığın sayımı hatalı 0 döndü ve atlandı) → eksik + anyCapped
-  // (QC-1 Mc/b'yi engeller). Fazlası (indirme sırasında eklenen olaylar) bilgi olarak gösterilir. Sayım
-  // alınamazsa (ağ hatası) katalog doğrulanamamış sayılır → yine eksik işaretlenir; sessiz kabul yoktur.
-  let totalEnd = null, eksik = null;
-  try { setStatus('USGS parçalı sorgu: son sayım…'); totalEnd = await usgsCount(usgsFilterQS(bounds, T0, T1, f)); nCountCalls++; }
-  catch (e) { eksik = { neden: 'son sayım alınamadı', alinan: hamId.size }; }
-  if (totalEnd != null && hamId.size < totalEnd) eksik = { neden: 'indirilen < son sayım', beklenen: totalEnd, alinan: hamId.size, fark: totalEnd - hamId.size };
-  if (eksik) anyCapped = true;
-  const info = { t0: T0, t1: T1, total, totalEnd, eksik, nHam: hamId.size, plan, nChunks: toFetch.length - nResplit, nResplit, nCountCalls, nMerged, nUnique: events.length,
+  const eksik = null;   // C2: eksik indirme artık açık hatadır; alan, okuyan arayüz kodu için korunur
+  const info = { t0: T0, t1: T1, total, totalEnd, eksik, kurtarma, nHam: hamId.size, plan, nChunks: toFetch.length - nResplit, nResplit, nCountCalls, nMerged, nUnique: events.length,
                  tFirst: events.length ? +events[0].time : null, tLast: events.length ? +events[events.length - 1].time : null, anyCapped };
   return { events, info };
 }
@@ -11416,6 +11458,7 @@ function renderChunkLog() {
     `<br>Toplam N (count): <b>${c.total.toLocaleString('tr-TR')}</b>` +
     (c.totalEnd != null ? ` → son sayım <b>${c.totalEnd.toLocaleString('tr-TR')}</b> · indirilen ham ${(c.nHam ?? 0).toLocaleString('tr-TR')}` : '') +
     (c.eksik ? `<div style="color:#f87171">🔴 EKSİK İNDİRME: ${c.eksik.neden}${c.eksik.fark ? ` (${c.eksik.fark.toLocaleString('tr-TR')} olay eksik)` : ''} — Mc/b hesaplanmaz; yeniden sorgulayın.</div>` : '') +
+    (c.kurtarma ? `<div style="color:#94a3b8">ℹ Son sayımda ${c.kurtarma.ilkAcik.toLocaleString('tr-TR')} olay açıktı; ${c.kurtarma.nYenidenSayim} parça yeniden sayıldı, ${c.kurtarma.nYenidenIndirme} parça bir kez yeniden indirildi, ${c.kurtarma.kurtarilan.toLocaleString('tr-TR')} olay eklendi (indirme sırasında kaynağa eklenen ya da ilk indirmede gelmeyen). Yalnız sayılar karşılaştırılır; kaynakta silinen/birleştirilen olaylar bu denetimle ayırt edilemez.</div>` : '') +
     `<br>Parça sayısı: <b>${c.nChunks}</b> <span style="color:#666">(${c.nCountCalls} count sorgusu)</span>` +
     `<br>Birleştirilmiş N: ${c.nMerged.toLocaleString('tr-TR')}` +
     `<br>Benzersiz eventID: <b>${c.nUnique.toLocaleString('tr-TR')}</b>` +

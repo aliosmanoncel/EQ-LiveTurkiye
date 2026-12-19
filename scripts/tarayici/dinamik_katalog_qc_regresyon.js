@@ -17,8 +17,10 @@
 //      sorgu 20.000 döner → yeniden bölünür; tüm 25.000 olay benzersiz gelir, anyCapped=false, nResplit ≥ 1.
 //  K4  USGS kaynak ajans ve olay türü korunur: parseGeoJSON net/sources/evtype alanlarını taşır; bilgi kutusu
 //      "USGS kaynak ağ" ve "deprem dışı" sayısını gösterir; olaylar süzülmez (N aynı).
-//  K5  (düzeltme 3) Son sayım: bir alt aralığın sayımı hatalı 0 dönerse eksik indirme sessizce kabul edilmez —
-//      parça günlüğünde "EKSİK İNDİRME", bilgi kutusunda "Mc/b: hesaplanmadı" (QC-1 zinciri, uçtan uca).
+//  K5  (düzeltme 3 + C2) Son sayım: bir alt aralığın sayımı kalıcı olarak hatalı 0 dönerse eksik indirme sessizce
+//      kabul edilmez — C2 sonrası tek kurtarma turu (yeniden sayım) açığı kapatamaz → AÇIK HATA: durum satırında
+//      "hâlâ … olay eksik … eksik katalogla analiz yapılmadı" (uçtan uca, fetchRegionEventsLive üzerinden).
+//      (C2 öncesi davranış: eksik bayrağı + "EKSİK İNDİRME" + "Mc/b: hesaplanmadı".)
 //  E   Sayfa hatası yok.
 // Ortam: LB (leaflet paketleri), PORT (yerel sunucu), BEKLENEN=yeni|eski (eski: main davranışını belgelemek için,
 //        çıkış kodu her zaman 0, sonuçlar yazdırılır).
@@ -156,9 +158,12 @@ function usgsYanit(url, sayac) {
   await hazirla('usgs', { limit: 20000, parcali: true });
   const k5 = await p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'usgs').then(() => ({ capped: regionCapped,
     info: document.getElementById('regionInfo').textContent, log: (document.getElementById('regionChunkLog') || {}).textContent || '',
+    durum: document.getElementById('statusTxt').textContent, durumHata: !!document.querySelector('#statusTxt .err'),
     eksik: regionChunkInfo && regionChunkInfo.eksik })).catch(e => ({ hata: String(e) })));
   sayimOran = 0.6; sifirAralik = null;
-  dogrula('K5_eksik_indirme_sessiz_kabul_yok', k5.capped === true && !!k5.eksik && /EKSİK İNDİRME/.test(k5.log) && /Mc\/b: hesaplanmadı/.test(k5.info) && !/Auto-Mc/.test(k5.info), { eksik: k5.eksik, hata: k5.hata, info: (k5.info || '').slice(-200), log: (k5.log || '').slice(0, 300) });
+  const k5Eski = k5.capped === true && !!k5.eksik && /EKSİK İNDİRME/.test(k5.log) && /Mc\/b: hesaplanmadı/.test(k5.info) && !/Auto-Mc/.test(k5.info);
+  const k5Yeni = k5.durumHata && /hâlâ [\d.]+ olay eksik/.test(k5.durum || '') && /eksik katalogla analiz yapılmadı/.test(k5.durum || '');
+  dogrula('K5_eksik_indirme_sessiz_kabul_yok', ESKI ? k5Eski : k5Yeni, { eksik: k5.eksik, hata: k5.hata, durum: (k5.durum || '').slice(0, 260), info: (k5.info || '').slice(-200), log: (k5.log || '').slice(0, 300) });
 
   dogrula('E_sayfa_hatasi_yok', errs.length === 0, errs);
   await b.close();
