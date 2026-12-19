@@ -1,0 +1,5 @@
+# Yalnız --simulasyon için gerekir; gerçek katalog kısmı standart kütüphaneyle çalışır.
+# Simülasyon CSV'leriyle BİREBİR eşitlik bu sürümlerde doğrulandı (2026-12-19). Başka sürümler de çalışır;
+# rastgele sayı akışı ya da kayan nokta ayrıntısı değişirse ızgarada küçük farklar çıkabilir.
+numpy==2.5.3
+scipy==1.18.1

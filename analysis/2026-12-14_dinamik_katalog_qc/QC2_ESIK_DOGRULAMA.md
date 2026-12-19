@@ -58,3 +58,10 @@ Gerekçe:
 
 `dkKesmeSinifla` (index.html) 238 gerçek pencerenin hepsinde Python referansıyla aynı kararı verir
 (kabul testi K2f; fikstür `scripts/tarayici/fixtures/qc2_gercek_katalog_histogramlari.json`).
+
+## 4. Yeniden üretim (C6, 2026-12-19)
+
+`scripts/qc2/qc2_esik_dogrulama.py` bu belgedeki gerçek katalog sayılarını (56/60, 0/18, 0/45; A için 48/60) fikstür
+histogramlarından ve simülasyon ızgarasını tohum 2026 ile yeniden üretir, `qc2v2_*.csv` dosyalarıyla karşılaştırır
+(fark 0). Gerçek katalog kısmı yalnız standart kütüphaneyle çalışır; tekrarlanabilirlik histogram düzeyindedir, ham
+olay listeleri repoda yoktur. Çalıştırma ve bağımlılıklar: `scripts/qc2/README.md`.
