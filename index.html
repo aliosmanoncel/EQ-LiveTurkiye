@@ -7478,7 +7478,9 @@ function csRenderDiag(cs) {
   if (!smallN) ok.push(`✓ Basamak başına ≥ ${CS_QC.minEvents} olay`);
   if (!lowMcN && cs.periods.some(p => p.mcData !== null && p.mcData !== undefined)) ok.push(`✓ Basamak Mc'leri veri Mc'siyle uyumlu`);
   if (cs.capMag) warn.push(`🔴 Bölge sorgusu büyüklüğe göre sıralı ve limite takıldı: katalog zamandan değil büyüklükten kesilmiş. Tamlık, gözlem süreleri (T), Weichert b ve λ bu veriyle GEÇERSİZDİR — sıralamayı "en yeni" yapın.`);
-  if (cs.capChunk) warn.push(`🔴 Parçalı USGS sorgusunda bir parça yine 20.000 kayda ulaştı: o zaman aralığının sonu eksik (bkz. Parça günlüğü). Gözlem süreleri (T), Weichert b ve λ bu aralığı kapsıyorsa güvenilir DEĞİLDİR — sorguyu yenileyin.`);
+  if (cs.capChunk) warn.push(typeof bolgeKatalogNedeni === 'function' && bolgeKatalogNedeni() === 'emsc-eksik'   // C4: doğru neden
+    ? `🔴 Parçalı EMSC sorgusunda bazı parçalar indirilemedi: katalog eksik (bkz. Parça günlüğü, "Yeniden dene"). Gözlem süreleri (T), Weichert b ve λ güvenilir DEĞİLDİR — eksik parçaları yeniden indirin.`
+    : `🔴 Parçalı USGS sorgusunda bir parça 20.000 kayıt sınırına ulaştı ve daha fazla bölünemedi: o zaman aralığının sonu eksik (bkz. Parça günlüğü). Gözlem süreleri (T), Weichert b ve λ bu aralığı kapsıyorsa güvenilir DEĞİLDİR — sorguyu yenileyin.`);
   if (cs.capTime) warn.push(`⚠ Bölge sorgusu limite takıldı: katalog pencere başından değil en erken dönen olaydan (${new Date(cs.tStart).toISOString().slice(0, 10)}) başlıyor; gözlem süreleri buna göre hesaplandı.`);
   const nOff = csSteps.filter(s => s.off).length;
   if (nOff) warn.push(`ℹ ${nOff} basamak hesaba katılmıyor (satır ${csSteps.map((s, i) => s.off ? i + 1 : null).filter(Boolean).join(', ')}); önceki basamak o dönemleri de kapsıyor.`);
@@ -9934,7 +9936,7 @@ function mapNotesSync(mobile) {
     if (kp && n !== null) { const ts = regionEvents.map(e => +new Date(e.time)).filter(Number.isFinite);
       kp.innerHTML = lpKapsamMetni({ n, kaynak: (typeof regionSource !== 'undefined' && regionSource === 'usgs') ? 'USGS' : 'EMSC',
         bas: regionWindowStart, bit: regionWindowEnd, magMin: document.getElementById('regionMagMin')?.value || '',
-        sinir: +document.getElementById('regionLimit')?.value || 500, sinirda: !!regionCapped, parcali: regionOrderUsed === 'chunked',
+        sinir: +document.getElementById('regionLimit')?.value || 500, sinirda: !!regionCapped, parcali: regionOrderUsed === 'chunked', neden: bolgeKatalogNedeni(),
         ilk: ts.length ? Math.min(...ts) : null, son: ts.length ? Math.max(...ts) : null }); }
   }, 800);
   const el = map.getContainer();
@@ -11623,12 +11625,24 @@ function lpKapsamMetni(o) {
   const sure = gun === null ? '' : gun < 1 ? ` (${Math.max(1, Math.round(gun * 24))} saat)` : ` (${Math.round(gun).toLocaleString('tr-TR')} gün)`;
   if (o.sinirda && !o.parcali) h += `<br><b style="color:#f59e0b">⚠ Canlı sorgu en yeni ${L} olayla sınırlı:</b> bu bölgede son ${L} olay günümüzden geriye ${g(o.ilk)} → ${g(o.son)}${sure} aralığını kapsıyor; seçilen pencerenin tamamı değil. ` +
     `Etkinliğe göre bu aralık 1 gün de olabilir, 1 yıl da. Bölge Analizi'ndeki b, Mc ve diğer dinamik hesaplar bu ${L} olayla yapılır. Daha uzun dönem için Bölge Analizi'nde limiti artırın (en çok 20.000) veya parçalı sorguyu açın.`;
-  else if (o.sinirda) h += `<br><b style="color:#f59e0b">⚠ Parçalı sorguda bir parça sunucu sınırına ulaştı;</b> sayı eksik olabilir.`;
+  else if (o.sinirda && o.neden === 'emsc-eksik') h += `<br><b style="color:#f59e0b">⚠ Parçalı EMSC sorgusunda bazı parçalar indirilemedi;</b> katalog eksik, sayı eksik olabilir.`;   // C4
+  else if (o.sinirda) h += `<br><b style="color:#f59e0b">⚠ Parçalı sorguda bir parça 20.000 kayıt sınırına ulaştı ve bölünemedi;</b> sayı eksik olabilir.`;
   else if (Number.isFinite(o.n)) h += `<br>Seçilen penceredeki olayların tamamı alındı (${o.n.toLocaleString('tr-TR')} < ${L} sınırı).`;
   h += `<br>Aşağıdaki gösterge bu pencereden bağımsızdır: her zaman son 365 gün ve tamlık eşiği (Mc) üstündeki olaylar.`;
   return h;
 }
 if (typeof window !== 'undefined') window.eqLpKapsamMetni = lpKapsamMetni;
+// C4 (PR #122 D4): bölge kataloğunun neden "sınırda / eksik" sayıldığı — yalnız uyarı METNİ için okunur; hiçbir
+// durumu değiştirmez. 'limit': tek sorgu limite takıldı · 'parca-siniri': parçalı USGS sorgusunda bir parça
+// 20.000 kayda ulaştı ve bölünemedi · 'emsc-eksik': parçalı EMSC sorgusunda parça(lar) indirilemedi · null: sınırda
+// değil. (C2'den beri USGS son sayım eksikliği açık hatadır; burada bir neden olarak görünmez.)
+function bolgeKatalogNedeni() {
+  if (typeof regionCapped === 'undefined' || !regionCapped) return null;
+  if (regionOrderUsed !== 'chunked') return 'limit';
+  if (typeof regionChunkInfo !== 'undefined' && regionChunkInfo && regionChunkInfo.provider === 'emsc') return 'emsc-eksik';
+  return 'parca-siniri';
+}
+if (typeof window !== 'undefined') window.eqBolgeKatalogNedeni = bolgeKatalogNedeni;
 // C3: önceki başarılı sonucun penceresi (yoksa null). Pencere, her kaynağın başarılı yüklemesinde ayarlanır ve
 // regionDeselect'te silinir; bu yüzden "ekranda önceki bir sonuç var mı" sorusunun ölçütüdür.
 function regionOncekiSonuc() {
@@ -12936,7 +12950,7 @@ function korShowCounts() {
   if (!last || last.kaynak !== rec.kaynak || last.bbox_olay !== rec.bbox_olay || last.poligon_ici !== rec.poligon_ici || last.pencere[0] !== rec.pencere[0]) m.sorgular.push(rec);
   if (!el) return;
   const A = m.alan.km2, f0 = v => (+v).toLocaleString('tr-TR');
-  el.innerHTML = `<div style="margin-top:4px;color:#ddd">Son sorgu (${src}): bbox içinde <b>${f0(c.bbox)}</b> olay → poligon içi <b>${f0(c.ic)}</b> · poligon dışı (dışlanan) <b>${f0(c.dis)}</b>${regionCapped ? ' <span style="color:#f59e0b">(bbox sorgu limitine takıldı)</span>' : ''}` +
+  el.innerHTML = `<div style="margin-top:4px;color:#ddd">Son sorgu (${src}): bbox içinde <b>${f0(c.bbox)}</b> olay → poligon içi <b>${f0(c.ic)}</b> · poligon dışı (dışlanan) <b>${f0(c.dis)}</b>${regionCapped ? ` <span style="color:#f59e0b">(${{ 'parca-siniri': 'parçalı sorguda bir parça 20.000 sınırına ulaştı — sayı eksik olabilir', 'emsc-eksik': 'parçalı EMSC sorgusu eksik — bazı parçalar indirilemedi' }[bolgeKatalogNedeni()] || 'bbox sorgu limitine takıldı'})</span>` : ''}` +
     (alt != null ? `<br><span style="color:#a5b4fc">⇄ ${m.karsilastirma.kural === 'sabit' ? 'Sabit' : 'Orantılı kL'} W = ${(+m.karsilastirma.W_toplam_km).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} km zonunda (aynı sorgu): <b>${f0(alt)}</b> olay · A = ${Math.round(m.karsilastirma.alan_km2).toLocaleString('tr-TR')} km²</span>` :
       m.karsilastirma ? `<br><span style="color:#888">⇄ Diğer kural daha geniş bir zon verir; olay sayısı için "⇄ Diğer kuralla oluştur" ile ayrı sorgulayıp Bölge Karşılaştırma'ya ekleyin.</span>` : '') + `</div>`;
 }

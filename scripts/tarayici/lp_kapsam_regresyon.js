@@ -24,6 +24,11 @@ ok(/M ≥ 2.5/.test(ctx.f({ n: 1, kaynak: 'EMSC', bas: t('2026-01-01'), bit: t('
 // 3) Parçalı sorgu
 h = ctx.f({ n: 20000, kaynak: 'USGS', bas: t('2020-01-01'), bit: t('2026-12-13'), magMin: '', sinir: 20000, sinirda: true, parcali: true, ilk: null, son: null });
 ok(/Parçalı sorguda/.test(h) && /USGS/.test(h), 'parçalı sorgu uyarısı');
+// 3b) C4 (PR #122 D4): uyarı doğru nedeni söyler
+h = ctx.f({ n: 20000, kaynak: 'USGS', bas: t('2020-01-01'), bit: t('2026-12-13'), magMin: '', sinir: 20000, sinirda: true, parcali: true, neden: 'parca-siniri', ilk: null, son: null });
+ok(/20\.000 kayıt sınırına ulaştı ve bölünemedi/.test(h) && !/EMSC sorgusunda/.test(h), 'C4: parçalı USGS, parça sınırı nedeni');
+h = ctx.f({ n: 0, kaynak: 'EMSC', bas: t('2020-01-01'), bit: t('2026-12-13'), magMin: '', sinir: 20000, sinirda: true, parcali: true, neden: 'emsc-eksik', ilk: null, son: null });
+ok(/Parçalı EMSC sorgusunda bazı parçalar indirilemedi/.test(h) && !/20\.000/.test(h), 'C4: parçalı EMSC, indirilemeyen parça nedeni (20.000 denmez)');
 // 4) P30 metni: algoritmaya uygun açıklama ve aralığın kapsamı
 const pa = s.indexOf('/* P30-BASLA'), pb = s.indexOf('/* P30-BITIR */'); const blok = s.slice(pa, pb);
 ok(/yalnız sayım \(Poisson\) belirsizliğini/.test(blok) && /b değeri, Mc ve büyüklük belirsizliği bu aralığa dahil değildir/.test(blok), 'aralığın yalnız sayım belirsizliği olduğu açıklanıyor');
