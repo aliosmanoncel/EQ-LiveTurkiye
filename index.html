@@ -16427,7 +16427,7 @@ const P30D = (() => {
     if (Number.isFinite(v.mc)) { c.setLineDash([14, 10]); c.lineWidth = 2; c.beginPath(); c.moveTo(X(v.mc), ax.y0); c.lineTo(X(v.mc), ax.y1); c.stroke(); c.setLineDash([]); c.textAlign = 'left'; c.fillText(`Mc = ${sayi(v.mc, 1, dil)}`, X(v.mc) + 10, ax.y1 + 30); }
     if (v.gr) { c.lineWidth = 3; c.beginPath(); c.moveTo(X(v.gr.M0), Y(v.gr.N0)); const n1 = v.gr.N0 * 10 ** (-(v.gr.M1 - v.gr.M0)); c.lineTo(X(v.gr.M1), Y(Math.max(n1, 10 ** lmin))); c.stroke(); }
     for (const b of v.bins) { c.lineWidth = 2.5; c.beginPath(); c.arc(X(b.M), Y(b.inc), 9, 0, 2 * Math.PI); c.stroke(); c.fillRect(X(b.M) - 8, Y(b.cum) - 8, 16, 16); }
-    const lx = ax.x1 - 400, ly = ax.y1 + 20; c.textAlign = 'left'; c.lineWidth = 2.5;
+    const lx = Number.isFinite(v.mc) && X(v.mc) > ax.x1 - 460 ? ax.x0 + 60 : ax.x1 - 400, ly = ax.y1 + 20;   // açıklama Mc etiketiyle çakışmaz c.textAlign = 'left'; c.lineWidth = 2.5;
     c.beginPath(); c.arc(lx + 15, ly, 9, 0, 2 * Math.PI); c.stroke(); c.fillText(t.tekil, lx + 40, ly + 12);
     c.fillRect(lx + 7, ly + 42, 16, 16); c.fillText(t.kum, lx + 40, ly + 62);
     if (v.gr) { c.lineWidth = 3; c.beginPath(); c.moveTo(lx, ly + 100); c.lineTo(lx + 30, ly + 100); c.stroke(); c.fillText(t.gr, lx + 40, ly + 112); }
