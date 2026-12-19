@@ -167,3 +167,18 @@ def test_f1_blok_yasak_ifadeler():
         assert y not in blok, y
     assert 'Konut Çevresi Deprem Etkinliği' in blok
     assert 'deprem tehlikesinin düşük olduğu anlamına gelmez' in blok
+
+
+def test_f1_kesmeli_sorguda_dogrulandi_etiketi_yok(tmp_path):
+    simdi = time.time()
+    h = kos(dict(mod='kart', depo='500', lat=43.06, lon=141.35, simdi=simdi, cc=cc(300, simdi, kucuk=300, ek_tum=500)), str(tmp_path))['html']
+    assert 'doğrulandı' not in h.replace('doğrulanmadı', '') and 'kesme denetimi) yapılamaz' in h
+
+
+def test_f1_stil_yalniz_lpP30R_kapsaminda():
+    s = open(HTML, encoding='utf-8').read()
+    blok = s[s.index('/* P30-R500-BASLA'):s.index('/* P30-R500-BITIR */')]
+    css = ''.join(re.findall(r"'([^']*)'", blok[blok.index("const STIL = "):blok.index("function stilEkle")]))
+    css = re.sub(r'@media[^{]*\{', '', css)
+    seciciler = [x.strip() for blokx in re.findall(r'([^{}]+)\{', css) for x in blokx.split(',')]
+    assert len(seciciler) > 10 and all(x.startswith('#lpP30R') for x in seciciler), seciciler
