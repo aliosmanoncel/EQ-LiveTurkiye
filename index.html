@@ -16252,12 +16252,12 @@ const P30D = (() => {
     const P = G('eqP30'), K = G('eqP30Kuresel'), R5 = G('eqP30R500');
     const c = yuvarla ? [yuvarla1(lat), yuvarla1(lon)] : [lat, lon];
     const tr = await turkiyeMi(c[0], c[1]);
-    let r, mags, olcek, mbBaskin, tam, kaynak, mcKaynak, sorguS = simdiS;
+    let r, mags, olcek, mbBaskin, tam, kaynak, mcKaynak, sorguS = simdiS, zamanEt = 'sorgu';
     if (R === 100) {
       const v = await P.yukle(), j = v.j;
       const rt = P.hesapla(v.olaylar, c[0], c[1], v.bitis, j.mc_bolge, j.bounds || null, !(j.rapor && j.rapor.tam === false), simdiS);
       if (rt.durum !== 'KAPSAM DIŞI') {
-        r = rt; tam = rt.katalogTam !== false && !(j.rapor && j.rapor.tam === false); kaynak = 'EMSC SeismicPortal FDSN'; mcKaynak = 'emsc'; sorguS = v.bitis;
+        r = rt; tam = rt.katalogTam !== false && !(j.rapor && j.rapor.tam === false); kaynak = 'EMSC SeismicPortal FDSN'; mcKaynak = 'emsc'; sorguS = v.bitis; zamanEt = 'katalog';
         const sec = v.olaylar.filter(e => e.t > rt.tBas && e.t <= rt.tBit && hav(c[0], c[1], e.lat, e.lon) <= 100);
         mags = sec.map(e => e.mag);
         const say = {}; for (const e of (Number.isFinite(rt.mc) ? sec.filter(e => binTo(e.mag) >= rt.mc - DM / 2 - 1e-9) : sec)) { const k = K ? K.turGrubu(e.mt) : (e.mt || '?'); say[k] = (say[k] || 0) + 1; }
@@ -16273,7 +16273,7 @@ const P30D = (() => {
       mags = v5.olaylar.filter(e => e.t > v5.bitis - TOBS_GUN * 86400 && e.t <= v5.bitis && hav(c[0], c[1], e.lat, e.lon) <= 500).map(e => e.mag);
     }
     const kat = !tam ? 'eksik' : !(r.n >= N_GOSTER) ? 'yetersiz' : r.n < N_YETERLI ? 'aralik' : 'tam';
-    const m = { R, merkez: c, yuvarlandi: !!yuvarla, turkiye: tr, kaynak, mcKaynak, sorguS, r, mags, olcek: olcek || [], mbBaskin: !!mbBaskin, kat };
+    const m = { R, merkez: c, yuvarlandi: !!yuvarla, turkiye: tr, kaynak, mcKaynak, sorguS, zamanEt, r, mags, olcek: olcek || [], mbBaskin: !!mbBaskin, kat };
     m.duyar = duyarlilik(m);
     return m;
   }
@@ -16331,7 +16331,7 @@ const P30D = (() => {
     const r = m.r, say = m.kat === 'aralik' || m.kat === 'tam', y = m.duyar && m.duyar.yerel;
     const K = G('eqP30Kuresel'), R5 = G('eqP30R500');
     if (dil === 'en') {
-      const p = [`Data: ${m.kaynak}, retrieved ${zaman(m.sorguS)} UTC; observation window: last 365 days; ${T.en[m.yuvarlandi ? 'yuvTam' : 'yuvYok'](m)}; R = ${m.R} km; Mc = ${sayi(r.mc, 1, 'en')} (${T.en.mcKaynak[m.mcKaynak]}); N = ${r.n ?? 0}.`,
+      const p = [`Data: ${m.kaynak}, ${m.zamanEt === 'katalog' ? 'catalog updated' : 'retrieved'} ${zaman(m.sorguS)} UTC; observation window: last 365 days; ${T.en[m.yuvarlandi ? 'yuvTam' : 'yuvYok'](m)}; R = ${m.R} km; Mc = ${sayi(r.mc, 1, 'en')} (${T.en.mcKaynak[m.mcKaynak]}); N = ${r.n ?? 0}.`,
         'Magnitudes are raw catalog values; no conversion was applied.'];
       if (m.mbBaskin) p.push('Magnitudes are predominantly mb; because no conversion was applied, λ₇ and the probability may be underestimated (by roughly a factor of 2).');
       p.push('P30 is the probability of at least one M ≥ 7 earthquake in any 30-year period, from the annual rate λ₇ derived with the Gutenberg–Richter relation (b = 1) and a constant-rate Poisson model.');
@@ -16346,7 +16346,7 @@ const P30D = (() => {
       p.push(`Source: Öncel, A. O. (2026). EQ-LiveTürkiye [Computer software]. Zenodo. ${DOI}${sayfaTarihi ? ` (page version ${sayfaTarihi})` : ''}.`);
       return p.join(' ');
     }
-    const p = [`Veri: ${m.kaynak}, sorgu ${zaman(m.sorguS)} UTC; gözlem penceresi son 365 gün; ${T.tr[m.yuvarlandi ? 'yuvTam' : 'yuvYok'](m)}; R = ${m.R} km; Mc = ${sayi(r.mc, 1, 'tr')} (${T.tr.mcKaynak[m.mcKaynak]}); N = ${r.n ?? 0}.`,
+    const p = [`Veri: ${m.kaynak}, ${m.zamanEt === 'katalog' ? 'katalog güncellemesi' : 'sorgu'} ${zaman(m.sorguS)} UTC; gözlem penceresi son 365 gün; ${T.tr[m.yuvarlandi ? 'yuvTam' : 'yuvYok'](m)}; R = ${m.R} km; Mc = ${sayi(r.mc, 1, 'tr')} (${T.tr.mcKaynak[m.mcKaynak]}); N = ${r.n ?? 0}.`,
       'Büyüklükler katalogdaki ham değerlerdir; dönüşüm yapılmamıştır.'];
     if (m.mbBaskin) p.push((K && K.MB_UYARI) || 'Büyüklükler çoğunlukla mb ölçeğindedir.');
     p.push('P30, Gutenberg–Richter ilişkisinden b = 1 ile türetilen yıllık M ≥ 7 oranı (λ₇) ve sabit oranlı Poisson modeliyle, herhangi bir 30 yıllık sürede en az bir M ≥ 7 deprem olma olasılığıdır.');
@@ -16391,7 +16391,7 @@ const P30D = (() => {
     for (const a of anahtar) bins.push({ M: a / 10, inc: say.get(a), cum: k.filter(x => x >= a).length });
     const r = m.r, say30 = m.kat === 'aralik' || m.kat === 'tam';
     const gr = Number.isFinite(r.mc) && r.n > 0 ? { M0: r.mc, N0: r.n, M1: Math.max(r.mc + 0.5, (anahtar.length ? anahtar[anahtar.length - 1] / 10 : r.mc) + 0.3) } : null;
-    return { bins, mc: r.mc, gr, p: say30 ? { nokta: m.kat === 'tam' ? r.p30 : null, alt: r.p30Aralik[0], ust: r.p30Aralik[1], b09: m.kat === 'tam' && m.duyar ? m.duyar.bD[0].p : NaN, b11: m.kat === 'tam' && m.duyar ? m.duyar.bD[2].p : NaN } : null };
+    return { bins, mc: r.mc, gr, lam: m.kat === 'tam' ? r.lam7 : NaN, p: say30 ? { nokta: m.kat === 'tam' ? r.p30 : null, alt: r.p30Aralik[0], ust: r.p30Aralik[1], b09: m.kat === 'tam' && m.duyar ? m.duyar.bD[0].p : NaN, b11: m.kat === 'tam' && m.duyar ? m.duyar.bD[2].p : NaN } : null };
   }
   // ── Dosya yardımcıları ──────────────────────────────────────────────────────────────────────────────────
   function jfifDpi(u, dpi = DPI) {   // JPEG JFIF APP0 yoğunluğu (birim 1 = dpi). JFIF yoksa dokunmaz.
@@ -16415,7 +16415,7 @@ const P30D = (() => {
     c.font = `italic ${fBas}px Arial, Helvetica, sans-serif`; c.fillText(t.sekilBaslik, pad, 130);
     // (a) FMD
     const ax = { x0: pad + 110, x1: Math.round(W * 0.62), y0: 200 + PH - 90, y1: 230 };
-    const Ms = v.bins.map(b => b.M), mmin = Ms.length ? Math.min(...Ms, Number.isFinite(v.mc) ? v.mc : 99) - 0.2 : 0, mmax = Math.max(Ms.length ? Math.max(...Ms) : 1, v.gr ? v.gr.M1 : 0) + 0.2;
+    const Ms = v.bins.map(b => b.M), mcX = Number.isFinite(v.mc) ? v.mc : null, mmin = Ms.length ? Math.min(...Ms, mcX ?? 99) - 0.2 : (mcX ?? 4) - 1, mmax = Math.max(Ms.length ? Math.max(...Ms) : 0, mcX ?? 0, v.gr ? v.gr.M1 : 0) + 0.4;
     const nmax = Math.max(1, ...v.bins.map(b => b.cum)), lmax = Math.ceil(Math.log10(nmax) + 0.1), lmin = -1 + (v.gr ? 0 : 1);
     const X = M => ax.x0 + (M - mmin) / (mmax - mmin || 1) * (ax.x1 - ax.x0), Y = n => ax.y0 - (Math.log10(n) - lmin) / (lmax - lmin) * (ax.y0 - ax.y1);
     c.strokeStyle = '#000'; c.lineWidth = 3; c.beginPath(); c.moveTo(ax.x0, ax.y1); c.lineTo(ax.x0, ax.y0); c.lineTo(ax.x1, ax.y0); c.stroke();
@@ -16444,8 +16444,10 @@ const P30D = (() => {
       c.lineWidth = 4; c.beginPath(); c.moveTo(xm, PY(v.p.alt)); c.lineTo(xm, PY(v.p.ust)); c.stroke();
       for (const q of [v.p.alt, v.p.ust]) { c.beginPath(); c.moveTo(xm - 24, PY(q)); c.lineTo(xm + 24, PY(q)); c.stroke(); }
       if (v.p.nokta !== null) { c.beginPath(); c.arc(xm, PY(v.p.nokta), 13, 0, 2 * Math.PI); c.fill(); }
-      c.fillStyle = '#555'; for (const [q, et] of [[v.p.b09, 'b 0,9'], [v.p.b11, 'b 1,1']]) if (Number.isFinite(q)) { c.beginPath(); c.moveTo(xm + 60, PY(q)); c.lineTo(xm + 80, PY(q) - 11); c.lineTo(xm + 80, PY(q) + 11); c.closePath(); c.fill(); c.textAlign = 'left'; c.fillText(dil === 'en' ? et.replace(',', '.') : et, xm + 90, Math.min(PY(q) + 12, bx.y0 - 8)); }
+      const yakin = Number.isFinite(v.p.b09) && Number.isFinite(v.p.b11) && Math.abs(PY(v.p.b09) - PY(v.p.b11)) < 50;   // üst üste binen etiketler tek yazılır
+      c.fillStyle = '#555'; for (const [q, et] of (yakin ? [[v.p.b09, 'b 0,9–1,1']] : [[v.p.b09, 'b 0,9'], [v.p.b11, 'b 1,1']])) if (Number.isFinite(q)) { c.beginPath(); c.moveTo(xm + 60, PY(q)); c.lineTo(xm + 80, PY(q) - 11); c.lineTo(xm + 80, PY(q) + 11); c.closePath(); c.fill(); c.textAlign = 'left'; c.fillText(dil === 'en' ? et.replace(',', '.') : et, xm + 90, Math.min(PY(q) + 12, bx.y0 - 8)); }
       c.fillStyle = '#000';
+      if (v.p.ust > 0.95 && Number.isFinite(v.lam)) { c.textAlign = 'center'; c.fillText(`λ₇ = ${anlamli(v.lam, dil)} ${dil === 'en' ? 'yr⁻¹' : 'yıl⁻¹'}`, (bx.x0 + bx.x1) / 2, (bx.y0 + bx.y1) / 2); }   // doygunlukta oran bilgisi
     } else { c.textAlign = 'center'; for (const [i, s] of sarmala(c, t.yok, bx.x1 - bx.x0 - 20).entries()) c.fillText(s, (bx.x0 + bx.x1) / 2, (bx.y0 + bx.y1) / 2 + i * 44); }
     c.textAlign = 'left'; c.font = `bold ${fEks}px Arial, Helvetica, sans-serif`; c.fillText('(b)', bx.x0 + 10, bx.y1 - 10);
     c.font = `${fNot}px Arial, Helvetica, sans-serif`; let y = NY;
