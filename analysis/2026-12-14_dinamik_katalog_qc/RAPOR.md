@@ -85,3 +85,28 @@ P30 Python 30/30.
 Ayrı bulgu (düzeltilmedi, P30/Poisson'a dokunmamak için): kesilmiş sorguda (500/500) Bölge Analizi "Mc/b:
 hesaplanmadı" derken Zaman–Büyüklük paneli Mc = 2,5 ve b = 0,93 gösteriyor; gerçek 2016 kesmesinde Bölge Analizi
 "belirlenemez", G–R paneli Mc = 2,2 ve b = 1,03. Panelde kesilme/kesme uyarısı görünmüyor.
+
+## Sürüm 3 — ikinci bağımsız incelemenin bulguları (C1–C6) ve tam regresyon (2026-12-20)
+
+Commit'ler: C1 `4e0efb9` (D1), C2 `e0c4f0c` (D2), C3 `b06a40d` (D3), C4 `08bd3ff` (D4), K6b testi `5c2606c`,
+C5 `3b42488` (B1 metin daraltma), C6 `ffe5516` (QC-2 yeniden üretim betiği, `scripts/qc2/`). Ayrıntılar PR
+açıklamasında ve commit mesajlarında.
+
+**Tam regresyon** (ref = main'in `index.html`'i, md5 `cb432a89` = `1102799` = güncel main; aday = `ffe5516`,
+md5 `e313d0d1`; sunulan dosyaların md5'i her portta denetlendi — `v3_regresyon_durum.txt`, betik `v3_regresyon.sh`):
+
+| Denetim | Sonuç |
+| --- | --- |
+| Ref–dal eşdeğerlik (`derinlik_zaman`, `harita_orneklem`, `fe_turkce_ad`) | 3/3 rc=0; ortak rapor alanları 414 (bunların 198'i `hesap.*`), fark 0; raporlar sürüm 2 koşusuyla bayt bayt aynı |
+| Poster (6 betik) | 6/6 rc=0; ortak rapor alanları 78, fark 0; ref ↔ aday 11 PNG çifti piksel piksel aynı; aday PNG'leri (19) sürüm 2 ile piksel aynı (raporlarda yalnız dosya adındaki tarih ve süre farklı) |
+| P30 / yerel b, 105 nokta | main ve dal çıktısı bayt bayt aynı (md5 `62900521…`, sürüm 2 ile aynı) |
+| Korunan bilimsel fonksiyonlar (59) | main ile metin olarak aynı; değişen 12 fonksiyonun tümü veri bütünlüğü / gösterim |
+| Tüm tarayıcı betikleri (27, depo kökünden) | sürüm 2 ile 23 satır aynı; farklar yalnız yeni/genişletilen testler (kabul 23/23, sınır 20/20, `lp_kapsam` 18/18, yeni `katalog_neden_metin` 5/5). Kökten rc=1 veren 11 betik ref/D/F düzeni ister; düzen içinde ayrıca koşuldu (yukarıda). |
+| `poster_b_azalma_uyari_regresyon` | düzen içinde 29 GEÇTİ, 1 KALDI: `A2_ref_azalma_eski_ifade_var` ref'in #43 öncesi sürüm olmasını bekler; ref = güncel main olduğu için tasarım gereği kalır (dalla ilgisiz). |
+| JS birim testleri | 20/20, çıktılar sürüm 2 ile birebir; `test_fit_range` 37/37 |
+| QC-2 yeniden üretim (`scripts/qc2/qc2_esik_dogrulama.py --simulasyon`) | 56/60, 0/18, 0/45; üç CSV ile fark 0; temiz sanal ortamda `requirements.txt` ile doğrulandı |
+
+Sayım yöntemi notu: sürüm 2 raporundaki "214 hesap alanı / 231 poster alanı" sayımlarının üretildiği betik
+kaydedilmemişti. Bu sürümde sayım açık bir betikle yapıldı (`v3_rapor_karsilastir.py`: ref ve aday raporlarının
+ORTAK yaprak alanları, ölçüm süreleri hariç). Aynı betik sürüm 2 raporlarına uygulandığında da aynı sayıları
+(414 / 198 / 78) ve 0 farkı verir; yani sonuç değişmedi, yalnız sayma yöntemi şimdi kayıtlı.
