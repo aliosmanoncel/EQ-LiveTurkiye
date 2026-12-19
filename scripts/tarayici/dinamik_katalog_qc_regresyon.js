@@ -25,6 +25,8 @@
 //  K6  başarılı sorgudan sonra HATA (USGS 503): kırmızı durum satırı "önceki sorguya ait", bilgi kutusunun başında
 //      "Son sorgu tamamlanamadı … pencere 2020-01-01 → 2020-12-31", Mc/b satırı gri ve "[önceki sorgu — güncel değil]",
 //      regionEvents silinmez (N aynı).
+//  K6b art arda başarısızlık: 1. başarılı → 2. hata → 3. hata → 4. iptal; her adımda işaretler 1. sorgunun
+//      penceresini ve kaynağını gösterir (önceki başarısız sorgu "önceki sonuç" sayılmaz), N değişmez.
 //  K7  başarılı sorgudan sonra İPTAL (onay penceresi reddedilir): aynı işaretler, neden "iptal edildi".
 //  K8  ardından başarılı sorgu: işaretler temizlenir, durum satırı hata değil.
 //  K9  önceki başarılı sonuç yokken (ilk sorgu) hata ve iptal: yalnız kırmızı durum satırı; bilgi kutusunda eski-sonuç
@@ -192,6 +194,11 @@ function usgsYanit(url, sayac) {
     const eskiIsaret = (o, neden) => o.durumHata && /önceki sorguya ait/.test(o.durum) && neden.test(o.durum) && o.uyari && /Son sorgu tamamlanamadı/.test(o.info)
       && /pencere 2020-01-01 → 2020-12-31/.test(o.info) && o.griMcb && /\[önceki sorgu — güncel değil\]/.test(o.griMcbMetin) && /Mc|b/.test(o.griMcbMetin) && o.N === k6once.N && o.N > 0;
     dogrula('K6_hata_sonrasi_eski_sonuc_isaretli', !k6once.uyari && eskiIsaret(k6, /hatası \(USGS\): /), { Nonce: k6once.N, N: k6.N, durum: k6.durum.slice(0, 240), info: k6.info.slice(0, 300) });
+    usgsBozuk = true; await canli(); usgsBozuk = false; const k6b3 = await durumOku();      // 3. sorgu: yine hata
+    dialogRed = true; await canli(); dialogRed = false; const k6b4 = await durumOku();      // 4. sorgu: iptal
+    dogrula('K6b_art_arda_hata_iptal_ilk_sonuc_korunur', eskiIsaret(k6b3, /hatası \(USGS\): /) && eskiIsaret(k6b4, /iptal edildi \(USGS\)/)
+      && /önceki sorguya ait \(USGS, 2020-01-01 → 2020-12-31\)/.test(k6b3.durum) && /önceki sorguya ait \(USGS, 2020-01-01 → 2020-12-31\)/.test(k6b4.durum),
+      { durum3: k6b3.durum.slice(0, 200), durum4: k6b4.durum.slice(0, 200), N3: k6b3.N, N4: k6b4.N });
     await canli(); const k7ara = await durumOku();                                    // arada yeniden başarılı
     dialogRed = true; await canli(); dialogRed = false; const k7 = await durumOku();
     dogrula('K7_iptal_sonrasi_eski_sonuc_isaretli', !k7ara.uyari && eskiIsaret(k7, /iptal edildi \(USGS\)/), { N: k7.N, durum: k7.durum.slice(0, 240), info: k7.info.slice(0, 300) });
