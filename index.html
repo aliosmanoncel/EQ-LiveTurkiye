@@ -11265,8 +11265,12 @@ function usgsFilterQS(bounds, t0, t1, f) {
 async function usgsCount(qs) {
   const r = await fetchTimeout(`https://earthquake.usgs.gov/fdsnws/event/1/count?format=geojson${qs}`, {}, 30000);
   if (!r.ok) throw new Error(`USGS count HTTP ${r.status}`);
-  const j = await r.json();
-  if (typeof j.count !== 'number') throw new Error('USGS count yanıtı beklenmedik');
+  // 2026-12-14 C1 (PR #122 D1): sayım alanı eksik, sayısal olmayan, negatif ya da tamsayı olmayan bir değerse
+  // doğrulama hatasıdır — böyle bir değer 0 ya da geçerli sayım gibi kullanılmaz.
+  let j;
+  try { j = await r.json(); } catch (e) { throw new Error('USGS count yanıtı okunamadı (JSON değil)'); }
+  if (!j || typeof j.count !== 'number' || !Number.isInteger(j.count) || j.count < 0)
+    throw new Error('USGS count yanıtı geçersiz (sayım alanı eksik ya da geçersiz)');
   return j.count;
 }
 async function fetchUsgsChunked(bounds, s, endT, f) {
@@ -11276,9 +11280,21 @@ async function fetchUsgsChunked(bounds, s, endT, f) {
   let nCountCalls = 1;
   // 2026-12-14 QC-3 son sayım düzeltmesi (PR #122 incelemesi): sayım 0 ise bir doğrulama sorgusu (limit=1).
   // Sorgu olay bulursa sayım servisi tutarsızdır → sessizce boş katalog kabul edilmez, hata verilir.
+  // 2026-12-14 C1 (PR #122 D1): doğrulama sorgusunun KENDİSİ başarısızsa (ağ hatası, zaman aşımı, HTTP hatası,
+  // JSON okunamaması, features dizisi yok) boş katalog da kabul edilmez: "gerçekten boş bölge" yalnız doğrulama
+  // sorgusu başarılı yanıt verip 0 olay döndürdüğünde kabul edilir.
   if (total === 0) {
-    const pr = await fetchTimeout(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson${usgsFilterQS(bounds, T0, T1, f)}&limit=1`, {}, 60000);
-    if (pr.ok && ((await pr.json()).features || []).length > 0)
+    const dogrulamaHatasi = neden => new Error(`USGS sayımı 0, doğrulama sorgusu başarısız (${neden}) — katalog doğrulanamadı, analiz yapılmadı. Daha sonra yeniden deneyin.`);
+    let pr, pj;
+    try { pr = await fetchTimeout(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson${usgsFilterQS(bounds, T0, T1, f)}&limit=1`, {}, 60000); }
+    catch (e) { throw dogrulamaHatasi(e && e.name === 'AbortError' ? 'zaman aşımı' : 'ağ hatası'); }
+    if (pr.status !== 204 && !pr.ok) throw dogrulamaHatasi(`HTTP ${pr.status}`);
+    if (pr.status === 204) pj = { features: [] };                  // FDSN: 204 = sorgu başarılı, eşleşen olay yok
+    else {
+      try { pj = await pr.json(); } catch (e) { throw dogrulamaHatasi('yanıt JSON değil'); }
+      if (!pj || !Array.isArray(pj.features)) throw dogrulamaHatasi('yanıtta olay listesi yok');
+    }
+    if (pj.features.length > 0)
       throw new Error('USGS sayım servisi 0 döndürdü ama sorgu olay buldu — sayım tutarsız; eksik katalogla analiz yapılmadı. Daha sonra yeniden deneyin.');
   }
   const plan = [];

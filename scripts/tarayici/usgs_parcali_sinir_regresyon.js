@@ -14,6 +14,13 @@
 //  U7 N=30.000, sayım servisi hep 0                        → sessiz kabul YOK: hata ya da eksik bayrağı
 //  U8 N=40.000, yalnız bir alt aralığın sayımı 0           → sessiz kabul YOK: eksik bayrağı
 //  U9 boş bölge (gerçekten 0 olay)                         → hata yok, bayrak yok, 0 olay
+//  C1 (PR #122 D1) — sayım 0 iken doğrulama sorgusu başarısız / sayım yanıtı geçersiz → açık HATA (sessiz boş katalog yok):
+//  U10 sayım 0 + doğrulama sorgusu HTTP 503                → hata
+//  U11 sayım 0 + doğrulama sorgusu ağ hatası (bağlantı koptu) → hata
+//  U14 sayım 0 + doğrulama yanıtı JSON değil               → hata
+//  U15 sayım 0 + doğrulama yanıtında features dizisi yok   → hata
+//  U16 sayım yanıtında count sayısal değil ("12")          → hata
+//  U17 boş bölge, doğrulama sorgusu HTTP 204 (FDSN nodata)  → hata yok, 0 olay (gerçekten boş bölge)
 // Ortam: LB, PORT; BEKLENEN=eski → çıkış kodu her zaman 0 (önceki sürümü belgelemek için).
 const { chromium } = require('playwright');
 const LB = process.env.LB, PORT = process.env.PORT || '8781', ESKI = process.env.BEKLENEN === 'eski';
@@ -34,6 +41,12 @@ function senaryolar() {
     { ad: 'U7 N=30.000, sayım hep 0', t: uni(30000, T0, T1), oran: 0, t0: T0, t1: T1, eksikBeklenir: true },
     { ad: 'U8 N=40.000, ilk yarının ikinci çeyreği sayımı 0', t: uni(40000, T0, T1), oran: 1, sifirAralik: [T0 + 91 * 864e5, T0 + 183 * 864e5], t0: T0, t1: T1, eksikBeklenir: true },
     { ad: 'U9 boş bölge', t: [], oran: 1, t0: T0, t1: T1 },
+    { ad: 'U10 sayım 0 + doğrulama HTTP 503', t: uni(1000, T0, T1), oran: 0, prob: '503', t0: T0, t1: T1, hataBeklenir: true },
+    { ad: 'U11 sayım 0 + doğrulama ağ hatası', t: uni(1000, T0, T1), oran: 0, prob: 'abort', t0: T0, t1: T1, hataBeklenir: true },
+    { ad: 'U14 sayım 0 + doğrulama JSON değil', t: uni(1000, T0, T1), oran: 0, prob: 'badjson', t0: T0, t1: T1, hataBeklenir: true },
+    { ad: 'U15 sayım 0 + features yok', t: uni(1000, T0, T1), oran: 0, prob: 'nofeatures', t0: T0, t1: T1, hataBeklenir: true },
+    { ad: 'U16 count sayısal değil', t: uni(1000, T0, T1), oran: 1, countBozuk: true, t0: T0, t1: T1, hataBeklenir: true },
+    { ad: 'U17 boş bölge, doğrulama 204', t: [], oran: 1, prob: '204', t0: T0, t1: T1 },
   ];
   s.forEach(x => x.t.sort((a, b) => a - b));
   return s;
@@ -57,7 +70,15 @@ function senaryolar() {
         nCount++;
         let c = Math.round(idx.length * s.oran);
         if (s.sifirAralik && a >= s.sifirAralik[0] && z <= s.sifirAralik[1]) c = 0;
-        return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ count: c }) });
+        return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ count: s.countBozuk ? String(c) : c }) });
+      }
+      if (s.prob && q.get('limit') === '1') {                    // C1: sayım 0 sonrası doğrulama sorgusu
+        nQuery++;
+        if (s.prob === '503') return r.fulfill({ status: 503, contentType: 'text/plain', body: 'Service Unavailable' });
+        if (s.prob === 'abort') return r.abort('connectionreset');
+        if (s.prob === 'badjson') return r.fulfill({ status: 200, contentType: 'text/html', body: '<html>bakım</html>' });
+        if (s.prob === 'nofeatures') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection' }) });
+        if (s.prob === '204') return r.fulfill({ status: 204, body: '' });
       }
       nQuery++; const lim = +(q.get('limit') || 20000), sec = idx.slice(0, lim);
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: sec.map(i => ({ id: 'e' + i,
@@ -73,7 +94,8 @@ function senaryolar() {
     let kayip = null, yabanci = null, cift = null, bayrak = null;
     if (o.ids) { const al = new Set(o.ids); kayip = [...beklenen].filter(x => !al.has(x)).length; yabanci = [...al].filter(x => !beklenen.has(x)).length; cift = o.ids.length - al.size; bayrak = o.anyCapped || o.eksik; }
     const sessizEksik = o.ids && kayip > 0 && !bayrak;            // en kötü durum: eksik ve işaretsiz
-    const gecti = s.eksikBeklenir ? (!!o.hata || (o.ids && kayip > 0 && bayrak) || (o.ids && kayip === 0))
+    const gecti = s.hataBeklenir ? !!o.hata
+                : s.eksikBeklenir ? (!!o.hata || (o.ids && kayip > 0 && bayrak) || (o.ids && kayip === 0))
                                   : (o.ids && kayip === 0 && yabanci === 0 && cift === 0 && !bayrak) || (s.ad.startsWith('U9') && o.ids && o.ids.length === 0);
     if (!gecti) hata++;
     sonuc.push({ senaryo: s.ad, beklenenN: beklenen.size, alinan: o.ids ? o.ids.length : null, kayip, yabanci, cift, birlestirilen_eksi_benzersiz: o.ids ? o.nMerged - o.nUnique : null,
