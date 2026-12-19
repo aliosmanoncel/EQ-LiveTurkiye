@@ -10684,7 +10684,16 @@ function computeRegionStatsLine(evs, orderby, capped, areaKm2) {
   // 2026-12-14 QC-1 (Rapor 4): eksik/kesilmiş katalogda Mc/b HİÇ hesaplanmaz (önceden "düşük olabilir"
   // uyarısıyla hesaplanıyordu). capped: tek sorgu limite takıldı ya da parçalı sorguda bir parça
   // 20.000'e ulaştı / EMSC parçalı sorgu eksik. Hesap yöntemi (computeMc, computeBvalue) değişmedi.
-  if (capped) return `Mc/b: <b>hesaplanmadı</b> <span style="color:#f87171">— katalog eksik/kesilmiş (sorgu limiti ya da parça sınırı). Kesilmiş örneklemde Mc ve b yanlıdır; "Parçalı" sorguyu açın ya da aralığı daraltın.</span>`;
+  // 2026-12-19 C5 (PR #122 B1 metin daraltma): neden bolgeKatalogNedeni()'nden; zaten parçalı sorgudaysa "Parçalı
+  // sorguyu açın" önerilmez. Kapsam notu: bu kontrol yalnız Bölge Analizi satırındadır (QC_KAPSAM_NOTU).
+  if (capped) {
+    const nd = typeof bolgeKatalogNedeni === 'function' ? bolgeKatalogNedeni() : null;
+    const ned = nd === 'parca-siniri' ? `Parçalı USGS sorgusunda bir parça 20.000 kayıt sınırına ulaştı ve bölünemedi; kesilmiş örneklemde Mc ve b yanlıdır. Aralığı daraltın ya da sorguyu yenileyin.`
+      : nd === 'emsc-eksik' ? `Parçalı EMSC sorgusunda bazı parçalar indirilemedi; eksik örneklemde Mc ve b yanlıdır. Parça günlüğündeki "Yeniden dene" ile eksik parçaları indirin.`
+      : orderby === 'chunked' ? `Kesilmiş örneklemde Mc ve b yanlıdır; aralığı daraltın ya da sorguyu yenileyin.`
+      : `Tek sorgu limite takıldı; kesilmiş örneklemde Mc ve b yanlıdır. "Parçalı" sorguyu açın ya da aralığı daraltın.`;
+    return `Mc/b: <b>hesaplanmadı</b> <span style="color:#f87171">— katalog eksik/kesilmiş. ${ned}</span>${qcKapsamNotu()}`;
+  }
   if (evs.length < 10) return `Mc/b: N=${evs.length} (min. 10 olay gerekir)`;
   // 2026-12-14 QC-2 (Rapor 4): katalog kesme sınırı. Yalnız canlı EMSC/USGS bölge sorgusunda.
   // En küçük büyüklük histogramın tepesiyle (MAXC) aynıysa katalog o değerde kesilmiştir;
@@ -10700,7 +10709,7 @@ function computeRegionStatsLine(evs, orderby, capped, areaKm2) {
     Mc = override;
     mcLabel = `Selected-Mc = <b>${Mc.toFixed(1)}</b> (elle)`;
   } else {
-    if (kesme) return `Mc/b: <b>belirlenemez</b> <span style="color:#f87171">— ${dkKesmeMetni(kesme)} Bu durumda bulunacak Mc ağın tamlık eşiği değil kesme eşiğidir. b için Mc'yi kesmenin üstünde elle girebilirsiniz.</span>`;
+    if (kesme) return `Mc/b: <b>belirlenemez</b> <span style="color:#f87171">— ${dkKesmeMetni(kesme)} Bu durumda bulunacak Mc ağın tamlık eşiği değil kesme eşiğidir. b için Mc'yi kesmenin üstünde elle girebilirsiniz.</span>${qcKapsamNotu()}`;
     Mc = computeMc(evs);
     if (Mc === null) return `Mc/b: hesaplanamadı (N=${evs.length})`;
     mcLabel = `Auto-Mc = <b>${Mc.toFixed(1)}</b> (Maximum Curvature)`;
@@ -10720,7 +10729,10 @@ function computeRegionStatsLine(evs, orderby, capped, areaKm2) {
       line += ` · Aktivite Yoğunluğu = <b>${density.toFixed(2)}</b>/10⁶km²/yıl <span style="color:#888" title="${POIS_CI_AD}; artçı kümelenmesi ve zamansal bağımlılık dahil değildir">[${(ci[0] * f6).toFixed(2)}–${(ci[1] * f6).toFixed(2)}, ${POIS_CI_AD}]</span> · A = ${Math.round(areaKm2).toLocaleString('tr-TR')} km² <span style="color:#888">(${AREA_METHOD_AD[AREA_METHOD]})</span>`;
     }
   }
-  if (kesme) line += ` <span style="color:#f59e0b">⚠ ${dkKesmeMetni(kesme)} Elle girilen Mc kesmenin üstünde olmalı.</span>`;
+  // C5: elle girilen Mc kesmenin ÜSTÜNDEYSE (en az bir sınıf) uyarı bilgi düzeyine iner; değilse uyarı kalır.
+  if (kesme) line += (override != null && !isNaN(override) && override >= kesme.m + 0.1 - 1e-9)
+    ? ` <span style="color:#9ab0c5">ℹ ${dkKesmeMetni(kesme)} Elle girilen Mc (${Mc.toFixed(1).replace('.', ',')}) kesmenin üstünde.</span>${qcKapsamNotu()}`
+    : ` <span style="color:#f59e0b">⚠ ${dkKesmeMetni(kesme)} Elle girilen Mc kesmenin üstünde olmalı.</span>${qcKapsamNotu()}`;
   return line;
 }
 
@@ -10770,12 +10782,17 @@ function dkKesmeTespit(evs) {
   const mmRaw = document.getElementById('regionMagMin')?.value, mm = mmRaw !== '' && mmRaw != null ? parseFloat(mmRaw) : null;
   return { m: r.mode / 10, n: r.n, N: r.N, alt: r.alt, oran: r.oran, kullanici: mm != null && Number.isFinite(mm) && Math.abs(mm - r.mode / 10) < 0.051 };
 }
-function dkKesmeMetni(c) {
-  const alt = c.alt ? ` Altında yalnız ${c.alt} olay (%${(100 * c.alt / c.N).toFixed(1)}) var.` : '';
+function dkKesmeMetni(c) {   // C5: "M 2,0 değerinde" (Türkçe ondalık, ek uyumu sorunu yok)
+  const alt = c.alt ? ` Altında yalnız ${c.alt} olay (%${(100 * c.alt / c.N).toFixed(1).replace('.', ',')}) var.` : '';
+  const m = c.m.toFixed(1).replace('.', ',');
   return c.kullanici
-    ? `Katalog M ${c.m.toFixed(1)}'de kesilmiş görünüyor: sorgudaki "Min M" süzgeci (histogram tepesi ${c.n}/${c.N} olay bu sınıfta, altında keskin basamak).${alt}`
-    : `Katalog M ${c.m.toFixed(1)}'de kesilmiş görünüyor: histogram tepesinin (${c.n}/${c.N} olay) altında keskin basamak — kaynak veri tabanı bu değerin altını (neredeyse) vermiyor.${alt}`;
+    ? `Katalog M ${m} değerinde kesilmiş görünüyor: sorgudaki "Min M" süzgeci (histogram tepesi ${c.n}/${c.N} olay bu sınıfta, altında keskin basamak).${alt}`
+    : `Katalog M ${m} değerinde kesilmiş görünüyor: histogram tepesinin (${c.n}/${c.N} olay) altında keskin basamak — kaynak veri tabanı bu değerin altını (neredeyse) vermiyor.${alt}`;
 }
+// C5 (PR #122 B1 metin daraltma): QC-1/QC-2 yalnız Bölge Analizi bilgi kutusundaki Mc/b satırına uygulanır.
+// Diğer çıktılar bu denetimi HENÜZ uygulamaz (tam çözüm ayrı PR'da planlanacak).
+const QC_KAPSAM_NOTU = 'Bu kontrol yalnızca Bölge Analizi satırında uygulanır; Zaman–Büyüklük/G–R, Poisson, katalog karşılaştırması, bölge karşılaştırması, CSV ve poster bu kontrolü henüz uygulamaz.';
+function qcKapsamNotu() { return `<br><span class="qc-kapsam-notu" style="color:#888;font-size:.92em">ⓘ ${QC_KAPSAM_NOTU}</span>`; }
 
 // Kalıcı bilgi kutusunu (pencere/eşikler/bölge/Mc-b) son fetch'ten kalan
 // önbelleklenmiş verilerle yeniden çizer — ağ isteği YAPMAZ. Mc override
@@ -11473,7 +11490,7 @@ function renderChunkLog() {
   el.innerHTML = `<b style="color:#cbd5e1">USGS parçalı sorgu</b><br>${d(c.t0)} → ${d(c.t1)}` +
     `<br>Toplam N (count): <b>${c.total.toLocaleString('tr-TR')}</b>` +
     (c.totalEnd != null ? ` → son sayım <b>${c.totalEnd.toLocaleString('tr-TR')}</b> · indirilen ham ${(c.nHam ?? 0).toLocaleString('tr-TR')}` : '') +
-    (c.eksik ? `<div style="color:#f87171">🔴 EKSİK İNDİRME: ${c.eksik.neden}${c.eksik.fark ? ` (${c.eksik.fark.toLocaleString('tr-TR')} olay eksik)` : ''} — Mc/b hesaplanmaz; yeniden sorgulayın.</div>` : '') +
+    (c.eksik ? `<div style="color:#f87171">🔴 EKSİK İNDİRME: ${c.eksik.neden}${c.eksik.fark ? ` (${c.eksik.fark.toLocaleString('tr-TR')} olay eksik)` : ''} — Bölge Analizi Mc/b satırı hesaplanmaz; yeniden sorgulayın.</div>` : '') +
     (c.kurtarma ? `<div style="color:#94a3b8">ℹ Son sayımda ${c.kurtarma.ilkAcik.toLocaleString('tr-TR')} olay açıktı; ${c.kurtarma.nYenidenSayim} parça yeniden sayıldı, ${c.kurtarma.nYenidenIndirme} parça bir kez yeniden indirildi, ${c.kurtarma.kurtarilan.toLocaleString('tr-TR')} olay eklendi (indirme sırasında kaynağa eklenen ya da ilk indirmede gelmeyen). Yalnız sayılar karşılaştırılır; kaynakta silinen/birleştirilen olaylar bu denetimle ayırt edilemez.</div>` : '') +
     `<br>Parça sayısı: <b>${c.nChunks}</b> <span style="color:#666">(${c.nCountCalls} count sorgusu)</span>` +
     `<br>Birleştirilmiş N: ${c.nMerged.toLocaleString('tr-TR')}` +
@@ -11481,7 +11498,7 @@ function renderChunkLog() {
     (c.nMerged !== c.nUnique ? ` <span style="color:#f59e0b">(${c.nMerged - c.nUnique} tekrar atıldı)</span>` : '') +
     `<br>Gerçek katalog başlangıcı: ${d(c.tFirst)}<br>Gerçek katalog bitişi: ${d(c.tLast)}` +
     (c.nResplit ? `<br><span style="color:#9ab0c5">↯ ${c.nResplit} parça 20.000'e ulaştı ve yeniden bölündü (kesik olayları kullanılmadı)</span>` : '') +
-    (c.anyCapped && !c.eksik ? `<div style="color:#f87171">🔴 Bir parça yine 20.000 kayda ulaştı — o aralık eksik olabilir (query-limit QC etkin).</div>` : '') +
+    (c.anyCapped && !c.eksik ? `<div style="color:#f87171">🔴 Bir parça yine 20.000 kayda ulaştı ve bölünemedi — o aralık eksik olabilir; Bölge Analizi Mc/b satırı hesaplanmaz (diğer paneller bu kontrolü henüz uygulamaz).</div>` : '') +
     `<details style="margin-top:3px"><summary style="cursor:pointer;color:#888">Parça günlüğü</summary>` +
     c.plan.map((p, i) => `${i + 1}. ${dt(p.t0)} → ${dt(p.t1)} · count ${p.count}` + (p.resplit ? ` · indirilen ${p.raw} ↯ yeniden bölündü` : p.raw !== undefined ? ` · indirilen ${p.raw}${p.capped ? ' 🔴' : ''} · ayrıştırılan ${p.parsed}` : (p.count === 0 ? ' · boş, indirilmedi' : ''))).join('<br>') +
     `</details>`;
@@ -11766,7 +11783,7 @@ async function fetchRegionEventsLive(bounds, provider) {
     } else if (chunked) {
       const ci = chunked.info, d = t => t ? new Date(t).toISOString().slice(0, 10) : '—';
       setStatus(`Bölgede ${shapeLabel} deprem — USGS parçalı sorgu: ${ci.nChunks} parça, ${ci.nUnique} benzersiz olay, katalog ${d(ci.tFirst)} → ${d(ci.tLast)}` +
-        (ci.eksik ? ` — 🔴 EKSİK İNDİRME (${ci.eksik.neden}${ci.eksik.fark ? `, ${ci.eksik.fark} olay` : ''})` : ci.anyCapped ? ' — 🔴 bir parça 20.000 sınırına ulaştı' : '') + sampleNote, ci.anyCapped);
+        (ci.eksik ? ` — 🔴 EKSİK İNDİRME (${ci.eksik.neden}${ci.eksik.fark ? `, ${ci.eksik.fark} olay` : ''})` : ci.anyCapped ? ' — 🔴 bir parça 20.000 sınırına ulaştı (Bölge Analizi Mc/b hesaplanmaz)' : '') + sampleNote, ci.anyCapped);
     }
     renderRegionInfo();
     if (tmAnyOpen()) renderTimeMag(regionEvents); // panel açıksa bölge verisiyle anında güncelle

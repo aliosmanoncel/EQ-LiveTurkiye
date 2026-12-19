@@ -4,9 +4,11 @@
 //  K1  Eksik/kesilmiş katalogda Mc hesaplanmaz:
 //      K1a EMSC tek sorgu limite takılır (500/500) → bölge bilgi kutusunda "Mc/b: hesaplanmadı", Auto-Mc yok.
 //      K1b Aynı katalog limitin altında (499 olay) → Auto-Mc gösterilir (kontrol).
-//      K1c USGS parçalı sorguda bölünemeyen 20.000'lik parça (anyCapped) → "hesaplanmadı".
+//      K1c (C5, uçtan uca) USGS parçalı sorgu: 21.000 olay 30 dakikada, sayım servisi eskimiş (%60) → 2 saatten kısa
+//          parça 20.000'de kalır, bölünemez (anyCapped) → regionCapped, "Mc/b: hesaplanmadı" ve doğru neden; bayrak elle
+//          kurulmaz. (Önceki K1c bayrağı elle kuruyordu.)
 //  K2  Katalog kesme sınırı (en küçük M = MAXC) → Mc yerine açıklayıcı uyarı:
-//      K2a EMSC, M 2,0'da kesilmiş katalog → "Mc/b: belirlenemez … M 2.0'de kesilmiş", Auto-Mc yok.
+//      K2a EMSC, M 2,0'da kesilmiş katalog → "Mc/b: belirlenemez … M 2,0 değerinde kesilmiş", Auto-Mc yok (C5 metni).
 //      K2b Doğal (kesilmemiş) katalog → Auto-Mc gösterilir, uyarı yok.
 //      K2c Elle Mc (2,5) girilince b hesaplanır, kesme uyarısı eklenir.
 //      K2d Tarihsel Katalog modunda kural uygulanmaz (davranış değişmez).
@@ -31,6 +33,12 @@
 //  K8  ardından başarılı sorgu: işaretler temizlenir, durum satırı hata değil.
 //  K9  önceki başarılı sonuç yokken (ilk sorgu) hata ve iptal: yalnız kırmızı durum satırı; bilgi kutusunda eski-sonuç
 //      uyarısı, boş tarih/pencere ("undefined", "—" pencere) yok.
+//  C5 (PR #122 B1 metin daraltma ve kalan test boşlukları):
+//  K10 0,2 adımlı (yalnız çift onda birler) doğal EMSC kataloğu, uçtan uca → yanlış kesme yok, Auto-Mc gösterilir.
+//  K11 Kullanıcının "Min M" süzgeci (2,0) kesme yaratır → metin "Min M" süzgecini söyler.
+//  K12 Poligon süzgeci + bölünemeyen parça (K1c verisi) → poligon dışı olaylar dışlanır, bayrak korunur, Mc/b yok.
+//  K13 Kapsam notu: QC-1 ve QC-2 uyarılarında "yalnızca Bölge Analizi satırında uygulanır" notu var; elle Mc kesmenin
+//      üstündeyse kesme notu bilgi düzeyinde (ℹ), değilse uyarı (⚠); parça günlüğünde genelleyici "Mc/b hesaplanmaz" yok.
 //  E   Sayfa hatası yok.
 // Ortam: LB (leaflet paketleri), PORT (yerel sunucu), BEKLENEN=yeni|eski (eski: main davranışını belgelemek için,
 //        çıkış kodu her zaman 0, sonuçlar yazdırılır).
@@ -38,7 +46,7 @@
 const { chromium } = require('playwright');
 const LB = process.env.LB, PORT = process.env.PORT || '8781', ESKI = process.env.BEKLENEN === 'eski';
 const sonuc = {}, hatalar = [];
-const dogrula = (ad, kosul, ayrinti) => { sonuc[ad] = kosul ? 'GEÇTİ' : 'KALDI'; if (!kosul) hatalar.push(ad + ': ' + JSON.stringify(ayrinti).slice(0, 400)); };
+const dogrula = (ad, kosul, ayrinti) => { sonuc[ad] = kosul ? 'GEÇTİ' : 'KALDI'; if (!kosul) hatalar.push(ad + ': ' + JSON.stringify(ayrinti).slice(0, 1200)); };
 
 // Sentetik büyüklükler (tekrarlanabilir LCG)
 function rng(seed) { let s = seed >>> 0; return () => ((s = (1664525 * s + 1013904223) >>> 0) / 4294967296); }
@@ -57,7 +65,11 @@ const emscText = mags => '#EventID|Time|Latitude|Longitude|Depth/km|Author|Catal
   mags.map((m, i) => [`2020_${String(i).padStart(7, '0')}`, new Date(T1 - (i + 1) * 3600e3 * 8).toISOString().replace('Z', ''), (40.5 + (i % 10) * 0.03).toFixed(3), (29 + (i % 7) * 0.04).toFixed(3), 10, 'EMSC', 'EMSC-RTS', 'EMSC', i, 'ML', m.toFixed(1), 'EMSC', 'TEST'].join('|')).join('\n');
 
 // USGS sahte veri tabanı: 25.000 olay, eşit aralıklı; count servisi "eskimiş" (gerçeğin %60'ı).
-const NUS = 25000, usTimes = Array.from({ length: NUS }, (_, i) => T0 + Math.floor((i + 0.5) * (T1 - T0) / NUS));
+let NUS = 25000, usTimes = Array.from({ length: NUS }, (_, i) => T0 + Math.floor((i + 0.5) * (T1 - T0) / NUS));
+const NUS0 = NUS, usTimes0 = usTimes;
+// C5 K1c/K12: 21.000 olay 2020-06-01 12:00'den itibaren 30 dakika içinde (bölünemeyen yoğun parça)
+const yogunVeri = () => { NUS = 21000; usTimes = Array.from({ length: NUS }, (_, i) => Date.parse('2020-06-01T12:00:00Z') + Math.floor(i * 1800e3 / NUS)); };
+const normalVeri = () => { NUS = NUS0; usTimes = usTimes0; };
 const usMags = grMags(NUS, 2.5, 1.0, 7);
 const usNet = i => (i % 10 === 0 ? 'ak' : 'us'), usType = i => (i % 97 === 0 ? 'quarry blast' : 'earthquake');
 let sayimOran = 0.6, sifirAralik = null, usgsBozuk = false, dialogRed = false;   // C3: K6–K9   // K5 için: doğru sayım + bir alt aralıkta hatalı 0
@@ -117,7 +129,7 @@ function usgsYanit(url, sayac) {
   const kesik = grMags(400, 2.0, 1.0, 21);   // en küçük 2,0 = tepe
   emscGovde = emscText(kesik); await hazirla('emsc', { limit: 2000 });
   const k2a = await calistir('emsc');
-  dogrula('K2a_kesmede_uyari', /Mc\/b: belirlenemez/.test(k2a.info) && /M 2\.0'de kesilmiş/.test(k2a.info) && !/Auto-Mc/.test(k2a.info), k2a);
+  dogrula('K2a_kesmede_uyari', /Mc\/b: belirlenemez/.test(k2a.info) && (ESKI ? /M 2\.0'de kesilmiş/ : /M 2,0 değerinde kesilmiş/).test(k2a.info) && !/Auto-Mc/.test(k2a.info), k2a);
   emscGovde = emscText(grMags(400, 1.5, 1.0, 31, { mu: 2.2, sd: 0.25 })); await hazirla('emsc', { limit: 2000 });
   const k2b = await calistir('emsc');
   dogrula('K2b_dogal_katalog_Mc_var', /Auto-Mc/.test(k2b.info) && !/kesilmiş görünüyor/.test(k2b.info), k2b);
@@ -134,7 +146,7 @@ function usgsYanit(url, sayac) {
   Object.entries(h16).forEach(([b, n]) => { for (let i = 0; i < n; i++) m16.push(+b / 10); });
   emscGovde = emscText(m16); await hazirla('emsc', { limit: 20000 });
   const k2e = await calistir('emsc');
-  dogrula('K2e_gercek_2016_sizintili_kesme', /Mc\/b: belirlenemez/.test(k2e.info) && /M 2\.0'de kesilmiş/.test(k2e.info) && !/Auto-Mc/.test(k2e.info), { N: k2e.N, info: k2e.info.slice(-300) });
+  dogrula('K2e_gercek_2016_sizintili_kesme', /Mc\/b: belirlenemez/.test(k2e.info) && (ESKI ? /M 2\.0'de kesilmiş/ : /M 2,0 değerinde kesilmiş/).test(k2e.info) && !/Auto-Mc/.test(k2e.info), { N: k2e.N, info: k2e.info.slice(-300) });
   // K2f — parite (saf fonksiyon)
   const k2f = await p.evaluate(fx => { if (typeof dkKesmeSinifla !== 'function') return { yok: true };
     const fark = []; let n = 0;
@@ -149,8 +161,23 @@ function usgsYanit(url, sayac) {
   dogrula('K3_20000_parca_yeniden_bolunur', k3.N === NUS && k3.uniq === NUS && !k3.anyCapped && k3.nResplit >= 1, { ...k3, sayac });
 
   // K1c — bölünemeyen parça (anyCapped) → Mc yok: regionCapped=true ile bilgi kutusu
-  const k1c = await p.evaluate(() => { regionSource = 'usgs'; regionCapped = true; regionOrderUsed = 'chunked'; renderRegionInfo(); const t = document.getElementById('regionInfo').textContent; regionCapped = false; return t; });
-  dogrula('K1c_parca_sinirinda_Mc_yok', /Mc\/b: hesaplanmadı/.test(k1c) && !/Auto-Mc/.test(k1c), k1c.slice(-300));
+  // K1c — uçtan uca: bölünemeyen yoğun parça (anyCapped) gerçek sorgu akışıyla oluşur, bayrak elle kurulmaz
+  yogunVeri(); sayimOran = 0.6; await hazirla('usgs', { limit: 20000, parcali: true });
+  const k1c = await p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'usgs').then(() => ({ N: regionEvents.length, capped: regionCapped,
+    anyCapped: !!(regionChunkInfo && regionChunkInfo.anyCapped), neden: typeof bolgeKatalogNedeni === 'function' ? bolgeKatalogNedeni() : null,
+    info: document.getElementById('regionInfo').textContent, durum: document.getElementById('statusTxt').textContent })));
+  dogrula('K1c_parca_sinirinda_Mc_yok', k1c.anyCapped && k1c.capped && k1c.N > 0 && /Mc\/b: hesaplanmadı/.test(k1c.info) && !/Auto-Mc/.test(k1c.info)
+    && (ESKI || (k1c.neden === 'parca-siniri' && /20\.000 kayıt sınırına ulaştı ve bölünemedi/.test(k1c.info) && !/"Parçalı" sorguyu açın/.test(k1c.info))),
+    { N: k1c.N, capped: k1c.capped, anyCapped: k1c.anyCapped, neden: k1c.neden, info: k1c.info.slice(-400), durum: k1c.durum.slice(0, 200) });
+  // K12 — poligon süzgeci + bölünemeyen parça: bayrak korunur
+  await p.evaluate(() => { if (regionRect) map.removeLayer(regionRect);
+    regionRect = L.polygon([[40.4, 28.8], [41.0, 28.8], [41.0, 29.25], [40.4, 29.25]]).addTo(map); regionIsPolygon = true; regionIsCircle = false; });
+  const k12 = await p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'usgs').then(() => ({ N: regionEvents.length, capped: regionCapped,
+    pc: regionPolyCounts, info: document.getElementById('regionInfo').textContent })));
+  dogrula('K12_poligon_ve_parca_siniri_bayrak_korunur', k12.capped && k12.pc && k12.pc.dis > 0 && k12.pc.ic > 0 && k12.N === k12.pc.ic && /Mc\/b: hesaplanmadı/.test(k12.info) && !/Auto-Mc/.test(k12.info),
+    { N: k12.N, capped: k12.capped, pc: k12.pc, info: k12.info.slice(-300) });
+  await p.evaluate(() => { regionIsPolygon = false; });
+  normalVeri();
 
   // K4 — USGS ajans/olay türü
   await hazirla('usgs', { limit: 20000 });
@@ -203,7 +230,9 @@ function usgsYanit(url, sayac) {
     dialogRed = true; await canli(); dialogRed = false; const k7 = await durumOku();
     dogrula('K7_iptal_sonrasi_eski_sonuc_isaretli', !k7ara.uyari && eskiIsaret(k7, /iptal edildi \(USGS\)/), { N: k7.N, durum: k7.durum.slice(0, 240), info: k7.info.slice(0, 300) });
     await canli(); const k8 = await durumOku();
-    dogrula('K8_basarili_sorgu_isareti_temizler', !k8.uyari && !k8.griMcb && !k8.durumHata && !/önceki sorguya ait/.test(k8.durum) && k8.N > 0, { durum: k8.durum.slice(0, 200), uyari: k8.uyari, griMcb: k8.griMcb });
+    // durum satırını arka plandaki katalog yükleyicisi de yazabilir ("kaynaklar yanıt vermedi … tekrar denenecek");
+    // bu yüzden genel hata sınıfı değil, bölge sorgusunun kendi hata/iptal metni denetlenir (C5 test sağlamlaştırması).
+    dogrula('K8_basarili_sorgu_isareti_temizler', !k8.uyari && !k8.griMcb && !/Bölge sorgusu (hatası|iptal edildi)/.test(k8.durum) && !/önceki sorguya ait/.test(k8.durum) && k8.N > 0, { durum: k8.durum.slice(0, 200), uyari: k8.uyari, griMcb: k8.griMcb });
     await p.evaluate(() => regionDeselect()); await hazirla('usgs', { limit: 20000, parcali: true });
     usgsBozuk = true; await canli(); usgsBozuk = false; const k9h = await durumOku();
     await kanit('K9_ilk_hata', k9h);
@@ -213,6 +242,31 @@ function usgsYanit(url, sayac) {
       { hata: { durum: k9h.durum.slice(0, 200), info: k9h.info.slice(0, 200) }, iptal: { durum: k9i.durum.slice(0, 200), info: k9i.info.slice(0, 200) } });
     sayimOran = 0.6;
   }
+
+  // K10 — 0,2 adımlı doğal katalog (yalnız çift onda birler), uçtan uca
+  const adim02 = grMags(600, 1.4, 1.0, 41, { mu: 2.2, sd: 0.3 }).map(m => Math.round(m * 5) / 5);
+  emscGovde = emscText(adim02); await hazirla('emsc', { limit: 2000 });
+  const k10 = await calistir('emsc');
+  dogrula('K10_02_adim_yanlis_kesme_yok', !k10.capped && /Auto-Mc/.test(k10.info) && !/kesilmiş görünüyor|belirlenemez/.test(k10.info),
+    { N: k10.N, info: k10.info.slice(-300), sinif: [...new Set(adim02.map(m => m.toFixed(1)))].sort().slice(0, 12) });
+  // K11 — kullanıcının "Min M" süzgeci (2,0) kesme yaratır
+  emscGovde = emscText(kesik); await hazirla('emsc', { limit: 2000, magMin: '2.0' });
+  const k11 = await calistir('emsc');
+  dogrula('K11_min_M_suzgeci_metni', /belirlenemez/.test(k11.info) && /"Min M" süzgeci/.test(k11.info) && (ESKI || /M 2,0 değerinde/.test(k11.info)), { info: k11.info.slice(-300) });
+  // K13 — kapsam notu ve bilgi/uyarı düzeyi
+  const kapsam = /Bu kontrol yalnızca Bölge Analizi satırında uygulanır/;
+  emscGovde = emscText(dogal); await hazirla('emsc', { limit: 500 }); const k13a = await calistir('emsc');            // QC-1
+  emscGovde = emscText(kesik); await hazirla('emsc', { limit: 2000 }); const k13b = await calistir('emsc');           // QC-2 belirlenemez
+  await hazirla('emsc', { limit: 2000, mcOverride: '2.5' }); const k13c = await calistir('emsc');                      // elle Mc > kesme → ℹ
+  emscGovde = emscText(grMags(400, 2.5, 1.0, 22)); await hazirla('emsc', { limit: 2000, mcOverride: '2.5' }); const k13d = await calistir('emsc');   // M 2,5'te kesik, elle Mc = 2,5 → ⚠ (Mc seçimi açılır listedir: 2,5…5,0)
+  const k13log = await p.evaluate(() => { regionChunkInfo = { t0: 0, t1: 1, total: 1, totalEnd: 1, nHam: 1, eksik: null, kurtarma: null, plan: [], nChunks: 1, nResplit: 0, nCountCalls: 1,
+    nMerged: 1, nUnique: 1, tFirst: 0, tLast: 1, anyCapped: true }; renderChunkLog(); const t = (document.getElementById('regionChunkLog') || {}).textContent || ''; regionChunkInfo = null; renderChunkLog(); return t; });
+  dogrula('K13_kapsam_notu_ve_duzey', kapsam.test(k13a.info) && kapsam.test(k13b.info) && kapsam.test(k13c.info)
+    && /ℹ Katalog M 2,0 değerinde kesilmiş/.test(k13c.info) && /kesmenin üstünde\./.test(k13c.info) && !/⚠ Katalog M/.test(k13c.info)
+    && /⚠ Katalog M 2,5 değerinde kesilmiş/.test(k13d.info) && /kesmenin üstünde olmalı/.test(k13d.info)
+    && /Bölge Analizi Mc\/b satırı hesaplanmaz/.test(k13log) && !/query-limit QC/.test(k13log),
+    { kosul: [kapsam.test(k13a.info), kapsam.test(k13b.info), kapsam.test(k13c.info), /ℹ Katalog M 2,0 değerinde kesilmiş/.test(k13c.info), /⚠ Katalog M 2,5 değerinde kesilmiş/.test(k13d.info),
+      /Bölge Analizi Mc\/b satırı hesaplanmaz/.test(k13log)], c: k13c.info.slice(-330), d: k13d.info.slice(-330), log: k13log.slice(0, 300) });
 
   dogrula('E_sayfa_hatasi_yok', errs.length === 0, errs);
   await b.close();
