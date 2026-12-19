@@ -16091,7 +16091,8 @@ const P30R = (() => {
     const H = P(), KK = K();
     const r = hesaplaR(v.olaylar, lat, lon, v.bitis, MC_TABAN, v.R, v.tam, simdiS, v.sayimTum);
     const daire = v.olaylar.filter(e => e.t > v.bitis - TOBS_GUN * 86400 && e.t <= v.bitis && hav(lat, lon, e.lat, e.lon) <= v.R);
-    const kapi = KK.mcKapisi(daire, H.mcMaxc);
+    // Sorgu M ≥ 3,5'te kesildiği için C2 (kesme yok) sınanamaz: yerel Mc 'doğrulandı' etiketi verilmez.
+    const kapi = Object.assign(KK.mcKapisi(daire, H.mcMaxc), { c2: false, gecti: false, kesmeli: true });
     const ustu = Number.isFinite(r.mc) ? daire.filter(e => binTo(e.mag) >= r.mc - DM / 2 - 1e-9) : [];
     const sayT = {}; for (const e of (ustu.length ? ustu : daire)) { const k = KK.turGrubu(e.mt); sayT[k] = (sayT[k] || 0) + 1; }
     const olcek = Object.entries(sayT).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1));
@@ -16103,7 +16104,7 @@ const P30R = (() => {
   const yuzde = p => !Number.isFinite(p) ? '—' : p < 0.001 ? '< %0,1' : '%' + (p * 100).toLocaleString('tr-TR', { maximumFractionDigits: p < 0.1 ? 1 : 0 });
   const f1 = x => Number.isFinite(x) ? x.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '—';
   const tarih = s => new Date(s * 1000).toISOString().slice(0, 10);
-  const lamMetni = (r) => `${r.lam7.toExponential(2).replace('.', ',')} yıl⁻¹ · 1/λ₇ ≈ ${Math.round(r.donusYil).toLocaleString('tr-TR')} yıl`;
+  const lamMetni = (r) => `${r.lam7.toLocaleString('tr-TR', { maximumSignificantDigits: 3 })} yıl⁻¹ · 1/λ₇ ≈ ${Math.round(r.donusYil).toLocaleString('tr-TR')} yıl`;
   const UYARI_500 = 'R = 500 km: alan 100 km\'ye göre 25 kat büyüktür; daire farklı tektonik bölgeleri tek bir Mc ile birleştirir; artçı dizileri ayıklanmadığı için büyük diziler sonucu büyütür. Etkin bölgelerde olasılık neredeyse kesinliğe yaklaşabilir; bu yüzden yıllık oran (λ₇) da verilir.';
   const KARS_500 = tr => tr
     ? 'Bu 500 km sonucu USGS ComCat (Mc 4,5) ile hesaplanmıştır; aynı noktanın 100 km sonucu (EMSC, Mc 2,2, ML) ile karşılaştırılamaz.'
@@ -16121,12 +16122,12 @@ const P30R = (() => {
   function html(s) {
     const r = s.r, k = s.kapi, KK = K(), o = s.olcek[0];
     const olcek = !o ? 'ölçek: —' : s.mbBaskin ? `<b style="color:#eab308">ölçek: mb baskın (${o[1]}/${s.olcekTabani})</b>` : `ölçek: ${o[0]} baskın (${o[1]}/${s.olcekTabani})`;
-    const rozet = `<div class="p30k-rozet" style="margin-top:2px;display:inline-block;padding:1px 6px;border:1px solid #475569;border-radius:10px;font-size:.7rem;color:#cbd5e1">USGS ComCat · R 500 km · Mc ${f1(r.mc)} (${k.gecti ? 'yerel, doğrulandı' : 'varsayılan küresel taban'}) · ${olcek}</div>`;
+    const rozet = `<div class="p30k-rozet" style="margin-top:2px;display:inline-block;padding:1px 6px;border:1px solid #475569;border-radius:10px;font-size:.7rem;color:#cbd5e1">USGS ComCat · R 500 km · Mc ${f1(r.mc)} (${r.mcYerel !== null && r.mc > MC_TABAN ? 'yerel MAXC, doğrulanmadı' : 'varsayılan küresel taban'}) · ${olcek}</div>`;
     const satir = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
     const say = s.kat === 'aralik' || s.kat === 'tam';
     let t = satir('Gözlem süresi', `son 365 gün (${tarih(r.tBas)} → ${tarih(r.tBit)})`) + satir('Merkez · R', `${r.merkez[0].toFixed(2)}°, ${r.merkez[1].toFixed(2)}° · 500 km`) +
       satir('N (M≥Mc)', `${r.n} (sorgulanan M ≥ ${f1(SORGU_MINMAG)} olaylar: ${r.nTum})`) +
-      satir('Mc', `${f1(r.mc)} (küresel taban ${f1(MC_TABAN)}${k.mcYerel !== null ? ', yerel MAXC+0,2 ' + f1(k.mcYerel) + ' (M ≥ 3,5 üzerinden)' : ''})`) +
+      satir('Mc', `${f1(r.mc)} (küresel taban ${f1(MC_TABAN)}${r.mcYerel !== null ? ', yerel MAXC+0,2 ' + f1(r.mcYerel) + ' (M ≥ 3,5 üzerinden)' : ''}) <div class="p30-not">Sorgu M ≥ 3,5 ile kesildiği için yerel Mc doğrulaması (kesme denetimi) yapılamaz.</div>`) +
       satir('Büyüklük türleri', s.olcek.slice(0, 4).map(([a, c]) => `${a} ${c}`).join(', ') || '—');
     if (s.mbBaskin) t += satir('Ölçek uyarısı', `<b style="color:#eab308">${KK.MB_UYARI}</b>`);
     if (say) t += satir('P30 (b = 1, tek değer)', `${yuzde(r.p30)} <span class="p30-not">(%95 sayım: ${yuzde(r.p30Aralik[0])} – ${yuzde(r.p30Aralik[1])})</span>`) +
@@ -16140,6 +16141,13 @@ const P30R = (() => {
       <div class="p30-not p30-yasla" style="margin-top:2px">${KARS_500(s.turkiye)} Deprem tahmini değildir; deprem etkinliğinin düşük olması, deprem tehlikesinin düşük olduğu anlamına gelmez.</div>
       <details><summary>🔬 Uzman: 500 km ayrıntıları</summary><table class="p30-kv">${t}</table></details>`;
   }
+  // Mevcut P30 stilleri #lpP30 ile sınırlı; aynı görünüm için #lpP30R'ye kopyası (mevcut CSS'e dokunulmaz).
+  const STIL = '#lpP30R .p30-not{color:#94a3b8;font-size:.68rem;line-height:1.35}#lpP30R .p30-alt{font-size:.7rem}#lpP30R details{margin-top:4px}#lpP30R summary{cursor:pointer;color:#cbd5e1;padding:3px 0}'
+    + '#lpP30R table.p30-kv{font-size:.72rem;margin-top:3px;border-collapse:collapse}#lpP30R table.p30-kv td{vertical-align:top;padding:1px 0}#lpP30R table.p30-kv td:first-child{color:#94a3b8;padding-right:8px}'
+    + '#lpP30R .p30-sure-btn{min-height:30px;min-width:40px;padding:0 8px;background:#0b1220;color:#cbd5e1;border:1px solid #334;border-radius:6px;cursor:pointer}#lpP30R .p30-sure-btn.on{border-color:#a78bfa;color:#e9d5ff;background:rgba(167,139,250,.15)}'
+    + '#lpP30R .p30-yasla{text-align:justify;text-align-last:left;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:break-word}@media (max-width:600px){#lpP30R .p30-yasla{text-align:left}#lpP30R{font-size:.82rem!important}#lpP30R .p30-not{font-size:.76rem}'
+    + '#lpP30R table.p30-kv,#lpP30R table.p30-kv tbody,#lpP30R table.p30-kv tr,#lpP30R table.p30-kv td{display:block;width:auto}#lpP30R table.p30-kv td:first-child{font-size:.78rem;padding:5px 0 0}#lpP30R table.p30-kv td:last-child{font-size:.82rem;padding:0 0 1px}}';
+  function stilEkle() { try { if (typeof document === 'undefined' || document.getElementById('p30r-stil')) return; const st = document.createElement('style'); st.id = 'p30r-stil'; st.textContent = STIL; document.head.appendChild(st); } catch (e) { /* yok */ } }
   const BEKLE = '<span data-p30r-bekle="1" style="color:#94a3b8">📈 500 km sonucu hesaplanıyor (USGS ComCat)…</span>';
   function secimHtml(R) {
     const d = R_SECENEK.map(v => `<button type="button" class="p30-sure-btn${v === R ? ' on' : ''}" data-r="${v}" aria-pressed="${v === R}">${v} km</button>`).join('');
@@ -16169,7 +16177,7 @@ const P30R = (() => {
       const m = s.match(/(-?\d+(?:\.\d+)?)°\s*,\s*(-?\d+(?:\.\d+)?)°/); if (!m) return;
       const sheet = document.getElementById('lpSheet'); if (!sheet) return;
       let kap = sheet.querySelector('#lpP30R');
-      if (!kap) { kap = document.createElement('div'); kap.id = 'lpP30R'; kap.style.cssText = 'margin-top:6px;padding-top:6px;border-top:1px dashed #334;font-size:.76rem;line-height:1.35'; sheet.appendChild(kap); }
+      if (!kap) { stilEkle(); kap = document.createElement('div'); kap.id = 'lpP30R'; kap.style.cssText = 'margin-top:6px;padding-top:6px;border-top:1px dashed #334;font-size:.76rem;line-height:1.35'; sheet.appendChild(kap); }
       const p30 = sheet.querySelector('#lpP30'); if (p30 && p30.nextSibling !== kap && p30.after) p30.after(kap);
       guncelle(kap, +m[1], +m[2]);
     }).observe(el, { childList: true, characterData: true, subtree: true });
