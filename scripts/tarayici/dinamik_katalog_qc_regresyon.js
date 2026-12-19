@@ -21,6 +21,14 @@
 //      kabul edilmez — C2 sonrası tek kurtarma turu (yeniden sayım) açığı kapatamaz → AÇIK HATA: durum satırında
 //      "hâlâ … olay eksik … eksik katalogla analiz yapılmadı" (uçtan uca, fetchRegionEventsLive üzerinden).
 //      (C2 öncesi davranış: eksik bayrağı + "EKSİK İNDİRME" + "Mc/b: hesaplanmadı".)
+//  C3 (PR #122 D3) — canlı bölge sorgusu hata verir ya da iptal edilirse önceki sonuç güncel gibi görünmez:
+//  K6  başarılı sorgudan sonra HATA (USGS 503): kırmızı durum satırı "önceki sorguya ait", bilgi kutusunun başında
+//      "Son sorgu tamamlanamadı … pencere 2020-01-01 → 2020-12-31", Mc/b satırı gri ve "[önceki sorgu — güncel değil]",
+//      regionEvents silinmez (N aynı).
+//  K7  başarılı sorgudan sonra İPTAL (onay penceresi reddedilir): aynı işaretler, neden "iptal edildi".
+//  K8  ardından başarılı sorgu: işaretler temizlenir, durum satırı hata değil.
+//  K9  önceki başarılı sonuç yokken (ilk sorgu) hata ve iptal: yalnız kırmızı durum satırı; bilgi kutusunda eski-sonuç
+//      uyarısı, boş tarih/pencere ("undefined", "—" pencere) yok.
 //  E   Sayfa hatası yok.
 // Ortam: LB (leaflet paketleri), PORT (yerel sunucu), BEKLENEN=yeni|eski (eski: main davranışını belgelemek için,
 //        çıkış kodu her zaman 0, sonuçlar yazdırılır).
@@ -50,7 +58,7 @@ const emscText = mags => '#EventID|Time|Latitude|Longitude|Depth/km|Author|Catal
 const NUS = 25000, usTimes = Array.from({ length: NUS }, (_, i) => T0 + Math.floor((i + 0.5) * (T1 - T0) / NUS));
 const usMags = grMags(NUS, 2.5, 1.0, 7);
 const usNet = i => (i % 10 === 0 ? 'ak' : 'us'), usType = i => (i % 97 === 0 ? 'quarry blast' : 'earthquake');
-let sayimOran = 0.6, sifirAralik = null;   // K5 için: doğru sayım + bir alt aralıkta hatalı 0
+let sayimOran = 0.6, sifirAralik = null, usgsBozuk = false, dialogRed = false;   // C3: K6–K9   // K5 için: doğru sayım + bir alt aralıkta hatalı 0
 function usgsYanit(url, sayac) {
   const u = new URL(url), q = u.searchParams;
   const t0 = Date.parse(q.get('starttime') + (/Z$/.test(q.get('starttime')) ? '' : 'Z')), t1 = Date.parse(q.get('endtime') + (/Z$/.test(q.get('endtime')) ? '' : 'Z'));
@@ -67,14 +75,14 @@ function usgsYanit(url, sayac) {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 1366, height: 860 }, serviceWorkers: 'block' });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  p.on('dialog', d => d.accept());
+  p.on('dialog', d => (dialogRed ? d.dismiss() : d.accept()));
   const sayac = { count: 0, query: 0 }; let emscGovde = '';
   if (ctx.routeWebSocket) await ctx.routeWebSocket(/./, ws => ws.close());
   await ctx.route(/leaflet@1\.9\.4\/dist\/leaflet\.js/, r => r.fulfill({ path: LB + '/leaflet-1.9.4/dist/leaflet.js', contentType: 'application/javascript' }));
   await ctx.route(/leaflet@1\.9\.4\/dist\/leaflet\.css/, r => r.fulfill({ path: LB + '/leaflet-1.9.4/dist/leaflet.css', contentType: 'text/css' }));
   await ctx.route(/leaflet-heat\.js/, r => r.fulfill({ path: LB + '/leaflet.heat-0.2.0/dist/leaflet-heat.js', contentType: 'application/javascript' }));
   await ctx.route(u => /seismicportal\.eu\/fdsnws/.test(u.href), r => r.fulfill({ status: 200, contentType: 'text/plain', body: emscGovde }));
-  await ctx.route(u => /earthquake\.usgs\.gov\/fdsnws/.test(u.href), r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(usgsYanit(r.request().url(), sayac)) }));
+  await ctx.route(u => /earthquake\.usgs\.gov\/fdsnws/.test(u.href), r => usgsBozuk ? r.fulfill({ status: 503, contentType: 'text/plain', body: 'Service Unavailable' }) : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(usgsYanit(r.request().url(), sayac)) }));
   await ctx.route(u => /raw\.githubusercontent\.com/.test(u.href), r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ generated: new Date().toISOString(), events: [] }) }));
   await ctx.route(u => !/^http:\/\/localhost/.test(u.href) && !/leaflet|seismicportal\.eu\/fdsnws|earthquake\.usgs\.gov\/fdsnws|raw\.githubusercontent\.com/.test(u.href), r => r.abort());
   await p.goto(`http://localhost:${PORT}/index.html`, { waitUntil: 'domcontentloaded' });
@@ -164,6 +172,40 @@ function usgsYanit(url, sayac) {
   const k5Eski = k5.capped === true && !!k5.eksik && /EKSİK İNDİRME/.test(k5.log) && /Mc\/b: hesaplanmadı/.test(k5.info) && !/Auto-Mc/.test(k5.info);
   const k5Yeni = k5.durumHata && /hâlâ [\d.]+ olay eksik/.test(k5.durum || '') && /eksik katalogla analiz yapılmadı/.test(k5.durum || '');
   dogrula('K5_eksik_indirme_sessiz_kabul_yok', ESKI ? k5Eski : k5Yeni, { eksik: k5.eksik, hata: k5.hata, durum: (k5.durum || '').slice(0, 260), info: (k5.info || '').slice(-200), log: (k5.log || '').slice(0, 300) });
+
+  // K6–K9 — C3: hata / iptal sonrası eski sonuç işareti
+  const durumOku = () => p.evaluate(() => ({ N: regionEvents.length, durum: document.getElementById('statusTxt').textContent,
+    durumHata: !!document.querySelector('#statusTxt .err'), info: document.getElementById('regionInfo').textContent,
+    uyari: !!document.querySelector('#regionInfo .region-eski-uyari'), griMcb: !!document.querySelector('#regionInfo .region-eski-mcb'),
+    griMcbMetin: (document.querySelector('#regionInfo .region-eski-mcb') || {}).textContent || '' }));
+  const canli = () => p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'usgs').then(() => 1, e => String(e)));
+  if (!ESKI) {
+    sayimOran = 1;   // toplam 25.000 > 20.000 → parçalı sorgu onay penceresi açılır (iptal yolu için)
+    await hazirla('usgs', { limit: 20000, parcali: true }); await canli();          // önceki başarılı sonuç (25.000 olay)
+    const k6once = await durumOku();
+    usgsBozuk = true; await canli(); usgsBozuk = false; const k6 = await durumOku();
+    const SP = process.env.SP;   // isteğe bağlı: görsel kanıt (bilgi kutusu + durum satırı) ve metinler
+    const kanit = async (ad, o) => { if (!SP) return; require('fs').mkdirSync(SP, { recursive: true });
+      await p.locator('#regionInfo').screenshot({ path: `${SP}/${ad}_bilgi.png` }).catch(() => {});
+      require('fs').writeFileSync(`${SP}/${ad}.json`, JSON.stringify({ durum: o.durum, info: o.info }, null, 1)); };
+    await kanit('K6_hata', k6);
+    const eskiIsaret = (o, neden) => o.durumHata && /önceki sorguya ait/.test(o.durum) && neden.test(o.durum) && o.uyari && /Son sorgu tamamlanamadı/.test(o.info)
+      && /pencere 2020-01-01 → 2020-12-31/.test(o.info) && o.griMcb && /\[önceki sorgu — güncel değil\]/.test(o.griMcbMetin) && /Mc|b/.test(o.griMcbMetin) && o.N === k6once.N && o.N > 0;
+    dogrula('K6_hata_sonrasi_eski_sonuc_isaretli', !k6once.uyari && eskiIsaret(k6, /hatası \(USGS\): /), { Nonce: k6once.N, N: k6.N, durum: k6.durum.slice(0, 240), info: k6.info.slice(0, 300) });
+    await canli(); const k7ara = await durumOku();                                    // arada yeniden başarılı
+    dialogRed = true; await canli(); dialogRed = false; const k7 = await durumOku();
+    dogrula('K7_iptal_sonrasi_eski_sonuc_isaretli', !k7ara.uyari && eskiIsaret(k7, /iptal edildi \(USGS\)/), { N: k7.N, durum: k7.durum.slice(0, 240), info: k7.info.slice(0, 300) });
+    await canli(); const k8 = await durumOku();
+    dogrula('K8_basarili_sorgu_isareti_temizler', !k8.uyari && !k8.griMcb && !k8.durumHata && !/önceki sorguya ait/.test(k8.durum) && k8.N > 0, { durum: k8.durum.slice(0, 200), uyari: k8.uyari, griMcb: k8.griMcb });
+    await p.evaluate(() => regionDeselect()); await hazirla('usgs', { limit: 20000, parcali: true });
+    usgsBozuk = true; await canli(); usgsBozuk = false; const k9h = await durumOku();
+    await kanit('K9_ilk_hata', k9h);
+    dialogRed = true; await canli(); dialogRed = false; const k9i = await durumOku();
+    const temizIlk = o => o.durumHata && !/önceki sorguya ait/.test(o.durum) && !o.uyari && !o.griMcb && !/undefined|pencere\s*—|→ —/.test(o.durum + o.info) && o.N === 0;
+    dogrula('K9_ilk_sorguda_yalniz_kirmizi_durum', temizIlk(k9h) && /hatası \(USGS\)/.test(k9h.durum) && temizIlk(k9i) && /iptal edildi \(USGS\)/.test(k9i.durum),
+      { hata: { durum: k9h.durum.slice(0, 200), info: k9h.info.slice(0, 200) }, iptal: { durum: k9i.durum.slice(0, 200), info: k9i.info.slice(0, 200) } });
+    sayimOran = 0.6;
+  }
 
   dogrula('E_sayfa_hatasi_yok', errs.length === 0, errs);
   await b.close();

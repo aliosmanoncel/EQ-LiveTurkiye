@@ -10158,6 +10158,12 @@ let regionEvents = [];      // ham EMSC olayları (Mc/b istatistiği için)
 let regionCapped  = false;  // son sorgu limite takıldı mı
 let regionOrderUsed = 'time';
 let regionWindowStart = null, regionWindowEnd = null;
+// 2026-12-19 C3 (PR #122 D3): canlı EMSC/USGS bölge sorgusu hata verir ya da iptal edilirse önceki sonuç ekranda
+// kalır; güncel sonuç gibi görünmemesi için işaretlenir. regionSonucEski = { neden, saglayici, zaman, onceki }
+// (onceki: önceki başarılı sonucun penceresi; ilk sorguda null → yalnız kırmızı durum satırı). Başarılı sorguda,
+// yeni bir bölge sorgusu başladığında ve bölge kaldırıldığında temizlenir. regionEvents SİLİNMEZ.
+let regionSonucEski = null;
+let regionSonCanli = null;   // { saglayici, pencereRef } — son başarılı canlı sorgunun kaynağı (pencere nesnesiyle eşlenir)
 let regionIsPolygon = false; // true ise regionRect aslında bir L.Polygon — fetchRegionEvents ek point-in-polygon filtresi uygular
 let regionPolyCounts = null;   // son poligon sorgusu: { bbox, ic, dis } (bbox içindeki olaylar → poligon içi / dışlanan)
 let regionSource = 'emsc';   // 'emsc' | 'usgs' | 'afad' | 'hk_local' | 'hk_historical' | 'scedc' — Bölge Analizi'nin KENDİ kaynak seçimi, üstteki genel Kaynak (srcSel/src) ile bağımsız (bkz. DATA FLOW NOTE)
@@ -10872,7 +10878,14 @@ function renderRegionInfo() {
       (c.note ? `<br><span style="color:#fbbf24">⚠ ${c.note}</span>` : ''); }
   line += dkOzetSatiri(regionEvents);   // 2.0.0-aday derinlik kalite özeti (yalnız Tarihsel Katalog)
   line += usgsKaynakQcSatiri(regionEvents);   // 2026-12-14 QC-4: USGS kaynak ajans / olay türü (yalnız USGS)
-  line += `<br>${computeRegionStatsLine(statsEvs, regionOrderUsed, regionCapped, regAreaKm2)}`;
+  const statsLine = computeRegionStatsLine(statsEvs, regionOrderUsed, regionCapped, regAreaKm2);
+  const eski = regionSonucEski && regionSonucEski.onceki ? regionSonucEski : null;
+  if (eski) {   // C3: son sorgu başarısız/iptal → önceki sonuç güncel gibi görünmesin (hesap aynı, yalnız gösterim)
+    const d = t => t.toISOString().slice(0, 10), o = eski.onceki;
+    line = `<div class="region-eski-uyari" style="color:#f87171;font-weight:600">🔴 Son sorgu tamamlanamadı (${eski.saglayici}: ${eski.neden}; ${eski.zaman.toISOString().slice(11, 16)} UTC). ` +
+      `Aşağıdaki sayılar ve Mc/b önceki sorguya aittir (${o.saglayici ? o.saglayici + ', ' : ''}pencere ${d(o.t0)} → ${d(o.t1)}) — güncel değil.</div>` + line +
+      `<br><div class="region-eski-mcb" style="filter:grayscale(1);opacity:.55"><span style="color:#9ca3af">[önceki sorgu — güncel değil]</span> ${statsLine}</div>`;
+  } else line += `<br>${statsLine}`;
   info.innerHTML = line;
   syncDeclusterBtn();
   syncCatRow();
@@ -11102,6 +11115,7 @@ async function fetchRegionEventsFromHistorical(bounds) {
 async function fetchRegionEvents(bounds) {
   // Parçalı sorgu özeti yalnızca USGS canlı + parçalı yolda yeniden doldurulur
   if (typeof regionChunkInfo !== 'undefined') { regionChunkInfo = null; renderChunkLog(); }
+  regionSonucEski = null;   // C3: yeni sorgu başlıyor; başarısız olursa fetchRegionEventsLive yeniden işaretler
   regionLoading = true; syncDeclusterBtn();   // GK74 düğmesi yükleme sırasında eski bölgenin sayılarını göstermesin
   try {
     if (historicalMode) return await fetchRegionEventsFromHistorical(bounds);
@@ -11615,6 +11629,22 @@ function lpKapsamMetni(o) {
   return h;
 }
 if (typeof window !== 'undefined') window.eqLpKapsamMetni = lpKapsamMetni;
+// C3: önceki başarılı sonucun penceresi (yoksa null). Pencere, her kaynağın başarılı yüklemesinde ayarlanır ve
+// regionDeselect'te silinir; bu yüzden "ekranda önceki bir sonuç var mı" sorusunun ölçütüdür.
+function regionOncekiSonuc() {
+  if (!regionWindowStart || !regionWindowEnd) return null;
+  return { t0: regionWindowStart, t1: regionWindowEnd,
+           saglayici: regionSonCanli && regionSonCanli.pencereRef === regionWindowStart ? regionSonCanli.saglayici : null };
+}
+function regionSorguBasarisiz(tur, mesaj, providerLabel) {   // tur: 'hatası' | 'iptal edildi'
+  const onceki = regionOncekiSonuc();
+  const neden = tur === 'hatası' ? `hata — ${mesaj}` : tur;
+  regionSonucEski = { neden, saglayici: providerLabel, zaman: new Date(), onceki };
+  const d = t => t.toISOString().slice(0, 10);
+  setStatus(`Bölge sorgusu ${tur} (${providerLabel})${mesaj ? `: ${mesaj}` : ''}` +
+    (onceki ? ` — ekrandaki sayılar ve Mc/b önceki sorguya ait (${onceki.saglayici ? onceki.saglayici + ', ' : ''}${d(onceki.t0)} → ${d(onceki.t1)}); güncel değil.` : ''), true);
+  if (onceki) renderRegionInfo();
+}
 async function fetchRegionEventsLive(bounds, provider) {
   const providerLabel = provider === 'usgs' ? 'USGS' : 'EMSC';
   setStatus(`Bölgedeki küçük depremler ${providerLabel}'den getiriliyor…`);
@@ -11655,7 +11685,7 @@ async function fetchRegionEventsLive(bounds, provider) {
       chunked = provider === 'emsc'
         ? await fetchEmscChunked(bounds, s, endT, { magMin, magMax, depMin, depMax })
         : await fetchUsgsChunked(bounds, s, endT, { magMin, magMax, depMin, depMax });
-      if (!chunked) return;              // kullanıcı iptal etti
+      if (!chunked) { regionSorguBasarisiz('iptal edildi', '', providerLabel); return; }   // kullanıcı iptal etti (C3)
     } else {
       res = await fetchTimeout(url, {}, 10000);
     }
@@ -11679,6 +11709,7 @@ async function fetchRegionEventsLive(bounds, provider) {
       evs = evs.filter(e => pointInCircle(e.lat, e.lon, regionCircleCenter.lat, regionCircleCenter.lon, regionCircleRadiusKm));
     }
     regionEvents = evs; // bölge-özel Mc/b istatistiği HER ZAMAN tam evs üzerinden — örnekleme sadece aşağıdaki çizimi etkiler
+    regionSonucEski = null;   // C3: başarılı sorgu → eski sonuç durumu temizlenir
     if (regionLayer) map.removeLayer(regionLayer);
     regionLayer = L.layerGroup();
     const markerColor = provider === 'usgs' ? '#a78bfa' : '#38bdf8';
@@ -11705,6 +11736,7 @@ async function fetchRegionEventsLive(bounds, provider) {
     regionOrderUsed = chunked ? 'chunked' : orderby;  // 'chunked': parçalı, time-asc; kesilme yeri başta değil parça içinde
     regionWindowStart = s;
     regionWindowEnd = endT;
+    regionSonCanli = { saglayici: providerLabel, pencereRef: s };   // C3
     const orderLabel = orderby === 'magnitude' ? 'en büyük' : 'en yeni';
     const shapeLabel = regionIsPolygon ? `poligon (${evs.length}/${rawCount} bbox içinde)` : regionIsCircle ? `daire (${evs.length}/${rawCount} bbox içinde)` : `${evs.length}`;
     const sampleNote = evs.length > VISUAL_SAMPLE_CAP ? ` · görsel: ${VISUAL_SAMPLE_CAP} örnekleniyor + M ≥ ${GORSEL_KORU_M} olayların tümü` : '';
@@ -11726,7 +11758,7 @@ async function fetchRegionEventsLive(bounds, provider) {
     if (tmAnyOpen()) renderTimeMag(regionEvents); // panel açıksa bölge verisiyle anında güncelle
     syncRegionURL(bounds, { limit, orderby, magMin, magMax, depMin, depMax });
   } catch(err) {
-    setStatus(`Bölge sorgusu hatası (${providerLabel}): ${err.message}`, true);
+    regionSorguBasarisiz('hatası', err.message, providerLabel);   // C3: önceki sonuç varsa güncel değil diye işaretlenir
   }
 }
 
@@ -12071,6 +12103,7 @@ function regionDeselect() {
   regionCircleCenter = null;
   regionCircleRadiusKm = null;
   regionWindowStart = regionWindowEnd = null;
+  regionSonucEski = null; regionSonCanli = null;   // C3
   document.getElementById('btnRegionSelect').classList.remove('active');
   document.getElementById('regionMcOverride').value = '';
   regionDeclusterOn = false; gk74Cache = null; regionCtx = null;
