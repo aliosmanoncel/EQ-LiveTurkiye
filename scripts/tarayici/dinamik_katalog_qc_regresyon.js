@@ -75,6 +75,10 @@
 //  B5 (E5) CSV: bölge ve G–R dışa aktarımlarının başlığında "# Katalog kaynağı" ve "# Katalog doğrulama durumu"
 //      (kesik → DOĞRULANMAMIŞ, doğal → doğrulandı); veri satırları ve sütun başlığı değişmez (satır sayısı = N);
 //      bölge karşılaştırması CSV'sinde katalog_durumu ve katalog_durumu_aciklama sütunları.
+//  B6 (E6) Poster: kesik katalogda AGU posteri (TR ve EN) Sonuçlar'da "⚠ Katalog doğrulanmamış" / "Catalogue not verified"
+//      ve Veri ve yöntem'de kaynak + "katalog doğrulanmamış"; hızlı özet PNG (16:9) bant satırını ve "— doğrulanmamış"
+//      etiketlerini içerir; kaynak seçimi USGS'ye çevrilmiş olsa da posterdeki kaynak EMSC (verinin kaynağı); doğal katalogda
+//      bu uyarıların hiçbiri yok. Poster üretimi engellenmez.
 //  E   Sayfa hatası yok.
 // Ortam: LB (leaflet paketleri), PORT (yerel sunucu), BEKLENEN=yeni|eski (eski: main davranışını belgelemek için,
 //        çıkış kodu her zaman 0, sonuçlar yazdırılır).
@@ -596,6 +600,31 @@ function usgsYanit(url, sayac) {
     const okG = /# Katalog kaynağı: EMSC \(canlı sorgu\)/.test(gk) && /# Katalog doğrulama durumu: DOĞRULANMAMIŞ/.test(gk) && /^magnitude,n_bin,n_cumulative/m.test(gk);
     const okC = ckH.slice(-2).join(',') === 'katalog_durumu,katalog_durumu_aciklama' && /"dogrulanmamis_kesik","Katalog M 2,0 değerinde kesilmiş/.test(ckS[1]) && /"dogrulandi",""$/.test(ckS[2]);
     dogrula('B5_csv_dogrulama_ve_kaynak', okR && okG && okC, { okR, okG, okC, rkBas: rk.split('\n').filter(l => /Katalog/.test(l)), gkBas: gk.split('\n').filter(l => /Katalog/.test(l)), ckH: ckH.slice(-3), ck1: (ckS[1] || '').slice(-140), ck2: (ckS[2] || '').slice(-60), Nk, Nd, vk: veri(rk).length, vd: veri(rd).length });
+  }
+
+  // B6 — E6: poster
+  if (!ESKI) {
+    await p.evaluate(() => { if (!window.__fillAsil) { window.__fillAsil = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { try { (window.__metin = window.__metin || []).push(String(t)); } catch (_) {} return window.__fillAsil.call(this, t, ...a); }; } });
+    const posterMetin = async (dil, hizli) => { await p.evaluate(dil => { document.getElementById('posterLang').value = dil; document.getElementById('posterRegion').value = 'B6';
+      const m = document.getElementById('posterMessage'); if (m) m.value = ''; window.__metin = []; }, dil);
+      // kaynak SEÇİMİ çıktı boyunca USGS'ye çevrilir (ekrandaki veri EMSC); poster verinin kaynağını yazmalı
+      await p.evaluate(() => { regionSource = 'usgs'; });
+      await Promise.all([p.waitForEvent('download', { timeout: 240000 }), p.evaluate(h => h ? exportTimeMagPNG('dark', null, 'poster') : exportPosterAGU(1, null), hizli)]);
+      await p.waitForTimeout(300);
+      return p.evaluate(() => { regionSource = 'emsc'; return window.__metin.join(' ').replace(/\s+/g, ' '); }); };
+    await p.evaluate(() => { if (!showTimeMag) toggleTimeMag(); });
+    emscMod = null; emscGovde = emscText(kesik); await hazirla('emsc', { limit: 2000 }); await p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'emsc'));
+    await p.evaluate(() => renderTimeMag([...events, ...liveEv()])); await p.waitForTimeout(800);
+    const ktr = await posterMetin('tr', false), ken = await posterMetin('en', false), kh = await posterMetin('tr', true);
+    emscGovde = emscText(dogal); await hazirla('emsc', { limit: 2000 }); await p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'emsc'));
+    await p.evaluate(() => renderTimeMag([...events, ...liveEv()])); await p.waitForTimeout(800);
+    const dtr = await posterMetin('tr', false), dh = await posterMetin('tr', true);
+    await p.evaluate(() => { if (showTimeMag) toggleTimeMag(); });
+    const A = { ktrUyari: /Katalog\s+doğrulanmamış/.test(ktr), ktrKaynak: /EMSC/.test(ktr) && /katalog\s+doğrulanmamış/.test(ktr), ktrUsgsYok: !/USGS \(canlı sorgu\)/.test(ktr),
+      kenUyari: /Catalogue\s+not\s+verified/.test(ken), khBant: /⚠ Katalog doğrulanmamış/.test(kh) && /— doğrulanmamış/.test(kh),
+      dtrTemiz: !/doğrulanmamış|not verified/i.test(dtr), dhTemiz: !/doğrulanmamış/.test(dh) };
+    dogrula('B6_poster_dogrulama_ve_kaynak', Object.values(A).every(Boolean), { A, ktr: (ktr.match(/.{0,60}Katalog\s+doğrulanmamış.{0,140}/) || [''])[0], kh: (kh.match(/.{0,20}Katalog doğrulanmamış.{0,80}/) || [''])[0], dtr: (dtr.match(/.{0,60}(doğrulanmamış|not verified).{0,60}/i) || [''])[0] });
   }
 
   dogrula('E_sayfa_hatasi_yok', errs.length === 0, errs);
