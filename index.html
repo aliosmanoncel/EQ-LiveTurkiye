@@ -10165,6 +10165,11 @@ let regionWindowStart = null, regionWindowEnd = null;
 // (onceki: önceki başarılı sonucun penceresi; ilk sorguda null → yalnız kırmızı durum satırı). Başarılı sorguda,
 // yeni bir bölge sorgusu başladığında ve bölge kaldırıldığında temizlenir. regionEvents SİLİNMEZ.
 let regionSonucEski = null;
+// 2026-12-20 C7 (PR #122 v3 incelemesi D1): ekrandaki canlı sonucun kendi durumu, BAŞARILI sorgu anında kaydedilir:
+// { saglayici: 'emsc'|'usgs', canli: true, neden: 'limit'|'parca-siniri'|'emsc-eksik'|null, magMin }. Yeni sorgu
+// başlarken regionChunkInfo silindiği için neden oradan okunamaz; bolgeKatalogNedeni() bu kayda bakar.
+let regionVeriDurumu = null;
+let regionChunkInfoOnceki = null;   // C7: başarısız/iptal sorguda önceki parça günlüğü (ve "Yeniden dene") geri gelir
 let regionSonCanli = null;   // { saglayici, pencereRef } — son başarılı canlı sorgunun kaynağı (pencere nesnesiyle eşlenir)
 let regionIsPolygon = false; // true ise regionRect aslında bir L.Polygon — fetchRegionEvents ek point-in-polygon filtresi uygular
 let regionPolyCounts = null;   // son poligon sorgusu: { bbox, ic, dis } (bbox içindeki olaylar → poligon içi / dışlanan)
@@ -11133,7 +11138,7 @@ async function fetchRegionEventsFromHistorical(bounds) {
      bbox+poligon sorgu mantığı fetchRegionEventsLive'da paylaşılıyor */
 async function fetchRegionEvents(bounds) {
   // Parçalı sorgu özeti yalnızca USGS canlı + parçalı yolda yeniden doldurulur
-  if (typeof regionChunkInfo !== 'undefined') { regionChunkInfo = null; renderChunkLog(); }
+  if (typeof regionChunkInfo !== 'undefined') { regionChunkInfoOnceki = regionChunkInfo; regionChunkInfo = null; renderChunkLog(); }   // C7: önceki saklanır
   regionSonucEski = null;   // C3: yeni sorgu başlıyor; başarısız olursa fetchRegionEventsLive yeniden işaretler
   regionLoading = true; syncDeclusterBtn();   // GK74 düğmesi yükleme sırasında eski bölgenin sayılarını göstermesin
   try {
@@ -11655,6 +11660,8 @@ if (typeof window !== 'undefined') window.eqLpKapsamMetni = lpKapsamMetni;
 // değil. (C2'den beri USGS son sayım eksikliği açık hatadır; burada bir neden olarak görünmez.)
 function bolgeKatalogNedeni() {
   if (typeof regionCapped === 'undefined' || !regionCapped) return null;
+  // C7: ekrandaki canlı sonucun başarılı sorgu anında kaydedilmiş nedeni (sonraki sorgu başarısız olsa da doğru kalır)
+  if (typeof regionVeriDurumu !== 'undefined' && regionVeriDurumu && regionVeriDurumu.canli && regionVeriDurumu.neden) return regionVeriDurumu.neden;
   if (regionOrderUsed !== 'chunked') return 'limit';
   if (typeof regionChunkInfo !== 'undefined' && regionChunkInfo && regionChunkInfo.provider === 'emsc') return 'emsc-eksik';
   return 'parca-siniri';
@@ -11671,6 +11678,8 @@ function regionSorguBasarisiz(tur, mesaj, providerLabel) {   // tur: 'hatası' |
   const onceki = regionOncekiSonuc();
   const neden = tur === 'hatası' ? `hata — ${mesaj}` : tur;
   regionSonucEski = { neden, saglayici: providerLabel, zaman: new Date(), onceki };
+  // C7: önceki sonuç ekranda kalıyorsa onun parça günlüğü de geri gelir (yeni sorgu başlarken silinmişti)
+  if (onceki && !regionChunkInfo && regionChunkInfoOnceki) { regionChunkInfo = regionChunkInfoOnceki; renderChunkLog(); }
   const d = t => t.toISOString().slice(0, 10);
   setStatus(`Bölge sorgusu ${tur} (${providerLabel})${mesaj ? `: ${mesaj}` : ''}` +
     (onceki ? ` — ekrandaki sayılar ve Mc/b önceki sorguya ait (${onceki.saglayici ? onceki.saglayici + ', ' : ''}${d(onceki.t0)} → ${d(onceki.t1)}); güncel değil.` : ''), true);
@@ -11768,6 +11777,9 @@ async function fetchRegionEventsLive(bounds, provider) {
     regionWindowStart = s;
     regionWindowEnd = endT;
     regionSonCanli = { saglayici: providerLabel, pencereRef: s };   // C3
+    regionVeriDurumu = { saglayici: provider, canli: true, magMin,   // C7: nedenin kaydı (başarılı sorgu anında)
+      neden: regionCapped ? (chunked ? (provider === 'emsc' ? 'emsc-eksik' : 'parca-siniri') : 'limit') : null };
+    regionChunkInfoOnceki = null;
     const orderLabel = orderby === 'magnitude' ? 'en büyük' : 'en yeni';
     const shapeLabel = regionIsPolygon ? `poligon (${evs.length}/${rawCount} bbox içinde)` : regionIsCircle ? `daire (${evs.length}/${rawCount} bbox içinde)` : `${evs.length}`;
     const sampleNote = evs.length > VISUAL_SAMPLE_CAP ? ` · görsel: ${VISUAL_SAMPLE_CAP} örnekleniyor + M ≥ ${GORSEL_KORU_M} olayların tümü` : '';
@@ -12135,6 +12147,7 @@ function regionDeselect() {
   regionCircleRadiusKm = null;
   regionWindowStart = regionWindowEnd = null;
   regionSonucEski = null; regionSonCanli = null;   // C3
+  regionVeriDurumu = null; regionChunkInfoOnceki = null;   // C7
   document.getElementById('btnRegionSelect').classList.remove('active');
   document.getElementById('regionMcOverride').value = '';
   regionDeclusterOn = false; gk74Cache = null; regionCtx = null;

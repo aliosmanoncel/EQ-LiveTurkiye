@@ -39,6 +39,9 @@
 //  K12 Poligon süzgeci + bölünemeyen parça (K1c verisi) → poligon dışı olaylar dışlanır, bayrak korunur, Mc/b yok.
 //  K13 Kapsam notu: QC-1 ve QC-2 uyarılarında "yalnızca Bölge Analizi satırında uygulanır" notu var; elle Mc kesmenin
 //      üstündeyse kesme notu bilgi düzeyinde (ℹ), değilse uyarı (⚠); parça günlüğünde genelleyici "Mc/b hesaplanmaz" yok.
+//  v3 bağımsız inceleme düzeltmeleri:
+//  K14 (C7, D1) parçalı EMSC eksik katalog (neden 'emsc-eksik') → ardından yeni sorgu fetchRegionEvents üzerinden başarısız:
+//      eski sonuç gösteriminde neden hâlâ 'emsc-eksik' (USGS 20.000 değil), parça günlüğü geri gelir.
 //  E   Sayfa hatası yok.
 // Ortam: LB (leaflet paketleri), PORT (yerel sunucu), BEKLENEN=yeni|eski (eski: main davranışını belgelemek için,
 //        çıkış kodu her zaman 0, sonuçlar yazdırılır).
@@ -72,7 +75,8 @@ const yogunVeri = () => { NUS = 21000; usTimes = Array.from({ length: NUS }, (_,
 const normalVeri = () => { NUS = NUS0; usTimes = usTimes0; };
 const usMags = grMags(NUS, 2.5, 1.0, 7);
 const usNet = i => (i % 10 === 0 ? 'ak' : 'us'), usType = i => (i % 97 === 0 ? 'quarry blast' : 'earthquake');
-let sayimOran = 0.6, sifirAralik = null, usgsBozuk = false, dialogRed = false;   // C3: K6–K9   // K5 için: doğru sayım + bir alt aralıkta hatalı 0
+let sayimOran = 0.6, sifirAralik = null, usgsBozuk = false, dialogRed = false;   // C3: K6–K9
+let emscMod = null;   // C7/C11   // K5 için: doğru sayım + bir alt aralıkta hatalı 0
 function usgsYanit(url, sayac) {
   const u = new URL(url), q = u.searchParams;
   const t0 = Date.parse(q.get('starttime') + (/Z$/.test(q.get('starttime')) ? '' : 'Z')), t1 = Date.parse(q.get('endtime') + (/Z$/.test(q.get('endtime')) ? '' : 'Z'));
@@ -95,7 +99,12 @@ function usgsYanit(url, sayac) {
   await ctx.route(/leaflet@1\.9\.4\/dist\/leaflet\.js/, r => r.fulfill({ path: LB + '/leaflet-1.9.4/dist/leaflet.js', contentType: 'application/javascript' }));
   await ctx.route(/leaflet@1\.9\.4\/dist\/leaflet\.css/, r => r.fulfill({ path: LB + '/leaflet-1.9.4/dist/leaflet.css', contentType: 'text/css' }));
   await ctx.route(/leaflet-heat\.js/, r => r.fulfill({ path: LB + '/leaflet.heat-0.2.0/dist/leaflet-heat.js', contentType: 'application/javascript' }));
-  await ctx.route(u => /seismicportal\.eu\/fdsnws/.test(u.href), r => r.fulfill({ status: 200, contentType: 'text/plain', body: emscGovde }));
+  // emscMod (C7, C11): null = her istekte emscGovde; 'eksik' = sayım 120, parça indirmesi 503 (eksik parçalı katalog);
+  // 'bozuk' = her istek 503.
+  await ctx.route(u => /seismicportal\.eu\/fdsnws/.test(u.href), r => {
+    if (emscMod === 'bozuk') return r.fulfill({ status: 503, contentType: 'text/plain', body: 'Service Unavailable' });
+    if (emscMod === 'eksik') return /\/count/.test(r.request().url()) ? r.fulfill({ status: 200, contentType: 'application/xml', body: '<Events>120</Events>' }) : r.fulfill({ status: 503, contentType: 'text/plain', body: 'Service Unavailable' });
+    return r.fulfill({ status: 200, contentType: 'text/plain', body: emscGovde }); });
   await ctx.route(u => /earthquake\.usgs\.gov\/fdsnws/.test(u.href), r => usgsBozuk ? r.fulfill({ status: 503, contentType: 'text/plain', body: 'Service Unavailable' }) : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(usgsYanit(r.request().url(), sayac)) }));
   await ctx.route(u => /raw\.githubusercontent\.com/.test(u.href), r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ generated: new Date().toISOString(), events: [] }) }));
   await ctx.route(u => !/^http:\/\/localhost/.test(u.href) && !/leaflet|seismicportal\.eu\/fdsnws|earthquake\.usgs\.gov\/fdsnws|raw\.githubusercontent\.com/.test(u.href), r => r.abort());
@@ -267,6 +276,23 @@ function usgsYanit(url, sayac) {
     && /Bölge Analizi Mc\/b satırı hesaplanmaz/.test(k13log) && !/query-limit QC/.test(k13log),
     { kosul: [kapsam.test(k13a.info), kapsam.test(k13b.info), kapsam.test(k13c.info), /ℹ Katalog M 2,0 değerinde kesilmiş/.test(k13c.info), /⚠ Katalog M 2,5 değerinde kesilmiş/.test(k13d.info),
       /Bölge Analizi Mc\/b satırı hesaplanmaz/.test(k13log)], c: k13c.info.slice(-330), d: k13d.info.slice(-330), log: k13log.slice(0, 300) });
+
+  // K14 — C7 (D1): başarısız sorgudan sonra önceki EMSC eksik-parça nedeni korunur
+  if (!ESKI) {
+    emscMod = 'eksik'; await hazirla('emsc', { limit: 2000, parcali: true });
+    await p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'emsc').then(() => 1, () => 0));
+    const k14a = await p.evaluate(() => ({ neden: bolgeKatalogNedeni(), capped: regionCapped, info: document.getElementById('regionInfo').textContent, durum: document.getElementById('statusTxt').textContent, ci: regionChunkInfo && { provider: regionChunkInfo.provider, complete: regionChunkInfo.complete, failed: regionChunkInfo.failed }, chk: document.getElementById('regionChunked')?.checked }));
+    emscMod = 'bozuk';
+    await p.evaluate(() => fetchRegionEvents(regionRect.getBounds()).then(() => 1, () => 0));
+    const k14b = await p.evaluate(() => ({ neden: bolgeKatalogNedeni(), eski: !!regionSonucEski, info: document.getElementById('regionInfo').textContent,
+      log: (document.getElementById('regionChunkLog') || {}).textContent || '', logGorunur: (document.getElementById('regionChunkLog') || {}).style?.display !== 'none',
+      cs: (document.getElementById('csDiag') || {}).textContent || '' }));
+    emscMod = null;
+    dogrula('K14_hata_sonrasi_emsc_eksik_nedeni_korunur', k14a.capped && k14a.neden === 'emsc-eksik' && /Parçalı EMSC sorgusunda bazı parçalar indirilemedi/.test(k14a.info)
+      && k14b.eski && k14b.neden === 'emsc-eksik' && /Parçalı EMSC sorgusunda bazı parçalar indirilemedi/.test(k14b.info) && !/USGS sorgusunda bir parça 20\.000/.test(k14b.info)
+      && k14b.logGorunur && k14b.log.length > 0,
+      { a: { neden: k14a.neden, durum: k14a.durum.slice(0, 250), ci: k14a.ci, chk: k14a.chk }, b: { neden: k14b.neden, eski: k14b.eski, info: k14b.info.slice(0, 300), log: k14b.log.slice(0, 200), logGorunur: k14b.logGorunur } });
+  }
 
   dogrula('E_sayfa_hatasi_yok', errs.length === 0, errs);
   await b.close();
