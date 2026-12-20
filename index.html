@@ -16471,6 +16471,8 @@ const P30R = (() => {
   // USGS tek sorguda en fazla 20 000 olay döndürür: sayım bunu aşarsa Bölge Analizi'ndeki parçalı sorgu ilkesiyle zaman aralığı ikiye bölünerek indirilir;
   // OTO_UST'e kadar otomatik, ONAY_UST'e kadar kullanıcı onayıyla (tek tık); daha büyük sayımda çekim yapılmaz ve değer gösterilmez.
   const PENCERE_YIL = [1, 5, 10], ANAHTAR_W = 'eqliveP30RW', PARCA_GUVENLI = 18000, OTO_UST = 60000, ONAY_UST = 200000, N_YIL_MC = 20;
+  // Parçalı çekimde ComCat'e istekler ARDIŞIK gider (paralel değil); iki istek arasında en az ARA_MS beklenir.
+  const YENIDEN_MAX = 3, GECIKME_TABAN_MS = 2000, ARA_MS = 300;
   const gunOf = y => y === 1 ? TOBS_GUN : y * 365.25, yilOf = g => Math.abs(g - TOBS_GUN) < 1e-9 ? 1 : Math.round(g / 365.25);
   const COMCAT_ESIK_NOTU = 'USGS ComCat bu bölgede pratikte yaklaşık M 4 altındaki olayları içermez (NEIC raporlama eşiği); bu bir algılama sınırı değildir. Ulusal kataloglarda Mc daha düşüktür.';
   let onayli = false;
@@ -16505,11 +16507,19 @@ const P30R = (() => {
   function secimYaz(v) { try { localStorage.setItem(ANAHTAR, String(v)); } catch (e) { /* özel kip vb. */ } }
   function pencere() { try { const v = +localStorage.getItem(ANAHTAR_W); return PENCERE_YIL.includes(v) ? v : 1; } catch (e) { return 1; } }
   function pencereYaz(v) { try { localStorage.setItem(ANAHTAR_W, String(v)); } catch (e) { /* özel kip vb. */ } }
-  function zamanli(url) {
+  // Hız sınırı: HTTP 429/503'te en çok YENIDEN_MAX kez yeniden denenir; bekleme Retry-After (≤ 60 s) varsa ona, yoksa
+  // GECIKME_TABAN_MS × 2^deneme'ye göre (2, 4, 8 s). Diğer hatalar hemen düşer (kart "ulaşılamadı" der, değer göstermez).
+  const bekle = ms => new Promise(r => setTimeout(r, ms));
+  function zamanli(url, deneme = 0) {
     const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const t = ac ? setTimeout(() => ac.abort(), ZAMAN_ASIMI_MS) : null;
     return fetch(url, ac ? { signal: ac.signal } : undefined)
-      .then(r => { if (t) clearTimeout(t); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }, e => { if (t) clearTimeout(t); throw e; });
+      .then(r => { if (t) clearTimeout(t);
+        if ((r.status === 429 || r.status === 503) && deneme < YENIDEN_MAX) {
+          const ra = Number(r.headers && r.headers.get ? r.headers.get('Retry-After') : NaN);
+          return bekle(Number.isFinite(ra) && ra > 0 ? Math.min(ra, 60) * 1000 : GECIKME_TABAN_MS * 2 ** deneme).then(() => zamanli(url, deneme + 1));
+        }
+        if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }, e => { if (t) clearTimeout(t); throw e; });
   }
   function olayCevir(f) {
     return f.map(x => { const p = x.properties || {}, g = (x.geometry && x.geometry.coordinates) || [];
@@ -16522,15 +16532,18 @@ const P30R = (() => {
   async function parcali(qYer, t0, t1, toplam) {
     const iso = s => new Date(s * 1000).toISOString().slice(0, 19), plan = [];
     let nCount = 0;
-    const say = (a, b) => zamanli(COMCAT + `count?format=geojson&${qYer}&starttime=${iso(a)}&endtime=${iso(b)}`).then(c => Number(c && c.count));
+    const say = (a, b) => bekle(ARA_MS).then(() => zamanli(COMCAT + `count?format=geojson&${qYer}&starttime=${iso(a)}&endtime=${iso(b)}`)).then(c => Number(c && c.count));
+    // Özyinelemeli ikiye bölme: sayımı PARCA_GUVENLI'yi aşan her yarı yeniden bölünür (ör. 6 Şubat 2023 artçı dönemi).
+    // 1 saatten kısa bir dilim yine aşarsa bölünmez; o parça 20 000'e ulaşırsa çekim 'eksik' sayılır.
     async function bol(a, b, c) {
       if (!(c > PARCA_GUVENLI) || b - a < 3600) { plan.push({ a, b, c }); return; }
-      const m = Math.floor((a + b) / 2), [c1, c2] = await Promise.all([say(a, m), say(m, b)]); nCount += 2;
+      const m = Math.floor((a + b) / 2), c1 = await say(a, m), c2 = await say(m, b); nCount += 2;
       await bol(a, m, c1); await bol(m, b, c2);
     }
     await bol(t0, t1, toplam);
     const gor = new Set(), olaylar = []; let tamam = true, alinan = 0;
     for (const p of plan) {
+      await bekle(ARA_MS);
       const j = await zamanli(COMCAT + `query?format=geojson&orderby=time-asc&limit=${LIMIT}&${qYer}&starttime=${iso(p.a)}&endtime=${iso(p.b)}`);
       const f = Array.isArray(j && j.features) ? j.features : []; alinan += f.length;
       if (!(f.length === p.c && f.length < LIMIT)) tamam = false;
@@ -16693,7 +16706,7 @@ const P30R = (() => {
   }
   if (typeof document !== 'undefined' && document.getElementById) { if (!bagla() && document.addEventListener) document.addEventListener('DOMContentLoaded', bagla); }
   return { hesaplaR, hesaplaS, sorgu, parcali, html, secim, secimYaz, secimHtml, pencere, pencereYaz, guncelle, sonSonuc: () => son, onayli: () => onayli, pB,
-    R_SECENEK, R_GENIS, MC_TABAN, SORGU_MINMAG, ANAHTAR, ANAHTAR_W, UYARI_500, PENCERE_YIL, gunOf, yilOf, COMCAT_ESIK_NOTU, OTO_UST, ONAY_UST, PARCA_GUVENLI };
+    R_SECENEK, R_GENIS, MC_TABAN, SORGU_MINMAG, ANAHTAR, ANAHTAR_W, UYARI_500, PENCERE_YIL, gunOf, yilOf, COMCAT_ESIK_NOTU, OTO_UST, ONAY_UST, PARCA_GUVENLI, YENIDEN_MAX, ARA_MS };
 })();
 if (typeof window !== 'undefined') window.eqP30R500 = P30R;
 /* P30-R500-BITIR */

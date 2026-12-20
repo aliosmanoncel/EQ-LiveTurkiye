@@ -10,6 +10,8 @@ W5  N > 200 000: çekim yok, değer yok, kısa pencere önerisi.
 W6  Yıllık Mc denetimi: ilk yıllarda tamlık daha kötüyse uyarı; tek tip katalogda uyarı yok.
 W7  CSV: '#' üstbilgilerinde virgül/sekme yok; pencere, T_obs, tüm N ölçek dağılımı ve ComCat eşik notu yazılır; dosya adı _5y.
 W8  Kart: pencere düğmeleri yalnız 500 km'de; seçili pencere metinlere yansır.
+W9  Özyinelemeli bölme: yoğun artçı döneminde (ör. 3 günde 25 000 olay) her parça ≤ 18 000 olana dek yeniden bölünür.
+W10 Parçalı istekler ardışık (eşzamanlı en çok 1); HTTP 429'da Retry-After ile yeniden deneme; 3 denemeden sonra hata.
 """
 import json
 import math
@@ -35,14 +37,17 @@ const urls=[];const yan=d=>Promise.resolve({ok:true,status:200,json:()=>Promise.
 const par=u=>{const q={};for(const kv of u.split('?')[1].split('&')){const [k,v]=kv.split('=');q[k]=v;}return q;};
 const sec=q=>{const t0=Date.parse(q.starttime+'Z')/1000,t1=Date.parse(q.endtime+'Z')/1000,mm=q.minmagnitude!==undefined?+q.minmagnitude:-9;
   return E.filter(e=>e.t>=t0&&e.t<=t1&&e.mag>=mm-1e-9);};
-const depo=Object.assign({},g.depo||{});
+const depo=Object.assign({},g.depo||{});let say429=0,ucus=0,maxUcus=0;
 const c={Math,Date,Map,Set,Number,JSON,Promise,String,Array,Object,Error,console,setTimeout,clearTimeout,AbortController,
   localStorage:{getItem:k=>k in depo?depo[k]:null,setItem:(k,v)=>{depo[k]=String(v)}},
   eqDdRozet:{yukle:()=>Promise.resolve(),turkiyeKara:()=>({durum:'OK',kara:false})},
-  fetch:u=>{urls.push(u);const q=par(u);
-    if(/count\?/.test(u))return yan({count:g.sabitSayim&&q.minmagnitude?g.sabitSayim:sec(q).length});
-    const lim=+q.limit,f=sec(q);if(q.orderby==='time')f.reverse();
-    return yan({features:f.slice(0,lim).map(e=>({id:e.id,properties:{time:e.t*1000,mag:e.mag,magType:e.mt,net:'us'},geometry:{coordinates:[e.lon,e.lat,10]}}))});}};
+  fetch:u=>{urls.push(u);const q=par(u),parca=/minmagnitude=3\.5&starttime/.test(u);
+    if(g.n429&&/orderby=time-asc/.test(u)&&say429<g.n429){say429++;return Promise.resolve({ok:false,status:429,headers:{get:k=>k==='Retry-After'?'1':null},json:()=>Promise.resolve({})});}
+    let d;if(/count\?/.test(u))d={count:g.sabitSayim&&q.minmagnitude?g.sabitSayim:sec(q).length};
+    else{const lim=+q.limit,f=sec(q);if(q.orderby==='time')f.reverse();
+      d={features:f.slice(0,lim).map(e=>({id:e.id,properties:{time:e.t*1000,mag:e.mag,magType:e.mt,net:'us'},geometry:{coordinates:[e.lon,e.lat,10]}}))};}
+    if(!parca)return yan(d);
+    ucus++;maxUcus=Math.max(maxUcus,ucus);return new Promise(r=>setTimeout(()=>{ucus--;r({ok:true,status:200,json:()=>Promise.resolve(d)});},5));}};
 c.window=c;vm.createContext(c);vm.runInContext(s.slice(fa,fb)+'\n;this.computeBvalue=computeBvalue;\n'+s.slice(a,b),c);
 const R=c.eqP30R500,D=c.eqP30Disa;
 (async()=>{const o={};
@@ -55,17 +60,18 @@ const R=c.eqP30R500,D=c.eqP30Disa;
    await R.guncelle(kap,g.lat,g.lon,g.simdi);o.html=(kap._k?kap._k.innerHTML:'');o.dis=kap.innerHTML;o.pencere=R.pencere();}
  if(g.mod==='csv'){const m=await D.model(g.lat,g.lon,500,true,g.simdi);o.csv=D.csv(m,g.dil||'tr');o.tablo=D.tablo(m,'tr').duz;o.not=D.notMetni(m,'tr');o.ad=D.dosyaAdi(m,'csv');
    o.ozet={kat:m.kat,n:m.r.n,tobsGun:m.r.tobsGun,bD:m.duyar?m.duyar.bD.map(x=>x.p):null};}
- o.urls=urls;process.stdout.write(JSON.stringify(o));})().catch(e=>{process.stdout.write(JSON.stringify({hata:String(e&&e.stack||e)}));});
+ o.urls=urls;o.maxUcus=maxUcus;o.say429=say429;process.stdout.write(JSON.stringify(o));})().catch(e=>{process.stdout.write(JSON.stringify({hata:String(e&&e.message||e),say429}));});
 """
 SIMDI = 1.8e9
 LAT, LON = 40.0, 30.0
 
 
-def kos(g, tmp):
+def kos(g, tmp, hata_bekle=False):
     yol = os.path.join(tmp, 'g.json')
     json.dump(g, open(yol, 'w'))
     o = json.loads(subprocess.check_output(['node', '-e', KOSUM, HTML, yol], text=True, timeout=170))
-    assert 'hata' not in o, o.get('hata')
+    if not hata_bekle:
+        assert 'hata' not in o, o.get('hata')
     return o
 
 
@@ -192,3 +198,29 @@ def test_w_blok_kurallari():
     blok = s[s.index('/* P30-R500-BASLA'):s.index('/* P30-R500-BITIR */')]
     assert 'PENCERE_YIL = [1, 5, 10]' in blok and 'OTO_UST = 60000' in blok and 'ONAY_UST = 200000' in blok and 'PARCA_GUVENLI = 18000' in blok
     assert "'\\uFEFF' + csv(m, a.dil)" in s
+
+
+def test_w9_ozyinelemeli_bolme(tmp_path):
+    """10 yılda 30 000 olay; bunların 25 000'i 3 günlük bir 'artçı' döneminde: tek bölme yetmez, dilim yeniden bölünmeli."""
+    r = np.random.default_rng(10)
+    taban = katalog(5000, 10, 11, mc=3.5)
+    t0 = SIMDI - 3.2 * 365.25 * 86400
+    ev = dict(t=taban['t'] + (t0 + r.uniform(0, 3 * 86400, 25000)).tolist(),
+              lat=taban['lat'] + (LAT + r.uniform(-1, 1, 25000)).tolist(),
+              lon=taban['lon'] + (LON + r.uniform(-1, 1, 25000)).tolist(),
+              mag=taban['mag'] + np.round(3.45 + r.exponential(0.43, 25000), 1).tolist())
+    o = kos(dict(mod='sorgu', lat=LAT, lon=LON, simdi=SIMDI, yil=10, ev=ev), str(tmp_path))
+    v = o['v']
+    assert v['sayim'] == 30000 and v['tam'] and v['tekil'] == 30000
+    assert all(p['n'] <= 18000 for p in v['plan']) and len(v['plan']) >= 3
+    sure = sorted(p['t1'] - p['t0'] for p in v['plan'])
+    assert sure[0] < 10 * 86400 < sure[-1]     # yoğun dönem kısa, sakin dönem uzun parçalarla
+
+
+def test_w10_ardisik_ve_429(tmp_path):
+    ev = katalog(30000, 10, 12, mc=3.5)
+    o = kos(dict(mod='sorgu', lat=LAT, lon=LON, simdi=SIMDI, yil=10, ev=ev, n429=2), str(tmp_path))
+    assert o['v']['tam'] and o['v']['tekil'] == 30000 and o['say429'] == 2
+    assert o['maxUcus'] == 1                      # parçalı count ve query istekleri eşzamanlı değil
+    o = kos(dict(mod='sorgu', lat=LAT, lon=LON, simdi=SIMDI, yil=10, ev=ev, n429=99), str(tmp_path), hata_bekle=True)
+    assert 'HTTP 429' in o['hata'] and o['say429'] == 4   # ilk deneme + 3 yeniden deneme
