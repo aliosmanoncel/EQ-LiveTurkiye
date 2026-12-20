@@ -167,3 +167,63 @@ def p30(olaylar, lat, lon, bitis_s, mc_bolge, kapsam=None, katalog_tam=True, R=R
                 mc=mc, n=n, a=a, lam7=lam7, p30=(p_lambda(lam7, T) if n > 0 else float('nan')),
                 p30_aralik=(p_lambda(lam_ust[0], T), p_lambda(lam_ust[1], T)), lam7_aralik=tuple(lam_ust),
                 donus_suresi_yil=(1 / lam7 if n > 0 else float('nan')), guven=guven, uyarilar=uyarilar, uyari=UYARI)
+
+
+# ── Küresel yol (2026-12-19, Rapor 13): yerel Mc güvenilirlik kapısı — index.html KURESEL-P30 bloğunun karşılığı ──
+# Hesap motoru (p30) DEĞİŞMEZ; küresel yol aynı motoru MC_TABAN_KURESEL ile çağırır. Bu kapı yalnız etiket üretir.
+MC_TABAN_KURESEL = 4.5
+KAPI = dict(n_min=200, alt_pay=0.3, tur_pay=0.8, ag_pay=0.9, boot_gen=0.3, boot=200, tohum=20261219)
+
+
+def mulberry32(a):
+    """JS mulberry32 ile bit düzeyinde aynı tohumlu üreteç (tekrarlanabilir bootstrap)."""
+    a &= 0xFFFFFFFF
+    imul = lambda x, y: (x * y) & 0xFFFFFFFF  # noqa: E731
+
+    def r():
+        nonlocal a
+        a = (a + 0x6D2B79F5) & 0xFFFFFFFF
+        t = imul(a ^ (a >> 15), 1 | a)
+        t = ((t + imul(t ^ (t >> 7), 61 | t)) & 0xFFFFFFFF) ^ t
+        return ((t ^ (t >> 14)) & 0xFFFFFFFF) / 4294967296
+    return r
+
+
+def tur_grubu(t):
+    t = str(t or '').lower()
+    for on, ad in (('mw', 'Mw'), ('mb', 'mb'), ('ml', 'ML'), ('md', 'Md'), ('ms', 'Ms')):
+        if t.startswith(on):
+            return ad
+    return t or '?'
+
+
+def _sirala(degerler):
+    s = {}
+    for k in degerler:
+        s[k] = s.get(k, 0) + 1
+    return sorted(s.items(), key=lambda x: (-x[1], x[0]))
+
+
+def mc_kapisi(mags, turler, aglar, kapi=KAPI):
+    """C1 N ≥ 200 · C2 en küçük M ≤ Mc_yerel − 0,3 (kesme yok) · C3 tek tür ≥ 0,8 · C4 tek ağ ≥ 0,9 ·
+    C5 bootstrap (%2,5–%97,5) Mc genişliği ≤ 0,3. Hepsi sağlanırsa yerel Mc 'doğrulandı' etiketi alır."""
+    m = [float(x) for x in mags]
+    n = len(m)
+    k = dict(n=n, c1=n >= kapi['n_min'], c2=False, c3=False, c4=False, c5=False, mc_yerel=None, boot=None, gecti=False)
+    if not n:
+        return k
+    tl, al = _sirala([tur_grubu(t) for t in turler]), _sirala([a or '?' for a in aglar])
+    k['c3'] = tl[0][1] / n >= kapi['tur_pay']
+    k['c4'] = al[0][1] / n >= kapi['ag_pay']
+    if n >= 50:
+        k['mc_yerel'] = mc_maxc(m)
+        k['c2'] = min(m) <= k['mc_yerel'] - kapi['alt_pay'] + 1e-9
+        r = mulberry32(kapi['tohum'])
+        bs = []
+        for _ in range(kapi['boot']):
+            bs.append(mc_maxc([m[math.floor(r() * n)] for _ in range(n)]))
+        bs.sort()
+        k['boot'] = (bs[math.floor(0.025 * (kapi['boot'] - 1))], bs[math.floor(0.975 * (kapi['boot'] - 1))])
+        k['c5'] = k['boot'][1] - k['boot'][0] <= kapi['boot_gen'] + 1e-9
+    k['gecti'] = all(k[c] for c in ('c1', 'c2', 'c3', 'c4', 'c5'))
+    return k

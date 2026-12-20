@@ -16137,6 +16137,7 @@ const P30 = (() => {
     kutu.innerHTML = '<span style="color:#94a3b8">📈 Güncel Deprem Etkinliği Göstergesi hesaplanıyor…</span>';
     yukle().then(v => { const j = v.j;
       const r = hesapla(v.olaylar, lat, lon, v.bitis, j.mc_bolge, j.bounds || null, !(j.rapor && j.rapor.tam === false), Date.now() / 1000);
+      if (r.durum === 'KAPSAM DIŞI' && typeof window !== 'undefined' && window.eqP30Kuresel) { window.eqP30Kuresel.goster(kutu, lat, lon); return; } // KURESEL-KANCA (2026-12-19, Rapor 13 D4)
       r.yb = yerelB(v.olaylar, r);
       kutu.innerHTML = html(r, j); sureBagla(kutu, r); afadBagla(kutu, r); })
       .catch(() => { kutu.innerHTML = '<span style="color:#94a3b8">📈 Güncel Deprem Etkinliği Göstergesi: bir yıllık bölge kataloğu henüz hazır değil.</span>'; });
@@ -16154,6 +16155,813 @@ const P30 = (() => {
 })();
 if (typeof window !== 'undefined') window.eqP30 = P30;
 /* P30-BITIR */
+/* KURESEL-P30-BASLA — Güncel Deprem Etkinliği Göstergesi: Türkiye kataloğu kapsamı dışındaki noktalar (2026-12-19).
+   Tasarım: EQ-Live-GR-Laboratuvari/13_P30_Kuresel_Kapsam_Tasarim_ve_Etki_Analizi_2026-12-19.md (D1–D5 onaylı).
+   Türkiye yolu DEĞİŞMEZ: bu blok yalnız P30.hesapla() 'KAPSAM DIŞI' döndürdüğünde P30.goster() içindeki tek satırlık
+   KURESEL-KANCA ile çağrılır. Kaynak: USGS ComCat FDSN (canlı, tarayıcıdan). Hesap motoru aynıdır:
+   eqP30.hesapla(olaylar, lat, lon, bitis, MC_TABAN = 4,5, null, katalogTam, simdi) → b = 1, R = 100 km, son 365 gün, T = 30 yıl.
+   D1: Türkiye dışında tek tip Mc tabanı 4,5 (yerel MAXC+0,2 yalnız yukarı çekebilir); C1–C5 kapısı yalnız etiketler.
+   D2: N < 10 → olasılık değeri ve üst sınır gösterilmez. D3: 10 ≤ N < 50 → önce aralık; tek değer uzman bölümünde.
+   D5: büyüklük dönüşümü yok; ölçek rozeti ana satırda (mb baskınsa vurgulu), uzun mb uyarısı uzman bölümünde. */
+const P30K = (() => {
+  const MC_TABAN = 4.5, R_KM = 100, GUN = 365, LIMIT = 20000, DM = 0.1, N_GOSTER = 10, N_YETERLI = 50;
+  const KAPI = { nMin: 200, altPay: 0.3, turPay: 0.8, agPay: 0.9, bootGen: 0.3, boot: 200, tohum: 20261219 };
+  const COMCAT = 'https://earthquake.usgs.gov/fdsnws/event/1/';
+  const ONBELLEK_MS = 3600e3, ZAMAN_ASIMI_MS = 20000;
+  const binTo = m => Math.round(m / DM) * DM;
+  const hav = (la1, lo1, la2, lo2) => { const r = Math.PI / 180, a = Math.sin((la2 - la1) * r / 2) ** 2 +
+    Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin((lo2 - lo1) * r / 2) ** 2; return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)); };
+  const H = () => (typeof window !== 'undefined' && window.eqP30) || (typeof globalThis !== 'undefined' && globalThis.eqP30) || null;
+  // Tekrarlanabilir bootstrap için tohumlu üreteç (Python karşılığı: p30_ref.mulberry32).
+  function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function turGrubu(t) { t = String(t || '').toLowerCase();
+    if (/^mw/.test(t)) return 'Mw'; if (/^mb/.test(t)) return 'mb'; if (/^ml/.test(t)) return 'ML'; if (/^md/.test(t)) return 'Md'; if (/^ms/.test(t)) return 'Ms'; return t || '?'; }
+  function sirala(ev, f) { const s = {}; for (const e of ev) { const k = f(e); s[k] = (s[k] || 0) + 1; }
+    return Object.entries(s).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1)); }
+  // Yerel Mc güvenilirlik kapısı (Rapor 13, Bölüm 2.2). ev: dairedeki ve penceredeki tüm olaylar.
+  function mcKapisi(ev, mcMaxc) {
+    const m = ev.map(e => e.mag), n = m.length;
+    const k = { n, c1: n >= KAPI.nMin, c2: false, c3: false, c4: false, c5: false, mcYerel: null, boot: null, turlar: [], aglar: [], gecti: false };
+    if (!n) return k;
+    k.turlar = sirala(ev, e => turGrubu(e.mt)); k.aglar = sirala(ev, e => e.net || '?');
+    k.c3 = k.turlar[0][1] / n >= KAPI.turPay; k.c4 = k.aglar[0][1] / n >= KAPI.agPay;
+    if (n >= 50) {
+      k.mcYerel = mcMaxc(m); k.c2 = Math.min(...m) <= k.mcYerel - KAPI.altPay + 1e-9;
+      const r = mulberry32(KAPI.tohum), bs = [];
+      for (let i = 0; i < KAPI.boot; i++) { const o = new Array(n); for (let j = 0; j < n; j++) o[j] = m[Math.floor(r() * n)]; bs.push(mcMaxc(o)); }
+      bs.sort((x, y) => x - y); k.boot = [bs[Math.floor(0.025 * (KAPI.boot - 1))], bs[Math.floor(0.975 * (KAPI.boot - 1))]];
+      k.c5 = k.boot[1] - k.boot[0] <= KAPI.bootGen + 1e-9;
+    }
+    k.gecti = k.c1 && k.c2 && k.c3 && k.c4 && k.c5;
+    return k;
+  }
+  function zamanli(url) {
+    const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const t = ac ? setTimeout(() => ac.abort(), ZAMAN_ASIMI_MS) : null;
+    return fetch(url, ac ? { signal: ac.signal } : undefined)
+      .then(r => { if (t) clearTimeout(t); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); },
+            e => { if (t) clearTimeout(t); throw e; });
+  }
+  // ComCat: /count ile beklenen sayı, /query ile olaylar. Sayılar tutmazsa ya da LIMIT'e ulaşılırsa katalog eksik sayılır.
+  function sorgu(lat, lon, simdiS) {
+    const iso = s => new Date(s * 1000).toISOString().slice(0, 19);
+    const q = `latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&maxradiuskm=${R_KM}&starttime=${iso(simdiS - GUN * 86400)}&endtime=${iso(simdiS)}&eventtype=earthquake`;
+    const url = COMCAT + `query?format=geojson&orderby=time&limit=${LIMIT}&` + q;
+    return Promise.all([zamanli(COMCAT + 'count?format=geojson&' + q), zamanli(url)]).then(([c, j]) => {
+      const f = Array.isArray(j && j.features) ? j.features : [], sayim = Number(c && c.count);
+      const olaylar = f.map(x => { const p = x.properties || {}, g = (x.geometry && x.geometry.coordinates) || [];
+        return { t: (p.time || 0) / 1000, lat: g[1], lon: g[0], mag: p.mag, mt: p.magType || '', net: p.net || '' }; })
+        .filter(e => Number.isFinite(e.t) && Number.isFinite(e.mag) && e.mag > 0 && Number.isFinite(e.lat) && Number.isFinite(e.lon));
+      return { olaylar, tam: Number.isFinite(sayim) && sayim === f.length && f.length < LIMIT, sayim, alinan: f.length, bitis: simdiS, url };
+    });
+  }
+  // Aynı motorla hesap + küresel ek bilgiler (kapı, türler, Mc ± 0,2 duyarlılığı). Hesap motoru DEĞİŞMEZ.
+  function hesaplaK(v, lat, lon, simdiS) {
+    const P = H();
+    const r = P.hesapla(v.olaylar, lat, lon, v.bitis, MC_TABAN, null, v.tam, simdiS);
+    const daire = v.olaylar.filter(e => e.t > v.bitis - 365 * 86400 && e.t <= v.bitis && hav(lat, lon, e.lat, e.lon) <= R_KM);
+    const kapi = mcKapisi(daire, P.mcMaxc);
+    const ustu = Number.isFinite(r.mc) ? daire.filter(e => binTo(e.mag) >= r.mc - DM / 2 - 1e-9) : [];
+    const olcek = sirala(ustu.length ? ustu : daire, e => turGrubu(e.mt));
+    const nAt = mc => daire.filter(e => binTo(e.mag) >= mc - DM / 2 - 1e-9).length;
+    const mcD = Number.isFinite(r.mc) ? [-0.2, 0, 0.2].map(d => { const mc = Math.round((r.mc + d) * 10) / 10, n = nAt(mc); return { mc, n, p: n > 0 ? P.pB({ n, mc }, 1) : NaN }; }) : [];
+    const kat = !v.tam ? 'eksik' : r.n < N_GOSTER ? 'yetersiz' : r.n < N_YETERLI ? 'aralik' : 'tam';
+    return { r, v, kapi, olcek, olcekTabani: ustu.length ? ustu.length : daire.length, mbBaskin: !!(olcek[0] && olcek[0][0] === 'mb'), mcD, kat };
+  }
+  const yuzde = p => !Number.isFinite(p) ? '—' : p < 0.001 ? '< %0,1' : '%' + (p * 100).toLocaleString('tr-TR', { maximumFractionDigits: p < 0.1 ? 1 : 0 });
+  const tarih = s => new Date(s * 1000).toISOString().slice(0, 10);
+  const f1 = x => Number.isFinite(x) ? x.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '—';
+  const MB_UYARI = 'Büyüklükler çoğunlukla mb ölçeğinde; Mw ile eşdeğer değildir. Dönüşüm yapılmadığı için oran (λ₇) ve olasılık olduğundan düşük çıkmış olabilir (kabaca 2 kat mertebesinde).';
+  function rozet(s) {
+    const r = s.r, o = s.olcek[0];
+    const mcEt = s.kapi.gecti ? 'yerel, doğrulandı' : 'varsayılan küresel taban';
+    const olcek = !o ? 'ölçek: —' : s.mbBaskin
+      ? `<b style="color:#eab308">ölçek: mb baskın (${o[1]}/${s.olcekTabani})</b>`
+      : `ölçek: ${o[0]} baskın (${o[1]}/${s.olcekTabani})`;
+    return `<div class="p30k-rozet" style="margin-top:2px;display:inline-block;padding:1px 6px;border:1px solid #475569;border-radius:10px;font-size:.7rem;color:#cbd5e1">
+      USGS ComCat · Mc ${f1(r.mc)} (${mcEt}) · ${olcek}</div>`;
+  }
+  function anaSatir(s) {
+    const r = s.r;
+    if (s.kat === 'eksik') return `<span style="color:#ef4444">Veri eksik alındı</span> <span style="color:#94a3b8">(beklenen ${s.v.sayim}, alınan ${s.v.alinan} olay). Eksik katalogla değer gösterilmiyor.</span>`;
+    if (s.kat === 'yetersiz') return `<span style="color:#ef4444;font-weight:700">Veri yetersiz</span> <span style="color:#94a3b8">(N = ${r.n}; bir değer için en az ${N_GOSTER} olay gerekir). Bu noktada sayısal sonuç gösterilmiyor.</span>`;
+    if (s.kat === 'aralik') return `<span class="p30k-deger" style="font-size:1.0rem;font-weight:700">${yuzde(r.p30Aralik[0])} – ${yuzde(r.p30Aralik[1])}</span> <span style="color:#94a3b8">(yalnız sayım belirsizliğinin %95 aralığı; tek değer uzman bölümünde)</span>
+      <div style="margin-top:2px">Güvenilirlik: <b style="color:#eab308">düşük</b> <span style="color:#94a3b8">(N = ${r.n}; ≥50 yeterli, 10–49 düşük)</span></div>`;
+    return `<span class="p30k-deger" style="font-size:1.05rem;font-weight:700">${yuzde(r.p30)}</span> <span style="color:#94a3b8">(%95 aralık, yalnız sayım belirsizliği: ${yuzde(r.p30Aralik[0])} – ${yuzde(r.p30Aralik[1])})</span>
+      <div style="margin-top:2px">Güvenilirlik: <b style="color:#22c55e">yeterli</b> <span style="color:#94a3b8">(N = ${r.n})</span></div>`;
+  }
+  function vatandas(s) {
+    const r = s.r, P = H();
+    const ozet = s.kat === 'tam'
+      ? `Son bir yılda bu noktanın 100 km çevresinde USGS ComCat kataloğuna kaydedilen depremlere göre, bu etkinlik düzeyi sürerse herhangi bir 30 yıllık sürede bu alanda M 7 veya daha büyük en az bir deprem olma olasılığı istatistiksel olarak yaklaşık <b>${yuzde(r.p30)}</b> bulunur. Gerçek belirsizlik parantezdeki aralıktan daha geniştir.`
+      : s.kat === 'aralik'
+        ? `Son bir yıldaki kayıtlar yalnız geniş bir aralık verebiliyor; tek bir sayı yanıltıcı olur. Gerçek belirsizlik bu aralıktan da geniştir.`
+        : `Bu noktada son bir yılda küresel katalogda kaydedilen deprem sayısı güvenilir bir sonuç için yetersiz (N = ${r.n ?? 0}). Bu, deprem tehlikesinin düşük olduğu anlamına <b>gelmez</b>; uzun süre sessiz kalan faylar da büyük deprem üretebilir.`;
+    return `<div class="p30-vat p30-yasla" style="margin-top:5px;padding:5px 7px;background:rgba(167,139,250,.08);border-left:3px solid #a78bfa;border-radius:4px;font-size:.74rem;line-height:1.4">
+      <b>🧭 Bu ne demek?</b> ${ozet}
+      <div style="margin-top:3px">⚖️ <b>Bu, binanızın yıkılma olasılığı değildir.</b> Deprem riski; bölgenin deprem tehlikesine, zemine ve binanın dayanıklılığına birlikte bağlıdır.</div>
+      <div style="margin-top:3px">${P && P.afadMetni ? P.afadMetni(false) : ''}</div>
+      <div style="margin-top:3px;color:#c4b5fd;font-style:italic">Yaşadığın çevreyi tanı, riskini azalt.</div></div>`;
+  }
+  const KARSILASTIRMA = 'Bu sonuç USGS ComCat kataloğu ve küresel tamlık eşiğiyle hesaplanmıştır. Türkiye içindeki sonuçlar (EMSC, Mc 2,2, ML) ve başka bölgelerle sıralama ya da karşılaştırma için kullanılmamalıdır.';
+  function sureKutusu(s) {
+    if (s.kat !== 'tam') return '';
+    const P = H(); const d = [10, 30, 50, 100].map(t => `<button type="button" class="p30-sure-btn${t === 30 ? ' on' : ''}" data-t="${t}">${t}</button>`).join('');
+    return `<div class="p30-sure"><span>⏱ Başka bir süre için:</span> ${d}
+      <label><input type="number" class="p30-sure-gir" min="1" max="500" step="1" value="30" inputmode="numeric" aria-label="Süre (yıl), 1–500"> yıl</label>
+      <div class="p30-sure-sonuc" aria-live="polite">${P.sureMetni(s.r, 30)}</div></div>`;
+  }
+  function sureBagla(kutu, s) {
+    const k = kutu && kutu.querySelector ? kutu.querySelector('.p30-sure') : null; if (!k) return;
+    const P = H(), gir = k.querySelector('.p30-sure-gir'), son = k.querySelector('.p30-sure-sonuc');
+    const uygula = T => { son.innerHTML = P.sureMetni(s.r, T); k.querySelectorAll('.p30-sure-btn').forEach(b => b.classList.toggle('on', +b.dataset.t === T)); };
+    k.querySelectorAll('.p30-sure-btn').forEach(b => b.addEventListener('click', () => { gir.value = b.dataset.t; uygula(+b.dataset.t); }));
+    gir.addEventListener('input', () => { const x = gir.value.trim(); uygula(/^\d+$/.test(x) ? +x : NaN); });
+  }
+  function uzman(s) {
+    const r = s.r, k = s.kapi, P = H(), say = s.kat === 'aralik' || s.kat === 'tam';
+    const satir = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
+    const evet = c => c ? '✓' : '✗';
+    const tur = list => list.slice(0, 4).map(([a, c]) => `${a} ${c}`).join(', ') || '—';
+    const kapi = `C1 N ≥ ${KAPI.nMin}: ${evet(k.c1)} · C2 kesme yok: ${evet(k.c2)} · C3 tek tür ≥ 0,8: ${evet(k.c3)} · C4 tek ağ ≥ 0,9: ${evet(k.c4)} · C5 bootstrap genişliği ≤ 0,3: ${evet(k.c5)}`;
+    let t = satir('Gözlem süresi', `son 365 gün (${tarih(r.tBas || (s.v.bitis - 365 * 86400))} → ${tarih(s.v.bitis)})`) +
+      satir('Merkez · R', `${r.merkez[0].toFixed(2)}°, ${r.merkez[1].toFixed(2)}° · 100 km (sabit)`) +
+      satir('N (M≥Mc)', `${r.n ?? 0} (dairedeki tüm olaylar: ${r.nTum ?? k.n})`) +
+      satir('Mc', `${f1(r.mc)} (küresel taban ${f1(MC_TABAN)}${k.mcYerel !== null ? ', yerel MAXC+0,2 ' + f1(k.mcYerel) : ''}${k.boot ? ', bootstrap aralığı ' + f1(k.boot[0]) + '–' + f1(k.boot[1]) : ''})`) +
+      satir('Yerel Mc kapısı', `${k.gecti ? 'geçti' : 'geçmedi: Mc taban değeri kullanıldı, yerel olarak doğrulanmadı'}<div class="p30-not">${kapi}</div>`) +
+      satir('Büyüklük türleri', `${tur(s.olcek)} <span class="p30-not">(Mc üstü; dönüşüm yok)</span>`) +
+      satir('Ağlar', tur(k.aglar));
+    if (s.mbBaskin) t += satir('Ölçek uyarısı', `<b style="color:#eab308">${MB_UYARI}</b>`);
+    if (say) {
+      t += satir('P30 (b = 1, tek değer)', `${yuzde(r.p30)} <span class="p30-not">(%95 sayım: ${yuzde(r.p30Aralik[0])} – ${yuzde(r.p30Aralik[1])})</span>`) +
+        satir('λ₇ (yıl⁻¹) · 1/λ₇', `${r.lam7.toExponential(2)} · ${Math.round(r.donusYil).toLocaleString('tr-TR')} yıl <span class="p30-not">(model değeri; fayın tekrarlanma aralığı değildir)</span>`) +
+        satir('Mc ± 0,2 duyarlılığı', s.mcD.map(x => `Mc ${f1(x.mc)} (N = ${x.n}) → ${yuzde(x.p)}`).join(' · ') + '<div class="p30-not">Birleşik aralık değildir.</div>') +
+        satir('b duyarlılığı', `b = 0,9 → ${yuzde(P.pB(r, 0.9))} · b = 1,0 → ${yuzde(P.pB(r, 1.0))} · b = 1,1 → ${yuzde(P.pB(r, 1.1))}`);
+    }
+    t += satir('Katalog', `USGS ComCat FDSN, ham büyüklük, kümelenme giderilmemiş · beklenen ${s.v.sayim}, alınan ${s.v.alinan}${s.v.tam ? '' : ' · <b style="color:#ef4444">çekim eksik</b>'} · <a href="${s.v.url}" target="_blank" rel="noopener" style="color:#a78bfa">sorgu</a>`);
+    return `<details><summary>🔬 Uzman: temel sonuçlar ve hesap ayrıntıları</summary><table class="p30-kv">${t}</table></details>`;
+  }
+  const YONTEM = `<details><summary>📚 Yöntem ve bilimsel sınırlamalar</summary><ul class="p30-liste p30-yasla">
+      <li><b>Aynı yöntem:</b> Seçilen noktanın 100 km çevresinde son 365 günde kayıt tamlığı eşiğinin (Mc) üzerindeki depremler sayılır; Gutenberg–Richter ilişkisinde b = 1 ile M ≥ 7 için yıllık oran türetilir; olasılık sabit oranlı Poisson modeliyle verilir. Gözlem süresi uzatılmaz.</li>
+      <li><b>Küresel katalog:</b> USGS ComCat bu bölgelerde çoğunlukla yalnız orta büyüklükteki depremleri kaydeder; bu yüzden Mc en az 4,5 alınır ve sayılabilen deprem sayısı azdır.</li>
+      <li><b>Veri yeterliliği:</b> N &lt; 10 ise sayısal sonuç verilmez; N 10–49 ise yalnız aralık öne çıkarılır; N ≥ 50 yeterli sayılır.</li>
+      <li><b>Büyüklük ölçeği:</b> Ham büyüklükler kullanılır (mb, Mw, ML…); dönüşüm yapılmaz. mb baskınsa sonuç olduğundan düşük olabilir.</li>
+      <li><b>Tahmin değildir:</b> Sonuç istatistiksel bir göstergedir; deprem tahmini, erken uyarı veya bina güvenliği değerlendirmesi değildir.</li></ul>
+      <div class="p30-not p30-yasla" style="margin-top:4px">${KARSILASTIRMA} <b style="color:#fbbf24">Deprem etkinliğinin düşük olması, deprem tehlikesinin düşük olduğu anlamına gelmez.</b> Bina güvenliği için resmî tehlike haritaları ve mühendislik değerlendirmesi esastır.</div></details>`;
+  const BASLIK = '<b style="color:#a78bfa">📈 Güncel Deprem Etkinliği Göstergesi</b>';
+  function html(s) {
+    return `${BASLIK}<div class="p30-alt" style="color:#94a3b8;font-size:.7rem">Son 365 günlük etkinlikten: 100 km içinde M≥7 için herhangi bir 30 yıllık Poisson olasılığı · Türkiye dışı (küresel katalog)</div>
+      ${rozet(s)}<div style="margin-top:3px">${anaSatir(s)}</div>
+      <div class="p30-not p30-yasla" style="margin-top:2px">${KARSILASTIRMA}</div>
+      ${sureKutusu(s)}${vatandas(s)}${uzman(s)}${YONTEM}`;
+  }
+  const onbellek = new Map(); let son = null;   // son: son küresel sonuç (Rapor 14 F1; dışa aktarma için salt-okuma)
+  function goster(kutu, lat, lon, simdiS = Date.now() / 1000) {
+    const anahtar = lat.toFixed(3) + ',' + lon.toFixed(3), isaret = `data-p30k-bekle="${anahtar}"`;
+    kutu.innerHTML = `<span ${isaret} style="color:#94a3b8">📈 Güncel Deprem Etkinliği Göstergesi hesaplanıyor (USGS ComCat, Türkiye dışı)…</span>`;
+    const hala = () => String(kutu.innerHTML).includes(isaret);   // panel başka bir noktaya geçtiyse eski yanıt yazılmaz
+    const o = onbellek.get(anahtar);
+    const p = o && simdiS * 1000 - o.zaman < ONBELLEK_MS ? Promise.resolve(o.v)
+      : sorgu(lat, lon, simdiS).then(v => { onbellek.set(anahtar, { zaman: simdiS * 1000, v }); return v; });
+    return p.then(v => { if (!hala()) return null; const s = hesaplaK(v, lat, lon, simdiS); son = s; kutu.innerHTML = html(s); sureBagla(kutu, s); return s; })
+      .catch(() => { if (hala()) kutu.innerHTML = `${BASLIK}<div style="color:#94a3b8">USGS ComCat kataloğuna şu anda ulaşılamadı; değer gösterilmiyor. Daha sonra yeniden deneyin.</div>${YONTEM}`; return null; });
+  }
+  return { goster, sorgu, hesaplaK, mcKapisi, mulberry32, turGrubu, html, MC_TABAN, KAPI, N_GOSTER, N_YETERLI, MB_UYARI, sonSonuc: () => son };
+})();
+if (typeof window !== 'undefined') window.eqP30Kuresel = P30K;
+/* KURESEL-P30-BITIR */
+/* P30-R500-BASLA — Konut Çevresi Deprem Etkinliği: isteğe bağlı R = 500 km (Rapor 14, Faz F1; 2026-12-19).
+   Mevcut P30 kartına ve R = 100 km varsayılanına DOKUNMAZ: seçim "500 km" ise mevcut kartın ALTINA ayrı bir kart ekler (D9).
+   Kaynak her yerde USGS ComCat, Mc tabanı 4,5 (D2 a). Hesap: hesaplaR(), P30.hesapla()'nın yarıçapı parametreli kopyası;
+   R = 100'de P30.hesapla() ile birebir aynı sonucu verdiği test edilir (scripts/p30/test_p30_r500.py).
+   Sorgu M ≥ 3,5 ile yapılır (indirme boyutu ve 20 000 olay sınırı): Mc = max(4,5; MAXC + 0,2) değeri bu kesmeden etkilenmez,
+   çünkü tepe 3,5'in altındaysa her iki durumda da Mc = 4,5 olur; tepe 3,5 ve üstündeyse kesme tepeyi değiştirmez. Yerel MAXC'nin
+   ≥ 50 olay koşulu, kesmesiz /count sayımıyla (sayimTum) sınanır. Gösterim kuralları küresel yolla aynı
+   (N < 10 sayı yok; 10–49 önce aralık); 500 km'de λ₇ ve 1/λ₇ ayrıca gösterilir (D3). */
+const P30R = (() => {
+  const B = 1.0, M_HEDEF = 7.0, TOBS_GUN = 365.0, T_YIL = 30.0, DM = 0.1, N_MIN_MAXC = 50, N_YETERLI = 50, N_DUSUK = 10;
+  const R_SECENEK = [100, 500], R_GENIS = 500, MC_TABAN = 4.5, SORGU_MINMAG = 3.5, LIMIT = 20000, ANAHTAR = 'eqliveP30R';
+  const COMCAT = 'https://earthquake.usgs.gov/fdsnws/event/1/', ZAMAN_ASIMI_MS = 30000, ONBELLEK_MS = 3600e3;
+  const binTo = m => Math.round(m / DM) * DM;
+  const hav = (la1, lo1, la2, lo2) => { const r = Math.PI / 180, a = Math.sin((la2 - la1) * r / 2) ** 2 +
+    Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin((lo2 - lo1) * r / 2) ** 2; return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)); };
+  const P = () => (typeof window !== 'undefined' && window.eqP30) || (typeof globalThis !== 'undefined' && globalThis.eqP30) || null;
+  const K = () => (typeof window !== 'undefined' && window.eqP30Kuresel) || (typeof globalThis !== 'undefined' && globalThis.eqP30Kuresel) || null;
+  const pLam = (lam, T = T_YIL) => 1 - Math.exp(-T * lam);
+  // P30.hesapla() ile aynı adımlar; tek fark R'nin parametre olması (kapsam denetimi yok: küresel katalog).
+  // nMaxcTum (yalnız R = 500 yolu): yerel MAXC'nin ≥ 50 olay koşulu, M ≥ 3,5 kesmesinden önceki toplam sayımla sınanır.
+  function hesaplaR(olaylar, lat, lon, bitis, mcBolge, R, katalogTam = true, simdi = null, nMaxcTum = null) {
+    const H = P();
+    if (simdi !== null && H.bayatMi(bitis, simdi))
+      return { durum: 'VERİ GÜNCEL DEĞİL', neden: `katalog ${((simdi - bitis) / 86400).toFixed(1)} gündür güncellenmedi (sınır ${H.BAYAT_GUN} gün)`, merkez: [lat, lon], tBit: bitis };
+    const t0 = bitis - TOBS_GUN * 86400;
+    const m = olaylar.filter(e => e.t > t0 && e.t <= bitis && hav(lat, lon, e.lat, e.lon) <= R).map(e => e.mag);
+    const nTum = m.length, mcYerel = (nMaxcTum === null ? nTum : nMaxcTum) >= N_MIN_MAXC && nTum > 0 ? H.mcMaxc(m) : null;
+    const mc = mcYerel === null ? mcBolge : Math.max(mcBolge, mcYerel);
+    const n = m.filter(x => binTo(x) >= mc - DM / 2 - 1e-9).length;
+    const tobsYil = TOBS_GUN / 365.25, taban = mc - DM / 2;
+    const ga = H.poissonGA(n).map(x => x > 0 ? 10 ** (Math.log10(x / tobsYil) + B * taban - B * M_HEDEF) : 0);
+    const a = n > 0 ? Math.log10(n / tobsYil) + B * taban : NaN, lam7 = n > 0 ? 10 ** (a - B * M_HEDEF) : NaN;
+    const guven = !katalogTam ? 'güvenilir değil' : n >= N_YETERLI ? 'yeterli' : n >= N_DUSUK ? 'düşük' : 'güvenilir değil';
+    return { durum: n > 0 ? 'HESAPLANDI' : 'GÜVENİLİR DEĞİL', merkez: [lat, lon], R, b: B, M: M_HEDEF, tobsGun: TOBS_GUN, T: T_YIL,
+      tBas: t0, tBit: bitis, nTum, mcBolge, mcYerel, mc, n, a, lam7, p30: n > 0 ? pLam(lam7) : NaN,
+      p30Aralik: [pLam(ga[0]), pLam(ga[1])], lam7Aralik: ga, donusYil: n > 0 ? 1 / lam7 : NaN, guven, katalogTam };
+  }
+  function secim() { try { const v = +localStorage.getItem(ANAHTAR); return R_SECENEK.includes(v) ? v : 100; } catch (e) { return 100; } }
+  function secimYaz(v) { try { localStorage.setItem(ANAHTAR, String(v)); } catch (e) { /* özel kip vb. */ } }
+  function zamanli(url) {
+    const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const t = ac ? setTimeout(() => ac.abort(), ZAMAN_ASIMI_MS) : null;
+    return fetch(url, ac ? { signal: ac.signal } : undefined)
+      .then(r => { if (t) clearTimeout(t); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }, e => { if (t) clearTimeout(t); throw e; });
+  }
+  function sorgu(lat, lon, simdiS, R = R_GENIS) {
+    const iso = s => new Date(s * 1000).toISOString().slice(0, 19);
+    const q0 = `latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&maxradiuskm=${R}&starttime=${iso(simdiS - TOBS_GUN * 86400)}&endtime=${iso(simdiS)}&eventtype=earthquake`;
+    const q = q0 + `&minmagnitude=${SORGU_MINMAG}`;
+    const url = COMCAT + `query?format=geojson&orderby=time&limit=${LIMIT}&` + q;
+    return Promise.all([zamanli(COMCAT + 'count?format=geojson&' + q), zamanli(url), zamanli(COMCAT + 'count?format=geojson&' + q0)]).then(([c, j, c0]) => {
+      const f = Array.isArray(j && j.features) ? j.features : [], sayim = Number(c && c.count);
+      const olaylar = f.map(x => { const p = x.properties || {}, g = (x.geometry && x.geometry.coordinates) || [];
+        return { t: (p.time || 0) / 1000, lat: g[1], lon: g[0], mag: p.mag, mt: p.magType || '', net: p.net || '' }; })
+        .filter(e => Number.isFinite(e.t) && Number.isFinite(e.mag) && e.mag > 0 && Number.isFinite(e.lat) && Number.isFinite(e.lon));
+      const sayimTum = Number(c0 && c0.count);
+      return { olaylar, tam: Number.isFinite(sayim) && sayim === f.length && f.length < LIMIT, sayim, alinan: f.length, sayimTum: Number.isFinite(sayimTum) ? sayimTum : null, bitis: simdiS, url, R };
+    });
+  }
+  function hesaplaS(v, lat, lon, simdiS, turkiye = false) {
+    const H = P(), KK = K();
+    const r = hesaplaR(v.olaylar, lat, lon, v.bitis, MC_TABAN, v.R, v.tam, simdiS, v.sayimTum);
+    const daire = v.olaylar.filter(e => e.t > v.bitis - TOBS_GUN * 86400 && e.t <= v.bitis && hav(lat, lon, e.lat, e.lon) <= v.R);
+    // Sorgu M ≥ 3,5'te kesildiği için C2 (kesme yok) sınanamaz: yerel Mc 'doğrulandı' etiketi verilmez.
+    const kapi = Object.assign(KK.mcKapisi(daire, H.mcMaxc), { c2: false, gecti: false, kesmeli: true });
+    const ustu = Number.isFinite(r.mc) ? daire.filter(e => binTo(e.mag) >= r.mc - DM / 2 - 1e-9) : [];
+    const sayT = {}; for (const e of (ustu.length ? ustu : daire)) { const k = KK.turGrubu(e.mt); sayT[k] = (sayT[k] || 0) + 1; }
+    const olcek = Object.entries(sayT).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1));
+    const nAt = mc => daire.filter(e => binTo(e.mag) >= mc - DM / 2 - 1e-9).length;
+    const mcD = Number.isFinite(r.mc) ? [-0.2, 0, 0.2].map(d => { const mc = Math.round((r.mc + d) * 10) / 10, n = nAt(mc); return { mc, n, p: n > 0 ? H.pB({ n, mc }, 1) : NaN }; }) : [];
+    const kat = !v.tam ? 'eksik' : r.n < N_DUSUK ? 'yetersiz' : r.n < N_YETERLI ? 'aralik' : 'tam';
+    return { r, v, kapi, olcek, olcekTabani: ustu.length || daire.length, mbBaskin: !!(olcek[0] && olcek[0][0] === 'mb'), mcD, kat, turkiye };
+  }
+  const yuzde = p => !Number.isFinite(p) ? '—' : p < 0.001 ? '< %0,1' : '%' + (p * 100).toLocaleString('tr-TR', { maximumFractionDigits: p < 0.1 ? 1 : 0 });
+  const f1 = x => Number.isFinite(x) ? x.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '—';
+  const tarih = s => new Date(s * 1000).toISOString().slice(0, 10);
+  const lamMetni = (r) => `${r.lam7.toLocaleString('tr-TR', { maximumSignificantDigits: 3 })} yıl⁻¹ · 1/λ₇ ≈ ${Math.round(r.donusYil).toLocaleString('tr-TR')} yıl`;
+  const UYARI_500 = 'R = 500 km: alan 100 km\'ye göre 25 kat büyüktür; daire farklı tektonik bölgeleri tek bir Mc ile birleştirir; artçı dizileri ayıklanmadığı için büyük diziler sonucu büyütür. Etkin bölgelerde olasılık neredeyse kesinliğe yaklaşabilir; bu yüzden yıllık oran (λ₇) da verilir.';
+  const KARS_500 = tr => tr
+    ? 'Bu 500 km sonucu USGS ComCat (Mc 4,5) ile hesaplanmıştır; aynı noktanın 100 km sonucu (EMSC, Mc 2,2, ML) ile karşılaştırılamaz.'
+    : 'Bu 500 km sonucu USGS ComCat (Mc 4,5) ile hesaplanmıştır; başka yarıçap, katalog ya da bölgelerle sıralama veya karşılaştırma için kullanılmamalıdır.';
+  function anaSatir(s) {
+    const r = s.r;
+    if (s.kat === 'eksik') return `<span style="color:#ef4444">Veri eksik alındı</span> <span style="color:#94a3b8">(beklenen ${s.v.sayim}, alınan ${s.v.alinan} olay). Eksik katalogla değer gösterilmiyor.</span>`;
+    if (s.kat === 'yetersiz') return `<span style="color:#ef4444;font-weight:700">Veri yetersiz</span> <span style="color:#94a3b8">(N = ${r.n}; bir değer için en az ${N_DUSUK} olay gerekir). Bu noktada sayısal sonuç gösterilmiyor.</span>`;
+    const lam = `<div style="margin-top:2px">Yıllık oran λ₇ (M ≥ 7): <b class="p30r-lam">${lamMetni(r)}</b></div>`;
+    if (s.kat === 'aralik') return `<span class="p30k-deger" style="font-size:1.0rem;font-weight:700">${yuzde(r.p30Aralik[0])} – ${yuzde(r.p30Aralik[1])}</span> <span style="color:#94a3b8">(yalnız sayım belirsizliğinin %95 aralığı; tek değer uzman bölümünde)</span>${lam}
+      <div style="margin-top:2px">Güvenilirlik: <b style="color:#eab308">düşük</b> <span style="color:#94a3b8">(N = ${r.n}; ≥50 yeterli, 10–49 düşük)</span></div>`;
+    return `<span class="p30k-deger" style="font-size:1.05rem;font-weight:700">${yuzde(r.p30)}</span> <span style="color:#94a3b8">(%95 aralık, yalnız sayım belirsizliği: ${yuzde(r.p30Aralik[0])} – ${yuzde(r.p30Aralik[1])})</span>${lam}
+      <div style="margin-top:2px">Güvenilirlik: <b style="color:#22c55e">yeterli</b> <span style="color:#94a3b8">(N = ${r.n})</span></div>`;
+  }
+  function html(s) {
+    const r = s.r, k = s.kapi, KK = K(), o = s.olcek[0];
+    const olcek = !o ? 'ölçek: —' : s.mbBaskin ? `<b style="color:#eab308">ölçek: mb baskın (${o[1]}/${s.olcekTabani})</b>` : `ölçek: ${o[0]} baskın (${o[1]}/${s.olcekTabani})`;
+    const rozet = `<div class="p30k-rozet" style="margin-top:2px;display:inline-block;padding:1px 6px;border:1px solid #475569;border-radius:10px;font-size:.7rem;color:#cbd5e1">USGS ComCat · R 500 km · Mc ${f1(r.mc)} (${r.mcYerel !== null && r.mc > MC_TABAN ? 'yerel MAXC, doğrulanmadı' : 'varsayılan küresel taban'}) · ${olcek}</div>`;
+    const satir = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
+    const say = s.kat === 'aralik' || s.kat === 'tam';
+    let t = satir('Gözlem süresi', `son 365 gün (${tarih(r.tBas)} → ${tarih(r.tBit)})`) + satir('Merkez · R', `${r.merkez[0].toFixed(2)}°, ${r.merkez[1].toFixed(2)}° · 500 km`) +
+      satir('N (M≥Mc)', `${r.n} (sorgulanan M ≥ ${f1(SORGU_MINMAG)} olaylar: ${r.nTum})`) +
+      satir('Mc', `${f1(r.mc)} (küresel taban ${f1(MC_TABAN)}${r.mcYerel !== null ? ', yerel MAXC+0,2 ' + f1(r.mcYerel) + ' (M ≥ 3,5 üzerinden)' : ''}) <div class="p30-not">Sorgu M ≥ 3,5 ile kesildiği için yerel Mc doğrulaması (kesme denetimi) yapılamaz.</div>`) +
+      satir('Büyüklük türleri', s.olcek.slice(0, 4).map(([a, c]) => `${a} ${c}`).join(', ') || '—');
+    if (s.mbBaskin) t += satir('Ölçek uyarısı', `<b style="color:#eab308">${KK.MB_UYARI}</b>`);
+    if (say) t += satir('P30 (b = 1, tek değer)', `${yuzde(r.p30)} <span class="p30-not">(%95 sayım: ${yuzde(r.p30Aralik[0])} – ${yuzde(r.p30Aralik[1])})</span>`) +
+      satir('Mc ± 0,2 duyarlılığı', s.mcD.map(x => `Mc ${f1(x.mc)} (N = ${x.n}) → ${yuzde(x.p)}`).join(' · ') + '<div class="p30-not">Birleşik aralık değildir.</div>') +
+      satir('b duyarlılığı', `b = 0,9 → ${yuzde(P().pB(r, 0.9))} · b = 1,0 → ${yuzde(P().pB(r, 1.0))} · b = 1,1 → ${yuzde(P().pB(r, 1.1))}`);
+    t += satir('Katalog', `USGS ComCat FDSN, ham büyüklük, kümelenme giderilmemiş · beklenen ${s.v.sayim}, alınan ${s.v.alinan}${s.v.tam ? '' : ' · <b style="color:#ef4444">çekim eksik</b>'} · <a href="${s.v.url}" target="_blank" rel="noopener" style="color:#a78bfa">sorgu</a>`);
+    return `<b style="color:#a78bfa">📈 Konut Çevresi Deprem Etkinliği · R = 500 km</b>
+      <div class="p30-alt" style="color:#94a3b8;font-size:.7rem">Son 365 günlük etkinlikten: 500 km içinde M≥7 için herhangi bir 30 yıllık Poisson olasılığı</div>
+      ${rozet}<div style="margin-top:3px">${anaSatir(s)}</div>
+      <div class="p30-not p30-yasla" style="margin-top:3px">${UYARI_500}</div>
+      <div class="p30-not p30-yasla" style="margin-top:2px">${KARS_500(s.turkiye)} Deprem tahmini değildir; deprem etkinliğinin düşük olması, deprem tehlikesinin düşük olduğu anlamına gelmez.</div>
+      <details><summary>🔬 Uzman: 500 km ayrıntıları</summary><table class="p30-kv">${t}</table></details>`;
+  }
+  // Mevcut P30 stilleri #lpP30 ile sınırlı; aynı görünüm için #lpP30R'ye kopyası (mevcut CSS'e dokunulmaz).
+  const STIL = '#lpP30R .p30-not{color:#94a3b8;font-size:.68rem;line-height:1.35}#lpP30R .p30-alt{font-size:.7rem}#lpP30R details{margin-top:4px}#lpP30R summary{cursor:pointer;color:#cbd5e1;padding:3px 0}'
+    + '#lpP30R table.p30-kv{font-size:.72rem;margin-top:3px;border-collapse:collapse}#lpP30R table.p30-kv td{vertical-align:top;padding:1px 0}#lpP30R table.p30-kv td:first-child{color:#94a3b8;padding-right:8px}'
+    + '#lpP30R .p30-sure-btn{min-height:30px;min-width:40px;padding:0 8px;background:#0b1220;color:#cbd5e1;border:1px solid #334;border-radius:6px;cursor:pointer}#lpP30R .p30-sure-btn.on{border-color:#a78bfa;color:#e9d5ff;background:rgba(167,139,250,.15)}'
+    + '#lpP30R .p30-yasla{text-align:justify;text-align-last:left;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:break-word}@media (max-width:600px){#lpP30R .p30-yasla{text-align:left}#lpP30R{font-size:.82rem!important}#lpP30R .p30-not{font-size:.76rem}'
+    + '#lpP30R table.p30-kv,#lpP30R table.p30-kv tbody,#lpP30R table.p30-kv tr,#lpP30R table.p30-kv td{display:block;width:auto}#lpP30R table.p30-kv td:first-child{font-size:.78rem;padding:5px 0 0}#lpP30R table.p30-kv td:last-child{font-size:.82rem;padding:0 0 1px}}';
+  function stilEkle() { try { if (typeof document === 'undefined' || document.getElementById('p30r-stil')) return; const st = document.createElement('style'); st.id = 'p30r-stil'; st.textContent = STIL; document.head.appendChild(st); } catch (e) { /* yok */ } }
+  const BEKLE = '<span data-p30r-bekle="1" style="color:#94a3b8">📈 500 km sonucu hesaplanıyor (USGS ComCat)…</span>';
+  function secimHtml(R) {
+    const d = R_SECENEK.map(v => `<button type="button" class="p30-sure-btn${v === R ? ' on' : ''}" data-r="${v}" aria-pressed="${v === R}">${v} km</button>`).join('');
+    return `<div class="p30r-secim" style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:.74rem"><span>📏 Gösterge yarıçapı:</span>${d}
+      <span class="p30-not">(100 km varsayılan; 500 km ayrı kart olarak eklenir)</span></div>`;
+  }
+  const onbellek = new Map(); let son = null, sira = 0;
+  function guncelle(kap, lat, lon, simdiS = Date.now() / 1000) {
+    const R = secim(), my = ++sira;
+    kap.innerHTML = secimHtml(R) + (R === R_GENIS ? `<div class="p30r-kart" style="margin-top:5px">${BEKLE}</div>` : '');
+    kap.querySelectorAll && kap.querySelectorAll('button[data-r]').forEach(b => b.addEventListener('click', () => { secimYaz(+b.dataset.r); guncelle(kap, lat, lon); }));
+    if (R !== R_GENIS) { son = null; return Promise.resolve(null); }
+    const anahtar = lat.toFixed(3) + ',' + lon.toFixed(3), o = onbellek.get(anahtar);
+    const p = o && simdiS * 1000 - o.zaman < ONBELLEK_MS ? Promise.resolve(o.v) : sorgu(lat, lon, simdiS).then(v => { onbellek.set(anahtar, { zaman: simdiS * 1000, v }); return v; });
+    const tr = (() => { try { const D = typeof window !== 'undefined' && window.eqDdRozet; const k = D && D.turkiyeKara ? D.turkiyeKara(lat, lon) : null; return !!(k && k.kara); } catch (e) { return false; } })();
+    const yaz = h => { if (my !== sira) return false; const c = kap.querySelector ? kap.querySelector('.p30r-kart') : null; if (c) c.innerHTML = h; else kap.innerHTML += h; return true; };
+    return p.then(v => { const s = hesaplaS(v, lat, lon, simdiS, tr); if (yaz(html(s))) son = s; return s; })
+      .catch(() => { yaz('<div style="color:#94a3b8">📈 500 km: USGS ComCat kataloğuna şu anda ulaşılamadı; değer gösterilmiyor.</div>'); return null; });
+  }
+  // Panel bağlama: mevcut P30 kartından (#lpP30) SONRA ayrı bir kap (#lpP30R). #lpP30'un içine yazılmaz.
+  function bagla() {
+    if (typeof document === 'undefined') return false;
+    const el = document.getElementById('lpCenter'); if (!el || typeof MutationObserver === 'undefined') return false;
+    let sonM = '';
+    new MutationObserver(() => {
+      const s = el.textContent.trim(); if (!s || s === sonM) return; sonM = s;
+      const m = s.match(/(-?\d+(?:\.\d+)?)°\s*,\s*(-?\d+(?:\.\d+)?)°/); if (!m) return;
+      const sheet = document.getElementById('lpSheet'); if (!sheet) return;
+      let kap = sheet.querySelector('#lpP30R');
+      if (!kap) { stilEkle(); kap = document.createElement('div'); kap.id = 'lpP30R'; kap.style.cssText = 'margin-top:6px;padding-top:6px;border-top:1px dashed #334;font-size:.76rem;line-height:1.35'; sheet.appendChild(kap); }
+      const p30 = sheet.querySelector('#lpP30'); if (p30 && p30.nextSibling !== kap && p30.after) p30.after(kap);
+      guncelle(kap, +m[1], +m[2]);
+    }).observe(el, { childList: true, characterData: true, subtree: true });
+    return true;
+  }
+  if (typeof document !== 'undefined' && document.getElementById) { if (!bagla() && document.addEventListener) document.addEventListener('DOMContentLoaded', bagla); }
+  return { hesaplaR, hesaplaS, sorgu, html, secim, secimYaz, secimHtml, guncelle, sonSonuc: () => son, R_SECENEK, R_GENIS, MC_TABAN, SORGU_MINMAG, ANAHTAR, UYARI_500 };
+})();
+if (typeof window !== 'undefined') window.eqP30R500 = P30R;
+/* P30-R500-BITIR */
+/* P30-DISA-BASLA — Konut Çevresi Deprem Etkinliği Analizi: APA 7 akademik çıktısı (Rapor 14, Faz F2; 2026-12-20).
+   Mevcut P30 kartlarına DOKUNMAZ: #lpP30 / #lpP30R'nin altına ayrı bir kap (#lpP30D) ekler; hesap motorları aynıdır
+   (eqP30.hesapla, eqP30Kuresel.hesaplaK, eqP30R500.hesaplaS). Çıktılar: APA 7 tablo (kopyala: HTML + düz metin; .html/.csv indir),
+   iki panelli şekil (PNG 300 dpi, isteğe bağlı JPEG 300 dpi), otomatik Not. metni, TR/EN.
+   D5: koordinat 0,1°'ye yuvarlama varsayılan AÇIK ve hesap yuvarlanmış merkezle yapılır; kesin koordinat çıktılara, dosya adına,
+   URL'ye ve tarayıcı belleğine yazılmaz. D2/D3: N < 10 → sayısal sonuç yok; 10–49 → yalnız aralık. D12: yerel b ile yüzde değişim
+   yalnız N ≥ 100 (ölçek/tamlık uyarısıyla); 10–99'da b_yerel ± σ ve Δλ₇. D13: 1/λ₇ yüzde değişimi yalnız 1–10 000 yıl aralığında.
+   P30 için yüzde değişim verilmez (doygunlukta %0 maskesi); mutlak Δλ₇ eşlik eder. */
+const P30D = (() => {
+  const DM = 0.1, TOBS_GUN = 365.0, M_HEDEF = 7.0, N_GOSTER = 10, N_YETERLI = 50, N_YUZDE = 100, DONUS_ARALIK = [1, 1e4];
+  const DPI = 300, SEKIL_GEN_IN = 6.5, DOI = 'https://doi.org/10.5281/zenodo.24947010';
+  const LS_DIL = 'eqliveP30Dil', LS_YUV = 'eqliveP30Yuvarla';
+  const binTo = m => Math.round(m / DM) * DM;
+  const hav = (la1, lo1, la2, lo2) => { const r = Math.PI / 180, a = Math.sin((la2 - la1) * r / 2) ** 2 +
+    Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin((lo2 - lo1) * r / 2) ** 2; return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)); };
+  const G = k => (typeof window !== 'undefined' && window[k]) || (typeof globalThis !== 'undefined' && globalThis[k]) || null;
+  const oku = (k, v) => { try { const x = localStorage.getItem(k); return x === null ? v : x; } catch (e) { return v; } };
+  const yaz = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) { /* yok */ } };
+  const ayar = () => ({ dil: oku(LS_DIL, 'tr') === 'en' ? 'en' : 'tr', yuvarla: oku(LS_YUV, '1') !== '0' });
+  const yuvarla1 = x => Math.round(x * 10) / 10;
+
+  // ── Metinler ────────────────────────────────────────────────────────────────────────────────────────────
+  const T = {
+    tr: { baslik: 'Konut Çevresi Deprem Etkinliği Analizi', tablo: 'Tablo', sekil: 'Şekil', not: 'Not.', degisken: 'Değişken', deger: 'Değer',
+      tabloBaslik: R => `Konut Çevresi Deprem Etkinliği Analizi: ${R} km Yarıçap, Son 365 Gün`,
+      sekilBaslik: 'Büyüklük–Sıklık Dağılımı ve P30 Belirsizlik Aralığı',
+      satir: { merkez: 'Merkez', R: 'Yarıçap (R)', pencere: 'Gözlem penceresi (UTC)', katalog: 'Katalog', olcek: 'Büyüklük ölçeği (Mc üstü)',
+        mc: 'Tamlık eşiği (Mc)', n: 'N (M ≥ Mc)', lam: 'Yıllık oran λ₇ (M ≥ 7), yıl⁻¹', donus: '1/λ₇ (yıl)', p30: 'P30 (b = 1)', guven: 'Güvenilirlik',
+        bD: 'b duyarlılığı (b = 0,9 / 1,0 / 1,1)', mcD: 'Mc ± 0,2 duyarlılığı', bY: 'Yerel b (Aki–Utsu MLE) ile karşılaştırma' },
+      guven: { yeterli: 'yeterli (N ≥ 50)', 'düşük': 'düşük (10 ≤ N < 50)', 'güvenilir değil': 'güvenilir değil' },
+      yetersiz: 'Veri yetersiz (N < 10); sayısal sonuç verilmez', eksik: 'Katalog çekimi eksik; sayısal sonuç verilmez',
+      yalnizAralik: 'yalnız aralık (10 ≤ N < 50)', ga: '%95 GA', km: 'km', gun: '365 gün',
+      mcKaynak: { emsc: 'bölge tabanı 2,2 ve yerel MAXC + 0,2', kuresel: 'küresel taban 4,5', yerel: 'yerel MAXC + 0,2' },
+      x: 'Büyüklük (M)', y: 'Olay sayısı', tekil: 'Tekil', kum: 'Kümülatif', gr: 'G–R, b = 1', pY: 'P30 (%)', yok: 'Veri yetersiz – değer verilmez',
+      yuvTam: d => `0,1°'ye yuvarlanmış merkez; hesap bu merkezle yapılmıştır`, yuvYok: () => 'kesin (yuvarlanmamış) merkez' },
+    en: { baslik: 'Home Seismic Activity Analysis', tablo: 'Table', sekil: 'Figure', not: 'Note.', degisken: 'Variable', deger: 'Value',
+      tabloBaslik: R => `Home Seismic Activity Analysis: ${R}-km Radius, Last 365 Days`,
+      sekilBaslik: 'Frequency–Magnitude Distribution and P30 Uncertainty Interval',
+      satir: { merkez: 'Center', R: 'Radius (R)', pencere: 'Observation window (UTC)', katalog: 'Catalog', olcek: 'Magnitude scale (above Mc)',
+        mc: 'Magnitude of completeness (Mc)', n: 'N (M ≥ Mc)', lam: 'Annual rate λ₇ (M ≥ 7), yr⁻¹', donus: '1/λ₇ (yr)', p30: 'P30 (b = 1)', guven: 'Reliability',
+        bD: 'b sensitivity (b = 0.9 / 1.0 / 1.1)', mcD: 'Mc ± 0.2 sensitivity', bY: 'Comparison with local b (Aki–Utsu MLE)' },
+      guven: { yeterli: 'adequate (N ≥ 50)', 'düşük': 'low (10 ≤ N < 50)', 'güvenilir değil': 'not reliable' },
+      yetersiz: 'Insufficient data (N < 10); no numerical result', eksik: 'Incomplete catalog retrieval; no numerical result',
+      yalnizAralik: 'interval only (10 ≤ N < 50)', ga: '95% CI', km: 'km', gun: '365 days',
+      mcKaynak: { emsc: 'regional floor 2.2 and local MAXC + 0.2', kuresel: 'global floor 4.5', yerel: 'local MAXC + 0.2' },
+      x: 'Magnitude (M)', y: 'Number of events', tekil: 'Incremental', kum: 'Cumulative', gr: 'G–R, b = 1', pY: 'P30 (%)', yok: 'Insufficient data – no value',
+      yuvTam: () => 'center rounded to 0.1°; computed with this center', yuvYok: () => 'exact (unrounded) center' }
+  };
+  const sayi = (x, d, dil) => Number.isFinite(x) ? x.toLocaleString(dil === 'en' ? 'en-US' : 'tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
+  const anlamli = (x, dil) => Number.isFinite(x) ? x.toLocaleString(dil === 'en' ? 'en-US' : 'tr-TR', { maximumSignificantDigits: 3 }) : '—';
+  const yuzde = (p, dil) => { if (!Number.isFinite(p)) return '—'; const v = p * 100, s = sayi(v, v < 10 ? 1 : 0, dil); return p < 0.001 ? (dil === 'en' ? '< 0.1%' : '< %0,1') : (dil === 'en' ? s + '%' : '%' + s); };
+  const isaretli = (v, dil) => (v > 0 ? '+' : v < 0 ? '−' : '') + (dil === 'en' ? sayi(Math.abs(v), 1, dil) + '%' : '%' + sayi(Math.abs(v), 1, dil));
+  const koord = (la, lo, dil, d) => `${sayi(Math.abs(la), d, dil)}° ${la >= 0 ? (dil === 'en' ? 'N' : 'K') : (dil === 'en' ? 'S' : 'G')}, ${sayi(Math.abs(lo), d, dil)}° ${lo >= 0 ? (dil === 'en' ? 'E' : 'D') : (dil === 'en' ? 'W' : 'B')}`;
+  const tarih = s => new Date(s * 1000).toISOString().slice(0, 10);
+  const zaman = s => new Date(s * 1000).toISOString().slice(0, 16).replace('T', ' ');
+
+  // ── Model: seçili R ve (yuvarlanmış) merkez için aynı motorlarla hesap ─────────────────────────────────────
+  async function turkiyeMi(lat, lon) {
+    try { const D = G('eqDdRozet'); if (!D) return false; if (D.yukle) await D.yukle(); const k = D.turkiyeKara(lat, lon); return !!(k && k.kara); } catch (e) { return false; }
+  }
+  async function model(lat, lon, R, yuvarla, simdiS = Date.now() / 1000) {
+    const P = G('eqP30'), K = G('eqP30Kuresel'), R5 = G('eqP30R500');
+    const c = yuvarla ? [yuvarla1(lat), yuvarla1(lon)] : [lat, lon];
+    // Ülke (Türkiye karası) kararı KESİN noktayla verilir: yuvarlanmış merkez kıyıda denize düşebilir (ör. 41,0° K 29,0° D).
+    // Çıktıya yalnız evet/hayır girer; kesin koordinat yazılmaz.
+    const tr = await turkiyeMi(lat, lon);
+    let r, mags, olcek, mbBaskin, tam, kaynak, mcKaynak, sorguS = simdiS, zamanEt = 'sorgu';
+    if (R === 100) {
+      const v = await P.yukle(), j = v.j;
+      const rt = P.hesapla(v.olaylar, c[0], c[1], v.bitis, j.mc_bolge, j.bounds || null, !(j.rapor && j.rapor.tam === false), simdiS);
+      if (rt.durum !== 'KAPSAM DIŞI') {
+        r = rt; tam = rt.katalogTam !== false && !(j.rapor && j.rapor.tam === false); kaynak = 'EMSC SeismicPortal FDSN'; mcKaynak = 'emsc'; sorguS = v.bitis; zamanEt = 'katalog';
+        const sec = v.olaylar.filter(e => e.t > rt.tBas && e.t <= rt.tBit && hav(c[0], c[1], e.lat, e.lon) <= 100);
+        mags = sec.map(e => e.mag);
+        const say = {}; for (const e of (Number.isFinite(rt.mc) ? sec.filter(e => binTo(e.mag) >= rt.mc - DM / 2 - 1e-9) : sec)) { const k = K ? K.turGrubu(e.mt) : (e.mt || '?'); say[k] = (say[k] || 0) + 1; }
+        olcek = Object.entries(say).sort((x, y) => y[1] - x[1]); mbBaskin = !!(olcek[0] && olcek[0][0] === 'mb');
+      } else {
+        const v2 = await K.sorgu(c[0], c[1], simdiS), s = K.hesaplaK(v2, c[0], c[1], simdiS);
+        r = s.r; tam = v2.tam; kaynak = 'USGS ComCat FDSN'; mcKaynak = r.mc > K.MC_TABAN ? 'yerel' : 'kuresel'; olcek = s.olcek; mbBaskin = s.mbBaskin;
+        mags = v2.olaylar.filter(e => e.t > v2.bitis - TOBS_GUN * 86400 && e.t <= v2.bitis && hav(c[0], c[1], e.lat, e.lon) <= 100).map(e => e.mag);
+      }
+    } else {
+      const v5 = await R5.sorgu(c[0], c[1], simdiS), s = R5.hesaplaS(v5, c[0], c[1], simdiS, tr);
+      r = s.r; tam = v5.tam; kaynak = 'USGS ComCat FDSN'; mcKaynak = r.mc > R5.MC_TABAN ? 'yerel' : 'kuresel'; olcek = s.olcek; mbBaskin = s.mbBaskin;
+      mags = v5.olaylar.filter(e => e.t > v5.bitis - TOBS_GUN * 86400 && e.t <= v5.bitis && hav(c[0], c[1], e.lat, e.lon) <= 500).map(e => e.mag);
+    }
+    const kat = !tam ? 'eksik' : !(r.n >= N_GOSTER) ? 'yetersiz' : r.n < N_YETERLI ? 'aralik' : 'tam';
+    const m = { R, merkez: c, yuvarlandi: !!yuvarla, turkiye: tr, kaynak, mcKaynak, sorguS, zamanEt, r, mags, olcek: olcek || [], mbBaskin: !!mbBaskin, kat };
+    m.duyar = duyarlilik(m);
+    return m;
+  }
+  // Ana değer b = 1 ile kalır; yerel b yalnız duyarlılık bilgisidir.
+  function duyarlilik(m) {
+    const r = m.r, P = G('eqP30'), cb = G('computeBvalue');
+    if (!(m.kat === 'aralik' || m.kat === 'tam') || !Number.isFinite(r.mc)) return null;
+    const ust = m.mags.map(binTo).filter(x => x >= r.mc - DM / 2 - 1e-9);
+    const out = { n: ust.length, bD: [0.9, 1.0, 1.1].map(b => ({ b, p: P.pB(r, b) })) };
+    const nAt = mc => m.mags.filter(x => binTo(x) >= mc - DM / 2 - 1e-9).length;
+    out.mcD = [-0.2, 0, 0.2].map(d => { const mc = Math.round((r.mc + d) * 10) / 10, n = nAt(mc); return { mc, n, p: n > 0 ? P.pB({ n, mc }, 1) : NaN }; });
+    const b = typeof cb === 'function' ? cb(ust, r.mc, DM) : null;
+    if (b === null || !Number.isFinite(b)) return out;
+    const tobs = TOBS_GUN / 365.25, taban = r.mc - DM / 2;
+    const lamB = (r.n / tobs) * 10 ** (-b * (M_HEDEF - taban)), lam1 = r.lam7;
+    out.yerel = { b, sigma: b / Math.sqrt(ust.length), lamB, dLam: lamB - lam1 };
+    if (r.n >= N_YUZDE) {
+      out.yerel.yuzde = { b: (b - 1) * 100, lam: (lamB / lam1 - 1) * 100,
+        donus: (1 / lam1 >= DONUS_ARALIK[0] && 1 / lam1 <= DONUS_ARALIK[1] && 1 / lamB >= DONUS_ARALIK[0] && 1 / lamB <= DONUS_ARALIK[1]) ? (lam1 / lamB - 1) * 100 : null };
+    }
+    return out;
+  }
+
+  // ── APA 7 tablo ve Not. ─────────────────────────────────────────────────────────────────────────────────
+  function satirlar(m, dil) {
+    const t = T[dil], s = t.satir, r = m.r, say = m.kat === 'aralik' || m.kat === 'tam', o = m.olcek[0], tot = m.olcek.reduce((a, x) => a + x[1], 0);
+    const rows = [[s.merkez, koord(m.merkez[0], m.merkez[1], dil, m.yuvarlandi ? 1 : 2)], [s.R, `${m.R} ${t.km}`],
+      [s.pencere, `${tarih(r.tBas)} – ${tarih(r.tBit)} (${t.gun})`], [s.katalog, m.kaynak],
+      [s.olcek, o ? `${o[0]} (${o[1]}/${tot})` : '—'], [s.mc, `${sayi(r.mc, 1, dil)} (${t.mcKaynak[m.mcKaynak]})`], [s.n, String(r.n ?? 0)]];
+    if (m.kat === 'eksik') rows.push([s.p30, t.eksik]);
+    else if (m.kat === 'yetersiz') rows.push([s.p30, t.yetersiz]);
+    else {
+      // D3: 10 ≤ N < 50'de tek değer verilmez; λ₇ ve 1/λ₇ de yalnız %95 sayım aralığıyla yazılır.
+      if (m.kat === 'tam') rows.push([s.lam, anlamli(r.lam7, dil)], [s.donus, sayi(r.donusYil, 0, dil)]);
+      else rows.push([s.lam, `${t.ga} [${anlamli(r.lam7Aralik[0], dil)}, ${anlamli(r.lam7Aralik[1], dil)}]`], [s.donus, `${t.ga} [${sayi(1 / r.lam7Aralik[1], 0, dil)}, ${r.lam7Aralik[0] > 0 ? sayi(1 / r.lam7Aralik[0], 0, dil) : '—'}]`]);
+      const ga = `[${yuzde(r.p30Aralik[0], dil)}, ${yuzde(r.p30Aralik[1], dil)}]`;
+      rows.push([s.p30, m.kat === 'tam' ? `${yuzde(r.p30, dil)}, ${t.ga} ${ga}` : `${t.ga} ${ga}; ${t.yalnizAralik}`]);
+    }
+    rows.push([s.guven, t.guven[r.guven] || r.guven || '—']);
+    if (say && m.duyar) {
+      if (m.kat === 'tam') {   // b ve Mc duyarlılığı tek değer içerir: yalnız N ≥ 50
+        rows.push([s.bD, m.duyar.bD.map(x => yuzde(x.p, dil)).join(' / ')]);
+        rows.push([s.mcD, m.duyar.mcD.map(x => `Mc ${sayi(x.mc, 1, dil)} (N = ${x.n}): ${yuzde(x.p, dil)}`).join('; ')]);
+      }
+      const y = m.duyar.yerel;
+      if (y) {
+        let v = `b = ${sayi(y.b, 2, dil)} ± ${sayi(y.sigma, 2, dil)}; Δλ₇ = ${(y.dLam < 0 ? '−' : '+') + anlamli(Math.abs(y.dLam), dil)} ${dil === 'en' ? 'yr⁻¹' : 'yıl⁻¹'}`;
+        if (y.yuzde) v += `; ${dil === 'en' ? 'change' : 'değişim'}: b ${isaretli(y.yuzde.b, dil)}, λ₇ ${isaretli(y.yuzde.lam, dil)}, 1/λ₇ ${y.yuzde.donus === null ? '—' : isaretli(y.yuzde.donus, dil)}`;
+        rows.push([s.bY, v]);
+      }
+    }
+    return rows;
+  }
+  function notMetni(m, dil, sayfaTarihi = '') {
+    const r = m.r, say = m.kat === 'aralik' || m.kat === 'tam', y = m.duyar && m.duyar.yerel;
+    const K = G('eqP30Kuresel'), R5 = G('eqP30R500');
+    if (dil === 'en') {
+      const p = [`Data: ${m.kaynak}, ${m.zamanEt === 'katalog' ? 'catalog updated' : 'retrieved'} ${zaman(m.sorguS)} UTC; observation window: last 365 days; ${T.en[m.yuvarlandi ? 'yuvTam' : 'yuvYok'](m)}; R = ${m.R} km; Mc = ${sayi(r.mc, 1, 'en')} (${T.en.mcKaynak[m.mcKaynak]}); N = ${r.n ?? 0}.`,
+        'Magnitudes are raw catalog values; no conversion was applied.'];
+      if (m.mbBaskin) p.push('Magnitudes are predominantly mb; because no conversion was applied, λ₇ and the probability may be underestimated (by roughly a factor of 2).');
+      p.push('P30 is the probability of at least one M ≥ 7 earthquake in any 30-year period, from the annual rate λ₇ derived with the Gutenberg–Richter relation (b = 1) and a constant-rate Poisson model.');
+      if (say) p.push('The 95% interval reflects counting (Poisson) uncertainty only; b, Mc and magnitude uncertainties are not included.');
+      else p.push(m.kat === 'eksik' ? 'The catalog retrieval was incomplete; no numerical result is reported.' : 'N < 10; no numerical result is reported.');
+      if (y && y.yuzde) p.push('Percent changes relative to local b are sensitivity information only (the main value uses b = 1); mixed magnitude types and Mc uncertainty affect local b.');
+      if (m.R === 500) p.push('R = 500 km: the area is 25 times larger than for 100 km; different tectonic regions are combined under a single Mc; aftershock sequences are not removed.');
+      p.push(m.R === 500 ? (m.turkiye ? 'This 500-km result (USGS ComCat, Mc 4.5) is not comparable with the 100-km result for the same point (EMSC, Mc 2.2, ML).' : 'This 500-km result (USGS ComCat, Mc 4.5) should not be ranked against or compared with other radii, catalogs or regions.')
+        : m.kaynak.startsWith('USGS') ? 'This result uses USGS ComCat and a global completeness threshold; it should not be compared with results inside Türkiye (EMSC, Mc 2.2, ML) or with other regions.'
+          : 'Results outside Türkiye and for R = 500 km use a different catalog and completeness threshold and are not comparable with this result.');
+      p.push('Clustering was not removed. This is not an earthquake forecast or a building safety assessment; low seismic activity does not imply low seismic hazard.');
+      p.push(`Source: Öncel, A. O. (2026). EQ-LiveTürkiye [Computer software]. Zenodo. ${DOI}${sayfaTarihi ? ` (page version ${sayfaTarihi})` : ''}.`);
+      return p.join(' ');
+    }
+    const p = [`Veri: ${m.kaynak}, ${m.zamanEt === 'katalog' ? 'katalog güncellemesi' : 'sorgu'} ${zaman(m.sorguS)} UTC; gözlem penceresi son 365 gün; ${T.tr[m.yuvarlandi ? 'yuvTam' : 'yuvYok'](m)}; R = ${m.R} km; Mc = ${sayi(r.mc, 1, 'tr')} (${T.tr.mcKaynak[m.mcKaynak]}); N = ${r.n ?? 0}.`,
+      'Büyüklükler katalogdaki ham değerlerdir; dönüşüm yapılmamıştır.'];
+    if (m.mbBaskin) p.push((K && K.MB_UYARI) || 'Büyüklükler çoğunlukla mb ölçeğindedir.');
+    p.push('P30, Gutenberg–Richter ilişkisinden b = 1 ile türetilen yıllık M ≥ 7 oranı (λ₇) ve sabit oranlı Poisson modeliyle, herhangi bir 30 yıllık sürede en az bir M ≥ 7 deprem olma olasılığıdır.');
+    if (say) p.push('%95 aralık yalnız sayım (Poisson) belirsizliğini yansıtır; b, Mc ve büyüklük belirsizlikleri dahil değildir.');
+    else p.push(m.kat === 'eksik' ? 'Katalog çekimi eksik olduğundan sayısal sonuç verilmemiştir.' : 'N < 10 olduğundan sayısal sonuç verilmemiştir.');
+    if (y && y.yuzde) p.push('Yerel b ile verilen yüzde değişimler yalnız duyarlılık bilgisidir (ana değer b = 1 ile hesaplanmıştır); büyüklük türü karışıklığı ve Mc belirsizliği yerel b\'yi etkiler.');
+    if (m.R === 500) p.push((R5 && R5.UYARI_500 ? R5.UYARI_500.replace(/ Etkin bölgelerde.*$/, '') : 'R = 500 km.'));
+    p.push(m.R === 500 ? (m.turkiye ? 'Bu 500 km sonucu USGS ComCat (Mc 4,5) ile hesaplanmıştır; aynı noktanın 100 km sonucu (EMSC, Mc 2,2, ML) ile karşılaştırılamaz.' : 'Bu 500 km sonucu USGS ComCat (Mc 4,5) ile hesaplanmıştır; başka yarıçap, katalog ya da bölgelerle sıralama veya karşılaştırma için kullanılmamalıdır.')
+      : m.kaynak.startsWith('USGS') ? 'Bu sonuç USGS ComCat kataloğu ve küresel tamlık eşiğiyle hesaplanmıştır; Türkiye içindeki sonuçlar (EMSC, Mc 2,2, ML) ve başka bölgelerle karşılaştırılamaz.'
+        : 'Türkiye dışı noktalar ve R = 500 km sonuçları farklı katalog ve tamlık eşiğiyle hesaplanır; bu sonuçla karşılaştırılamaz.');
+    p.push('Kümelenme giderilmemiştir. Deprem tahmini veya bina güvenliği değerlendirmesi değildir; deprem etkinliğinin düşük olması, deprem tehlikesinin düşük olduğu anlamına gelmez.');
+    p.push(`Kaynak: Öncel, A. O. (2026). EQ-LiveTürkiye [Computer software]. Zenodo. ${DOI}${sayfaTarihi ? ` (sayfa sürümü ${sayfaTarihi})` : ''}.`);
+    return p.join(' ');
+  }
+  const kac = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  function tablo(m, dil, sayfaTarihi = '') {
+    const t = T[dil], rows = satirlar(m, dil), nt = notMetni(m, dil, sayfaTarihi);
+    const f = 'font-family:\'Times New Roman\',Times,serif;font-size:12pt;color:#000;';
+    const td = 'padding:2pt 8pt;vertical-align:top;border:none;';
+    const html = `<div style="${f}"><p style="margin:0;${f}"><b>${t.tablo} 1</b></p><p style="margin:0 0 6pt;${f}"><i>${kac(t.tabloBaslik(m.R))}</i></p>
+<table style="border-collapse:collapse;border:none;border-top:1px solid #000;border-bottom:1px solid #000;${f}">
+<thead><tr><th style="${td}text-align:left;border-bottom:1px solid #000;font-weight:normal">${t.degisken}</th><th style="${td}text-align:left;border-bottom:1px solid #000;font-weight:normal">${t.deger}</th></tr></thead>
+<tbody>${rows.map(([a, b]) => `<tr><td style="${td}">${kac(a)}</td><td style="${td}">${kac(b)}</td></tr>`).join('')}</tbody></table>
+<p style="margin:6pt 0 0;${f}"><i>${t.not}</i> ${kac(nt.replace(/^(Not\.|Note\.)\s*/, ''))}</p></div>`;
+    const duz = [`${t.tablo} 1`, t.tabloBaslik(m.R), `${t.degisken}\t${t.deger}`, ...rows.map(([a, b]) => `${a}\t${b}`), `${t.not} ${nt}`].join('\n');
+    return { html, duz, satirlar: rows, not: nt };
+  }
+  function csv(m, dil) {
+    const r = m.r, mx = m.mags.length ? Math.max(...m.mags.map(binTo)) : 0, mn = m.mags.length ? Math.min(...m.mags.map(binTo)) : 0;
+    const satir = ['# ' + T[dil].baslik, `# ${dil === 'en' ? 'catalog' : 'katalog'}: ${m.kaynak}; ${dil === 'en' ? 'retrieved' : 'sorgu'} ${zaman(m.sorguS)} UTC; R = ${m.R} km; ${dil === 'en' ? 'center' : 'merkez'} ${m.merkez[0].toFixed(m.yuvarlandi ? 1 : 2)},${m.merkez[1].toFixed(m.yuvarlandi ? 1 : 2)}${m.yuvarlandi ? ' (0.1°)' : ''}`,
+      `# Mc = ${r.mc}; N(M>=Mc) = ${r.n}; N_all = ${m.mags.length}; window ${tarih(r.tBas)} – ${tarih(r.tBit)}`, `# ${DOI}`, 'M,N_incremental,N_cumulative'];
+    for (let k = Math.round(mn * 10); k <= Math.round(mx * 10) && m.mags.length; k++) {
+      const M = k / 10, inc = m.mags.filter(x => Math.round(binTo(x) * 10) === k).length, cum = m.mags.filter(x => Math.round(binTo(x) * 10) >= k).length;
+      satir.push(`${M.toFixed(1)},${inc},${cum}`);
+    }
+    return satir.join('\n') + '\n';
+  }
+  // Şekil verisi (saf; çizimden ayrı test edilir)
+  function sekilVerisi(m) {
+    const k = m.mags.map(x => Math.round(binTo(x) * 10)), say = new Map(); for (const x of k) say.set(x, (say.get(x) || 0) + 1);
+    const anahtar = [...say.keys()].sort((a, b) => a - b), bins = [];
+    for (const a of anahtar) bins.push({ M: a / 10, inc: say.get(a), cum: k.filter(x => x >= a).length });
+    const r = m.r, say30 = m.kat === 'aralik' || m.kat === 'tam';
+    const gr = Number.isFinite(r.mc) && r.n > 0 ? { M0: r.mc, N0: r.n, M1: Math.max(r.mc + 0.5, (anahtar.length ? anahtar[anahtar.length - 1] / 10 : r.mc) + 0.3) } : null;
+    return { bins, mc: r.mc, gr, lam: m.kat === 'tam' ? r.lam7 : NaN, p: say30 ? { nokta: m.kat === 'tam' ? r.p30 : null, alt: r.p30Aralik[0], ust: r.p30Aralik[1], b09: m.kat === 'tam' && m.duyar ? m.duyar.bD[0].p : NaN, b11: m.kat === 'tam' && m.duyar ? m.duyar.bD[2].p : NaN } : null };
+  }
+  // ── Dosya yardımcıları ──────────────────────────────────────────────────────────────────────────────────
+  function jfifDpi(u, dpi = DPI) {   // JPEG JFIF APP0 yoğunluğu (birim 1 = dpi). JFIF yoksa dokunmaz.
+    if (u.length > 18 && u[0] === 0xFF && u[1] === 0xD8 && u[2] === 0xFF && u[3] === 0xE0 && u[6] === 0x4A && u[7] === 0x46 && u[8] === 0x49 && u[9] === 0x46) {
+      u[13] = 1; u[14] = dpi >> 8; u[15] = dpi & 255; u[16] = dpi >> 8; u[17] = dpi & 255; }
+    return u;
+  }
+  function sarmala(ctx, metin, gen) {
+    const kel = metin.split(/\s+/), sat = []; let s = '';
+    for (const w of kel) { const d = s ? s + ' ' + w : w; if (ctx.measureText(d).width > gen && s) { sat.push(s); s = w; } else s = d; }
+    if (s) sat.push(s); return sat;
+  }
+  function ciz(m, dil, sayfaTarihi = '') {
+    const t = T[dil], W = Math.round(SEKIL_GEN_IN * DPI), pad = 90, PH = 780, fNot = 34, fEks = 34, fBas = 42;
+    const v = sekilVerisi(m), nt = notMetni(m, dil, sayfaTarihi);
+    const olc = document.createElement('canvas').getContext('2d'); olc.font = `${fNot}px Arial, Helvetica, sans-serif`;
+    const nSat = sarmala(olc, `${t.not} ${nt}`, W - 2 * pad), NY = 200 + PH + 110, H = NY + nSat.length * Math.round(fNot * 1.3) + 60;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+    c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.fillStyle = '#000'; c.textBaseline = 'alphabetic';
+    c.font = `bold ${fBas}px Arial, Helvetica, sans-serif`; c.fillText(`${t.sekil} 1`, pad, 70);
+    c.font = `italic ${fBas}px Arial, Helvetica, sans-serif`; c.fillText(t.sekilBaslik, pad, 130);
+    // (a) FMD
+    const ax = { x0: pad + 110, x1: Math.round(W * 0.62), y0: 200 + PH - 90, y1: 230 };
+    const Ms = v.bins.map(b => b.M), mcX = Number.isFinite(v.mc) ? v.mc : null, mmin = Ms.length ? Math.min(...Ms, mcX ?? 99) - 0.2 : (mcX ?? 4) - 1, mmax = Math.max(Ms.length ? Math.max(...Ms) : 0, mcX ?? 0, v.gr ? v.gr.M1 : 0) + 0.4;
+    const nmax = Math.max(1, ...v.bins.map(b => b.cum)), lmax = Math.ceil(Math.log10(nmax) + 0.1), lmin = -1 + (v.gr ? 0 : 1);
+    const X = M => ax.x0 + (M - mmin) / (mmax - mmin || 1) * (ax.x1 - ax.x0), Y = n => ax.y0 - (Math.log10(n) - lmin) / (lmax - lmin) * (ax.y0 - ax.y1);
+    c.strokeStyle = '#000'; c.lineWidth = 3; c.beginPath(); c.moveTo(ax.x0, ax.y1); c.lineTo(ax.x0, ax.y0); c.lineTo(ax.x1, ax.y0); c.stroke();
+    c.font = `${fEks}px Arial, Helvetica, sans-serif`; c.textAlign = 'center';
+    for (let M = Math.ceil(mmin); M <= mmax; M++) { c.beginPath(); c.moveTo(X(M), ax.y0); c.lineTo(X(M), ax.y0 + 12); c.stroke(); c.fillText(String(M), X(M), ax.y0 + 50); }
+    c.fillText(t.x, (ax.x0 + ax.x1) / 2, ax.y0 + 100); c.textAlign = 'right';
+    for (let e = lmin; e <= lmax; e++) { const y = Y(10 ** e); c.beginPath(); c.moveTo(ax.x0 - 12, y); c.lineTo(ax.x0, y); c.stroke(); c.fillText(e < 0 ? '0,1'.replace(',', dil === 'en' ? '.' : ',') : String(10 ** e), ax.x0 - 20, y + 12); }
+    c.save(); c.translate(pad + 10, (ax.y0 + ax.y1) / 2); c.rotate(-Math.PI / 2); c.textAlign = 'center'; c.fillText(t.y, 0, 0); c.restore();
+    if (Number.isFinite(v.mc)) { c.setLineDash([14, 10]); c.lineWidth = 2; c.beginPath(); c.moveTo(X(v.mc), ax.y0); c.lineTo(X(v.mc), ax.y1); c.stroke(); c.setLineDash([]); c.textAlign = 'left'; c.fillText(`Mc = ${sayi(v.mc, 1, dil)}`, X(v.mc) + 10, ax.y1 + 30); }
+    if (v.gr) { c.lineWidth = 3; c.beginPath(); c.moveTo(X(v.gr.M0), Y(v.gr.N0)); const n1 = v.gr.N0 * 10 ** (-(v.gr.M1 - v.gr.M0)); c.lineTo(X(v.gr.M1), Y(Math.max(n1, 10 ** lmin))); c.stroke(); }
+    for (const b of v.bins) { c.lineWidth = 2.5; c.beginPath(); c.arc(X(b.M), Y(b.inc), 9, 0, 2 * Math.PI); c.stroke(); c.fillRect(X(b.M) - 8, Y(b.cum) - 8, 16, 16); }
+    const lx = Number.isFinite(v.mc) && X(v.mc) > ax.x1 - 460 ? ax.x0 + 60 : ax.x1 - 400, ly = ax.y1 + 20;   // açıklama Mc etiketiyle çakışmaz c.textAlign = 'left'; c.lineWidth = 2.5;
+    c.beginPath(); c.arc(lx + 15, ly, 9, 0, 2 * Math.PI); c.stroke(); c.fillText(t.tekil, lx + 40, ly + 12);
+    c.fillRect(lx + 7, ly + 42, 16, 16); c.fillText(t.kum, lx + 40, ly + 62);
+    if (v.gr) { c.lineWidth = 3; c.beginPath(); c.moveTo(lx, ly + 100); c.lineTo(lx + 30, ly + 100); c.stroke(); c.fillText(t.gr, lx + 40, ly + 112); }
+    c.font = `bold ${fEks}px Arial, Helvetica, sans-serif`; c.fillText('(a)', ax.x0 + 10, ax.y1 - 10);
+    // (b) P30
+    // P30 ekseni: üst sınır aralığın ve b duyarlılığının üstündeki ilk 'yuvarlak' değer (5, 10, 25, 50, 100 %)
+    const ustDeger = v.p ? Math.max(v.p.ust, Number.isFinite(v.p.b09) ? v.p.b09 : 0) : 1, PMAX = [0.05, 0.1, 0.25, 0.5, 1].find(x => x >= ustDeger * 1.15) || 1;
+    const bx = { x0: Math.round(W * 0.72), x1: W - pad, y0: ax.y0, y1: ax.y1 }, PY = p => bx.y0 - p / PMAX * (bx.y0 - bx.y1), xm = (bx.x0 + bx.x1) / 2 - 10;
+    c.font = `${fEks}px Arial, Helvetica, sans-serif`; c.lineWidth = 3; c.beginPath(); c.moveTo(bx.x0, bx.y1); c.lineTo(bx.x0, bx.y0); c.lineTo(bx.x1, bx.y0); c.stroke();
+    c.textAlign = 'right'; for (let i = 0; i <= 5; i++) { const p = PMAX * i / 5, y = PY(p); c.beginPath(); c.moveTo(bx.x0 - 12, y); c.lineTo(bx.x0, y); c.stroke(); c.fillText(sayi(p * 100, PMAX < 0.1 ? 1 : 0, dil), bx.x0 - 20, y + 12); }
+    c.save(); c.translate(bx.x0 - 95, (bx.y0 + bx.y1) / 2); c.rotate(-Math.PI / 2); c.textAlign = 'center'; c.fillText(t.pY, 0, 0); c.restore();
+    c.textAlign = 'center'; c.fillText(`R = ${m.R} km`, xm, bx.y0 + 50);
+    if (v.p) {
+      c.lineWidth = 4; c.beginPath(); c.moveTo(xm, PY(v.p.alt)); c.lineTo(xm, PY(v.p.ust)); c.stroke();
+      for (const q of [v.p.alt, v.p.ust]) { c.beginPath(); c.moveTo(xm - 24, PY(q)); c.lineTo(xm + 24, PY(q)); c.stroke(); }
+      if (v.p.nokta !== null) { c.beginPath(); c.arc(xm, PY(v.p.nokta), 13, 0, 2 * Math.PI); c.fill(); }
+      const yakin = Number.isFinite(v.p.b09) && Number.isFinite(v.p.b11) && Math.abs(PY(v.p.b09) - PY(v.p.b11)) < 50;   // üst üste binen etiketler tek yazılır
+      c.fillStyle = '#555'; for (const [q, et] of (yakin ? [[v.p.b09, 'b 0,9–1,1']] : [[v.p.b09, 'b 0,9'], [v.p.b11, 'b 1,1']])) if (Number.isFinite(q)) { const yq = Math.max(bx.y1 + 14, Math.min(PY(q), bx.y0 - 14));   // işaret ve etiket aynı yükseklikte, eksen içinde
+        c.beginPath(); c.moveTo(xm + 60, yq); c.lineTo(xm + 80, yq - 11); c.lineTo(xm + 80, yq + 11); c.closePath(); c.fill(); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(dil === 'en' ? et.replace(',', '.') : et, xm + 90, yq); c.textBaseline = 'alphabetic'; }
+      c.fillStyle = '#000';
+      if (v.p.ust > 0.95 && Number.isFinite(v.lam)) { c.textAlign = 'center'; c.fillText(`λ₇ = ${anlamli(v.lam, dil)} ${dil === 'en' ? 'yr⁻¹' : 'yıl⁻¹'}`, (bx.x0 + bx.x1) / 2, (bx.y0 + bx.y1) / 2); }   // doygunlukta oran bilgisi
+    } else { c.textAlign = 'center'; for (const [i, s] of sarmala(c, t.yok, bx.x1 - bx.x0 - 20).entries()) c.fillText(s, (bx.x0 + bx.x1) / 2, (bx.y0 + bx.y1) / 2 + i * 44); }
+    c.textAlign = 'left'; c.font = `bold ${fEks}px Arial, Helvetica, sans-serif`; c.fillText('(b)', bx.x0 + 10, bx.y1 - 10);
+    c.font = `${fNot}px Arial, Helvetica, sans-serif`; let y = NY;
+    for (const [i, s] of nSat.entries()) { if (i === 0 && s.startsWith(t.not)) { c.font = `italic ${fNot}px Arial, Helvetica, sans-serif`; c.fillText(t.not, pad, y); const w = c.measureText(t.not + ' ').width; c.font = `${fNot}px Arial, Helvetica, sans-serif`; c.fillText(s.slice(t.not.length + 1), pad + w, y); } else c.fillText(s, pad, y); y += Math.round(fNot * 1.3); }
+    return cv;
+  }
+  const dosyaAdi = (m, uz) => `konut_cevresi_deprem_etkinligi_R${m.R}_${new Date(m.sorguS * 1000).toISOString().slice(0, 10).replace(/-/g, '')}.${uz}`;
+  function indir(blob, ad) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = ad; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+  const sayfaTarihi = () => { try { const d = new Date(document.lastModified); return isNaN(d) ? '' : d.toISOString().slice(0, 10); } catch (e) { return ''; } };
+  async function eylem(tur, lat, lon) {
+    const a = ayar(), R5 = G('eqP30R500'), R = R5 ? R5.secim() : 100;
+    const m = await model(lat, lon, R, a.yuvarla), st = sayfaTarihi();
+    if (tur === 'kopyala') {
+      const tb = tablo(m, a.dil, st);
+      try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([tb.html], { type: 'text/html' }), 'text/plain': new Blob([tb.duz], { type: 'text/plain' }) })]); return 'kopyalandi'; }
+      catch (e) { indir(new Blob(['<!DOCTYPE html><meta charset="utf-8">' + tb.html], { type: 'text/html' }), dosyaAdi(m, 'html')); return 'html-indirildi'; }
+    }
+    if (tur === 'csv') { indir(new Blob([csv(m, a.dil)], { type: 'text/csv' }), dosyaAdi(m, 'csv')); return 'csv'; }
+    const cv = ciz(m, a.dil, st);
+    if (tur === 'png') {
+      const b = await new Promise(r => cv.toBlob(r, 'image/png')), buf = await b.arrayBuffer(), ppi = Math.round(DPI / 0.0254);
+      const PE = G('pngPhysEkle'); indir(PE ? PE(buf, ppi) : b, dosyaAdi(m, 'png')); return 'png';
+    }
+    const b = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.95)), u = jfifDpi(new Uint8Array(await b.arrayBuffer()));
+    indir(new Blob([u], { type: 'image/jpeg' }), dosyaAdi(m, 'jpg')); return 'jpeg';
+  }
+  // ── Panel: #lpP30D (#lpP30R ya da #lpP30'un altında). Kesin merkez yalnız bu kapanışta tutulur. ───────────
+  function arayuz(kap, lat, lon) {
+    const a = ayar();
+    kap.innerHTML = `<details><summary>📥 ${a.dil === 'en' ? 'Download results (APA 7)' : 'Sonuçları indir (APA 7)'}</summary>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:5px;font-size:.74rem">
+        <label>${'Dil / Language'} <select class="p30d-dil"><option value="tr"${a.dil === 'tr' ? ' selected' : ''}>TR</option><option value="en"${a.dil === 'en' ? ' selected' : ''}>EN</option></select></label>
+        <label><input type="checkbox" class="p30d-yuv"${a.yuvarla ? ' checked' : ''}> ${a.dil === 'en' ? 'Round coordinates to 0.1°' : 'Koordinatı 0,1° yuvarla'}</label></div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px">
+        <button type="button" class="p30-sure-btn" data-e="kopyala">📋 ${a.dil === 'en' ? 'Copy table' : 'Tabloyu kopyala'}</button>
+        <button type="button" class="p30-sure-btn" data-e="png">🖼 PNG 300 dpi</button><button type="button" class="p30-sure-btn" data-e="jpeg">JPEG</button>
+        <button type="button" class="p30-sure-btn" data-e="csv">CSV</button></div>
+      <div class="p30-not p30d-durum" aria-live="polite" style="margin-top:4px">${a.yuvarla ? '' : (a.dil === 'en' ? '⚠ Exact location will appear in the outputs.' : '⚠ Kesin konum çıktılarda yer alacak.')}</div>
+      <div class="p30-not">${a.dil === 'en' ? 'Uses the radius selected above. Not an earthquake forecast or building safety assessment.' : 'Yukarıda seçili yarıçap kullanılır. Deprem tahmini veya bina güvenliği değerlendirmesi değildir.'}</div></details>`;
+    const q = s => kap.querySelector(s); if (!q('.p30d-dil')) return;
+    q('.p30d-dil').addEventListener('change', e => { yaz(LS_DIL, e.target.value); arayuz(kap, lat, lon); kap.querySelector('details').open = true; });
+    q('.p30d-yuv').addEventListener('change', e => { yaz(LS_YUV, e.target.checked ? '1' : '0'); arayuz(kap, lat, lon); kap.querySelector('details').open = true; });
+    kap.querySelectorAll('button[data-e]').forEach(b => b.addEventListener('click', async () => {
+      const d = q('.p30d-durum'), en = ayar().dil === 'en'; d.textContent = en ? 'Preparing…' : 'Hazırlanıyor…';
+      try { const s = await eylem(b.dataset.e, lat, lon); d.textContent = s === 'kopyalandi' ? (en ? 'Table copied (paste into Word).' : 'Tablo kopyalandı (Word\'e yapıştırın).') : (en ? 'Downloaded.' : 'İndirildi.'); }
+      catch (e) { d.textContent = en ? 'Could not prepare the output (catalog unreachable?).' : 'Çıktı hazırlanamadı (katalog erişilemiyor olabilir).'; }
+    }));
+  }
+  function bagla() {
+    if (typeof document === 'undefined' || !document.getElementById) return false;
+    const el = document.getElementById('lpCenter'); if (!el || typeof MutationObserver === 'undefined') return false;
+    let son = '';
+    new MutationObserver(() => {
+      const s = el.textContent.trim(); if (!s || s === son) return; son = s;
+      const m = s.match(/(-?\d+(?:\.\d+)?)°\s*,\s*(-?\d+(?:\.\d+)?)°/); if (!m) return;
+      const sheet = document.getElementById('lpSheet'); if (!sheet) return;
+      let kap = sheet.querySelector('#lpP30D');
+      if (!kap) { kap = document.createElement('div'); kap.id = 'lpP30D'; kap.style.cssText = 'margin-top:6px;padding-top:6px;border-top:1px dashed #334;font-size:.76rem;line-height:1.35'; sheet.appendChild(kap); }
+      setTimeout(() => { const ref = sheet.querySelector('#lpP30R') || sheet.querySelector('#lpP30'); if (ref && ref.nextSibling !== kap && ref.after) ref.after(kap); }, 0);
+      arayuz(kap, +m[1], +m[2]);
+    }).observe(el, { childList: true, characterData: true, subtree: true });
+    return true;
+  }
+  if (typeof document !== 'undefined' && document.getElementById) { if (!bagla() && document.addEventListener) document.addEventListener('DOMContentLoaded', bagla); }
+  return { model, duyarlilik, satirlar, notMetni, tablo, csv, sekilVerisi, jfifDpi, ciz, eylem, ayar, dosyaAdi, N_YUZDE, DONUS_ARALIK };
+})();
+if (typeof window !== 'undefined') window.eqP30Disa = P30D;
+/* P30-DISA-BITIR */
+/* P30-VATANDAS-BASLA — Konut Çevresi Deprem Etkinliği Özeti: tek sayfalık vatandaş belgesi (Rapor 14, Faz F3; 2026-12-20).
+   Mevcut kartlara ve hesap motorlarına DOKUNMAZ: veri eqP30Disa.model() ile (aynı motorlar, aynı yuvarlama ve dil ayarı) alınır;
+   #lpP30D'nin altına ayrı bir kap (#lpP30V) eklenir. Çıktılar: A4 PNG / JPEG (300 dpi) ve yazdır / PDF olarak kaydet (D8: yazdırma CSS'i,
+   yeni kütüphane yok). Belge bölgenin son 1 yıllık deprem ETKİNLİĞİNİ özetler; bina, parsel ya da zemin için değerlendirme üretmez.
+   Üç soru Türkiye karasında TBDY 2018 / 6306 sayılı Kanun'a göre, başka yerde genel ve kurum adı vermeden yazılır (D11: bağlantı yok). */
+const P30V = (() => {
+  const G = k => (typeof window !== 'undefined' && window[k]) || (typeof globalThis !== 'undefined' && globalThis[k]) || null;
+  const DPI = 300, A4 = [2480, 3508], DOI = 'https://doi.org/10.5281/zenodo.24947010';
+  const sayi = (x, d, dil) => Number.isFinite(x) ? x.toLocaleString(dil === 'en' ? 'en-US' : 'tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
+  const yuzde = (p, dil) => { if (!Number.isFinite(p)) return '—'; const v = p * 100, s = sayi(v, v < 10 ? 1 : 0, dil); return p < 0.001 ? (dil === 'en' ? '< 0.1%' : '< %0,1') : (dil === 'en' ? s + '%' : '%' + s); };
+  const koord = (la, lo, dil, d) => `${sayi(Math.abs(la), d, dil)}° ${la >= 0 ? (dil === 'en' ? 'N' : 'K') : (dil === 'en' ? 'S' : 'G')}, ${sayi(Math.abs(lo), d, dil)}° ${lo >= 0 ? (dil === 'en' ? 'E' : 'D') : (dil === 'en' ? 'W' : 'B')}`;
+  const zaman = s => new Date(s * 1000).toISOString().slice(0, 16).replace('T', ' ');
+  const SORU = {
+    tr: { baslikTR: 'Belediye İmar Müdürlüğüne veya yetkili bir inşaat mühendisine sorabileceğiniz 3 soru',
+      baslikGenel: 'Yerel yapı otoritesine veya yetkili bir inşaat mühendisine sorabileceğiniz 3 soru',
+      TR: ['Parselimin yerel zemin sınıfı nedir (Türkiye Bina Deprem Yönetmeliği 2018, ZA–ZF)? Zemin ve temel etüdü raporu belediyedeki yapı dosyasında var mı?',
+        'Binam ruhsat aldığı tarihte hangi deprem yönetmeliğine tabiydi (ör. 1975, 1998, 2007 ya da 2018)?',
+        'Binam için 6306 sayılı Kanun kapsamında riskli yapı tespiti nasıl yaptırılır; Bakanlıkça lisanslandırılmış hangi kuruluşlara başvurabilirim?'],
+      genel: ['Parselimin zemin sınıfı nedir ve bir zemin (geoteknik) etüdü raporu var mı?',
+        'Binam ruhsat aldığı tarihte hangi deprem/yapı yönetmeliğine göre tasarlandı?',
+        'Bulunduğum yerde mevcut binaların deprem performansı resmî olarak nasıl ve kim tarafından değerlendiriliyor?'] },
+    en: { baslikTR: '3 questions to ask the municipal zoning office or a licensed civil engineer',
+      baslikGenel: '3 questions to ask the local building authority or a licensed civil engineer',
+      TR: ['What is the local site (soil) class of my plot (Turkish Building Earthquake Code 2018, ZA–ZF)? Is a soil and foundation report in the municipal building file?',
+        'Which earthquake code applied when my building was permitted (e.g. 1975, 1998, 2007 or 2018)?',
+        'How can a risky-building assessment under Law No. 6306 be done for my building, and which ministry-licensed institutions can I apply to?'],
+      genel: ['What is the site (soil) class of my plot, and is there a geotechnical report?',
+        'Which seismic/building code was my building designed to when it was permitted?',
+        'Where I live, how and by whom is the seismic performance of existing buildings officially assessed?'] }
+  };
+  // Saf içerik (test edilir): kesin koordinat yalnız yuvarlama kapalıyken ve uyarıyla.
+  function icerik(m, dil) {
+    const en = dil === 'en', r = m.r, o = m.olcek[0];
+    const sonuc = m.kat === 'eksik' ? (en ? 'Catalog retrieval incomplete – no numerical result' : 'Katalog çekimi eksik – sayısal sonuç verilmez')
+      : m.kat === 'yetersiz' ? (en ? 'Insufficient data – no numerical result (fewer than 10 events)' : 'Veri yetersiz – sayısal sonuç verilmez (10\'dan az deprem)')
+        : m.kat === 'aralik' ? (en ? `between ${yuzde(r.p30Aralik[0], dil)} and ${yuzde(r.p30Aralik[1], dil)} (limited data; no single value)` : `${yuzde(r.p30Aralik[0], dil)} ile ${yuzde(r.p30Aralik[1], dil)} arasında (veri sınırlı; tek bir değer verilmez)`)
+          : (en ? `about ${yuzde(r.p30, dil)} (95% range ${yuzde(r.p30Aralik[0], dil)} – ${yuzde(r.p30Aralik[1], dil)})` : `yaklaşık ${yuzde(r.p30, dil)} (%95 aralık ${yuzde(r.p30Aralik[0], dil)} – ${yuzde(r.p30Aralik[1], dil)})`);
+    const guven = { yeterli: en ? 'adequate' : 'yeterli', 'düşük': en ? 'low' : 'düşük', 'güvenilir değil': en ? 'not reliable' : 'güvenilir değil' }[m.kat === 'eksik' || m.kat === 'yetersiz' ? 'güvenilir değil' : r.guven] || '—';
+    const satirlar = [
+      [en ? 'Location' : 'Konum', koord(m.merkez[0], m.merkez[1], dil, m.yuvarlandi ? 1 : 2) + (m.yuvarlandi ? (en ? ' (rounded to 0.1°)' : ' (0,1°\'ye yuvarlanmış)') : (en ? ' (exact location)' : ' (kesin konum)'))],
+      [en ? 'Radius' : 'Yarıçap', `${m.R} km`],
+      [en ? 'Result (P30)' : 'Sonuç (P30)', sonuc],
+      [en ? 'Reliability' : 'Güvenilirlik', `${guven} (N = ${r.n ?? 0})`],
+      [en ? 'Catalog' : 'Katalog', `${m.kaynak}, Mc ${sayi(r.mc, 1, dil)}${o ? `, ${en ? 'magnitude scale' : 'büyüklük ölçeği'} ${o[0]}` : ''}; ${m.zamanEt === 'katalog' ? (en ? 'catalog updated' : 'katalog güncellemesi') : (en ? 'retrieved' : 'sorgu')} ${zaman(m.sorguS)} UTC`]];
+    const p30Tanim = en ? `P30 is the statistical probability that at least one magnitude 7 or larger earthquake occurs within ${m.R} km in any 30-year period, if the earthquake activity of the last year continued.`
+      : `P30, son bir yıldaki deprem etkinliği sürerse, ${m.R} km içinde herhangi bir 30 yıllık sürede büyüklüğü 7 veya daha fazla en az bir deprem olma olasılığının istatistiksel bir göstergesidir.`;
+    const anlam = [p30Tanim,
+      en ? 'Low earthquake activity does not mean low earthquake hazard; faults that have been quiet for a long time can produce large earthquakes.' : 'Düşük deprem etkinliği, düşük deprem tehlikesi anlamına gelmez; uzun süre sessiz kalan faylar da büyük deprem üretebilir.',
+      en ? 'This is not the probability that your building will be damaged or collapse. Earthquake risk depends on the seismic hazard, the ground and the strength of the building together.' : 'Bu, binanızın hasar görme ya da yıkılma olasılığı değildir. Deprem riski; bölgenin deprem tehlikesine, zemine ve binanın dayanıklılığına birlikte bağlıdır.'];
+    if (m.mbBaskin) anlam.push(en ? 'Most magnitudes are on the mb scale; without conversion the result may be underestimated (roughly by a factor of 2).' : 'Büyüklüklerin çoğu mb ölçeğindedir; dönüşüm yapılmadığı için sonuç olduğundan düşük çıkmış olabilir (kabaca 2 kat).');
+    if (m.R === 500) anlam.push(en ? 'With a 500 km radius the area is 25 times larger and combines different regions; the result is not comparable with the 100 km result.' : '500 km yarıçapta alan 25 kat büyüktür ve farklı bölgeleri birleştirir; sonuç 100 km sonucuyla karşılaştırılamaz.');
+    const S = SORU[en ? 'en' : 'tr'];
+    return { baslik: en ? 'Home Seismic Activity Summary' : 'Konut Çevresi Deprem Etkinliği Özeti',
+      altBaslik: `${en ? 'Prepared' : 'Hazırlanma'}: ${zaman(Date.now() / 1000)} UTC · EQ-Live`,
+      uyari: en ? 'This document is an indicator of the earthquake activity in the area over the last year; assessing building risk requires a soil investigation and a structural inspection. It is not an earthquake forecast.'
+        : 'Bu belge bölgenin son 1 yıllık deprem etkinliği göstergesidir; bina riski için zemin etüdü ve yapısal inceleme gerekir. Deprem tahmini değildir.',
+      satirlar, anlamBaslik: en ? 'What does this mean?' : 'Bu ne demek?', anlam,
+      soruBaslik: m.turkiye ? S.baslikTR : S.baslikGenel, sorular: m.turkiye ? S.TR : S.genel,
+      altbilgi: (en ? 'Not an official document; do not use it in place of one. Source: Öncel, A. O. (2026). EQ-LiveTürkiye [Computer software]. Zenodo. '
+        : 'Resmî bir belge değildir; resmî belge yerine kullanmayın. Kaynak: Öncel, A. O. (2026). EQ-LiveTürkiye [Computer software]. Zenodo. ') + DOI };
+  }
+  const kac = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  function yazdirHtml(ic, dil) {   // D8: tarayıcının "PDF olarak kaydet" seçeneği için tek sayfa A4
+    return `<!DOCTYPE html><html lang="${dil}"><head><meta charset="utf-8"><title>${kac(ic.baslik)}</title><style>
+@page{size:A4;margin:16mm}body{font-family:Arial,Helvetica,sans-serif;font-size:11pt;color:#000;line-height:1.4;margin:0}
+h1{font-size:17pt;margin:0 0 2pt}.alt{color:#444;font-size:9pt;margin-bottom:10pt}.uyari{border:2pt solid #000;padding:8pt 10pt;font-weight:bold;margin-bottom:10pt}
+table{border-collapse:collapse;width:100%;margin-bottom:10pt}td{padding:4pt 6pt;border-bottom:.5pt solid #999;vertical-align:top}td:first-child{font-weight:bold;width:28%}
+h2{font-size:12.5pt;margin:10pt 0 4pt}.soru{border:1pt solid #000;padding:6pt 10pt}.soru li{margin:3pt 0}.alt2{font-size:8.5pt;color:#333;margin-top:12pt}
+@media screen{body{max-width:180mm;margin:10mm auto}}</style></head><body>
+<h1>${kac(ic.baslik)}</h1><div class="alt">${kac(ic.altBaslik)}</div><div class="uyari">${kac(ic.uyari)}</div>
+<table>${ic.satirlar.map(([a, b]) => `<tr><td>${kac(a)}</td><td>${kac(b)}</td></tr>`).join('')}</table>
+<h2>${kac(ic.anlamBaslik)}</h2>${ic.anlam.map(x => `<p style="margin:0 0 5pt">${kac(x)}</p>`).join('')}
+<h2>${kac(ic.soruBaslik)}</h2><div class="soru"><ol>${ic.sorular.map(x => `<li>${kac(x)}</li>`).join('')}</ol></div>
+<div class="alt2">${kac(ic.altbilgi)}</div></body></html>`;
+  }
+  function sarmala(c, metin, gen) {
+    const kel = String(metin).split(/\s+/), sat = []; let s = '';
+    for (const w of kel) { const d = s ? s + ' ' + w : w; if (c.measureText(d).width > gen && s) { sat.push(s); s = w; } else s = d; }
+    if (s) sat.push(s); return sat;
+  }
+  function ciz(ic) {   // A4, 300 dpi, beyaz zemin
+    const [W, H] = A4, M = 200, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const c = cv.getContext('2d'), F = (n, s = '') => `${s}${n}px Arial, Helvetica, sans-serif`, GEN = W - 2 * M;
+    c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.fillStyle = '#000'; c.textBaseline = 'alphabetic';
+    let y = M + 40; const yaz = (t, f, ara = 1.35, x = M, gen = GEN) => { c.font = f; const px = +f.match(/(\d+)px/)[1]; for (const s of sarmala(c, t, gen)) { c.fillText(s, x, y); y += Math.round(px * ara); } };
+    yaz(ic.baslik, F(72, 'bold ')); y -= 10; c.fillStyle = '#444'; yaz(ic.altBaslik, F(36)); c.fillStyle = '#000'; y += 30;
+    c.font = F(44, 'bold '); const us = sarmala(c, ic.uyari, GEN - 80), uh = us.length * 60 + 60;
+    c.lineWidth = 8; c.strokeRect(M, y, GEN, uh); y += 75; for (const s of us) { c.fillText(s, M + 40, y); y += 60; } y += 50;
+    for (const [a, b] of ic.satirlar) { c.font = F(42, 'bold '); c.fillText(a, M, y + 10); const y0 = y; y += 10; yaz(b, F(42), 1.35, M + 560, GEN - 560); y = Math.max(y, y0 + 70); c.strokeStyle = '#999'; c.lineWidth = 2; c.beginPath(); c.moveTo(M, y - 30); c.lineTo(W - M, y - 30); c.stroke(); y += 20; }
+    y += 30; yaz(ic.anlamBaslik, F(52, 'bold ')); y += 5; for (const p of ic.anlam) { yaz(p, F(42)); y += 18; }
+    y += 30; yaz(ic.soruBaslik, F(50, 'bold ')); y += 10;
+    c.font = F(42); const sat = ic.sorular.map((q, i) => sarmala(c, `${i + 1}. ${q}`, GEN - 80)); const sh = sat.reduce((a, s) => a + s.length * 57 + 25, 0) + 60;
+    c.strokeStyle = '#000'; c.lineWidth = 4; c.strokeRect(M, y, GEN, sh); y += 70; for (const s of sat) { for (const l of s) { c.fillText(l, M + 40, y); y += 57; } y += 25; }
+    y = Math.max(y + 60, H - M - 140); c.fillStyle = '#333'; yaz(ic.altbilgi, F(32)); return cv;
+  }
+  function jfif(u) { const D = G('eqP30Disa'); return D && D.jfifDpi ? D.jfifDpi(u) : u; }
+  function indir(blob, ad) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = ad; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+  async function eylem(tur, lat, lon) {
+    const D = G('eqP30Disa'), a = D.ayar(), R5 = G('eqP30R500'), R = R5 ? R5.secim() : 100;
+    const pen = tur === 'yazdir' ? window.open('', '_blank') : null;   // açılır pencere engeline karşı tıklamada açılır
+    const m = await D.model(lat, lon, R, a.yuvarla), ic = icerik(m, a.dil), ad = uz => `konut_cevresi_deprem_etkinligi_ozeti_R${R}_${new Date(m.sorguS * 1000).toISOString().slice(0, 10).replace(/-/g, '')}.${uz}`;
+    if (tur === 'yazdir') { if (!pen) return 'engellendi'; pen.document.open(); pen.document.write(yazdirHtml(ic, a.dil)); pen.document.close(); pen.focus(); setTimeout(() => pen.print(), 400); return 'yazdir'; }
+    const cv = ciz(ic);
+    if (tur === 'png') { const b = await new Promise(r => cv.toBlob(r, 'image/png')), PE = G('pngPhysEkle'); indir(PE ? PE(await b.arrayBuffer(), Math.round(DPI / 0.0254)) : b, ad('png')); return 'png'; }
+    const b = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.95)); indir(new Blob([jfif(new Uint8Array(await b.arrayBuffer()))], { type: 'image/jpeg' }), ad('jpg')); return 'jpeg';
+  }
+  function arayuz(kap, lat, lon) {
+    const D = G('eqP30Disa'), en = D && D.ayar().dil === 'en';
+    kap.innerHTML = `<details><summary>📄 ${en ? 'Home seismic activity summary (1 page)' : 'Konut çevresi deprem etkinliği özeti (1 sayfa)'}</summary>
+      <div class="p30-not" style="margin-top:4px">${en ? 'For the municipal zoning office or an engineer. Uses the radius, language and rounding selected above.' : 'Belediye İmar Müdürlüğüne veya mühendise götürmek için. Yukarıdaki yarıçap, dil ve yuvarlama ayarı kullanılır.'}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px">
+        <button type="button" class="p30-sure-btn" data-v="yazdir">🖨 ${en ? 'Print / PDF' : 'Yazdır / PDF'}</button>
+        <button type="button" class="p30-sure-btn" data-v="png">PNG A4</button><button type="button" class="p30-sure-btn" data-v="jpeg">JPEG A4</button></div>
+      <div class="p30-not p30v-durum" aria-live="polite" style="margin-top:4px"></div></details>`;
+    kap.querySelectorAll && kap.querySelectorAll('button[data-v]').forEach(b => b.addEventListener('click', async () => {
+      const d = kap.querySelector('.p30v-durum'); d.textContent = en ? 'Preparing…' : 'Hazırlanıyor…';
+      try { const s = await eylem(b.dataset.v, lat, lon); d.textContent = s === 'engellendi' ? (en ? 'Pop-up blocked; allow pop-ups to print.' : 'Açılır pencere engellendi; yazdırmak için izin verin.') : (en ? 'Ready.' : 'Hazır.'); }
+      catch (e) { d.textContent = en ? 'Could not prepare the summary.' : 'Özet hazırlanamadı.'; }
+    }));
+  }
+  function bagla() {
+    if (typeof document === 'undefined' || !document.getElementById) return false;
+    const el = document.getElementById('lpCenter'); if (!el || typeof MutationObserver === 'undefined') return false;
+    let son = '';
+    new MutationObserver(() => {
+      const s = el.textContent.trim(); if (!s || s === son) return; son = s;
+      const m = s.match(/(-?\d+(?:\.\d+)?)°\s*,\s*(-?\d+(?:\.\d+)?)°/); if (!m) return;
+      const sheet = document.getElementById('lpSheet'); if (!sheet) return;
+      let kap = sheet.querySelector('#lpP30V');
+      if (!kap) { kap = document.createElement('div'); kap.id = 'lpP30V'; kap.style.cssText = 'margin-top:6px;padding-top:6px;border-top:1px dashed #334;font-size:.76rem;line-height:1.35'; sheet.appendChild(kap); }
+      setTimeout(() => { const ref = sheet.querySelector('#lpP30D') || sheet.querySelector('#lpP30R') || sheet.querySelector('#lpP30'); if (ref && ref.nextSibling !== kap && ref.after) ref.after(kap); }, 0);
+      arayuz(kap, +m[1], +m[2]);
+    }).observe(el, { childList: true, characterData: true, subtree: true });
+    return true;
+  }
+  if (typeof document !== 'undefined' && document.getElementById) { if (!bagla() && document.addEventListener) document.addEventListener('DOMContentLoaded', bagla); }
+  return { icerik, yazdirHtml, ciz, eylem, SORU };
+})();
+if (typeof window !== 'undefined') window.eqP30Vatandas = P30V;
+/* P30-VATANDAS-BITIR */
 /* TEHLIKE-DUZEY-BASLA (T3, 2026-12-13) ──────────────────────────────────────────────────────────────────────────────
    EQ-Live global referans düzeyleri: yer hareketinin (PGA/SA) aşılma olasılığı. EQ-Live tehlike değeri HESAPLAMAZ;
    yalnız resmî katmanların sunduğu düzeyleri gösterir. Referans süre t değişirse ortalama dönüş periyodu T_R sabit kalır,
