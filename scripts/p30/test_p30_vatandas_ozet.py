@@ -100,3 +100,14 @@ def test_f3_7_yasak_ifadeler_ve_r1():
     for y in ('Tehlike Analizi', 'Hazard Analysis', 'Home Seismic Hazard', 'bina güvenli', 'risk düşük', 'güvenlidir', 'olacak', 'bekleniyor', 'AFAD'):
         assert y not in blok, y
     assert 'Konut Çevresi Deprem Etkinliği Özeti' in blok and 'Home Seismic Activity Summary' in blok
+
+
+def test_f3_8_ulke_karari_kesin_noktayla(tmp_path):
+    """Yuvarlanmış merkez denize düşse de (ör. İstanbul 41,0° K 29,0° D) Türkiye soruları kesin noktaya göre seçilir."""
+    x = g(41.0123, 28.9876)
+    x.update(mod='ozet', karaKesin=[41.0123, 28.9876])
+    y = os.path.join(str(tmp_path), 'g.json')
+    json.dump(x, open(y, 'w'))
+    o = json.loads(subprocess.check_output(['node', KOSUM, HTML, y], text=True, timeout=120))
+    assert o['turkiye'] and '6306 sayılı Kanun' in ' '.join(o['tr']['sorular'])
+    assert '41,0123' not in json.dumps(o, ensure_ascii=False) and '41.0123' not in json.dumps([o['tr'], o['en'], o['html']])

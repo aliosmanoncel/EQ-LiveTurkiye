@@ -8,7 +8,7 @@ const yan = d => Promise.resolve({ ok: true, status: 200, json: () => Promise.re
 const depo = Object.assign({}, g.depo || {}), urls = [];
 const ctx = { Math, Date, Map, Number, JSON, Promise, String, Array, Object, Error, console, setTimeout, clearTimeout, AbortController,
   localStorage: { getItem: k => (k in depo ? depo[k] : null), setItem: (k, v) => { depo[k] = String(v); } },
-  eqDdRozet: { yukle: () => Promise.resolve(), turkiyeKara: (la, lo) => ({ durum: 'OK', kara: la > 36 && la < 42 && lo > 26 && lo < 45 }) },
+  eqDdRozet: { yukle: () => Promise.resolve(), turkiyeKara: (la, lo) => ({ durum: 'OK', kara: g.karaKesin ? (la === g.karaKesin[0] && lo === g.karaKesin[1]) : (la > 36 && la < 42 && lo > 26 && lo < 45) }) },
   fetch: u => { urls.push(u); if (/eq_annual_tr\.json/.test(u)) return yan(g.trKatalog);
     if (/count\?/.test(u)) return yan({ count: /minmagnitude/.test(u) ? g.cc.count : (g.cc.countTum ?? g.cc.count) });
     return yan({ features: g.cc.features }); } };
