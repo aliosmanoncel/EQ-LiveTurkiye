@@ -11,6 +11,7 @@ W6  Yıllık Mc denetimi: ilk yıllarda tamlık daha kötüyse uyarı; tek tip k
 W7  CSV: '#' üstbilgilerinde virgül/sekme yok; pencere, T_obs, tüm N ölçek dağılımı ve ComCat eşik notu yazılır; dosya adı _5y.
 W8  Kart: pencere düğmeleri yalnız 500 km'de; seçili pencere metinlere yansır.
 W9  Özyinelemeli bölme: yoğun artçı döneminde (ör. 3 günde 25 000 olay) her parça ≤ 18 000 olana dek yeniden bölünür.
+W11 Uyarı veren dilimde M ≥ 6 varsa 'olası artçı dönemi tamlık kaybı' notu (kart, Not., CSV); yoksa not yok.
 W10 Parçalı istekler ardışık (eşzamanlı en çok 1); HTTP 429'da Retry-After ile yeniden deneme; 3 denemeden sonra hata.
 """
 import json
@@ -224,3 +225,29 @@ def test_w10_ardisik_ve_429(tmp_path):
     assert o['maxUcus'] == 1                      # parçalı count ve query istekleri eşzamanlı değil
     o = kos(dict(mod='sorgu', lat=LAT, lon=LON, simdi=SIMDI, yil=10, ev=ev, n429=99), str(tmp_path), hata_bekle=True)
     assert 'HTTP 429' in o['hata'] and o['say429'] == 4   # ilk deneme + 3 yeniden deneme
+
+
+def kirp(ev, ust=5.9):
+    ev['mag'] = [min(m, ust) for m in ev['mag']]
+    return ev
+
+
+def test_w11_artci_notu(tmp_path):
+    ev = kirp(katalog(3000, 10, 6, ilk_kotu_yil=3, ilk_mc=4.7))
+    t6 = SIMDI - 9.5 * 365.25 * 86400                      # ilk (tamlığı kötü) yıllardan birinde M 6,4
+    for k, v in (('t', t6), ('lat', LAT), ('lon', LON), ('mag', 6.4)):
+        ev[k].append(v)
+    o = kos(dict(mod='sorgu', lat=LAT, lon=LON, simdi=SIMDI, yil=10, ev=ev), str(tmp_path))
+    y = o['r']['yillikMc']
+    assert y['uyari'] and len(y['artci']) == 1 and y['artci'][0]['M'] == 6.4
+    assert 'olası artçı dönemi tamlık kaybı' in o['html'] and 'M 6,4' in o['html']
+    o = kos(dict(mod='sorgu', lat=LAT, lon=LON, simdi=SIMDI, yil=10, ev=kirp(katalog(3000, 10, 6, ilk_kotu_yil=3, ilk_mc=4.7))), str(tmp_path))
+    assert o['r']['yillikMc']['uyari'] and o['r']['yillikMc']['artci'] == [] and 'artçı dönemi' not in o['html']
+    ev2 = kirp(katalog(2000, 5, 13, ilk_kotu_yil=2, ilk_mc=4.7, kucuk=30))
+    t6 = SIMDI - 4.5 * 365.25 * 86400
+    for k, v in (('t', t6), ('lat', LAT), ('lon', LON), ('mag', 6.1)):
+        ev2[k].append(v)
+    c = kos(dict(mod='csv', depo={'eqliveP30R': '500', 'eqliveP30RW': '5'}, lat=LAT, lon=LON, simdi=SIMDI, ev=ev2), str(tmp_path))
+    assert 'UYARI' in c['csv']
+    assert 'olası artçı dönemi tamlık kaybı' in c['csv'] and 'olası artçı dönemi tamlık kaybı' in c['not']
+    assert all(',' not in x for x in c['csv'].split('\n') if x.startswith('#'))
