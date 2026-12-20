@@ -1,0 +1,21 @@
+{
+ "K1a_limitte_Mc_yok": "KALDI",
+ "K1b_limit_alti_Mc_var": "GEÇTİ",
+ "K2a_kesmede_uyari": "KALDI",
+ "K2b_dogal_katalog_Mc_var": "GEÇTİ",
+ "K2c_elle_Mc_b_var_uyari_ekli": "KALDI",
+ "K2d_tarihselde_kural_yok": "GEÇTİ",
+ "K3_20000_parca_yeniden_bolunur": "KALDI",
+ "K1c_parca_sinirinda_Mc_yok": "KALDI",
+ "K4a_parse_alanlari": "KALDI",
+ "K4b_bilgi_kutusu_ve_suzme_yok": "KALDI",
+ "E_sayfa_hatasi_yok": "GEÇTİ"
+}
+KALANLAR:
+K1a_limitte_Mc_yok: {"N":500,"capped":true,"info":"Kaynak: EMSC (canlı sorgu)Pencere: 2160 sa (01 Oca 2020 03:00 – 01 Oca 2021 02:59)Gösterilen: 18 Tem 2020 08:00 – 31 Ara 2020 16:00 (500 deprem)Bölge: 40.40,28.80 – 41.00,29.60📊 Analiz kataloğu: Ham katalog, N = 500Auto-Mc = 2.5 (Maximum Curvature) · b = 0.86 [0.76–0.98] (%95) · N(M≥Mc) = 241 · Aktivite Yoğunluğu = 53387.48/10⁶km²/yıl [46859.39–60570.57, Poisson mod
+K2a_kesmede_uyari: {"N":400,"capped":false,"info":"Kaynak: EMSC (canlı sorgu)Pencere: 2160 sa (01 Oca 2020 03:00 – 01 Oca 2021 02:59)Gösterilen: 20 Ağu 2020 16:00 – 31 Ara 2020 16:00 (400 deprem)Bölge: 40.40,28.80 – 41.00,29.60📊 Analiz kataloğu: Ham katalog, N = 400Auto-Mc = 2.2 (Maximum Curvature) · b = 1.02 [0.90–1.16] (%95) · N(M≥Mc) = 247 · Aktivite Yoğunluğu = 54716.62/10⁶km²/yıl [48105.12–61982.97, Poisson mo
+K2c_elle_Mc_b_var_uyari_ekli: {"N":400,"capped":false,"info":"Kaynak: EMSC (canlı sorgu)Pencere: 2160 sa (01 Oca 2020 03:00 – 01 Oca 2021 02:59)Gösterilen: 20 Ağu 2020 16:00 – 31 Ara 2020 16:00 (400 deprem)Bölge: 40.40,28.80 – 41.00,29.60📊 Analiz kataloğu: Ham katalog, N = 400Selected-Mc = 2.5 (elle) · b = 0.97 [0.80–1.15] (%95) · N(M≥Mc) = 116 · Aktivite Yoğunluğu = 25696.88/10⁶km²/yıl [21233.83–30820.96, Poisson modeline da
+K3_20000_parca_yeniden_bolunur: {"N":20000,"anyCapped":true,"nResplit":null,"nChunks":1,"uniq":20000,"sayac":{"count":1,"query":2}}
+K1c_parca_sinirinda_Mc_yok: "taloğu: Ham katalog, N = 400Auto-Mc = 2.2 (Maximum Curvature) · b = 1.02 [0.90–1.16] (%95) · N(M≥Mc) = 247 · Aktivite Yoğunluğu = 54716.62/10⁶km²/yıl [48105.12–61982.97, Poisson modeline dayalı %95 güven aralığı] · A = 4.505 km² (WGS84 jeodezik (üyelik bölgesi)) ⚠ limite takıldı, Mc/b düşük olabilir"
+K4a_parse_alanlari: {}
+K4b_bilgi_kutusu_ve_suzme_yok: {"N":2117,"nDisi":0,"info":"0 – 01 Oca 2021 02:59)Gösterilen: 01 Ara 2020 03:20 – 01 Oca 2021 02:49 (2117 deprem)Bölge: 40.40,28.80 – 41.00,29.60📊 Analiz kataloğu: Ham katalog, N = 2.117Auto-Mc = 2.7 (Maximum Curvature) · b = 0.99 [0.94–1.05] (%95) · N(M≥Mc) = 1329 · Aktivite Yoğunluğu = 3475896.75/10⁶km²/yıl [3291510.61–3667922.75, Poisson modeline dayalı %95 güven aralığı] · A = 4.505 km² (WGS8
