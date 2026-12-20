@@ -4227,6 +4227,9 @@ function exportGrCSV() {
   lines.push(`# EQ-LiveTurkiye Gutenberg-Richter bin verisi — ${new Date().toISOString()}`);
   lines.push(`# ΔM = ${lastGrDM} · Mc (aktif) = ${lastGrMc !== null ? lastGrMc : '—'}`);
   if (regionRect) lines.push(`# Analiz kataloğu: ${catLabel()} (N = ${lastGrEvList ? lastGrEvList.length : '—'}; ham N = ${regionEvents.length})`);   // Aşama 4
+  if (regionRect) { const d = bolgeKatalogDurumu(regionEvents);   // #163 E5
+    lines.push(`# Katalog kaynağı: ${d.kaynakEtiketi}`);
+    lines.push(`# Katalog doğrulama durumu: ${d.uyariGerekir ? 'DOĞRULANMAMIŞ — ' + bolgeKatalogDurumMetni(d) + ' Bu dosyadaki Mc, b ve oranlar doğrulanmış sonuç değildir.' : d.durum === 'kesik' ? 'bilgi — ' + bolgeKatalogDurumMetni(d) : 'doğrulandı (QC-1/QC-2 bulgusu yok)'}`); }
   const csCols = lastGrPoints.length && lastGrPoints[0].T !== undefined;
   if (csCols) {
     lines.push(`# Tamlık basamakları: ${csValidSteps().map(s => `${s.start}→Mc${s.mc}`).join(', ')} · T = binin tam olduğu toplam süre (yıl)`);
@@ -4376,7 +4379,9 @@ function cmpAdd() {
   const cLat = regionRect ? regionRect.getBounds().getCenter().lat : null;
   const types = {}; ev.forEach(e => { const k = (e.mtype || e.magType || '?').toString().toLowerCase(); types[k] = (types[k] || 0) + 1; });
   const nm = document.getElementById('cmpName').value.trim() || (document.getElementById('posterRegion')?.value.trim()) || `Bölge ${CMP.length + 1}`;
-  CMP.push({ name: nm, src: regionSourceLabel(), shape: regionShapeText(), area: regionAreaKm2(), areaMethod: AREA_METHOD, cLat, t0, t1, Mc, dm,
+  // #163 E4: satır, EKLEME ANINDAKİ katalog doğrulama durumunu ve ekrandaki verinin kaynağını saklar (o an seçili kaynağı değil)
+  const b1d = regionRect ? bolgeKatalogDurumu(regionEvents) : null;
+  CMP.push({ name: nm, src: b1d ? b1d.kaynakEtiketi : regionSourceLabel(), b1: b1d ? { dogrulanmis: !b1d.uyariGerekir, durum: b1d.durum, neden: b1d.neden, eski: b1d.eski, metin: bolgeKatalogDurumMetni(b1d) } : null, shape: regionShapeText(), area: regionAreaKm2(), areaMethod: AREA_METHOD, cLat, t0, t1, Mc, dm,
     mags: ev.map(e => Math.round((e.mw ?? e.mag) * 100) / 100), types, url: location.href, added: new Date().toISOString(),
     kor: regionIsPolygon && regionRect && regionRect._eqKor ? (m => ({ etiket: m.zon_etiketi, mekanizma: m.mekanizma ? m.mekanizma.ad : null, fay: m.fay_adlari, W: m.genislik.W_toplam_km, kip: m.genislik.kip, ust: m.genislik.ust_km, alt: m.genislik.alt_km, uc: m.uc, L_toplam: m.uzunluk.L_toplam_km, L_birlesik: m.uzunluk.L_birlesik_km, elle: m.elle_duzenleme.yapildi, surum: m.surum }))(regionRect._eqKor) : undefined,
     // 2026-11-01 (olasılık modülü): eklendiği andaki GK74 durumu ve yorum katmanı uyarıları; eski kayıtlarda yok → "bilinmiyor"
@@ -4402,19 +4407,20 @@ const REPRO = { sema: 'eqlive-poisson-olasilik-repro/1', modul: 'poisson-olasili
 function cmpCatalogMeta() {
   const now = new Date().toISOString(), mag = { kural: 'e.mw ?? e.mag (b(t) ve G–R paneliyle aynı)', donusum: typeof mcConversionMode !== 'undefined' ? mcConversionMode : null };
   const gk = typeof GK74_VERSION !== 'undefined' ? GK74_VERSION : null;
-  if (historicalMode) {
+  const vk = regionVeriKaynagi();   // #163 E6: kayıt, o an seçili kaynağı değil ekrandaki verinin kaynağını anlatır
+  if (vk === 'tarihsel') {
     const gl = activeHistWindows.some(w => w.epicaOnlySrc === ISCGEM_GLOBAL_KEY), tr = activeHistWindows.some(w => w.epicaOnlySrc !== ISCGEM_GLOBAL_KEY), isc = tr && iscgemWanted(), d = [];
     if (tr) d.push('data/eq_historical.json'); if (isc) d.push('data/mw_iscgem.json', 'data/iscgem_ek_1904_1962.json'); if (gl) d.push('data/iscgem_global.json');
-    return { tur: 'statik (git sürümlü dosya)', kaynak: regionSourceLabel(), dosyalar: d, uretim: tr && historicalCache ? historicalCache.generated ?? null : null, kaynak_tanim: tr && historicalCache ? historicalCache.source ?? null : null,
+    return { tur: 'statik (git sürümlü dosya)', kaynak: regionSourceLabel(vk), dosyalar: d, uretim: tr && historicalCache ? historicalCache.generated ?? null : null, kaynak_tanim: tr && historicalCache ? historicalCache.source ?? null : null,
       bitis: tr && historicalCache ? historicalCache.endtime ?? null : null, olay_sayisi: tr && historicalCache ? historicalCache.count ?? null : null, iscgem_katmani: tr ? isc : null,
       pencereler: activeHistWindows.map(w => ({ anahtar: w.key, y0: w.startYear, y1: w.endYear })), buyukluk: mag, gk74_surum: gk, kayit_zamani: now };
   }
-  if (regionSource === 'scedc' && scedcLastMeta) return { tur: 'statik (sürümlü arşiv, SHA-256 doğrulamalı)', kaynak: regionSourceLabel(), anlik_goruntu: scedcLastMeta.snapshot, doi: scedcLastMeta.doi,
+  if (vk === 'scedc' && scedcLastMeta) return { tur: 'statik (sürümlü arşiv, SHA-256 doğrulamalı)', kaynak: regionSourceLabel(vk), anlik_goruntu: scedcLastMeta.snapshot, doi: scedcLastMeta.doi,
     dosyalar: scedcLastMeta.files, olay_turu: 'yalnız eq', deprem_disi_haric: scedcLastMeta.nonEqExcluded, kismi_yillar: scedcLastMeta.partial, buyukluk: { ...mag, not: 'SCEDC tercih edilen büyüklük; tür karışık, dönüşüm yok', turler: scedcLastMeta.magTypes },
     pencere: [regionWindowStart?.toISOString(), regionWindowEnd?.toISOString()], gk74_surum: gk, kayit_zamani: now };
-  const st = { hk_local: 'data/hongkong_local_catalog.json', hk_historical: 'data/hongkong_historical.json' }[regionSource];
-  if (st) return { tur: 'statik (git sürümlü dosya)', kaynak: regionSourceLabel(), dosyalar: [st], buyukluk: mag, gk74_surum: gk, kayit_zamani: now };
-  return { tur: 'canlı sorgu (sürümsüz)', kaynak: regionSourceLabel(), saglayici: regionSource, sorgu_zamani: now, buyukluk: mag, gk74_surum: gk,
+  const st = { hk_local: 'data/hongkong_local_catalog.json', hk_historical: 'data/hongkong_historical.json' }[vk];
+  if (st) return { tur: 'statik (git sürümlü dosya)', kaynak: regionSourceLabel(vk), dosyalar: [st], buyukluk: mag, gk74_surum: gk, kayit_zamani: now };
+  return { tur: 'canlı sorgu (sürümsüz)', kaynak: regionSourceLabel(vk), saglayici: vk, sorgu_zamani: now, buyukluk: mag, gk74_surum: gk,
     not: 'Canlı katalog sonradan güncellenebilir; yeniden üretim için girdi büyüklükleri JSON kaydındadır.' };
 }
 function reproHex(buf) { return [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, '0')).join(''); }
@@ -4557,6 +4563,7 @@ function cmpTr(v) { return v >= 100 ? Math.round(v).toLocaleString('tr-TR') : v.
 function cmpRng(lo, hi) { const a = cmpPc(lo), b = cmpPc(hi); return a === b ? a : `${a} – ${b}`; }   // '–>' yazı tipinde ok (→) bağı oluşturmasın
 function cmpPc(v) { return v === null || v === undefined || !Number.isFinite(v) ? '—' : v > 0.999 ? '&gt; 99,9' : v < 0.001 ? '&lt; 0,1' : (100 * v).toFixed(1).replace('.', ','); }
 function cmpRender() {
+  if (typeof b1StilYukle === 'function') b1StilYukle();   // #163 E4
   const svg = document.getElementById('cmpSvg'), tbl = document.getElementById('cmpTable'), msg = document.getElementById('cmpMsg');
   if (!svg || !tbl) return;
   if (!CMP.length) { svg.style.display = 'none'; tbl.innerHTML = ''; if (msg) msg.textContent = ''; { const pf = document.getElementById('cmpProbFig'); if (pf) { pf.style.display = 'none'; pf.innerHTML = ''; } } return; }
@@ -4566,6 +4573,7 @@ function cmpRender() {
         taLab = unit === 'deg' ? 'T: yıl, A: kare derece' : unit === '1e4' ? 'T: yıl, A: 10⁴ km²' : 'T: yıl';
   const notes = [];
   if (new Set(CMP.map(r => r.src)).size > 1) notes.push('kataloglar farklı');
+  { const dg = CMP.filter(r => r.b1 && !r.b1.dogrulanmis); if (dg.length) notes.push(`${dg.length} bölge doğrulanmamış katalogla eklendi (${dg.map(r => r.name).join(', ')}): Mc/b doğrulanmış sonuç değildir`); }   // #163 E4
   if (new Set(CMP.map(r => r.Mc)).size > 1) notes.push('Mc değerleri farklı (her bölge kendi Mc\'siyle)');
   if (S.some(s => s.small)) notes.push(bCiS('N(≥Mc) < 50 olan bölgede b güvenilmez', 'N(≥Mc) < 50 olan bölgede b aralığı geniş; farkları Utsu testiyle değerlendirin (küçük N\'de yalnız büyük farklar saptanabilir)'));
   if (CMP.some(r => !r.area) && unit !== 'none') notes.push('alanı bilinmeyen bölge yalnız yıllık oranla çizildi');
@@ -4598,7 +4606,10 @@ function cmpRender() {
   const f = (v, d = 2) => v === null || v === undefined || !Number.isFinite(v) ? '—' : v.toFixed(d);
   const ex = v => v === null || !Number.isFinite(v) ? '—' : v >= 1e4 || v < 0.01 ? v.toExponential(2) : v.toPrecision(3);
   const th = 'style="text-align:left;padding:2px 6px;border-bottom:1px solid #334;color:#cbd5e1;"', td = 'style="padding:2px 6px;border-bottom:1px solid #222;vertical-align:top;"';
-  const rows = [['Katalog', r => r.src], ['Bölge', r => r.shape], ['Dönem', r => `${new Date(r.t0).toISOString().slice(0, 10)} – ${new Date(r.t1).toISOString().slice(0, 10)}`],
+  const rows = [['Katalog', r => r.src], ['Katalog durumu', r => !r.b1 ? '<span style="color:#888">bilinmiyor</span>'   // #163 E4
+      : r.b1.dogrulanmis ? (r.b1.durum === 'kesik' ? `<span style="color:#9ab0c5" title="${htmlKacis(r.b1.metin)}">ℹ kesik, elle Mc kesmenin üstünde</span>` : '<span style="color:#86efac">doğrulandı</span>')
+      : `<span class="b1-uyari" style="color:#f87171" title="${htmlKacis(r.b1.metin)}">⚠ doğrulanmamış (${htmlKacis(r.b1.durum === 'eksik' ? 'eksik' : r.b1.durum === 'kesik' ? 'kesik' : 'eski sonuç')})</span>`],
+    ['Bölge', r => r.shape], ['Dönem', r => `${new Date(r.t0).toISOString().slice(0, 10)} – ${new Date(r.t1).toISOString().slice(0, 10)}`],
     ['T (yıl)', (r, s) => f(s.T, 1)], ['A (km²)', r => r.area ? Math.round(r.area).toLocaleString('tr-TR') + ` <span style="color:#888">· ${AREA_METHOD_AD[r.areaMethod || 'legacy'] || r.areaMethod}</span>` : '—'], ['N (tümü)', r => r.mags.length], ['Mc', r => fmtM(r.Mc)],
     ['N(≥Mc)', (r, s) => s.n + (s.small ? ' ⚠' : '')], [bCiS('b ± σ (Aki 1965)', 'b [%95]'), (r, s) => s.b ? (B_CI_METHOD === 'normal' ? `${f(s.b)} ± ${f(s.sb)}` : `${f(s.b)}${bCiTxt({ b: s.b, ...s.ci })}${s.ci.ciM === 'chi2' ? ' (χ²)' : ''}${s.gridOff ? ` <span style="color:#f59e0b" title="${s.gridOff} büyüklük ızgara dışında; b hesabından önce sınıf merkezlerine yuvarlandı (RAPOR §16)">ⁱ</span>` : ''}`) : '—'], [`a [${aLab}; ${taLab}]`, (r, s) => f(s.a)],
     ...(B_CI_METHOD !== 'normal' && CMP.length > 1 ? [['b farkı, 1. bölgeye göre (Utsu 1992, P)', (r, s, i) => { if (!i) return '<span style="color:#888">referans</span>'; const P = s.b && S[0].b ? bUtsuP(S[0].b, S[0].n, s.b, s.n) : null;
@@ -4639,7 +4650,7 @@ function cmpRender() {
   const amSet = new Set(CMP.map(r => r.areaMethod || 'legacy'));
   const amWarn = amSet.size > 1 ? `<div style="color:#f59e0b;margin:3px 0;">⚠ Alan yöntemleri farklı: ${[...amSet].map(k => AREA_METHOD_AD[k] || k).join(' · ')} — alan ve yoğunluk karşılaştırmasında dikkat (eski kayıtlar yeniden hesaplanmadı).</div>` : '';
   tbl.innerHTML = amWarn + `<table style="border-collapse:collapse;width:100%;font-size:.95em;margin-top:4px;"><tr><th ${th}></th>${CMP.map((r, i) => `<th ${th}><span style="color:${CMP_COL[i]}">■</span> ${r.name.replace(/</g, '&lt;')}</th>`).join('')}</tr>` +
-    rows.map(([k, fn]) => `<tr><td ${td} style="color:#94a3b8">${k}</td>${CMP.map((r, i) => `<td ${td}>${fn(r, S[i], i)}</td>`).join('')}</tr>`).join('') + '</table>' +
+    rows.map(([k, fn], ri) => `<tr><td ${td} style="color:#94a3b8">${k}</td>${CMP.map((r, i) => `<td ${td}${ri > 1 && r.b1 && !r.b1.dogrulanmis ? ' class="b1-gri"' : ''}>${fn(r, S[i], i)}</td>`).join('')}</tr>`).join('') + '</table>' +   // #163 E4: doğrulanmamış bölgenin sütunu gri (Katalog ve durum satırları hariç)
     `<div style="color:#666;margin-top:3px;">Oranlar ${uLab} biriminde (Ambraseys 2006 yaklaşımı); a, ${aLab} doğrusunun M = 0'daki kesişimidir (Ambraseys 2006, Eş. 3: log(N/y·a) = α − β·M), olay sayısı değildir. Moment oranları tüm bölge içindir: jeodezik Savage & Simpson (1997), H = ${cmpParams().H} km, μ = ${cmpParams().mu / 1e9} GPa; sismik Kostrov (1974) toplamı ve kesik G–R (Hyndman & Weichert 1983); kenetlenme = sismik ÷ jeodezik (Sparacino vd. 2022). Kısa katalog süresi kenetlenmeyi olduğundan düşük gösterebilir. a, Mc'deki gözlenen orandan; tekrarlanma süresi G–R doğrusundan, tüm bölge alanı için. Retrospektif; tehlike değerlendirmesi değildir.</div>` +
     `<div style="color:#94a3b8;margin-top:3px;"><b>Poisson modeli: sabit oranlı, zamandan bağımsız istatistiksel olasılık. Deprem tahmini değildir.</b> ${cmpSelM().length && CMP.some(r => r.gk74 === false || (r.kat2 && (r.kat2.anahtar === 'raw' || /\/dep$/.test(r.kat2.anahtar)))) ? `<span style="color:#f59e0b">ʰ ham katalog (GK74 kapalı): artçılar dahil, Poisson bağımsızlık varsayımı geçersiz; seçilen M satırlarında yalnız duyarlılık karşılaştırması içindir, ana şok sonucuyla eşdeğer değildir.</span> ` : ''}P(≥M; t) = 1 − e^(−λt), λ(≥M) = (N(≥Mc)/T)·10^(−b(M − Mc)): tekrarlanma süresiyle aynı model (kesilmesiz G–R, tek Mc), bölgenin tamamı için (ör. Alkan vd. 2025). b kestiricisi (olasılık satırları ve şekil): <b>${CMP_B_EST_AD[CMP_B_EST].tr}</b>; üstteki b satırları Aki–Utsu (referans), yan yana satır iki kestiriciyi aynı katalog, Mc ve dönemle verir (Bender 1983, gruplanmış veri en çok olabilirlik). [%95]: a ve b'nin ortak parametrik bootstrap'ı (${[...new Set(PR.filter(Boolean).map(p => p.bt.B))].length > 1 ? 'tekrar sayısı bölgeye göre: ' + CMP.map((r, i) => PR[i] ? `${r.name.replace(/</g, '&lt;')} ${PR[i].bt.B}` : null).filter(Boolean).join(', ') : (PR.find(Boolean) ? PR.find(Boolean).bt.B : GR_POIS.B) + ' tekrar'}, tohum ${GR_POIS.seed}); imleç üzerinde 16.–84. yüzdelik. Ekstrapolasyon, Tr = 1/λ(≥M) ile katalog süresi T karşılaştırılarak: işaretsiz Tr ≤ T (gözlem süresiyle karşılaştırılabilir); † T < Tr ≤ ${CMP_PROB.exK}T (G–R gözlem süresinin ötesine uzatıldı); ‡ Tr > ${CMP_PROB.exK}T (yüksek ekstrapolasyon belirsizliği). ${CMP_PROB.exK}T sınırı evrensel bir bilimsel eşik değil, ekstrapolasyon belirsizliğini sınıflandırmak için kullanılan operasyonel bir ölçüttür. ᵉ, italik: M gözlenen en büyük büyüklüğün üstünde. Olay bağımsızlığı varsayılır; GK74 bunu garanti etmez.</div>`;
   try { cmpProbFigRender(S, PR); } catch (e) { console.warn('[cmpProbFig]', e); }   // yayın şekli (olasılık eğrileri); hata tabloyu etkilemez
@@ -4843,7 +4854,9 @@ function cmpExportCSV() {
   const head = ['ad', 'katalog', 'bolge', 't0', 't1', 'T_yil', 'A_km2', 'birim', 'N', 'Mc', 'N_geMc', 'b', 'sigma_b', 'a', 'Mmax', 'N_ge5', 'N_ge6', 'lambda_ge5', 'Tr_M6_yil', 'gnss_n', 'e1_per_yr', 'e2_per_yr', 'M0dot_geod_Nm_yr', 'M0dot_geod_sd', 'M0dot_kostrov_Nm_yr', 'M0dot_truncGR_Nm_yr', 'Mmax_used', 'coupling_kostrov', 'coupling_truncGR', 'H_km', 'mu_GPa', 'url'].concat(B_CI_METHOD === 'normal' ? [] : ['b_alt95', 'b_ust95', 'b_aralik_yontemi'])
     .concat(CMP_PROB.M.flatMap(Mp => CMP_PROB.t.flatMap(t => [`P_M${Mp}_t${t}`, `P_M${Mp}_t${t}_alt95`, `P_M${Mp}_t${t}_ust95`])), ['Mmax_ekstrapolasyon_esigi', 'P_bootstrap_B', 'P_bootstrap_tohum', 'gk74', 'mc_uyari', 'tur_uyari'], CMP_PROB.M.flatMap(Mp => [`Tr_M${Mp}_yil`, `Tr_T_M${Mp}`, `ekstrapolasyon_M${Mp}`]), ['M_Tr_esit_T', 'M_Tr_esit_kT', 'ekstrapolasyon_k'], ['olasilik_b_kestiricisi', 'b_Bender', 'b_AU_boot_alt95', 'b_AU_boot_ust95', 'b_Bender_boot_alt95', 'b_Bender_boot_ust95']);   // aşama 2: Tr/T sınıfı   // 2026-11-01: olasılık sütunları sona   // 2026-10-25: yeni sütunlar sona eklenir (eski sütun sırası korunur)
   const katCol = r => q(r.kat2 ? r.kat2.anahtar : r.gk74 === true ? 'gk74/ind' : r.gk74 === false ? 'raw' : '');   // Aşama 4
-  const lines = [head.concat(['analiz_katalogu']).join(',')].concat(CMP.map((r, i) => { const s = S[i]; return [q(r.name), q(r.src), q(r.shape), new Date(r.t0).toISOString(), new Date(r.t1).toISOString(), s.T.toFixed(2), r.area ? r.area.toFixed(0) : '', s.unit, r.mags.length, r.Mc, s.n, s.b ? s.b.toFixed(3) : '', s.sb ? s.sb.toFixed(3) : '', s.a !== null ? s.a.toFixed(3) : '', s.Mmax, s.N5, s.N6, s.lam5 ?? '', s.tr6 ?? '', ...(m => [m.nSt ?? '', m.st && m.st.ok ? m.st.e1 : '', m.st && m.st.ok ? m.st.e2 : '', m.geo ?? '', m.geoSd ?? '', m.kostrov ?? '', m.trGR ?? '', m.mmaxUsed ?? '', m.cKos ?? '', m.cGR ?? '', m.pa.H, m.pa.mu / 1e9])(cmpMoment(r, s)), q(r.url)].concat(B_CI_METHOD === 'normal' ? [] : [s.ci ? s.ci.lo.toFixed(3) : '', s.ci && Number.isFinite(s.ci.hi) ? s.ci.hi.toFixed(3) : (s.ci ? 'inf' : ''), s.ci ? s.ci.ciM : '']).concat((p => CMP_PROB.M.flatMap(Mp => CMP_PROB.t.flatMap(t => { if (!p) return ['', '', '']; const c = p.cell(Mp, t); return [c.P, c.lo, c.hi].map(v => Number.isFinite(v) ? v.toFixed(5) : ''); })).concat([s.Mmax, p ? p.bt.B : '', p ? p.bt.seed : '', r.gk74 ?? '', q(r.mcU ?? ''), q(r.turU ?? '')], CMP_PROB.M.flatMap(Mp => { if (!p) return ['', '', '']; const c = p.cell(Mp, CMP_PROB.t[0]); return [c.tr !== null ? c.tr.toFixed(2) : '', c.trT !== null ? c.trT.toFixed(4) : '', c.exC ?? '']; }), (f => [f(1), f(CMP_PROB.exK), CMP_PROB.exK])(k => { const v = p && p.b ? cmpProbMk(s.n, p.b, r.Mc, k) : null; return v !== null ? v.toFixed(3) : ''; }), [CMP_B_EST, s.bB !== null && s.bB !== undefined ? s.bB.toFixed(4) : ''], ...['aki', 'bender'].map(e => { const pe = cmpProb(r, s, e); if (!pe) return ['', '']; const v = pe.bt.D.map(d => d[1]); return [grPctl(v, 0.025).toFixed(4), grPctl(v, 0.975).toFixed(4)]; }).flat()))(cmpProb(r, s))).concat([katCol(r)]).join(','); }));
+  // #163 E5: katalog_durumu (dogrulandi | dogrulanmamis_kesik | dogrulanmamis_eksik | dogrulanmamis_eski | bilgi_kesik | bilinmiyor) ve açıklama
+  const b1Col = r => !r.b1 ? [q('bilinmiyor'), q('')] : [q(r.b1.dogrulanmis ? (r.b1.durum === 'kesik' ? 'bilgi_kesik' : 'dogrulandi') : 'dogrulanmamis_' + (r.b1.durum === 'tam' ? 'eski' : r.b1.durum)), q(r.b1.metin)];
+  const lines = [head.concat(['analiz_katalogu', 'katalog_durumu', 'katalog_durumu_aciklama']).join(',')].concat(CMP.map((r, i) => { const s = S[i]; return [q(r.name), q(r.src), q(r.shape), new Date(r.t0).toISOString(), new Date(r.t1).toISOString(), s.T.toFixed(2), r.area ? r.area.toFixed(0) : '', s.unit, r.mags.length, r.Mc, s.n, s.b ? s.b.toFixed(3) : '', s.sb ? s.sb.toFixed(3) : '', s.a !== null ? s.a.toFixed(3) : '', s.Mmax, s.N5, s.N6, s.lam5 ?? '', s.tr6 ?? '', ...(m => [m.nSt ?? '', m.st && m.st.ok ? m.st.e1 : '', m.st && m.st.ok ? m.st.e2 : '', m.geo ?? '', m.geoSd ?? '', m.kostrov ?? '', m.trGR ?? '', m.mmaxUsed ?? '', m.cKos ?? '', m.cGR ?? '', m.pa.H, m.pa.mu / 1e9])(cmpMoment(r, s)), q(r.url)].concat(B_CI_METHOD === 'normal' ? [] : [s.ci ? s.ci.lo.toFixed(3) : '', s.ci && Number.isFinite(s.ci.hi) ? s.ci.hi.toFixed(3) : (s.ci ? 'inf' : ''), s.ci ? s.ci.ciM : '']).concat((p => CMP_PROB.M.flatMap(Mp => CMP_PROB.t.flatMap(t => { if (!p) return ['', '', '']; const c = p.cell(Mp, t); return [c.P, c.lo, c.hi].map(v => Number.isFinite(v) ? v.toFixed(5) : ''); })).concat([s.Mmax, p ? p.bt.B : '', p ? p.bt.seed : '', r.gk74 ?? '', q(r.mcU ?? ''), q(r.turU ?? '')], CMP_PROB.M.flatMap(Mp => { if (!p) return ['', '', '']; const c = p.cell(Mp, CMP_PROB.t[0]); return [c.tr !== null ? c.tr.toFixed(2) : '', c.trT !== null ? c.trT.toFixed(4) : '', c.exC ?? '']; }), (f => [f(1), f(CMP_PROB.exK), CMP_PROB.exK])(k => { const v = p && p.b ? cmpProbMk(s.n, p.b, r.Mc, k) : null; return v !== null ? v.toFixed(3) : ''; }), [CMP_B_EST, s.bB !== null && s.bB !== undefined ? s.bB.toFixed(4) : ''], ...['aki', 'bender'].map(e => { const pe = cmpProb(r, s, e); if (!pe) return ['', '']; const v = pe.bt.D.map(d => d[1]); return [grPctl(v, 0.025).toFixed(4), grPctl(v, 0.975).toFixed(4)]; }).flat()))(cmpProb(r, s))).concat([katCol(r)].concat(b1Col(r))).join(','); }));
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv' })); a.download = 'EQ-Live-bolge-karsilastirma.csv'; a.click();
 }
 
@@ -5713,7 +5726,7 @@ function posterOlgular() {
   const ax = (() => { try { const d = document.getElementById('tmSvgB').dataset.tax; return d ? JSON.parse(d) : null; } catch (e) { return null; } })();
   const bb = regionRect && regionRect.getBounds ? regionRect.getBounds() : null, mw = bt.msWin;
   return { bolge: { ad: posterVal('posterRegion', '') || null, bbox: bb ? [bb.getSouth(), bb.getNorth(), bb.getWest(), bb.getEast()].map(v => +v.toFixed(2)) : [Math.min(...E.map(e => e.lat)), Math.max(...E.map(e => e.lat)), Math.min(...E.map(e => e.lon)), Math.max(...E.map(e => e.lon))].map(v => +v.toFixed(2)) },
-    katalog: { kaynak: regionRect ? regionSourceLabel() : 'Canlı akış', N: E.length, t0: iso(Math.min(...ts)), t1: iso(Math.max(...ts)), magMin: Math.min(...E.map(e => e.mag)), magMax: Math.max(...E.map(e => e.mag)),
+    katalog: { kaynak: regionRect ? regionKaynakEtiketi() : 'Canlı akış', N: E.length, t0: iso(Math.min(...ts)), t1: iso(Math.max(...ts)), magMin: Math.min(...E.map(e => e.mag)), magMax: Math.max(...E.map(e => e.mag)),
       turler: tur, mwDonusumlu: E.filter(e => e.mw != null && (e.mtype || '').toLowerCase() !== 'mw').length, gk74: !!(regionRect && regionDeclusterOn) },
     kaynakDonem: kd,
     donemler: { analiz: aE.length ? { t0: iso(Math.min(...aE)), t1: iso(Math.max(...aE)) } : null, grafik: ax && Number.isFinite(ax.t0) ? { t0: iso(ax.t0), t1: iso(ax.t1) } : null },
@@ -6032,7 +6045,12 @@ async function exportPosterAGU(scale, evt, bicim) {
     rich(intro, X1 + 16, y - 4, W1 - 32, { size: 14, lh: 18, maxY: TOP + GH - 2 }); }
   // Sütun 1: veri ve yöntem
   const ci = typeof regionChunkInfo !== 'undefined' ? regionChunkInfo : null;
-  const src = SRC(regionRect ? regionSourceLabel() : 'Canlı akış') + (ci ? L(` · parçalı sorgu (${ci.nChunks} parça, ${ci.nUnique.toLocaleString(NF)} benzersiz olay)`, ` · chunked query (${ci.nChunks} chunks, ${ci.nUnique.toLocaleString(NF)} unique events)`) : '');
+  // #163 E6: katalog doğrulama durumu (bölge kataloğu). Poster üretimi engellenmez; uyarı Sonuçlar'ın İLK maddesi olur.
+  const B1D = regionRect ? bolgeKatalogDurumu(regionEvents) : null, B1U = !!(B1D && B1D.uyariGerekir);
+  const B1M = B1U ? L(`**⚠ Katalog doğrulanmamış:** ${bolgeKatalogDurumMetni(B1D)} Bu posterdeki Mc, b, a, P30 ve Poisson değerleri doğrulanmış sonuç değildir.`,
+    `**⚠ Catalogue not verified:** ${bolgeKatalogDurumMetniEN(B1D)} Mc, b, a, P30 and Poisson values on this poster are not verified results.`) : null;
+  if (B1U) PW.push(L('⚠ Katalog doğrulanmamış: posterin Sonuçlar kutusuna uyarı eklendi.', '⚠ Catalogue not verified: a warning was added to the Results box.'));
+  const src = SRC(regionRect ? regionKaynakEtiketi() : 'Canlı akış') + (B1U ? L(' · ⚠ katalog doğrulanmamış', ' · ⚠ catalogue not verified') : '') + (ci ? L(` · parçalı sorgu (${ci.nChunks} parça, ${ci.nUnique.toLocaleString(NF)} benzersiz olay)`, ` · chunked query (${ci.nChunks} chunks, ${ci.nUnique.toLocaleString(NF)} unique events)`) : '');
   // Büyüklük türü dağılımı (2026-10-11): magTypeDiag ile aynı sayım (e.mtype); poster için kısa özet + baskın tür değişimi uyarısı
   const mtShort = (() => { const w = evs.filter(e => e.mtype); if (!w.length) return L(' Büyüklük türü bilgisi yok.', ' No magnitude-type information.');
     const tot = {}; w.forEach(e => { const t = e.mtype.toLowerCase(); tot[t] = (tot[t] || 0) + 1; });
@@ -6057,7 +6075,7 @@ async function exportPosterAGU(scale, evt, bicim) {
       : '**b(t):** Aki (1965) en çok olabilirlik, olay başına Mc; N = ' + BT_WIN_N + ' kayan pencere' + (btWinNote() ? ' (' + btWinNote() + ')' : '') + ', adım ' + BT_STEP + (BT_STEP === 1 ? ' (ardışık pencereler %99 örtüşür)' : '') + ' (Öncel & Wilson 2007); ' + bCiS('%95 aralık ±1,96·b/√N.', '%95 aralık: Tinti & Mulargia (1987) gruplanmış büyüklük aralığı, asimetrik.'),
     cs ? `**Gutenberg–Richter:** eşit olmayan gözlem süreleriyle Weichert (1980) en çok olabilirlik${fitT ? `; fit aralığı ${fitT} (M_min ≤ M < M_max; b, D/sd, R profili ve b(t) için ortak; seçim b(M_min) kararlılık taramasıyla)` : ''}${gf && gf.Mx !== null ? `; Mx = ${gf.Mx} (model girdisi, Mmax kestirimi değil)` : ''}. Alt katalog birleştirme ilkesi: Kijko & Sellevoll (1989).${gf && gf.consistency && gf.consistency.gof && gf.consistency.gof.ok ? ` Uyum testi: Poisson sapması, parametrik bootstrap (B = ${gf.consistency.gof.B}).` : ''}` : '**Gutenberg–Richter:** tek Mc; b_GR Aki (1965) en çok olabilirlik, a = log N(≥Mc) + b·Mc; uyum Wiemer & Wyss (2000) GoF.'];
   // İş akışı şeması (AGU örneğindeki aşamalı akıştan esinlenilmiştir)
-  const srcTag = SRC(regionRect ? regionSourceLabel() : 'Canlı akış').split(/[ (·]/)[0];
+  const srcTag = SRC(regionRect ? regionKaynakEtiketi() : 'Canlı akış').split(/[ (·]/)[0];
   const steps = EN ? [['1 · Data', `${srcTag} catalogue`], ['2 · Completeness', cs ? 'Mc(t) steps' : 'single Mc'], ['3 · b(t)', 'N = ' + BT_WIN_N + ', step ' + BT_STEP], ['4 · G–R', cs ? 'Weichert (1980)' : 'single Mc · Aki MLE']]
     : [['1 · Veri', `${srcTag} kataloğu`], ['2 · Tamlık', cs ? 'Mc(t) basamakları' : 'tek Mc'], ['3 · b(t)', 'N = ' + BT_WIN_N + ', adım ' + BT_STEP], ['4 · G–R', cs ? 'Weichert (1980)' : 'tek Mc · Aki MLE']];
   const tmCapT = cs ? L('Şekil 2. Olayların zaman–büyüklük dağılımı; turuncu basamak eğrisi zamana bağlı tamlık eşiği (soluk noktalar eşik altında).', 'Figure 2. Time–magnitude distribution of events; the orange step curve is the time-dependent completeness threshold (faded points lie below it).')
@@ -6365,8 +6383,8 @@ async function exportPosterAGU(scale, evt, bicim) {
   if (userRes) rItems = userRes.split('\n').map(t => t.trim()).filter(Boolean);
   else {
     rItems = [];
-    const V = t => `{${TH.deep}|${t.replace(/ /g, '\u00a0')}}`, P = t => t;   // V: vurgulu değer; P: uyarı varken vurgusuz
-    if (!INC.meth && MSX) { const srcM = SRC(regionRect ? regionSourceLabel() : 'canlı akış').replace(/\s*\(.*\)\s*/g, ' ').trim(), mcM = gs ? fmtM(gs.mc) : '—';   // Yöntem kutusu yoksa kısa yöntem/sağlamlık maddesi
+    const V = B1U ? (t => t) : (t => `{${TH.deep}|${t.replace(/ /g, '\u00a0')}}`), P = t => t;   // V: vurgulu değer; P: uyarı varken vurgusuz (#163: katalog doğrulanmamışsa değerler vurgusuz)
+    if (!INC.meth && MSX) { const srcM = SRC(regionRect ? regionKaynakEtiketi() : 'canlı akış').replace(/\s*\(.*\)\s*/g, ' ').trim(), mcM = gs ? fmtM(gs.mc) : '—';   // Yöntem kutusu yoksa kısa yöntem/sağlamlık maddesi
       rItems.push(L(`**Veri ve yöntem:** ${srcM}${tYrs ? ', ' + tYrs : ''}; Mc = ${DC(mcM)} (maks. eğrilik + 0,2); b: Aki (1965), ${bCiS('%95 aralık ±1,96·b/√N', '%95 aralık Tinti & Mulargia 1987 (asimetrik)')}, ${BT_WIN_N} olaylık pencereler${btWinNote() ? ' (' + btWinNote() + ')' : ''}${bGridNote() ? '; ' + bGridNote() : ''}; tek Mc${!XC.legacy ? XC.meth.tr : regionRect && !regionDeclusterOn ? ', artçı ayıklanmadı' : ''}${AMR_ON ? `; AMR yalnız ana şok öncesi olaylarla, R × başlangıç ızgarası, anlamlılık ${AP.nSim} küme korumalı sentetik katalogla` : ''}.`,
         `**Data & methods:** ${srcM}${tYrs ? ', ' + tYrs : ''}; Mc = ${mcM} (max. curvature + 0.2); b: Aki (1965), ${bCiS('95% CI ±1.96·b/√N', '95% CI Tinti & Mulargia 1987 (asymmetric)')}, ${BT_WIN_N}-event windows${btWinNote(true) ? ' (' + btWinNote(true) + ')' : ''}${bGridNote(true) ? '; ' + bGridNote(true) : ''}; single Mc${!XC.legacy ? XC.meth.en : regionRect && !regionDeclusterOn ? ', not declustered' : ''}${AMR_ON ? `; AMR on pre-mainshock events only, R × start-time grid, significance from ${AP.nSim} cluster-preserving synthetic catalogues` : ''}.`)); }
     if (cs) rItems.push(posterQcSummary(qcObj, csQc, EN));   // kalite kontrol İLK madde, kesilmeden ve kısa/yapılandırılmış (seçenek A)
@@ -6402,6 +6420,7 @@ async function exportPosterAGU(scale, evt, bicim) {
       : '**Kalite kontrol:** tamlık basamakları kullanılmadı; b ve oranlar tek Mc\'nin tüm dönemde geçerli olduğu varsayımına dayanır.' + (XC.legacy && regionRect && !regionDeclusterOn ? ' Artçılar ayıklanmadı (GK74 kapalı).' : ''));
     if (!XC.legacy && XC.caution.tr) rItems.push(L(XC.caution.tr, XC.caution.en));
   }
+  if (B1M) rItems.unshift(B1M);   // #163 E6: katalog doğrulanmamışsa İLK madde (kullanıcı sonuç metni girse de); sığdırma son maddelerden düşürür
   // Sonuçlar kutusu (poster düzeltmesi iv; Patch 2b — madde bütünlüğü): punto 14,5 → 10 arasında küçültülür, küçük puntoda
   // madde aralığı daralır. 10 puntoda da sığmazsa HİÇBİR MADDE ORTASINDAN KESİLMEZ: sığmayan son maddeler bütün olarak
   // çıkarılır ve kutunun son satırında sayısıyla belirtilir (posterFitItems). Kalite kontrol ilk maddedir; ona yer kalmıyorsa
@@ -6459,7 +6478,7 @@ async function exportPosterAGU(scale, evt, bicim) {
   if (INC.refs) rcols.forEach((colRefs, ci2) => { let yy = ry0;
     colRefs.forEach(r => { const y2 = rich(r, X1 + 16 + ci2 * (colW + 16), yy, colW, { size: RSZ, lh: RLH, hang: RHANG, maxY: RMAXY }) + RGAP; if (y2 - RGAP > RMAXY && !PW.some(w => /Kaynaklar kutusu|References box/.test(w))) PW.push(L('Kaynaklar kutusu taştı; bazı kaynaklar kırpılmış olabilir.', 'References box overflowed; some references may be clipped.')); yy = y2; }); });
   // Teşekkür (AGU "Acknowledgments"): boşsa veri sağlayıcıya standart teşekkür
-  const ackSrc = SRC(regionRect ? regionSourceLabel() : 'canlı akış').replace(/\s*\(.*\)\s*/g, ' ').trim();
+  const ackSrc = SRC(regionRect ? regionKaynakEtiketi() : 'canlı akış').replace(/\s*\(.*\)\s*/g, ' ').trim();
   const ack = posterVal('posterAck', L(`Katalog verileri ${ackSrc} FDSN web servisinden alınmıştır; veri sağlayıcılara teşekkür ederiz. Analiz: EQ-Live Türkiye.`, `Catalogue data were obtained from the ${ackSrc} FDSN web service; we thank the data providers. Analysis: EQ-Live Türkiye.`));
   if (INC.refs && !ACK_FOOT) rich(L('**Teşekkür:** ', '**Acknowledgments:** ') + ack, X1 + 16, BT + BH - 24, RW - 32, { size: 12, lh: 16, italic: true, col: MUTE, maxY: BT + BH - 2 });
   else rich(L('**Teşekkür:** ', '**Acknowledgments:** ') + ack, X1, H - 19, X3 - 20 - X1, { size: 11, lh: 14, italic: true, col: MUTE, maxY: H - 2 });   // kaynaklar çıkarıldı: teşekkür sayfa altında tek satır
@@ -6476,7 +6495,7 @@ async function exportPosterAGU(scale, evt, bicim) {
     qrDrawn = true; } catch (e) { qrDrawn = false; } }
   const eW = (qrDrawn ? qzx - 12 : X3 + W3 - 16) - (X3 + 16);
   text(L('Daha Fazla Bilgi', 'More Information'), X3 + 16, BT + 12, 'bold 21px Arial', '#111827');
-  const srcShort = SRC(regionRect ? regionSourceLabel() : 'Canlı akış');
+  const srcShort = SRC(regionRect ? regionKaynakEtiketi() : 'Canlı akış');
   const eLines = [[qrDrawn ? L('Canlı analiz ve etkileşimli harita: QR kodu tarayın', 'Live analysis and interactive map: scan the QR code') : L('Analiz bağlantısı:', 'Analysis link:'), 'bold 14px Arial', ACC],
     [`${L('Veri', 'Data')}: ${srcShort} — ${EN ? new Date().toISOString().slice(0, 10) : new Date().toLocaleDateString('tr-TR')}`, '13px Arial', INK]
   ];
@@ -6530,6 +6549,7 @@ async function exportTimeMagPNG(theme, evt, layout) {
   const benOk = !!(benEl && benEl.querySelector('path, polyline'));
   if (benOk) svgSpecs.splice(2, 0, { id: 'tmSvgBen', statsId: 'tmStatsBen', label: 'Kümülatif Benioff Gerinim Ölçüsü Σ√E', short: true });
   const iTM = 0, iB = 1, iBen = benOk ? 2 : -1, iGR = benOk ? 3 : 2;
+  if (document.getElementById('tmPanel')?.dataset.b1Durum === 'dogrulanmamis') svgSpecs.forEach(sp => { sp.label += ' — doğrulanmamış'; });   // #163 E6
   const svgEls = svgSpecs.map(s => document.getElementById(s.id));
   if (svgEls.some(el => !el) || !showTimeMag) { alert('Önce Time-Mag panelini açın (📈 Time-Mag).'); return; }
   const INCE_T = '', INCE_F = ince ? '-Adim1-Ince' : '';   // 2026-10-17: başlıkta adım eki yok (adım şekil etiketinde); dosya adı ayırt edici kalır
@@ -6596,7 +6616,9 @@ async function exportTimeMagPNG(theme, evt, layout) {
       .filter(Boolean);
   }
   const metaRawLines = htmlToLines(document.getElementById('tmMeta').innerHTML);
-  const metaLines = metaRawLines.flatMap(l => wrapText(l, innerW, '12px Arial').map(w => ({ text: w, isRegion: l.startsWith('Bölge:') })));
+  { const bb = document.getElementById('tmB1Bant');   // #163 E6: doğrulama bandı PNG'lerde (rapor + hızlı özet poster) ilk satır
+    if (bb && bb.style.display !== 'none' && bb.textContent.trim()) metaRawLines.unshift(bb.textContent.trim()); }
+  const metaLines = metaRawLines.flatMap(l => wrapText(l, innerW, '12px Arial').map(w => ({ text: w, isRegion: l.startsWith('Bölge:') || l.startsWith('⚠') || l.startsWith('ℹ') })));
 
   // POSTER 16:9 (2026-09-27): 1920×1080, üç grafik yan yana. Grafikler
   // ekrandaki SVG'lerin aynısıdır; yalnızca yerleşim değişir.
@@ -7895,6 +7917,47 @@ function renderGutenbergRichterCS(cs) {
 
 let lastCs = null;
 
+// #163 E2: Zaman–Büyüklük panelinin (Time-Mag, b(t), Gutenberg–Richter + P30/Poisson, duyarlılık tablosu, Benioff;
+// declustering/GK74 açıkken de) ÜSTÜNDE doğrulama bandı. Girdi bölge kataloğuysa ve katalog doğrulanmamışsa: kırmızı bant
+// (neden + kaynak) ve paneldeki TÜM istatistik kutuları (.tmStats) gri + "doğrulanmamış". Hesap değişmez, değer gizlenmez.
+// Katalog kesik ama elle Mc kesmenin üstündeyse bilgi bandı (ℹ), gri yok. Bölge yoksa ya da katalog doğrulanmışsa bant gizli.
+function b1StilYukle() {   // #163: "doğrulanmamış" gri stili (bir kez)
+  if (document.getElementById('b1GriStil')) return;
+  const st = document.createElement('style'); st.id = 'b1GriStil';
+  st.textContent = '.b1-gri{filter:grayscale(1);opacity:.6}.b1-gri::before{content:"doğrulanmamış · ";color:#f87171;font-weight:600;filter:none}';
+  document.head.appendChild(st);
+}
+// #163 E3/E4: karşılaştırma tablolarının üstündeki kısa doğrulama satırı (HTML). d.uyariGerekir değilse yalnız kaynak.
+function b1TabloSatiri(d) {
+  if (!d) return '';
+  const k = `Kaynak: ${htmlKacis(d.kaynakEtiketi)}`;
+  if (!d.uyariGerekir) return `<div class="b1-satir" style="color:#9ab0c5;font-size:.9em">${k}${d.durum === 'kesik' ? ' · ℹ ' + htmlKacis(bolgeKatalogDurumMetni(d)) : ''}</div>`;
+  return `<div class="b1-satir b1-uyari" style="color:#f87171;font-size:.9em"><b>⚠ Katalog doğrulanmamış.</b> ${htmlKacis(bolgeKatalogDurumMetni(d))} ${k}. Aşağıdaki Mc ve b değerleri doğrulanmış sonuç değildir.</div>`;
+}
+function tmB1Bant(usingRegion) {
+  const panel = document.getElementById('tmPanel'); if (!panel) return null;
+  b1StilYukle();
+  let bant = document.getElementById('tmB1Bant');
+  if (!bant) { bant = document.createElement('div'); bant.id = 'tmB1Bant'; bant.style.cssText = 'display:none;margin:0 0 6px;padding:5px 8px;border-radius:4px;font-size:.78rem;line-height:1.35';
+    const cols = panel.querySelector('.tmCols'); panel.insertBefore(bant, cols || panel.firstChild); }
+  const kutular = panel.querySelectorAll('.tmStats');
+  const d = usingRegion ? bolgeKatalogDurumu(regionEvents) : null;
+  const gri = !!(d && d.uyariGerekir);
+  kutular.forEach(k => k.classList.toggle('b1-gri', gri));
+  panel.dataset.b1Durum = d ? (gri ? 'dogrulanmamis' : d.durum === 'kesik' ? 'bilgi' : 'dogrulanmis') : 'bolge-yok';
+  if (!d || (!gri && d.durum === 'tam')) { bant.style.display = 'none'; bant.innerHTML = ''; return d; }
+  const k = `Kaynak: ${htmlKacis(d.kaynakEtiketi)}.`;
+  if (gri) {
+    bant.style.background = 'rgba(248,113,113,.12)'; bant.style.border = '1px solid #f87171'; bant.style.color = '#fca5a5';
+    bant.innerHTML = `<b>⚠ Katalog doğrulanmamış.</b> ${htmlKacis(bolgeKatalogDurumMetni(d))} ${k} ` +
+      `Bu paneldeki Mc, b, a, P30 ve Poisson değerleri (b(t), declustering ve Gutenberg–Richter dahil) doğrulanmış sonuç değildir; hesap değiştirilmedi, değerler gri gösterilir.`;
+  } else {
+    bant.style.background = 'rgba(148,163,184,.10)'; bant.style.border = '1px solid #64748b'; bant.style.color = '#cbd5e1';
+    bant.innerHTML = `ℹ ${htmlKacis(bolgeKatalogDurumMetni(d))} ${k}`;
+  }
+  bant.style.display = 'block';
+  return d;
+}
 function renderTimeMag(evList) {
   if (!tmAnyOpen()) return;   // Time-Mag (ince) ve (artçı) pencereleri de aynı veri hazırlığını kullanır
   const svg    = document.getElementById('tmSvg');
@@ -7988,6 +8051,7 @@ function renderTimeMag(evList) {
     svg.innerHTML = '';
     metaEl.textContent = (usingRegion || usingHistorical) ? `${srcName} · ${winLabel} · N=0` : `${srcName} · ${winLabel} · M≥${minMag} · N=0`;
     statsEl.textContent = usingRegion ? 'Seçili bölgede veri yok' : usingHistorical ? 'Seçili aralıkta veri yok' : 'Seçili pencerede veri yok';
+    tmB1Bant(usingRegion);   // #163 E2
     return;
   }
 
@@ -8120,6 +8184,7 @@ function renderTimeMag(evList) {
   if (csB) renderGutenbergRichterCS(csB); else renderGutenbergRichter(evB, Mc);
   try { renderBenioff(evList, Mc, cs); } catch (e) { console.warn('[benioff]', e); }
   try { renderDepthTime(); } catch (e) { console.warn('[derinlik-zaman]', e); }   // 2026-11-29: yalnız görsel, varsayılan kapalı
+  tmB1Bant(usingRegion);   // #163 E2: doğrulama bandı tüm alt paneller çizildikten SONRA
 }
 
 // ══════════════════════════════════════════
@@ -10516,9 +10581,13 @@ function renderCatCompare() {
     const u = utsuTest(sc.ind.n, sc.ind.b, sc.dep.n, sc.dep.b);
     ut = `<div style="color:#9ab0c5">Utsu (1992), Mc_ortak ${d1(McC)}: bağımsız ↔ bağımlı b farkı P ≈ ${u.P < 0.001 ? u.P.toExponential(1) : u.P.toFixed(3).replace('.', ',')}${u.P < 0.05 ? ' <span style="color:#fbbf24">(anlamlı, P &lt; 0,05)</span>' : ' (anlamlı değil)'}</div>`;
   } else if (sc) ut = `<div style="color:#888">Utsu testi: Mc_ortak ${d1(McC)}'de iki katalogdan biri b kapısını geçmiyor.</div>`;
-  box.innerHTML = `<div style="margin-top:4px;border-top:1px solid #334;padding-top:3px"><b>Üç katalog (${catMethod === 'gk74' ? 'GK74' : 'Reasenberg'})</b> <span style="color:#888">· her biri bağımsız hesap</span>` +
-    `<table style="font-size:.9em;border-collapse:collapse;width:100%"><tr style="color:#9ab0c5"><th style="text-align:left">Katalog</th><th>N</th><th>Mc</th><th>N≥Mc</th><th>b ± σ</th><th title="Ortak Mc'de b (karşılaştırma için)">b@Mc₀</th></tr>` +
-    row('raw') + row('ind') + row('dep') + `</table>` + ut +
+  // #163 E3: üç katalog (ham/bağımsız/bağımlı) AYNI kaynak kataloğun bölümleridir; tamlığı/kesmesi ham katalogdan
+  // miras alınır → durum bölge kataloğunun durumudur (bolgeKatalogDurumu(regionEvents)). Doğrulanmamışsa tablo gri.
+  const b1d = bolgeKatalogDurumu(regionEvents); b1StilYukle();
+  box.dataset.b1Durum = b1d.uyariGerekir ? 'dogrulanmamis' : 'dogrulanmis';
+  box.innerHTML = `<div style="margin-top:4px;border-top:1px solid #334;padding-top:3px"><b>Üç katalog (${catMethod === 'gk74' ? 'GK74' : 'Reasenberg'})</b> <span style="color:#888">· her biri bağımsız hesap</span>` + b1TabloSatiri(b1d) +
+    `<table class="${b1d.uyariGerekir ? 'b1-gri' : ''}" style="font-size:.9em;border-collapse:collapse;width:100%"><tr style="color:#9ab0c5"><th style="text-align:left">Katalog</th><th>N</th><th>Mc</th><th>N≥Mc</th><th>b ± σ</th><th title="Ortak Mc'de b (karşılaştırma için)">b@Mc₀</th></tr>` +
+    row('raw') + row('ind') + row('dep') + `</table>` + (b1d.uyariGerekir ? `<div class="b1-gri">${ut}</div>` : ut) +
     `<div style="color:#888">Bölge satırıyla aynı hesap (büyüklük: kaynak M, 0,1 sınıfı) · Mc: maks. eğrilik · b: Aki–Utsu · σ: Shi & Bolt (1982) · Mc₀ = en büyük Mc. Kümesizleştirme b'yi yöntemsel olarak da değiştirebilir; fark doğrudan fiziksel değişim değildir.${catMethod === 'rb' ? ' Reasenberg bağımlı (D) öncü olayları da içerir.' : ''}</div></div>`;
 }
 function catPick(which, v) {
@@ -11688,6 +11757,57 @@ function bolgeKatalogNedeni() {
   return 'parca-siniri';
 }
 if (typeof window !== 'undefined') window.eqBolgeKatalogNedeni = bolgeKatalogNedeni;
+// ── #163 E1 (B1 tam çözümü): bölge kataloğunun DOĞRULAMA DURUMU ve KAYNAĞI, tek yerden ──────────────────────────
+// Salt okur; hiçbir durumu ve hesabı değiştirmez. G–R/Poisson paneli, katalog ve bölge karşılaştırması, CSV ve poster
+// bu fonksiyonu okur; uyarı metinleri Bölge Analizi satırıyla (computeRegionStatsLine) aynı kaynaklardan gelir:
+//   QC-1 → bolgeKatalogNedeni() (regionCapped) · QC-2 → dkKesmeTespit(evs) · C3 → regionSonucEski · kaynak → regionVeriKaynagi().
+// durum: 'tam' | 'eksik' (QC-1) | 'kesik' (QC-2) ; eski: son sorgu başarısız/iptal, ekrandaki sonuç önceki sorguya ait.
+// bilgiDuzeyi: katalog kesik AMA elle girilen Mc kesmenin en az bir sınıf üstünde (Bölge Analizi'ndeki ℹ ile aynı kural).
+function bolgeKatalogDurumu(evs) {
+  if (!evs) evs = regionEvents;
+  const kaynakAnahtari = regionVeriKaynagi();
+  const kaynakEtiketi = regionSourceLabel(kaynakAnahtari);
+  const eski = !!(regionSonucEski && regionSonucEski.onceki);
+  const q1 = bolgeKatalogNedeni();
+  let durum = 'tam', neden = null, metin = '', kesme = null, bilgiDuzeyi = false;
+  if (q1) {
+    durum = 'eksik'; neden = q1;
+    metin = q1 === 'parca-siniri' ? 'Katalog eksik: parçalı USGS sorgusunda bir parça 20.000 kayıt sınırına ulaştı ve bölünemedi.'
+      : q1 === 'emsc-eksik' ? 'Katalog eksik: parçalı EMSC sorgusunda bazı parçalar indirilemedi.'
+      : 'Katalog eksik/kesilmiş: tek sorgu limite takıldı.';
+  } else {
+    try { kesme = dkKesmeTespit(evs); } catch (e) { kesme = null; }
+    if (kesme) {
+      durum = 'kesik'; neden = kesme.kullanici ? 'min-m-suzgeci' : 'kaynak-kesmesi'; metin = dkKesmeMetni(kesme);
+      const ov = parseFloat(document.getElementById('regionMcOverride')?.value);
+      bilgiDuzeyi = Number.isFinite(ov) && ov >= kesme.m + 0.1 - 1e-9;
+    }
+  }
+  const dogrulanmis = durum === 'tam' && !eski;
+  return { dogrulanmis, durum, neden, metin, kesme, bilgiDuzeyi, eski, kaynakAnahtari, kaynakEtiketi,
+    uyariGerekir: !dogrulanmis && !(durum === 'kesik' && bilgiDuzeyi && !eski) };
+}
+// Kısa düz metin (CSV başlığı, poster, karşılaştırma tablosu için); HTML içermez.
+function bolgeKatalogDurumMetni(d) {
+  if (!d) return '';
+  const p = [];
+  if (d.durum !== 'tam') p.push(d.metin + (d.bilgiDuzeyi ? ' (elle girilen Mc kesmenin üstünde)' : ''));
+  if (d.eski) p.push('Son sorgu tamamlanamadı; sonuç önceki sorguya ait (güncel değil).');
+  return p.join(' ');
+}
+// #163 E6: İngilizce kısa metin (poster EN)
+function bolgeKatalogDurumMetniEN(d) {
+  if (!d) return '';
+  const p = [];
+  if (d.durum === 'eksik') p.push(d.neden === 'parca-siniri' ? 'Catalogue incomplete: a chunk of the chunked USGS query reached the 20,000-record limit and could not be split.'
+    : d.neden === 'emsc-eksik' ? 'Catalogue incomplete: some chunks of the chunked EMSC query could not be downloaded.' : 'Catalogue incomplete/truncated: the single query hit its limit.');
+  if (d.durum === 'kesik' && d.kesme) p.push(`Catalogue appears truncated at M ${d.kesme.m.toFixed(1)}${d.kesme.kullanici ? ' (query "Min M" filter)' : ' (source database cut-off)'}${d.bilgiDuzeyi ? '; manual Mc is above the cut-off' : ''}.`);
+  if (d.eski) p.push('The last query did not complete; results belong to the previous query.');
+  return p.join(' ');
+}
+// #163 E6: ekrandaki verinin kaynak etiketi (çıktılar için; o an seçili kaynak değil)
+function regionKaynakEtiketi() { return regionSourceLabel(regionVeriKaynagi()); }
+if (typeof window !== 'undefined') { window.eqBolgeKatalogDurumu = bolgeKatalogDurumu; }
 // C8 (PR #122 v3 incelemesi D2): ekrandaki verinin KENDİ kaynağı ('emsc'|'usgs'|'afad'|'hk_local'|'hk_historical'|
 // 'scedc'|'tarihsel'). Başarılı yüklemede regionVeriDurumu'na yazılır; kaynak seçimi sonradan değişip sorgu başarısız
 // olursa QC satırları o an seçili kaynağın değil, ekrandaki verinin kuralını uygular. Kayıt yoksa eski davranış.
@@ -11736,6 +11856,7 @@ function regionSorguBasarisiz(tur, mesaj, providerLabel, sorguNo) {   // tur: 'h
   setStatus(`Bölge sorgusu ${tur} (${htmlKacis(providerLabel)})${mesaj ? `: ${htmlKacis(mesaj)}` : ''}` +   // C10 (Ö2): kaçışlı
     (onceki ? ` — ekrandaki sayılar ve Mc/b önceki sorguya ait (${onceki.saglayici ? onceki.saglayici + ', ' : ''}${d(onceki.t0)} → ${d(onceki.t1)}); güncel değil.` : ''), true);
   if (onceki) renderRegionInfo();
+  if (onceki && typeof tmAnyOpen === 'function' && tmAnyOpen()) tmB1Bant(!!regionRect);   // #163 E2: G–R paneli de "eski" olur
 }
 async function fetchRegionEventsLive(bounds, provider, sorguNo) {
   if (sorguNo == null) sorguNo = ++regionSorguNo;   // C10: doğrudan çağrıda da sıra numarası alınır
@@ -13457,6 +13578,9 @@ function exportRegionCSV() {
   lines.push(`# EQ-LiveTurkiye bölge dışa aktarımı — ${new Date().toISOString()}`);
   if (bounds) lines.push(`# Bölge (kapsayan dikdörtgen${regionIsPolygon ? ', gerçek şekil poligon' : ''}): ${bounds.getSouth().toFixed(3)},${bounds.getWest().toFixed(3)} – ${bounds.getNorth().toFixed(3)},${bounds.getEast().toFixed(3)}`);
   lines.push(`# Kayıt sayısı: ${regionEvents.length}`);
+  { const d = regionRect ? bolgeKatalogDurumu(regionEvents) : null;   // #163 E5: verinin kaynağı ve katalog doğrulama durumu
+    if (d) { lines.push(`# Katalog kaynağı: ${d.kaynakEtiketi}`);
+      lines.push(`# Katalog doğrulama durumu: ${d.uyariGerekir ? 'DOĞRULANMAMIŞ — ' + bolgeKatalogDurumMetni(d) + ' Bu katalogdan hesaplanan Mc/b doğrulanmış sonuç değildir.' : d.durum === 'kesik' ? 'bilgi — ' + bolgeKatalogDurumMetni(d) : 'doğrulandı (QC-1/QC-2 bulgusu yok)'}`); } }
   lines.push(`# mw sütunu DÖNÜŞTÜRÜLMÜŞ değerdir, mag/mtype ORİJİNAL ölçümdür:`);
   lines.push(`#   1900-2026 (ISC+EMSC, Tarihsel Katalog): Scordilis (2006) Mw dönüşümü`);
   lines.push(`#   1003-1899 (EPICA+SHARE-CET, Tarihsel Katalog): EPICA kendi 2021 homojenizasyonu; SHARE-CET Io→Ms→Mw iki aşamalı zincir — birbiriyle TAM tutarlı değildir, derinlik (depth_km) bu dönemde yoktur`);
