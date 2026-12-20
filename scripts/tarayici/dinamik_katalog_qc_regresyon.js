@@ -69,6 +69,9 @@
 //      yok; elle Mc kesmenin üstünde → ℹ bilgi bandı, gri yok; başarısız sorgudan sonra bant "önceki sorguya ait".
 //  B3 (E3) Katalog karşılaştırması (ham/bağımsız/bağımlı, GK74): kesik katalogda tablonun üstünde "Katalog doğrulanmamış"
 //      satırı (neden + kaynak), tablo gri; doğal katalogda uyarı yok, tablo gri değil, kaynak satırı var.
+//  B4 (E4) Bölge karşılaştırması: kesik EMSC kataloğuyla eklenen bölge (eklerken kaynak seçimi USGS'ye çevrilmiş) →
+//      "Katalog" EMSC (verinin kaynağı), "Katalog durumu" ⚠ doğrulanmamış (kesik), sütunu gri, uyarı notu; doğal katalogla
+//      eklenen bölge → "doğrulandı", gri değil.
 //  E   Sayfa hatası yok.
 // Ortam: LB (leaflet paketleri), PORT (yerel sunucu), BEKLENEN=yeni|eski (eski: main davranışını belgelemek için,
 //        çıkış kodu her zaman 0, sonuçlar yazdırılır).
@@ -543,6 +546,27 @@ function usgsYanit(url, sayac) {
     dogrula('B3_katalog_karsilastirmasi_dogrulama', b3k.tablo && b3k.uyari && b3k.griTablo && /Katalog doğrulanmamış/.test(b3k.metin) && /M 2,0 değerinde kesilmiş/.test(b3k.metin) && /Kaynak: EMSC \(canlı sorgu\)/.test(b3k.metin)
       && b3d.tablo && !b3d.uyari && !b3d.griTablo && /Kaynak: EMSC \(canlı sorgu\)/.test(b3d.metin),
       { b3k: { ...b3k, metin: b3k.metin.slice(0, 260) }, b3d: { ...b3d, metin: b3d.metin.slice(0, 160) } });
+  }
+
+  // B4 — E4: bölge karşılaştırması
+  if (!ESKI) {
+    await p.evaluate(() => { CMP.length = 0; if (!showTimeMag) toggleTimeMag(); });
+    const ekle = (ad, secimUsgs) => p.evaluate(([ad, su]) => { renderTimeMag([...events, ...liveEv()]); document.getElementById('cmpName').value = ad;
+      if (su) regionSource = 'usgs'; cmpAdd(); regionSource = 'emsc'; }, [ad, secimUsgs]);
+    emscMod = null; emscGovde = emscText(kesik); await hazirla('emsc', { limit: 2000 }); await p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'emsc'));
+    await ekle('KesikBolge', true);
+    emscGovde = emscText(dogal); await hazirla('emsc', { limit: 2000 }); await p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'emsc'));
+    await ekle('DogalBolge', false);
+    const b4 = await p.evaluate(() => { cmpRender(); const t = document.getElementById('cmpTable'); const rows = [...t.querySelectorAll('tr')];
+      const satir = ad => (rows.find(r => (r.cells[0] || {}).textContent === ad) || { cells: [] });
+      const durumHucre = satir('Katalog durumu').cells, katHucre = satir('Katalog').cells;
+      const sutunGri = i => rows.slice(1).filter(r => r.cells[i] && r.cells[i].classList.contains('b1-gri')).length;
+      return { n: CMP.length, kat: [...katHucre].slice(1).map(c => c.textContent), durum: [...durumHucre].slice(1).map(c => c.textContent),
+        gri1: sutunGri(1), gri2: sutunGri(2), msg: document.getElementById('cmpMsg').textContent, b1: CMP.map(r => r.b1 && r.b1.dogrulanmis) }; });
+    await p.evaluate(() => { CMP.length = 0; cmpRender(); if (showTimeMag) toggleTimeMag(); });
+    dogrula('B4_bolge_karsilastirmasi_dogrulama', b4.n === 2 && b4.kat[0] === 'EMSC (canlı sorgu)' && b4.kat[1] === 'EMSC (canlı sorgu)'
+      && /⚠ doğrulanmamış \(kesik\)/.test(b4.durum[0]) && /doğrulandı/.test(b4.durum[1]) && b4.gri1 > 3 && b4.gri2 === 0
+      && /1 bölge doğrulanmamış katalogla eklendi \(KesikBolge\)/.test(b4.msg), b4);
   }
 
   dogrula('E_sayfa_hatasi_yok', errs.length === 0, errs);
