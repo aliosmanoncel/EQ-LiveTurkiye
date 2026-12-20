@@ -50,6 +50,7 @@
 //      QC-4 satırı ("USGS kaynak ağ", "deprem dışı") YOK, kaynak etiketi "EMSC (canlı sorgu)", eski-sonuç işareti var.
 //  K16 (C10, Ö1) yarış: yavaş USGS sorgusu A başlar, hızlı EMSC sorgusu B başarılı olur, sonra A 503 verir → ekrandaki B
 //      sonucu "eski" diye işaretlenmez; durum satırı A'nın geride kaldığını söyler.
+//  K16b (C14) K16'nın üretim yolu: iki sorgu da fetchRegionEvents ile (A yavaş USGS 503, B EMSC başarılı) → aynı beklenti.
 //  K17 (C10, Ö2) USGS tek sorgu 200 + HTML gövde (<i id="enj">) → hata mesajı bilgi kutusuna ve durum satırına kaçışlı
 //      yazılır; sayfada id="enj" öğesi oluşmaz.
 //  K18 (C11, Ö3) EMSC tek sorgu: başarılı (N > 0) → ardından HTTP 503: açık hata ("EMSC HTTP 503"), önceki sonuç korunur
@@ -93,10 +94,11 @@ const yogunVeri = () => { NUS = 21000; usTimes = Array.from({ length: NUS }, (_,
 const normalVeri = () => { NUS = NUS0; usTimes = usTimes0; };
 const usMags = grMags(NUS, 2.5, 1.0, 7);
 const usNet = i => (i % 10 === 0 ? 'ak' : 'us'), usType = i => (i % 97 === 0 ? 'quarry blast' : 'earthquake');
-let sayimOran = 0.6, sifirAralik = null, usgsBozuk = false, dialogRed = false;   // C3: K6–K9
+let sayimOran = 0.6, sifirAralik = null;   // K5 için: doğru sayım + bir alt aralıkta hatalı 0
+let usgsBozuk = false, dialogRed = false;   // C3: K6–K9
 let emscMod = null;   // C7/C11
-let usgsGecikmeMs = 0, usgsOzelGovde = null;
-let afadBozuk = false, scedcBozuk = false, afadVeri = null;   // C12: K15b (statik kaynak hata yolları)   // C10: K16 (yavaş sorgu yarışı), K17 (HTML içeren hata gövdesi)   // K5 için: doğru sayım + bir alt aralıkta hatalı 0
+let usgsGecikmeMs = 0, usgsOzelGovde = null;   // C10: K16 (yavaş sorgu yarışı), K17 (HTML içeren hata gövdesi)
+let afadBozuk = false, scedcBozuk = false, afadVeri = null;   // C12: K15b (statik kaynak hata yolları)
 function usgsYanit(url, sayac) {
   const u = new URL(url), q = u.searchParams;
   const t0 = Date.parse(q.get('starttime') + (/Z$/.test(q.get('starttime')) ? '' : 'Z')), t1 = Date.parse(q.get('endtime') + (/Z$/.test(q.get('endtime')) ? '' : 'Z'));
@@ -245,11 +247,16 @@ function usgsYanit(url, sayac) {
   dogrula('K5_eksik_indirme_sessiz_kabul_yok', ESKI ? k5Eski : k5Yeni, { eksik: k5.eksik, hata: k5.hata, durum: (k5.durum || '').slice(0, 260), info: (k5.info || '').slice(-200), log: (k5.log || '').slice(0, 300) });
 
   // K6–K9 — C3: hata / iptal sonrası eski sonuç işareti
-  const durumOku = () => p.evaluate(() => ({ N: regionEvents.length, durum: document.getElementById('statusTxt').textContent,
-    durumHata: !!document.querySelector('#statusTxt .err'), info: document.getElementById('regionInfo').textContent,
+  // C14 (v4 incelemesi #5): durum satırını arka plandaki katalog yükleyicisi sonradan ezebiliyor (K6 ara sıra kalıyordu).
+  // Bu yüzden durum metni ve kırmızı bayrak, sorgudan hemen önce sıfırlanan durum günlüğünden (window.__durumlar) okunur:
+  // sorgunun kendi yazdığı SON bölge mesajı. Denetimin gücü aynı (aynı metin ve aynı kırmızı bayrak), yalnız zamanlamadan
+  // bağımsız. Bölge mesajı yoksa (başarılı sorgu) ekrandaki durum satırı okunur.
+  const durumOku = () => p.evaluate(() => { const bm = (window.__durumlar || []).filter(d => /^(Bölge sorgusu|Daha önce başlatılan)/.test(d.m)); const son = bm[bm.length - 1];
+    return { N: regionEvents.length, durum: son ? son.m.replace(/<[^>]+>/g, '') : document.getElementById('statusTxt').textContent,
+    durumHata: son ? son.hata : !!document.querySelector('#statusTxt .err'), bolgeMesajSayisi: bm.length, info: document.getElementById('regionInfo').textContent,
     uyari: !!document.querySelector('#regionInfo .region-eski-uyari'), griMcb: !!document.querySelector('#regionInfo .region-eski-mcb'),
-    griMcbMetin: (document.querySelector('#regionInfo .region-eski-mcb') || {}).textContent || '' }));
-  const canli = () => p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'usgs').then(() => 1, e => String(e)));
+    griMcbMetin: (document.querySelector('#regionInfo .region-eski-mcb') || {}).textContent || '' }; });
+  const canli = () => p.evaluate(() => { window.__durumlar = []; return fetchRegionEventsLive(regionRect.getBounds(), 'usgs').then(() => 1, e => String(e)); });
   if (!ESKI) {
     sayimOran = 1;   // toplam 25.000 > 20.000 → parçalı sorgu onay penceresi açılır (iptal yolu için)
     await hazirla('usgs', { limit: 20000, parcali: true }); await canli();          // önceki başarılı sonuç (25.000 olay)
@@ -384,6 +391,23 @@ function usgsYanit(url, sayac) {
       durum: document.getElementById('statusTxt').textContent }));
     dogrula('K16_geride_kalan_sorgu_hatasi_yeni_sonucu_isaretlemez', k16b > 0 && k16.N === k16b && !k16.eski && !k16.uyari && /Daha önce başlatılan bir bölge sorgusu \(USGS\) başarısız oldu/.test(k16.durum),
       { Nb: k16b, N: k16.N, eski: k16.eski, uyari: k16.uyari, durum: k16.durum.slice(0, 220) });
+  }
+  // K16b — C14: K16'nın üretim yolu (fetchRegionEvents)
+  if (!ESKI) {
+    await hazirla('usgs', { limit: 2000 });
+    usgsBozuk = true; usgsGecikmeMs = 2500;
+    await p.evaluate(() => { window.__durumlar = []; regionSource = 'usgs'; window.__A = fetchRegionEvents(regionRect.getBounds()); });
+    await p.waitForTimeout(200);
+    usgsGecikmeMs = 0; emscGovde = emscText(dogal);
+    await p.evaluate(() => { regionSource = 'emsc'; return fetchRegionEvents(regionRect.getBounds()); });
+    const n16b = await p.evaluate(() => regionEvents.length);
+    await p.evaluate(() => window.__A.then(() => 1, () => 0));
+    usgsBozuk = false;
+    const k16b = await p.evaluate(() => ({ N: regionEvents.length, eski: !!regionSonucEski, uyari: !!document.querySelector('#regionInfo .region-eski-uyari'),
+      mesajlar: window.__durumlar.map(d => d.m) }));
+    dogrula('K16b_uretim_yolu_geride_kalan_sorgu_hatasi', n16b > 0 && k16b.N === n16b && !k16b.eski && !k16b.uyari
+      && k16b.mesajlar.some(m => /^Daha önce başlatılan bir bölge sorgusu \(USGS\) başarısız oldu/.test(m)) && !k16b.mesajlar.some(m => /^Bölge sorgusu hatası/.test(m)),
+      { N: [n16b, k16b.N], eski: k16b.eski, uyari: k16b.uyari, mesajlar: k16b.mesajlar.slice(-3).map(m => m.slice(0, 120)) });
   }
   // K17 — C10 (Ö2): hata metni kaçışlanır
   if (!ESKI) {

@@ -10169,12 +10169,12 @@ let regionSonucEski = null;
 // { saglayici: 'emsc'|'usgs', canli: true, neden: 'limit'|'parca-siniri'|'emsc-eksik'|null, magMin }. Yeni sorgu
 // başlarken regionChunkInfo silindiği için neden oradan okunamaz; bolgeKatalogNedeni() bu kayda bakar.
 let regionVeriDurumu = null;
-let regionChunkInfoOnceki = null;
+let regionChunkInfoOnceki = null;   // C7: başarısız/iptal sorguda önceki parça günlüğü (ve "Yeniden dene") geri gelir
 // C10 (PR #122 v3 incelemesi Ö1): her bölge sorgusu bir sıra numarası alır; yalnız EN SON başlatılan sorgunun hatası/iptali
 // ekrandaki sonucu "eski" diye işaretleyebilir (geride kalmış yavaş bir sorgunun hatası yeni sonucu etkilemez).
 let regionSorguNo = 0;
 // C10 (Ö2): hata mesajı gibi dış kaynaklı metin HTML'e kaçışlanarak yazılır
-const htmlKacis = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));   // C7: başarısız/iptal sorguda önceki parça günlüğü (ve "Yeniden dene") geri gelir
+const htmlKacis = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let regionSonCanli = null;   // { saglayici, pencereRef } — son başarılı canlı sorgunun kaynağı (pencere nesnesiyle eşlenir)
 let regionIsPolygon = false; // true ise regionRect aslında bir L.Polygon — fetchRegionEvents ek point-in-polygon filtresi uygular
 let regionPolyCounts = null;   // son poligon sorgusu: { bbox, ic, dis } (bbox içindeki olaylar → poligon içi / dışlanan)
