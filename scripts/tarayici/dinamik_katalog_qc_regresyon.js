@@ -65,7 +65,7 @@
 //  B1 (E1) bolgeKatalogDurumu(): doğal → tam/doğrulanmış; kesik EMSC → 'kesik', kaynak EMSC; bölünemeyen USGS parçası →
 //      'eksik'/'parca-siniri'; elle Mc kesmenin üstünde → bilgi düzeyi (uyarı yok); başarısız sorgudan sonra → eski.
 //  B2 (E2) Zaman–Büyüklük paneli: kesik katalogda kırmızı bant (neden + kaynak), TÜM .tmStats kutuları (Time-Mag, b(t),
-//      G–R + P30/Poisson, p/b dizileri) gri "doğrulanmamış"; declustering (GK74) açıkken de; doğal katalogda bant yok, gri
+//      G–R + P30/Poisson, Benioff) gri "doğrulanmamış"; declustering (GK74) açıkken de; doğal katalogda bant yok, gri
 //      yok; elle Mc kesmenin üstünde → ℹ bilgi bandı, gri yok; başarısız sorgudan sonra bant "önceki sorguya ait".
 //  B3 (E3) Katalog karşılaştırması (ham/bağımsız/bağımlı, GK74): kesik katalogda tablonun üstünde "Katalog doğrulanmamış"
 //      satırı (neden + kaynak), tablo gri; doğal katalogda uyarı yok, tablo gri değil, kaynak satırı var.
