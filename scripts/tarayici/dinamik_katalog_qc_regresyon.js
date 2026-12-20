@@ -72,6 +72,9 @@
 //  B4 (E4) Bölge karşılaştırması: kesik EMSC kataloğuyla eklenen bölge (eklerken kaynak seçimi USGS'ye çevrilmiş) →
 //      "Katalog" EMSC (verinin kaynağı), "Katalog durumu" ⚠ doğrulanmamış (kesik), sütunu gri, uyarı notu; doğal katalogla
 //      eklenen bölge → "doğrulandı", gri değil.
+//  B5 (E5) CSV: bölge ve G–R dışa aktarımlarının başlığında "# Katalog kaynağı" ve "# Katalog doğrulama durumu"
+//      (kesik → DOĞRULANMAMIŞ, doğal → doğrulandı); veri satırları ve sütun başlığı değişmez (satır sayısı = N);
+//      bölge karşılaştırması CSV'sinde katalog_durumu ve katalog_durumu_aciklama sütunları.
 //  E   Sayfa hatası yok.
 // Ortam: LB (leaflet paketleri), PORT (yerel sunucu), BEKLENEN=yeni|eski (eski: main davranışını belgelemek için,
 //        çıkış kodu her zaman 0, sonuçlar yazdırılır).
@@ -567,6 +570,32 @@ function usgsYanit(url, sayac) {
     dogrula('B4_bolge_karsilastirmasi_dogrulama', b4.n === 2 && b4.kat[0] === 'EMSC (canlı sorgu)' && b4.kat[1] === 'EMSC (canlı sorgu)'
       && /⚠ doğrulanmamış \(kesik\)/.test(b4.durum[0]) && /doğrulandı/.test(b4.durum[1]) && b4.gri1 > 3 && b4.gri2 === 0
       && /1 bölge doğrulanmamış katalogla eklendi \(KesikBolge\)/.test(b4.msg), b4);
+  }
+
+  // B5 — E5: CSV
+  if (!ESKI) {
+    await p.evaluate(() => { window.__csv = []; const o = URL.createObjectURL; window.__urlAsil = o;
+      URL.createObjectURL = b => { if (b instanceof Blob) window.__csv.push(b.text()); return o.call(URL, b); };
+      HTMLAnchorElement.prototype.__click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () {}; });
+    const al = async fn => p.evaluate(async f => { window.__csv = []; window[f](); return Promise.all(window.__csv); }, fn);
+    await p.evaluate(() => { CMP.length = 0; if (!showTimeMag) toggleTimeMag(); });
+    emscMod = null; emscGovde = emscText(kesik); await hazirla('emsc', { limit: 2000 }); await p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'emsc'));
+    await p.evaluate(() => { renderTimeMag([...events, ...liveEv()]); document.getElementById('cmpName').value = 'K'; cmpAdd(); });
+    const Nk = await p.evaluate(() => regionEvents.length);
+    const [rk] = await al('exportRegionCSV'), [gk] = await al('exportGrCSV');
+    emscGovde = emscText(dogal); await hazirla('emsc', { limit: 2000 }); await p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'emsc'));
+    await p.evaluate(() => { renderTimeMag([...events, ...liveEv()]); document.getElementById('cmpName').value = 'D'; cmpAdd(); });
+    const Nd = await p.evaluate(() => regionEvents.length);
+    const [rd] = await al('exportRegionCSV'), [ck] = await al('cmpExportCSV');
+    await p.evaluate(() => { URL.createObjectURL = window.__urlAsil; HTMLAnchorElement.prototype.click = HTMLAnchorElement.prototype.__click; CMP.length = 0; cmpRender(); if (showTimeMag) toggleTimeMag(); });
+    const veri = t => t.split('\n').filter(l => l && !l.startsWith('#'));
+    const ckS = ck.replace(/^\ufeff/, '').split('\n'), ckH = ckS[0].split(',');
+    const okR = /\n# Katalog kaynağı: EMSC \(canlı sorgu\)\n/.test(rk) && /# Katalog doğrulama durumu: DOĞRULANMAMIŞ — Katalog M 2,0 değerinde kesilmiş/.test(rk)
+      && veri(rk).length === Nk + 1 && /^time_utc,lat,lon,depth_km,mag,mtype,mw,place/.test(veri(rk)[0])
+      && /# Katalog doğrulama durumu: doğrulandı/.test(rd) && veri(rd).length === Nd + 1;
+    const okG = /# Katalog kaynağı: EMSC \(canlı sorgu\)/.test(gk) && /# Katalog doğrulama durumu: DOĞRULANMAMIŞ/.test(gk) && /^magnitude,n_bin,n_cumulative/m.test(gk);
+    const okC = ckH.slice(-2).join(',') === 'katalog_durumu,katalog_durumu_aciklama' && /"dogrulanmamis_kesik","Katalog M 2,0 değerinde kesilmiş/.test(ckS[1]) && /"dogrulandi",""$/.test(ckS[2]);
+    dogrula('B5_csv_dogrulama_ve_kaynak', okR && okG && okC, { okR, okG, okC, rkBas: rk.split('\n').filter(l => /Katalog/.test(l)), gkBas: gk.split('\n').filter(l => /Katalog/.test(l)), ckH: ckH.slice(-3), ck1: (ckS[1] || '').slice(-140), ck2: (ckS[2] || '').slice(-60), Nk, Nd, vk: veri(rk).length, vd: veri(rd).length });
   }
 
   dogrula('E_sayfa_hatasi_yok', errs.length === 0, errs);
