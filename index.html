@@ -16251,7 +16251,9 @@ const P30D = (() => {
   async function model(lat, lon, R, yuvarla, simdiS = Date.now() / 1000) {
     const P = G('eqP30'), K = G('eqP30Kuresel'), R5 = G('eqP30R500');
     const c = yuvarla ? [yuvarla1(lat), yuvarla1(lon)] : [lat, lon];
-    const tr = await turkiyeMi(c[0], c[1]);
+    // Ülke (Türkiye karası) kararı KESİN noktayla verilir: yuvarlanmış merkez kıyıda denize düşebilir (ör. 41,0° K 29,0° D).
+    // Çıktıya yalnız evet/hayır girer; kesin koordinat yazılmaz.
+    const tr = await turkiyeMi(lat, lon);
     let r, mags, olcek, mbBaskin, tam, kaynak, mcKaynak, sorguS = simdiS, zamanEt = 'sorgu';
     if (R === 100) {
       const v = await P.yukle(), j = v.j;
