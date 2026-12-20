@@ -7895,6 +7895,36 @@ function renderGutenbergRichterCS(cs) {
 
 let lastCs = null;
 
+// #163 E2: Zaman–Büyüklük panelinin (Time-Mag, b(t), Gutenberg–Richter + P30/Poisson, duyarlılık tablosu, p/b dizileri;
+// declustering/GK74 açıkken de) ÜSTÜNDE doğrulama bandı. Girdi bölge kataloğuysa ve katalog doğrulanmamışsa: kırmızı bant
+// (neden + kaynak) ve paneldeki TÜM istatistik kutuları (.tmStats) gri + "doğrulanmamış". Hesap değişmez, değer gizlenmez.
+// Katalog kesik ama elle Mc kesmenin üstündeyse bilgi bandı (ℹ), gri yok. Bölge yoksa ya da katalog doğrulanmışsa bant gizli.
+function tmB1Bant(usingRegion) {
+  const panel = document.getElementById('tmPanel'); if (!panel) return null;
+  if (!document.getElementById('b1GriStil')) { const st = document.createElement('style'); st.id = 'b1GriStil';
+    st.textContent = '.b1-gri{filter:grayscale(1);opacity:.6}.b1-gri::before{content:"doğrulanmamış · ";color:#f87171;font-weight:600;filter:none}';
+    document.head.appendChild(st); }
+  let bant = document.getElementById('tmB1Bant');
+  if (!bant) { bant = document.createElement('div'); bant.id = 'tmB1Bant'; bant.style.cssText = 'display:none;margin:0 0 6px;padding:5px 8px;border-radius:4px;font-size:.78rem;line-height:1.35';
+    const cols = panel.querySelector('.tmCols'); panel.insertBefore(bant, cols || panel.firstChild); }
+  const kutular = panel.querySelectorAll('.tmStats');
+  const d = usingRegion ? bolgeKatalogDurumu(regionEvents) : null;
+  const gri = !!(d && d.uyariGerekir);
+  kutular.forEach(k => k.classList.toggle('b1-gri', gri));
+  panel.dataset.b1Durum = d ? (gri ? 'dogrulanmamis' : d.durum === 'kesik' ? 'bilgi' : 'dogrulanmis') : 'bolge-yok';
+  if (!d || (!gri && d.durum === 'tam')) { bant.style.display = 'none'; bant.innerHTML = ''; return d; }
+  const k = `Kaynak: ${htmlKacis(d.kaynakEtiketi)}.`;
+  if (gri) {
+    bant.style.background = 'rgba(248,113,113,.12)'; bant.style.border = '1px solid #f87171'; bant.style.color = '#fca5a5';
+    bant.innerHTML = `<b>⚠ Katalog doğrulanmamış.</b> ${htmlKacis(bolgeKatalogDurumMetni(d))} ${k} ` +
+      `Bu paneldeki Mc, b, a, P30 ve Poisson değerleri (b(t), declustering ve Gutenberg–Richter dahil) doğrulanmış sonuç değildir; hesap değiştirilmedi, değerler gri gösterilir.`;
+  } else {
+    bant.style.background = 'rgba(148,163,184,.10)'; bant.style.border = '1px solid #64748b'; bant.style.color = '#cbd5e1';
+    bant.innerHTML = `ℹ ${htmlKacis(bolgeKatalogDurumMetni(d))} ${k}`;
+  }
+  bant.style.display = 'block';
+  return d;
+}
 function renderTimeMag(evList) {
   if (!tmAnyOpen()) return;   // Time-Mag (ince) ve (artçı) pencereleri de aynı veri hazırlığını kullanır
   const svg    = document.getElementById('tmSvg');
@@ -7988,6 +8018,7 @@ function renderTimeMag(evList) {
     svg.innerHTML = '';
     metaEl.textContent = (usingRegion || usingHistorical) ? `${srcName} · ${winLabel} · N=0` : `${srcName} · ${winLabel} · M≥${minMag} · N=0`;
     statsEl.textContent = usingRegion ? 'Seçili bölgede veri yok' : usingHistorical ? 'Seçili aralıkta veri yok' : 'Seçili pencerede veri yok';
+    tmB1Bant(usingRegion);   // #163 E2
     return;
   }
 
@@ -8120,6 +8151,7 @@ function renderTimeMag(evList) {
   if (csB) renderGutenbergRichterCS(csB); else renderGutenbergRichter(evB, Mc);
   try { renderBenioff(evList, Mc, cs); } catch (e) { console.warn('[benioff]', e); }
   try { renderDepthTime(); } catch (e) { console.warn('[derinlik-zaman]', e); }   // 2026-11-29: yalnız görsel, varsayılan kapalı
+  tmB1Bant(usingRegion);   // #163 E2: doğrulama bandı tüm alt paneller çizildikten SONRA
 }
 
 // ══════════════════════════════════════════
@@ -11775,6 +11807,7 @@ function regionSorguBasarisiz(tur, mesaj, providerLabel, sorguNo) {   // tur: 'h
   setStatus(`Bölge sorgusu ${tur} (${htmlKacis(providerLabel)})${mesaj ? `: ${htmlKacis(mesaj)}` : ''}` +   // C10 (Ö2): kaçışlı
     (onceki ? ` — ekrandaki sayılar ve Mc/b önceki sorguya ait (${onceki.saglayici ? onceki.saglayici + ', ' : ''}${d(onceki.t0)} → ${d(onceki.t1)}); güncel değil.` : ''), true);
   if (onceki) renderRegionInfo();
+  if (onceki && typeof tmAnyOpen === 'function' && tmAnyOpen()) tmB1Bant(!!regionRect);   // #163 E2: G–R paneli de "eski" olur
 }
 async function fetchRegionEventsLive(bounds, provider, sorguNo) {
   if (sorguNo == null) sorguNo = ++regionSorguNo;   // C10: doğrudan çağrıda da sıra numarası alınır

@@ -64,6 +64,9 @@
 //  #163 (B1 tam çözümü) — doğrulama durumu ve kaynak bilgisi çıktılarda:
 //  B1 (E1) bolgeKatalogDurumu(): doğal → tam/doğrulanmış; kesik EMSC → 'kesik', kaynak EMSC; bölünemeyen USGS parçası →
 //      'eksik'/'parca-siniri'; elle Mc kesmenin üstünde → bilgi düzeyi (uyarı yok); başarısız sorgudan sonra → eski.
+//  B2 (E2) Zaman–Büyüklük paneli: kesik katalogda kırmızı bant (neden + kaynak), TÜM .tmStats kutuları (Time-Mag, b(t),
+//      G–R + P30/Poisson, p/b dizileri) gri "doğrulanmamış"; declustering (GK74) açıkken de; doğal katalogda bant yok, gri
+//      yok; elle Mc kesmenin üstünde → ℹ bilgi bandı, gri yok; başarısız sorgudan sonra bant "önceki sorguya ait".
 //  E   Sayfa hatası yok.
 // Ortam: LB (leaflet paketleri), PORT (yerel sunucu), BEKLENEN=yeni|eski (eski: main davranışını belgelemek için,
 //        çıkış kodu her zaman 0, sonuçlar yazdırılır).
@@ -506,6 +509,24 @@ function usgsYanit(url, sayac) {
       && b1eksik.durum === 'eksik' && b1eksik.neden === 'parca-siniri' && b1eksik.uyariGerekir && b1eksik.kaynakAnahtari === 'usgs'
       && b1eski.eski && !b1eski.dogrulanmis && b1eski.uyariGerekir && b1eski.kaynakAnahtari === 'emsc',
       { b1dogal, b1kesik, b1elle, b1eksik, b1eski });
+    // B2 — E2: Zaman–Büyüklük paneli
+    await p.evaluate(() => { if (!showTimeMag) toggleTimeMag(); });
+    const tmCiz = () => p.evaluate(() => renderTimeMag([...events, ...liveEv()]));
+    await emscCalistir(kesik); await tmCiz(); const b2kesik = await panel();
+    await p.evaluate(async () => { if (!regionDeclusterOn) await toggleRegionDecluster(); renderTimeMag([...events, ...liveEv()]); });
+    const b2dek = await panel(); await p.evaluate(async () => { if (regionDeclusterOn) await toggleRegionDecluster(); });
+    await emscCalistir(dogal); await tmCiz(); const b2dogal = await panel();
+    await emscCalistir(kesik, { mcOverride: '2.5' }); await tmCiz(); const b2elle = await panel();
+    await emscCalistir(dogal); await tmCiz(); usgsBozuk = true;
+    await p.evaluate(() => { regionSource = 'usgs'; return fetchRegionEventsLive(regionRect.getBounds(), 'usgs').then(() => 1, () => 0); });
+    usgsBozuk = false; const b2eski = await panel(); await p.evaluate(() => { regionSource = 'emsc'; if (showTimeMag) toggleTimeMag(); });
+    const tumGri = o => o.kutu >= 4 && o.gri === o.kutu && ['tmStats', 'tmStatsB', 'tmStatsGR'].every(id => o.griId.includes(id));
+    dogrula('B2_GR_paneli_dogrulama_bandi', tumGri(b2kesik) && /Katalog doğrulanmamış/.test(b2kesik.bant) && /M 2,0 değerinde kesilmiş/.test(b2kesik.bant) && /Kaynak: EMSC \(canlı sorgu\)/.test(b2kesik.bant)
+      && /b\(t\), declustering ve Gutenberg–Richter/.test(b2kesik.bant) && tumGri(b2dek) && /Katalog doğrulanmamış/.test(b2dek.bant)
+      && !b2dogal.bant && b2dogal.gri === 0 && b2dogal.durum === 'dogrulanmis'
+      && /^ℹ/.test(b2elle.bant) && b2elle.gri === 0 && b2elle.durum === 'bilgi'
+      && tumGri(b2eski) && /önceki sorguya ait/.test(b2eski.bant),
+      { b2kesik, b2dek: { bant: b2dek.bant.slice(0, 60), gri: b2dek.gri, kutu: b2dek.kutu }, b2dogal, b2elle: { bant: b2elle.bant.slice(0, 80), gri: b2elle.gri }, b2eski: { bant: b2eski.bant.slice(0, 120), gri: b2eski.gri, kutu: b2eski.kutu } });
   }
 
   dogrula('E_sayfa_hatasi_yok', errs.length === 0, errs);
