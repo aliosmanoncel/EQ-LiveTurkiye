@@ -11688,6 +11688,45 @@ function bolgeKatalogNedeni() {
   return 'parca-siniri';
 }
 if (typeof window !== 'undefined') window.eqBolgeKatalogNedeni = bolgeKatalogNedeni;
+// ── #163 E1 (B1 tam çözümü): bölge kataloğunun DOĞRULAMA DURUMU ve KAYNAĞI, tek yerden ──────────────────────────
+// Salt okur; hiçbir durumu ve hesabı değiştirmez. G–R/Poisson paneli, katalog ve bölge karşılaştırması, CSV ve poster
+// bu fonksiyonu okur; uyarı metinleri Bölge Analizi satırıyla (computeRegionStatsLine) aynı kaynaklardan gelir:
+//   QC-1 → bolgeKatalogNedeni() (regionCapped) · QC-2 → dkKesmeTespit(evs) · C3 → regionSonucEski · kaynak → regionVeriKaynagi().
+// durum: 'tam' | 'eksik' (QC-1) | 'kesik' (QC-2) ; eski: son sorgu başarısız/iptal, ekrandaki sonuç önceki sorguya ait.
+// bilgiDuzeyi: katalog kesik AMA elle girilen Mc kesmenin en az bir sınıf üstünde (Bölge Analizi'ndeki ℹ ile aynı kural).
+function bolgeKatalogDurumu(evs) {
+  if (!evs) evs = regionEvents;
+  const kaynakAnahtari = regionVeriKaynagi();
+  const kaynakEtiketi = regionSourceLabel(kaynakAnahtari);
+  const eski = !!(regionSonucEski && regionSonucEski.onceki);
+  const q1 = bolgeKatalogNedeni();
+  let durum = 'tam', neden = null, metin = '', kesme = null, bilgiDuzeyi = false;
+  if (q1) {
+    durum = 'eksik'; neden = q1;
+    metin = q1 === 'parca-siniri' ? 'Katalog eksik: parçalı USGS sorgusunda bir parça 20.000 kayıt sınırına ulaştı ve bölünemedi.'
+      : q1 === 'emsc-eksik' ? 'Katalog eksik: parçalı EMSC sorgusunda bazı parçalar indirilemedi.'
+      : 'Katalog eksik/kesilmiş: tek sorgu limite takıldı.';
+  } else {
+    try { kesme = dkKesmeTespit(evs); } catch (e) { kesme = null; }
+    if (kesme) {
+      durum = 'kesik'; neden = kesme.kullanici ? 'min-m-suzgeci' : 'kaynak-kesmesi'; metin = dkKesmeMetni(kesme);
+      const ov = parseFloat(document.getElementById('regionMcOverride')?.value);
+      bilgiDuzeyi = Number.isFinite(ov) && ov >= kesme.m + 0.1 - 1e-9;
+    }
+  }
+  const dogrulanmis = durum === 'tam' && !eski;
+  return { dogrulanmis, durum, neden, metin, kesme, bilgiDuzeyi, eski, kaynakAnahtari, kaynakEtiketi,
+    uyariGerekir: !dogrulanmis && !(durum === 'kesik' && bilgiDuzeyi && !eski) };
+}
+// Kısa düz metin (CSV başlığı, poster, karşılaştırma tablosu için); HTML içermez.
+function bolgeKatalogDurumMetni(d) {
+  if (!d) return '';
+  const p = [];
+  if (d.durum !== 'tam') p.push(d.metin + (d.bilgiDuzeyi ? ' (elle girilen Mc kesmenin üstünde)' : ''));
+  if (d.eski) p.push('Son sorgu tamamlanamadı; sonuç önceki sorguya ait (güncel değil).');
+  return p.join(' ');
+}
+if (typeof window !== 'undefined') { window.eqBolgeKatalogDurumu = bolgeKatalogDurumu; }
 // C8 (PR #122 v3 incelemesi D2): ekrandaki verinin KENDİ kaynağı ('emsc'|'usgs'|'afad'|'hk_local'|'hk_historical'|
 // 'scedc'|'tarihsel'). Başarılı yüklemede regionVeriDurumu'na yazılır; kaynak seçimi sonradan değişip sorgu başarısız
 // olursa QC satırları o an seçili kaynağın değil, ekrandaki verinin kuralını uygular. Kayıt yoksa eski davranış.

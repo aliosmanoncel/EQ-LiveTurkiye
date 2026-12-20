@@ -61,6 +61,9 @@
 //      (b) USGS yüklü → AFAD dosyası 500 (veri ekranda kalır): eski diye işaretli, "Kaynak: USGS", uyarıda "(USGS, …)";
 //      (c) USGS yüklü → SCEDC manifest 500 (liste boşalır): "Kaynak: SCEDC SCSN", eski-sonuç uyarısı ve eski ad YOK;
 //      (d) regionSourceLabel(undefined | null | '' | 'bilinmeyen') = regionSourceLabel().
+//  #163 (B1 tam çözümü) — doğrulama durumu ve kaynak bilgisi çıktılarda:
+//  B1 (E1) bolgeKatalogDurumu(): doğal → tam/doğrulanmış; kesik EMSC → 'kesik', kaynak EMSC; bölünemeyen USGS parçası →
+//      'eksik'/'parca-siniri'; elle Mc kesmenin üstünde → bilgi düzeyi (uyarı yok); başarısız sorgudan sonra → eski.
 //  E   Sayfa hatası yok.
 // Ortam: LB (leaflet paketleri), PORT (yerel sunucu), BEKLENEN=yeni|eski (eski: main davranışını belgelemek için,
 //        çıkış kodu her zaman 0, sonuçlar yazdırılır).
@@ -479,6 +482,30 @@ function usgsYanit(url, sayac) {
     const cOk = c1.N === 0 && !c1.eski && !c1.uyari && /^SCEDC SCSN/.test(c1.kaynak || '') && !/USGS/.test(c1.info) && c1.hataMesajlari.some(m => /^SCEDC SCSN hatası/.test(m)) && !c1.hataMesajlari.some(m => /önceki sorguya ait/.test(m));
     dogrula('K15b_kaynak_etiketi_ve_uyari_ayni_kayittan', aOk && bOk && cOk && d && eOk,
       { aOk, bOk, cOk, d, eOk, e: { N: [e0.N, e1.N], uyari: e1.uyari, m: e1.hataMesajlari.slice(-1) }, a: { N: [a0.N, a1.N], kaynak: a1.kaynak, m: a1.hataMesajlari.slice(-1) }, b: { N: [b0.N, b1.N], kaynak: b1.kaynak, m: b1.hataMesajlari.slice(-1) }, c: { N: c1.N, eski: c1.eski, kaynak: c1.kaynak, m: c1.hataMesajlari.slice(-1) } });
+  }
+
+  // ── #163 testleri ──
+  if (!ESKI) {
+    const durum = () => p.evaluate(() => typeof bolgeKatalogDurumu === 'function' ? (({ dogrulanmis, durum, neden, bilgiDuzeyi, eski, kaynakAnahtari, kaynakEtiketi, uyariGerekir }) =>
+      ({ dogrulanmis, durum, neden, bilgiDuzeyi, eski, kaynakAnahtari, kaynakEtiketi, uyariGerekir }))(bolgeKatalogDurumu()) : null);
+    const panel = () => p.evaluate(() => { const pn = document.getElementById('tmPanel'), b = document.getElementById('tmB1Bant');
+      const k = [...pn.querySelectorAll('.tmStats')]; return { bant: b && b.style.display !== 'none' ? b.textContent : '', durum: pn.dataset.b1Durum || null,
+        kutu: k.length, gri: k.filter(x => x.classList.contains('b1-gri')).length, griId: k.filter(x => x.classList.contains('b1-gri')).map(x => x.id) }; });
+    const emscCalistir = async (mags, o = {}) => { emscMod = null; emscGovde = emscText(mags); await hazirla('emsc', { limit: 2000, ...o }); await p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'emsc')); };
+    // B1 — E1
+    await emscCalistir(dogal); const b1dogal = await durum();
+    await emscCalistir(kesik); const b1kesik = await durum();
+    await emscCalistir(kesik, { mcOverride: '2.5' }); const b1elle = await durum();
+    yogunVeri(); sayimOran = 0.6; await hazirla('usgs', { limit: 20000, parcali: true });
+    await p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'usgs')); const b1eksik = await durum(); normalVeri();
+    await emscCalistir(dogal); usgsBozuk = true; await p.evaluate(() => { regionSource = 'usgs'; return fetchRegionEventsLive(regionRect.getBounds(), 'usgs').then(() => 1, () => 0); });
+    usgsBozuk = false; const b1eski = await durum(); await p.evaluate(() => { regionSource = 'emsc'; });
+    dogrula('B1_bolgeKatalogDurumu', !!b1dogal && b1dogal.dogrulanmis && b1dogal.durum === 'tam' && !b1dogal.uyariGerekir && b1dogal.kaynakAnahtari === 'emsc'
+      && !b1kesik.dogrulanmis && b1kesik.durum === 'kesik' && b1kesik.neden === 'kaynak-kesmesi' && b1kesik.uyariGerekir && b1kesik.kaynakEtiketi === 'EMSC (canlı sorgu)'
+      && b1elle.durum === 'kesik' && b1elle.bilgiDuzeyi && !b1elle.uyariGerekir
+      && b1eksik.durum === 'eksik' && b1eksik.neden === 'parca-siniri' && b1eksik.uyariGerekir && b1eksik.kaynakAnahtari === 'usgs'
+      && b1eski.eski && !b1eski.dogrulanmis && b1eski.uyariGerekir && b1eski.kaynakAnahtari === 'emsc',
+      { b1dogal, b1kesik, b1elle, b1eksik, b1eski });
   }
 
   dogrula('E_sayfa_hatasi_yok', errs.length === 0, errs);
