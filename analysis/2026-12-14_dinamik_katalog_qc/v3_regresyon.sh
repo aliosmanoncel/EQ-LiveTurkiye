@@ -1,4 +1,8 @@
 #!/bin/bash
+# NOT (PR #122 v3 incelemesi Ö6): Bu dosya 2026-12-20 koşusunun KAYDIDIR, taşınabilir bir betik değildir.
+# Sabit yollar (/home/claude/eq-liveturkiye, /tmp/wt_main, /tmp/kok2, /tmp/lb) ve geniş "pkill -f http.server PORT"
+# desenleri içerir; başka bir ortamda doğrudan çalışmaz. Aynı düzeni kurmak için: ref/ = main'in çalışma kopyası,
+# D/ F/ H/ = PR'ın index.html kopyası, diğer dosyalar depoya bağ (bkz. betiklerin başlık yorumları).
 # PR #122 v3 tam regresyon: ref = main index (1102799 = güncel main'in index.html'i), aday = ffe5516 (/home/claude/eq-liveturkiye)
 R=/home/claude/eq-liveturkiye; M=/tmp/wt_main; NP=/opt/npm-tools/node_modules; O=/tmp/inceleme/v3; K=/tmp/kok2
 export NODE_PATH=$NP LB=/tmp/lb

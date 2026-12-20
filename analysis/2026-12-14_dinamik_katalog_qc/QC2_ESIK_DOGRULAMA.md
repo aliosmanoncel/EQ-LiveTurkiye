@@ -65,3 +65,7 @@ Gerekçe:
 histogramlarından ve simülasyon ızgarasını tohum 2026 ile yeniden üretir, `qc2v2_*.csv` dosyalarıyla karşılaştırır
 (fark 0). Gerçek katalog kısmı yalnız standart kütüphaneyle çalışır; tekrarlanabilirlik histogram düzeyindedir, ham
 olay listeleri repoda yoktur. Çalıştırma ve bağımlılıklar: `scripts/qc2/README.md`.
+
+**Sınır (v3 incelemesi Ö5).** Eşikler (r = 0,10; s = 0,05) aynı 238 gerçek pencere ve simülasyon ızgarası üzerinde seçildi;
+ayrı tutulmuş bir doğrulama seti yoktur. Küçük örneklemlerde (N = 50–100) simülasyondaki en kötü vakada yanlış alarm
+%10'a çıkar. Arayüzdeki "belirlenemez" metni küçük N için ayrıca çekince belirtmez; bu, Mc(t) çalışmasına bırakıldı.
