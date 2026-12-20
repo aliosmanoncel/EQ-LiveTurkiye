@@ -28,6 +28,8 @@
 //  U19 U13 + eksik parçanın yeniden indirmesi HTTP 503      → açık HATA (yeniden indirme)
 //  U20 son sayım HTTP 503                                   → açık HATA (son sayım)
 //  Tüm senaryolarda: dönen olay listesi zamana göre artan sırada mı (C2 sonrası sıralama korunur).
+//  C9 (v3 inceleme D3), tüm başarılı senaryolarda: parça günlüğü (info.plan) indirilen her yaprak parçanın "indirilen"
+//  sayısını taşır; yeniden bölünen parça işaretlidir; anyCapped ise günlükte 🔴 (capped) parça vardır.
 // Ortam: LB, PORT; BEKLENEN=eski → çıkış kodu her zaman 0 (önceki sürümü belgelemek için).
 const { chromium } = require('playwright');
 const LB = process.env.LB, PORT = process.env.PORT || '8781', ESKI = process.env.BEKLENEN === 'eski';
@@ -109,19 +111,22 @@ function senaryolar() {
     await p.goto(`http://localhost:${PORT}/index.html`, { waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => typeof fetchUsgsChunked === 'function' && typeof map !== 'undefined' && map._loaded, null, { timeout: 60000 });
     const o = await p.evaluate(([a, z]) => fetchUsgsChunked(L.latLngBounds([40, 28], [41, 30]), new Date(a), new Date(z), { magMin: 0 })
-      .then(r => r ? ({ ids: r.events.map(e => e.eid), sirali: r.events.every((e, i, A) => i === 0 || +A[i - 1].time <= +e.time), kurtarilan: r.info.kurtarma ? r.info.kurtarma.kurtarilan : 0, anyCapped: !!r.info.anyCapped, eksik: !!r.info.eksik, nMerged: r.info.nMerged, nUnique: r.info.nUnique, totalEnd: r.info.totalEnd ?? null, nResplit: r.info.nResplit ?? 0 }) : ({ iptal: true }))
+      .then(r => r ? ({ ids: r.events.map(e => e.eid),
+          planTam: r.info.plan.filter(p => p.count > 0 && !p.resplit).every(p => typeof p.raw === 'number'),
+          planCapped: r.info.plan.some(p => p.capped), nResplitPlan: r.info.plan.filter(p => p.resplit).length, nResplit: r.info.nResplit, sirali: r.events.every((e, i, A) => i === 0 || +A[i - 1].time <= +e.time), kurtarilan: r.info.kurtarma ? r.info.kurtarma.kurtarilan : 0, anyCapped: !!r.info.anyCapped, eksik: !!r.info.eksik, nMerged: r.info.nMerged, nUnique: r.info.nUnique, totalEnd: r.info.totalEnd ?? null, nResplit: r.info.nResplit ?? 0 }) : ({ iptal: true }))
       .catch(e => ({ hata: String(e.message || e).slice(0, 160) })), [s.t0, s.t1]);
     const beklenen = new Set(); for (const e of ev) if (e.t >= Math.floor(s.t0 / 1000) * 1000 && e.t <= Math.floor(s.t1 / 1000) * 1000) beklenen.add(e.id);
     let kayip = null, yabanci = null, cift = null, bayrak = null;
     if (o.ids) { const al = new Set(o.ids); kayip = [...beklenen].filter(x => !al.has(x)).length; yabanci = [...al].filter(x => !beklenen.has(x)).length; cift = o.ids.length - al.size; bayrak = o.anyCapped || o.eksik; }
     const sessizEksik = o.ids && kayip > 0 && !bayrak;            // en kötü durum: eksik ve işaretsiz
+    const planOk = !o.ids || (o.planTam && o.nResplitPlan === o.nResplit && (!o.anyCapped || o.planCapped));   // C9
     const gecti = s.hataBeklenir ? (!!o.hata && (!s.hataDesen || s.hataDesen.test(o.hata)))
-                : s.kurtarilanBeklenir != null ? (o.ids && kayip === 0 && yabanci === 0 && cift === 0 && !bayrak && o.sirali && o.kurtarilan === s.kurtarilanBeklenir)
+                : s.kurtarilanBeklenir != null ? (o.ids && kayip === 0 && yabanci === 0 && cift === 0 && !bayrak && o.sirali && o.kurtarilan === s.kurtarilanBeklenir && planOk)
                 : s.eksikBeklenir ? (!!o.hata || (o.ids && kayip > 0 && bayrak) || (o.ids && kayip === 0))
-                                  : (o.ids && kayip === 0 && yabanci === 0 && cift === 0 && !bayrak && o.sirali) || (s.ad.startsWith('U9') && o.ids && o.ids.length === 0);
+                                  : (o.ids && kayip === 0 && yabanci === 0 && cift === 0 && !bayrak && o.sirali && planOk) || (s.ad.startsWith('U9') && o.ids && o.ids.length === 0);
     if (!gecti) hata++;
     sonuc.push({ senaryo: s.ad, beklenenN: beklenen.size, alinan: o.ids ? o.ids.length : null, kayip, yabanci, cift, birlestirilen_eksi_benzersiz: o.ids ? o.nMerged - o.nUnique : null,
-      bayrak, sirali: o.sirali ?? null, kurtarilan: o.kurtarilan ?? null, sessizEksik: !!sessizEksik, hata: o.hata || null, yenidenBolme: o.nResplit ?? null, sorgu: nQuery, sayim: nCount, sonuc: gecti ? 'GEÇTİ' : 'KALDI', not: s.not || '' });
+      bayrak, planTam: o.planTam ?? null, planCapped: o.planCapped ?? null, nResplitPlan: o.nResplitPlan ?? null, nResplit: o.nResplit ?? null, sirali: o.sirali ?? null, kurtarilan: o.kurtarilan ?? null, sessizEksik: !!sessizEksik, hata: o.hata || null, yenidenBolme: o.nResplit ?? null, sorgu: nQuery, sayim: nCount, sonuc: gecti ? 'GEÇTİ' : 'KALDI', not: s.not || '' });
     await ctx.close();
   }
   await b.close();

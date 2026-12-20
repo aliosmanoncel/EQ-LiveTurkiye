@@ -175,11 +175,13 @@ function usgsYanit(url, sayac) {
   // K1c — uçtan uca: bölünemeyen yoğun parça (anyCapped) gerçek sorgu akışıyla oluşur, bayrak elle kurulmaz
   yogunVeri(); sayimOran = 0.6; await hazirla('usgs', { limit: 20000, parcali: true });
   const k1c = await p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'usgs').then(() => ({ N: regionEvents.length, capped: regionCapped,
-    anyCapped: !!(regionChunkInfo && regionChunkInfo.anyCapped), neden: typeof bolgeKatalogNedeni === 'function' ? bolgeKatalogNedeni() : null,
+    anyCapped: !!(regionChunkInfo && regionChunkInfo.anyCapped),
+    planCapped: !!(regionChunkInfo && regionChunkInfo.plan.some(q => q.capped)), log: (document.getElementById('regionChunkLog') || {}).textContent || '', neden: typeof bolgeKatalogNedeni === 'function' ? bolgeKatalogNedeni() : null,
     info: document.getElementById('regionInfo').textContent, durum: document.getElementById('statusTxt').textContent })));
-  dogrula('K1c_parca_sinirinda_Mc_yok', k1c.anyCapped && k1c.capped && k1c.N > 0 && /Mc\/b: hesaplanmadı/.test(k1c.info) && !/Auto-Mc/.test(k1c.info)
+  // C9 (v3 inceleme D3): parça günlüğünde 20.000'de kalan parça satırı 🔴 ile işaretli ve "yeniden bölündü" satırları var
+  dogrula('K1c_parca_sinirinda_Mc_yok', k1c.anyCapped && k1c.capped && k1c.N > 0 && (ESKI || (k1c.planCapped && /\d\. [^\n]*indirilen 20000 🔴/.test(k1c.log) && /yeniden bölündü/.test(k1c.log))) && /Mc\/b: hesaplanmadı/.test(k1c.info) && !/Auto-Mc/.test(k1c.info)
     && (ESKI || (k1c.neden === 'parca-siniri' && /20\.000 kayıt sınırına ulaştı ve bölünemedi/.test(k1c.info) && !/"Parçalı" sorguyu açın/.test(k1c.info))),
-    { N: k1c.N, capped: k1c.capped, anyCapped: k1c.anyCapped, neden: k1c.neden, info: k1c.info.slice(-400), durum: k1c.durum.slice(0, 200) });
+    { N: k1c.N, capped: k1c.capped, anyCapped: k1c.anyCapped, planCapped: k1c.planCapped, log: k1c.log.slice(0, 500), neden: k1c.neden, info: k1c.info.slice(-400), durum: k1c.durum.slice(0, 200) });
   // K12 — poligon süzgeci + bölünemeyen parça: bayrak korunur
   await p.evaluate(() => { if (regionRect) map.removeLayer(regionRect);
     regionRect = L.polygon([[40.4, 28.8], [41.0, 28.8], [41.0, 29.25], [40.4, 29.25]]).addTo(map); regionIsPolygon = true; regionIsCircle = false; });

@@ -11384,8 +11384,11 @@ async function fetchUsgsChunked(bounds, s, endT, f) {
       nCountCalls += 2;
       await split(c.t0, mid, Math.max(cA, 0), sub); await split(mid, c.t1, Math.max(cB, 0), sub);
       c.resplit = true; c.capped = false; c.parsed = 0; nResplit++;
-      toFetch.splice(i + 1, 0, ...sub.filter(p => p.count > 0).map(p => ({ ...p, sub: true })));
-      plan.push(...sub.map(p => ({ ...p, sub: true })));
+      // C9 (PR #122 v3 incelemesi D3): alt parçalar plan ve toFetch'te AYNI nesnedir; indirme sonuçları (raw, parsed,
+      // capped, resplit) parça günlüğünde (plan) de görünür. Eskiden iki ayrı kopya vardı ve günlük boş kalıyordu.
+      const subNesne = sub.map(p => ({ ...p, sub: true }));
+      toFetch.splice(i + 1, 0, ...subNesne.filter(p => p.count > 0));
+      plan.push(...subNesne);
       continue;
     }
     if (c.capped) anyCapped = true;
