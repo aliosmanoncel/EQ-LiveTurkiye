@@ -42,6 +42,10 @@
 //  v3 bağımsız inceleme düzeltmeleri:
 //  K14 (C7, D1) parçalı EMSC eksik katalog (neden 'emsc-eksik') → ardından yeni sorgu fetchRegionEvents üzerinden başarısız:
 //      eski sonuç gösteriminde neden hâlâ 'emsc-eksik' (USGS 20.000 değil), parça günlüğü geri gelir.
+//  K14b (C13, v4 incelemesi #3) parçalı EMSC eksik katalog (günlük dolu) → üst üste iki sorgu fetchRegionEvents ile:
+//      A (yavaş USGS, 503) ve B (EMSC, 503; en son başlatılan) → günlük geri gelir ve doludur (saklanan kayıt
+//      ikinci sorguda null ile ezilmez). Ardından statik AFAD yüklemesi başarılı → saklanan kayıt temizlenir; sonraki
+//      canlı hata eski EMSC günlüğünü geri getirmez.
 //  K15 (C8, D2) EMSC sorgusu başarılı (400 olay) → kaynak USGS'ye çevrilir, USGS 503: eski sonuçta USGS'ye özgü
 //      QC-4 satırı ("USGS kaynak ağ", "deprem dışı") YOK, kaynak etiketi "EMSC (canlı sorgu)", eski-sonuç işareti var.
 //  K16 (C10, Ö1) yarış: yavaş USGS sorgusu A başlar, hızlı EMSC sorgusu B başarılı olur, sonra A 503 verir → ekrandaki B
@@ -323,6 +327,32 @@ function usgsYanit(url, sayac) {
       { a: { neden: k14a.neden, durum: k14a.durum.slice(0, 250), ci: k14a.ci, chk: k14a.chk }, b: { neden: k14b.neden, eski: k14b.eski, info: k14b.info.slice(0, 300), log: k14b.log.slice(0, 200), logGorunur: k14b.logGorunur } });
   }
 
+  // K14b — C13: üst üste sorgularda dolu günlük korunur, statik yüklemede temizlenir
+  if (!ESKI) {
+    const logOku = () => p.evaluate(() => { const el = document.getElementById('regionChunkLog') || {};
+      return { log: el.textContent || '', gorunur: !!el.style && el.style.display !== 'none', ci: !!regionChunkInfo, onceki: regionChunkInfoOnceki !== null, eski: !!regionSonucEski }; });
+    emscMod = 'eksik'; await hazirla('emsc', { limit: 2000, parcali: true });
+    await p.evaluate(() => fetchRegionEvents(regionRect.getBounds()).then(() => 1, () => 0));
+    const g0 = await logOku();
+    usgsBozuk = true; usgsGecikmeMs = 2500; emscMod = 'bozuk';
+    await p.evaluate(() => { regionSource = 'usgs'; window.__A = fetchRegionEvents(regionRect.getBounds()); });   // A: yavaş, 503
+    await p.waitForTimeout(200); usgsGecikmeMs = 0;
+    await p.evaluate(() => { regionSource = 'emsc'; return fetchRegionEvents(regionRect.getBounds()).then(() => 1, () => 0); });   // B: en son, 503
+    await p.evaluate(() => window.__A.then(() => 1, () => 0));
+    usgsBozuk = false; emscMod = null;
+    const g1 = await logOku();
+    afadVeri = Array.from({ length: 30 }, (_, i) => ({ lat: 40.5 + (i % 10) * 0.04, lon: 28.9 + (i % 6) * 0.1, dep: 8, mag: 2 + (i % 20) / 10, mtype: 'ML', place: 'Marmara', time: Date.now() - (i + 1) * 3600e3 }));
+    await p.evaluate(() => { regionSource = 'afad'; return fetchRegionEvents(regionRect.getBounds()); });
+    const g2 = await logOku(); afadVeri = null;
+    usgsBozuk = true;
+    await p.evaluate(() => { regionSource = 'usgs'; return fetchRegionEvents(regionRect.getBounds()).then(() => 1, () => 0); });
+    usgsBozuk = false; const g3 = await logOku();
+    await p.evaluate(() => { regionSource = 'emsc'; });
+    dogrula('K14b_ust_uste_sorguda_gunluk_korunur_statikte_temizlenir', g0.ci && g0.gorunur && g0.log.length > 0
+      && g1.eski && g1.ci && g1.gorunur && g1.log === g0.log
+      && !g2.ci && !g2.onceki && !(g2.gorunur && g2.log.length) && g3.eski && !g3.ci && !(g3.gorunur && g3.log.length),
+      { g0: { ci: g0.ci, n: g0.log.length }, g1: { eski: g1.eski, ci: g1.ci, gorunur: g1.gorunur, ayni: g1.log === g0.log }, g2: { ci: g2.ci, onceki: g2.onceki, gorunur: g2.gorunur, n: g2.log.length }, g3: { eski: g3.eski, ci: g3.ci, gorunur: g3.gorunur, n: g3.log.length } });
+  }
   // K15 — C8 (D2): QC satırları ekrandaki verinin kaynağını izler
   if (!ESKI) {
     emscGovde = emscText(dogal); await hazirla('emsc', { limit: 2000 });

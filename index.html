@@ -11128,7 +11128,7 @@ async function fetchRegionEventsFromHistorical(bounds) {
   });
   regionLayer.addTo(map);
   regionCapped = false; // yerel filtreleme sınırsız
-  regionVeriDurumu = { saglayici: 'tarihsel', canli: false, neden: null, magMin: null };   // C8
+  regionVeriDurumu = { saglayici: 'tarihsel', canli: false, neden: null, magMin: null }; regionChunkInfoOnceki = null;   // C8, C13
   regionOrderUsed = 'time'; // yanlılık yok — TÜM eşleşenler alındı, "en büyük" bloğu tetiklenmez
   // 2026-10-27: analiz penceresi = seçili tarihsel pencere(ler) (önceden tüm katalog: 1900 → katalog sonu)
   regionWindowStart = histSelWindow ? histSelWindow.start : historicalCache ? new Date(historicalCache.starttime) : null;
@@ -11150,7 +11150,9 @@ async function fetchRegionEventsFromHistorical(bounds) {
      bbox+poligon sorgu mantığı fetchRegionEventsLive'da paylaşılıyor */
 async function fetchRegionEvents(bounds) {
   // Parçalı sorgu özeti yalnızca USGS canlı + parçalı yolda yeniden doldurulur
-  if (typeof regionChunkInfo !== 'undefined') { regionChunkInfoOnceki = regionChunkInfo; regionChunkInfo = null; renderChunkLog(); }   // C7: önceki saklanır
+  // C7: önceki günlük saklanır. C13 (v4 incelemesi #3): yalnız DOLU günlük saklanır — üst üste başlatılan ikinci sorgu
+  // (günlük zaten null iken) kaydı null ile ezmez. Kayıt başarılı canlı/statik yüklemede temizlenir.
+  if (typeof regionChunkInfo !== 'undefined') { if (regionChunkInfo) regionChunkInfoOnceki = regionChunkInfo; regionChunkInfo = null; renderChunkLog(); }
   regionSonucEski = null;   // C3: yeni sorgu başlıyor; başarısız olursa fetchRegionEventsLive yeniden işaretler
   const sorguNo = ++regionSorguNo;   // C10
   regionLoading = true; syncDeclusterBtn();   // GK74 düğmesi yükleme sırasında eski bölgenin sayılarını göstermesin
@@ -11215,7 +11217,7 @@ async function fetchRegionEventsFromHKLocal(bounds) {
     });
     regionLayer.addTo(map);
     regionCapped = false;
-    regionVeriDurumu = { saglayici: 'hk_local', canli: false, neden: null, magMin: null };   // C8
+    regionVeriDurumu = { saglayici: 'hk_local', canli: false, neden: null, magMin: null }; regionChunkInfoOnceki = null;   // C8, C13
     regionOrderUsed = 'time';
     regionWindowStart = new Date(Date.UTC(hkLocalCache.meta.year_range[0], 0, 1));
     regionWindowEnd   = new Date(Date.UTC(hkLocalCache.meta.year_range[1], 8, 30));
@@ -11280,7 +11282,7 @@ async function fetchRegionEventsFromHKHistorical(bounds) {
     });
     regionLayer.addTo(map);
     regionCapped = false;
-    regionVeriDurumu = { saglayici: 'hk_historical', canli: false, neden: null, magMin: null };   // C8
+    regionVeriDurumu = { saglayici: 'hk_historical', canli: false, neden: null, magMin: null }; regionChunkInfoOnceki = null;   // C8, C13
     regionOrderUsed = 'time';
     regionWindowStart = new Date(Date.UTC(hkHistoricalCache.meta.year_range[0], 0, 1));
     regionWindowEnd   = new Date(Date.UTC(hkHistoricalCache.meta.year_range[1], 11, 31));
@@ -11632,7 +11634,7 @@ async function fetchRegionEventsFromScedc(bounds) {
     });
     regionLayer.addTo(map);
     regionCapped = false;
-    regionVeriDurumu = { saglayici: 'scedc', canli: false, neden: null, magMin: null };   // C8
+    regionVeriDurumu = { saglayici: 'scedc', canli: false, neden: null, magMin: null }; regionChunkInfoOnceki = null;   // C8, C13
     regionOrderUsed = 'time';
     regionWindowStart = new Date(t0); regionWindowEnd = new Date(t1);
     const mtc = {}; evs.forEach(e => { mtc[e.mtype] = (mtc[e.mtype] || 0) + 1; });
@@ -11713,7 +11715,7 @@ function regionStatikHata(kaynak, etiket, err) {
   const mesaj = (err && err.message) || String(err);
   if (!regionEvents || !regionEvents.length) {
     regionVeriDurumu = { saglayici: kaynak, canli: false, neden: null, magMin: null, bos: true };
-    regionSonucEski = null; regionCapped = false;
+    regionSonucEski = null; regionCapped = false; regionChunkInfoOnceki = null;   // C13
     setStatus(`${htmlKacis(etiket)} hatası: ${htmlKacis(mesaj)}`, true);
     if (typeof renderRegionInfo === 'function') renderRegionInfo();
     return;
@@ -11918,7 +11920,7 @@ async function fetchRegionEventsFromAfad(bounds) {
     });
     regionLayer.addTo(map);
     regionCapped = false;
-    regionVeriDurumu = { saglayici: 'afad', canli: false, neden: null, magMin: null };   // C8
+    regionVeriDurumu = { saglayici: 'afad', canli: false, neden: null, magMin: null }; regionChunkInfoOnceki = null;   // C8, C13
     regionOrderUsed = 'time';
     const genTime = json.generated ? new Date(json.generated) : new Date();
     regionWindowStart = new Date(genTime.getTime() - afadHours*3600000);
