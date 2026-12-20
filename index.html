@@ -10812,13 +10812,17 @@ function qcKapsamNotu() { return `<br><span class="qc-kapsam-notu" style="color:
 // Bölge Analizi'nin o anki kaynağını okunur biçimde etiketler — AFAD'ın
 // canlı EMSC/USGS ile AYNI görsel statüde görünmemesi kullanıcı isteğiydi:
 // statik/önceden-çekilmiş olduğu regionInfo'da HER ZAMAN açıkça yazsın.
-function regionSourceLabel() {
-  if (historicalMode) return 'Tarihsel Katalog (ISC+EMSC, statik)';
-  if (regionSource === 'usgs') return 'USGS (canlı sorgu)';
-  if (regionSource === 'afad') return 'AFAD (önceden çekilmiş katalog, statik)';
-  if (regionSource === 'hk_local') return 'HK Yerel Katalog (GEO Pub. 1/2012 Appendix D, ML, statik)';
-  if (regionSource === 'hk_historical') return 'HK Tarihsel Katalog (GEO Pub. 1/2012 Appendix C, Mw≥5.0, statik)';
-  if (regionSource === 'scedc') return `SCEDC SCSN (statik arşiv${scedcLastMeta ? ', anlık görüntü ' + scedcLastMeta.snapshot.join('+') : ''}, doi:10.7909/C3WD3XH1)`;
+// C12 (PR #122 v4 incelemesi #1): isteğe bağlı kaynak anahtarı ('emsc'|'usgs'|'afad'|'hk_local'|'hk_historical'|'scedc'|
+// 'tarihsel'). Verilmezse, boş, null ya da bilinmeyen bir değerse eski davranış: o an seçili kaynak.
+function regionSourceLabel(kaynak) {
+  const bilinen = ['emsc', 'usgs', 'afad', 'hk_local', 'hk_historical', 'scedc', 'tarihsel'];
+  const k = (typeof kaynak === 'string' && bilinen.includes(kaynak)) ? kaynak : (historicalMode ? 'tarihsel' : regionSource);
+  if (k === 'tarihsel') return 'Tarihsel Katalog (ISC+EMSC, statik)';
+  if (k === 'usgs') return 'USGS (canlı sorgu)';
+  if (k === 'afad') return 'AFAD (önceden çekilmiş katalog, statik)';
+  if (k === 'hk_local') return 'HK Yerel Katalog (GEO Pub. 1/2012 Appendix D, ML, statik)';
+  if (k === 'hk_historical') return 'HK Tarihsel Katalog (GEO Pub. 1/2012 Appendix C, Mw≥5.0, statik)';
+  if (k === 'scedc') return `SCEDC SCSN (statik arşiv${scedcLastMeta ? ', anlık görüntü ' + scedcLastMeta.snapshot.join('+') : ''}, doi:10.7909/C3WD3XH1)`;
   return 'EMSC (canlı sorgu)';
 }
 
@@ -10854,9 +10858,8 @@ function renderRegionInfo() {
     ? `SCEDC SCSN (${regionWindowStart ? regionWindowStart.toISOString().slice(0, 10) : '—'} – ${regionWindowEnd ? regionWindowEnd.toISOString().slice(0, 10) : '—'})`
     : (regionSource === 'afad' && hours > 720) ? (HOURS_LABEL[720] + ' — AFAD 1 yıl sağlamıyor')
     : (HOURS_LABEL[hours] || `${hours} sa`);
-  // C8: kaynak etiketi ekrandaki veriye göre (seçim değişip sorgu başarısız olduysa önceki verinin kaynağı)
-  const vkEt = { emsc: 'EMSC (canlı sorgu)', usgs: 'USGS (canlı sorgu)' }[regionVeriKaynagi()];
-  let line = `Kaynak: <b>${vkEt && regionVeriKaynagi() !== regionSource ? vkEt : regionSourceLabel()}</b>`;
+  // C8 + C12: kaynak etiketi ekrandaki verinin kaydından (regionVeriDurumu), her kaynak için
+  let line = `Kaynak: <b>${regionSourceLabel(regionVeriKaynagi())}</b>`;
   line += `<br>Pencere: ${winLabel} (${dfmt(regionWindowStart)} – ${dfmt(regionWindowEnd)})`;
   if (magMin || magMax) line += ` · ${regionSource === 'hk_local' ? 'ML' : regionSource === 'scedc' ? 'M (tercih edilen)' : 'Mw'} ${magMin||'0'}–${magMax||'∞'}`;
   if (regionSource === 'scedc' && !historicalMode && scedcLastMeta) {
@@ -11221,7 +11224,7 @@ async function fetchRegionEventsFromHKLocal(bounds) {
     renderRegionInfo();
     if (tmAnyOpen()) renderTimeMag(regionEvents);
   } catch (err) {
-    setStatus(`HK Yerel Katalog hatası: ${err.message}`, true);
+    regionStatikHata('hk_local', 'HK Yerel Katalog', err);   // C12
   }
 }
 
@@ -11286,7 +11289,7 @@ async function fetchRegionEventsFromHKHistorical(bounds) {
     renderRegionInfo();
     if (tmAnyOpen()) renderTimeMag(regionEvents);
   } catch (err) {
-    setStatus(`HK Tarihsel Katalog hatası: ${err.message}`, true);
+    regionStatikHata('hk_historical', 'HK Tarihsel Katalog', err);   // C12
   }
 }
 
@@ -11648,7 +11651,7 @@ async function fetchRegionEventsFromScedc(bounds) {
     if (regionLayer) { map.removeLayer(regionLayer); regionLayer = null; }
     renderRegionInfo();
     if (tmAnyOpen()) renderTimeMag(regionEvents);
-    setStatus(`SCEDC SCSN hatası: ${err.message}`, true);
+    regionStatikHata('scedc', 'SCEDC SCSN', err);   // C12
   }
 }
 
@@ -11693,10 +11696,29 @@ function regionVeriKaynagi() {
 }
 // C3: önceki başarılı sonucun penceresi (yoksa null). Pencere, her kaynağın başarılı yüklemesinde ayarlanır ve
 // regionDeselect'te silinir; bu yüzden "ekranda önceki bir sonuç var mı" sorusunun ölçütüdür.
+// C12: eski-sonuç uyarısındaki sağlayıcı adı da "Kaynak:" etiketiyle AYNI kayıttan (regionVeriDurumu) gelir.
+// Statik bir kaynağın hatası listeyi boşalttıysa (kayıt bos: true) önceki sonuç yoktur: uyarı ve eski ad gösterilmez.
+const KAYNAK_KISA = { emsc: 'EMSC', usgs: 'USGS', afad: 'AFAD', hk_local: 'HK Yerel', hk_historical: 'HK Tarihsel', scedc: 'SCEDC', tarihsel: 'Tarihsel Katalog' };
 function regionOncekiSonuc() {
   if (!regionWindowStart || !regionWindowEnd) return null;
-  return { t0: regionWindowStart, t1: regionWindowEnd,
-           saglayici: regionSonCanli && regionSonCanli.pencereRef === regionWindowStart ? regionSonCanli.saglayici : null };
+  if (regionVeriDurumu && regionVeriDurumu.bos) return null;
+  // Liste boşsa "önceki sonuç" yoktur; tek istisna eksik/kesilmiş katalog (regionCapped): neden uyarısı taşıdığı için korunur.
+  if ((!regionEvents || !regionEvents.length) && !regionCapped) return null;
+  return { t0: regionWindowStart, t1: regionWindowEnd, saglayici: regionVeriDurumu ? (KAYNAK_KISA[regionVeriDurumu.saglayici] || null) : null };
+}
+// C12 (v4 incelemesi #2): statik kaynakların HATA yolu. Liste boşaldıysa kayıt o kaynağa ve "boş" olarak güncellenir
+// (eski sağlayıcı adı ve eski-sonuç uyarısı görünmez); önceki veri ekranda kaldıysa canlı sorgularla aynı biçimde
+// "eski" diye işaretlenir (C3). Hata metni kaçışlıdır.
+function regionStatikHata(kaynak, etiket, err) {
+  const mesaj = (err && err.message) || String(err);
+  if (!regionEvents || !regionEvents.length) {
+    regionVeriDurumu = { saglayici: kaynak, canli: false, neden: null, magMin: null, bos: true };
+    regionSonucEski = null; regionCapped = false;
+    setStatus(`${htmlKacis(etiket)} hatası: ${htmlKacis(mesaj)}`, true);
+    if (typeof renderRegionInfo === 'function') renderRegionInfo();
+    return;
+  }
+  regionSorguBasarisiz('hatası', mesaj, etiket);
 }
 function regionSorguBasarisiz(tur, mesaj, providerLabel, sorguNo) {   // tur: 'hatası' | 'iptal edildi'
   if (sorguNo != null && sorguNo !== regionSorguNo) {   // C10: daha yeni bir sorgu başlatılmış — ekrandaki sonuç etkilenmez
@@ -11908,7 +11930,7 @@ async function fetchRegionEventsFromAfad(bounds) {
     if (tmAnyOpen()) renderTimeMag(regionEvents);
     syncRegionURL(bounds, { limit: evs.length, orderby:'time', magMin, magMax, depMin, depMax });
   } catch(err) {
-    setStatus(`AFAD statik veri hatası: ${err.message}`, true);
+    regionStatikHata('afad', 'AFAD statik veri', err);   // C12
   }
 }
 

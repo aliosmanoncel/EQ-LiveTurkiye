@@ -50,6 +50,12 @@
 //      yazılır; sayfada id="enj" öğesi oluşmaz.
 //  K18 (C11, Ö3) EMSC tek sorgu: başarılı (N > 0) → ardından HTTP 503: açık hata ("EMSC HTTP 503"), önceki sonuç korunur
 //      ve "eski" diye işaretlenir (eskiden sessizce 0 olay). Ardından HTTP 204: gerçekten boş, hata yok, N = 0.
+//  K15b (C12, v4 incelemesi #1–#2) kaynak etiketi ve eski-sonuç uyarısı aynı kayıttan, tüm kaynaklar için:
+//      (a) AFAD yüklü (60 olay) → canlı USGS 503: "Kaynak: AFAD …", uyarıda "(AFAD, …)";
+//      (e) AFAD boş sonuç (0 olay) → canlı USGS 503: liste boş, eski-sonuç uyarısı ve "önceki sorguya ait" YOK;
+//      (b) USGS yüklü → AFAD dosyası 500 (veri ekranda kalır): eski diye işaretli, "Kaynak: USGS", uyarıda "(USGS, …)";
+//      (c) USGS yüklü → SCEDC manifest 500 (liste boşalır): "Kaynak: SCEDC SCSN", eski-sonuç uyarısı ve eski ad YOK;
+//      (d) regionSourceLabel(undefined | null | '' | 'bilinmeyen') = regionSourceLabel().
 //  E   Sayfa hatası yok.
 // Ortam: LB (leaflet paketleri), PORT (yerel sunucu), BEKLENEN=yeni|eski (eski: main davranışını belgelemek için,
 //        çıkış kodu her zaman 0, sonuçlar yazdırılır).
@@ -85,7 +91,8 @@ const usMags = grMags(NUS, 2.5, 1.0, 7);
 const usNet = i => (i % 10 === 0 ? 'ak' : 'us'), usType = i => (i % 97 === 0 ? 'quarry blast' : 'earthquake');
 let sayimOran = 0.6, sifirAralik = null, usgsBozuk = false, dialogRed = false;   // C3: K6–K9
 let emscMod = null;   // C7/C11
-let usgsGecikmeMs = 0, usgsOzelGovde = null;   // C10: K16 (yavaş sorgu yarışı), K17 (HTML içeren hata gövdesi)   // K5 için: doğru sayım + bir alt aralıkta hatalı 0
+let usgsGecikmeMs = 0, usgsOzelGovde = null;
+let afadBozuk = false, scedcBozuk = false, afadVeri = null;   // C12: K15b (statik kaynak hata yolları)   // C10: K16 (yavaş sorgu yarışı), K17 (HTML içeren hata gövdesi)   // K5 için: doğru sayım + bir alt aralıkta hatalı 0
 function usgsYanit(url, sayac) {
   const u = new URL(url), q = u.searchParams;
   const t0 = Date.parse(q.get('starttime') + (/Z$/.test(q.get('starttime')) ? '' : 'Z')), t1 = Date.parse(q.get('endtime') + (/Z$/.test(q.get('endtime')) ? '' : 'Z'));
@@ -121,7 +128,15 @@ function usgsYanit(url, sayac) {
   await ctx.route(u => /raw\.githubusercontent\.com/.test(u.href), r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ generated: new Date().toISOString(), events: [] }) }));
   await ctx.route(u => !/^http:\/\/localhost/.test(u.href) && !/leaflet|seismicportal\.eu\/fdsnws|earthquake\.usgs\.gov\/fdsnws|raw\.githubusercontent\.com/.test(u.href), r => r.abort());
   await p.goto(`http://localhost:${PORT}/index.html`, { waitUntil: 'domcontentloaded' });
+  // C12: statik kaynak dosyalarını bozmak için (sonradan kaydedilen yönlendirme önceliklidir)
+  await ctx.route(u => /eq_[a-z]+_afad\.json/.test(u.href), r => afadBozuk ? r.fulfill({ status: 500, contentType: 'text/plain', body: 'x' })
+    : afadVeri ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ generated: new Date().toISOString(), events: afadVeri }) }) : r.fallback());
+  await ctx.route(u => /data\/scedc\/manifest\.json/.test(u.href), r => scedcBozuk ? r.fulfill({ status: 500, contentType: 'text/plain', body: 'x' }) : r.fallback());
   await p.waitForFunction(() => typeof fetchRegionEventsLive === 'function' && typeof map !== 'undefined' && map._loaded, null, { timeout: 60000 });
+  // C12/C14: durum satırı günlüğü — arka plandaki katalog yükleyicisi durum satırını sonradan ezebildiği için testler,
+  // bölge sorgusunun yazdığı mesajı (metin + kırmızı/hata bayrağı) bu günlükten denetler. Ürün davranışı değişmez.
+  await p.evaluate(() => { const asil = setStatus; window.__durumlar = [];
+    setStatus = function (m, hata) { window.__durumlar.push({ m: String(m), hata: !!hata }); return asil.apply(this, arguments); }; });
 
   // Ortak: bölge dikdörtgeni, tarih aralığı, kaynak
   const hazirla = (kaynak, opts = {}) => p.evaluate(([kaynak, o]) => {
@@ -370,6 +385,46 @@ function usgsYanit(url, sayac) {
     dogrula('K18_emsc_tek_sorgu_http_hatasi_acik', k18a > 0 && k18b.N === k18a && k18b.eski && k18b.durumHata && /EMSC HTTP 503/.test(k18b.durum)
       && k18c.N === 0 && !k18c.eski && !/HTTP 204|hatası/.test(k18c.durum),
       { Na: k18a, b: { N: k18b.N, eski: k18b.eski, durum: k18b.durum.slice(0, 200) }, c: { N: k18c.N, eski: k18c.eski, durum: k18c.durum.slice(0, 160) } });
+  }
+
+  // K15b — C12: kaynak etiketi ve eski-sonuç uyarısı aynı kayıttan
+  if (!ESKI) {
+    const durumBas = () => p.evaluate(() => { window.__durumlar = []; });
+    const oku = () => p.evaluate(() => ({ N: regionEvents.length, eski: !!regionSonucEski, uyari: !!document.querySelector('#regionInfo .region-eski-uyari'),
+      info: document.getElementById('regionInfo').textContent, kaynak: (document.getElementById('regionInfo').innerHTML.match(/Kaynak: <b>([^<]*)<\/b>/) || [])[1] || null,
+      hataMesajlari: window.__durumlar.filter(d => d.hata).map(d => d.m) }));
+    // (a) AFAD (60 olay) → canlı USGS hatası
+    afadVeri = Array.from({ length: 60 }, (_, i) => ({ lat: 40.5 + (i % 10) * 0.04, lon: 28.9 + (i % 6) * 0.1, dep: 8, mag: 2 + (i % 20) / 10, mtype: 'ML', place: 'Marmara', time: Date.now() - (i + 1) * 3600e3 }));
+    await hazirla('afad'); await p.evaluate(() => fetchRegionEvents(regionRect.getBounds()));
+    const a0 = await oku();
+    usgsBozuk = true; await durumBas();
+    await p.evaluate(() => { regionSource = 'usgs'; return fetchRegionEvents(regionRect.getBounds()); });
+    usgsBozuk = false; const a1 = await oku();
+    // (e) AFAD boş sonuç → canlı USGS hatası: liste boş, uyarı yok
+    afadVeri = []; await hazirla('afad'); await p.evaluate(() => fetchRegionEvents(regionRect.getBounds()));
+    const e0 = await oku();
+    usgsBozuk = true; await durumBas();
+    await p.evaluate(() => { regionSource = 'usgs'; return fetchRegionEvents(regionRect.getBounds()); });
+    usgsBozuk = false; const e1 = await oku(); afadVeri = null;
+    // (b) USGS yüklü → AFAD hatası, veri ekranda kalır
+    await hazirla('usgs', { limit: 2000 }); await p.evaluate(() => fetchRegionEvents(regionRect.getBounds()));
+    const b0 = await oku();
+    afadBozuk = true; await durumBas();
+    await p.evaluate(() => { regionSource = 'afad'; return fetchRegionEvents(regionRect.getBounds()); });
+    afadBozuk = false; const b1 = await oku();
+    // (c) USGS yüklü → SCEDC hatası, liste boşalır
+    await hazirla('usgs', { limit: 2000 }); await p.evaluate(() => fetchRegionEvents(regionRect.getBounds()));
+    scedcBozuk = true; await durumBas();
+    await p.evaluate(() => { regionSource = 'scedc'; return fetchRegionEvents(regionRect.getBounds()); });
+    scedcBozuk = false; const c1 = await oku();
+    const d = await p.evaluate(() => { const v = regionSourceLabel(); return [undefined, null, '', 'bilinmeyen'].every(x => regionSourceLabel(x) === v); });
+    await p.evaluate(() => { regionSource = 'emsc'; historicalMode = false; });
+    const aOk = a0.N === 60 && a1.eski && a1.N === a0.N && a1.kaynak === 'AFAD (önceden çekilmiş katalog, statik)' && a1.hataMesajlari.some(m => /önceki sorguya ait \(AFAD, /.test(m));
+    const eOk = e0.N === 0 && e1.N === 0 && !e1.uyari && !e1.hataMesajlari.some(m => /önceki sorguya ait/.test(m)) && e1.hataMesajlari.some(m => /^Bölge sorgusu hatası \(USGS\)/.test(m));
+    const bOk = b0.N > 0 && b1.eski && b1.N === b0.N && b1.kaynak === 'USGS (canlı sorgu)' && b1.hataMesajlari.some(m => /^Bölge sorgusu hatası \(AFAD statik veri\)/.test(m) && /önceki sorguya ait \(USGS, /.test(m));
+    const cOk = c1.N === 0 && !c1.eski && !c1.uyari && /^SCEDC SCSN/.test(c1.kaynak || '') && !/USGS/.test(c1.info) && c1.hataMesajlari.some(m => /^SCEDC SCSN hatası/.test(m)) && !c1.hataMesajlari.some(m => /önceki sorguya ait/.test(m));
+    dogrula('K15b_kaynak_etiketi_ve_uyari_ayni_kayittan', aOk && bOk && cOk && d && eOk,
+      { aOk, bOk, cOk, d, eOk, e: { N: [e0.N, e1.N], uyari: e1.uyari, m: e1.hataMesajlari.slice(-1) }, a: { N: [a0.N, a1.N], kaynak: a1.kaynak, m: a1.hataMesajlari.slice(-1) }, b: { N: [b0.N, b1.N], kaynak: b1.kaynak, m: b1.hataMesajlari.slice(-1) }, c: { N: c1.N, eski: c1.eski, kaynak: c1.kaynak, m: c1.hataMesajlari.slice(-1) } });
   }
 
   dogrula('E_sayfa_hatasi_yok', errs.length === 0, errs);
