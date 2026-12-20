@@ -42,6 +42,8 @@
 //  v3 bağımsız inceleme düzeltmeleri:
 //  K14 (C7, D1) parçalı EMSC eksik katalog (neden 'emsc-eksik') → ardından yeni sorgu fetchRegionEvents üzerinden başarısız:
 //      eski sonuç gösteriminde neden hâlâ 'emsc-eksik' (USGS 20.000 değil), parça günlüğü geri gelir.
+//  K15 (C8, D2) EMSC sorgusu başarılı (400 olay) → kaynak USGS'ye çevrilir, USGS 503: eski sonuçta USGS'ye özgü
+//      QC-4 satırı ("USGS kaynak ağ", "deprem dışı") YOK, kaynak etiketi "EMSC (canlı sorgu)", eski-sonuç işareti var.
 //  E   Sayfa hatası yok.
 // Ortam: LB (leaflet paketleri), PORT (yerel sunucu), BEKLENEN=yeni|eski (eski: main davranışını belgelemek için,
 //        çıkış kodu her zaman 0, sonuçlar yazdırılır).
@@ -292,6 +294,21 @@ function usgsYanit(url, sayac) {
       && k14b.eski && k14b.neden === 'emsc-eksik' && /Parçalı EMSC sorgusunda bazı parçalar indirilemedi/.test(k14b.info) && !/USGS sorgusunda bir parça 20\.000/.test(k14b.info)
       && k14b.logGorunur && k14b.log.length > 0,
       { a: { neden: k14a.neden, durum: k14a.durum.slice(0, 250), ci: k14a.ci, chk: k14a.chk }, b: { neden: k14b.neden, eski: k14b.eski, info: k14b.info.slice(0, 300), log: k14b.log.slice(0, 200), logGorunur: k14b.logGorunur } });
+  }
+
+  // K15 — C8 (D2): QC satırları ekrandaki verinin kaynağını izler
+  if (!ESKI) {
+    emscGovde = emscText(dogal); await hazirla('emsc', { limit: 2000 });
+    await p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'emsc').then(() => 1, () => 0));
+    const k15a = await p.evaluate(() => ({ N: regionEvents.length, info: document.getElementById('regionInfo').textContent }));
+    usgsBozuk = true;
+    await p.evaluate(() => { regionSource = 'usgs'; return fetchRegionEvents(regionRect.getBounds()).then(() => 1, () => 0); });
+    usgsBozuk = false;
+    const k15b = await p.evaluate(() => ({ N: regionEvents.length, eski: !!regionSonucEski, info: document.getElementById('regionInfo').textContent }));
+    await p.evaluate(() => { regionSource = 'emsc'; });
+    dogrula('K15_eski_sonuc_qc_satiri_verinin_kaynagina_gore', k15a.N > 0 && !/USGS kaynak ağ/.test(k15a.info) && k15b.eski && k15b.N === k15a.N
+      && !/USGS kaynak ağ|deprem dışı/.test(k15b.info) && /Kaynak: EMSC \(canlı sorgu\)/.test(k15b.info) && /Auto-Mc/.test(k15b.info),
+      { N: [k15a.N, k15b.N], eski: k15b.eski, info: k15b.info.slice(0, 600) });
   }
 
   dogrula('E_sayfa_hatasi_yok', errs.length === 0, errs);

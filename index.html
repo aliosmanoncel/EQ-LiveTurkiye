@@ -10744,7 +10744,7 @@ function computeRegionStatsLine(evs, orderby, capped, areaKm2) {
 /* 2026-12-14 QC-4 (Rapor 4): USGS bölge sorgusunda kaynak ajans (net) ve olay türü (type) özeti.
    Bilgi amaçlıdır; olay listesi ve tüm hesaplar değişmez. */
 function usgsKaynakQcSatiri(evs) {
-  if (historicalMode || regionSource !== 'usgs' || !evs || !evs.length) return '';
+  if (regionVeriKaynagi() !== 'usgs' || !evs || !evs.length) return '';   // C8: ekrandaki verinin kaynağı
   const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const say = k => { const m = new Map(); evs.forEach(e => { const v = e[k] || '?'; m.set(v, (m.get(v) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]); };
   const N = evs.length, pc = n => (100 * n / N).toFixed(n * 1000 < N ? 1 : 0);
@@ -10781,10 +10781,11 @@ function dkKesmeSinifla(k) {   // saf fonksiyon: 0,1 sınıf indeksleri (Math.ro
   return { mode, n: nm, N: k.length, alt, oran: yakin / nm };
 }
 function dkKesmeTespit(evs) {
-  if (historicalMode || !(regionSource === 'emsc' || regionSource === 'usgs')) return null;
+  const vk = regionVeriKaynagi();   // C8: ekrandaki verinin kaynağı ve o sorgunun "Min M" değeri
+  if (!(vk === 'emsc' || vk === 'usgs')) return null;
   const r = dkKesmeSinifla(evs.map(e => Math.round(+e.mag * 10)).filter(Number.isFinite));
   if (!r) return null;
-  const mmRaw = document.getElementById('regionMagMin')?.value, mm = mmRaw !== '' && mmRaw != null ? parseFloat(mmRaw) : null;
+  const mmRaw = regionVeriDurumu && regionVeriDurumu.canli ? regionVeriDurumu.magMin : document.getElementById('regionMagMin')?.value, mm = mmRaw !== '' && mmRaw != null ? parseFloat(mmRaw) : null;
   return { m: r.mode / 10, n: r.n, N: r.N, alt: r.alt, oran: r.oran, kullanici: mm != null && Number.isFinite(mm) && Math.abs(mm - r.mode / 10) < 0.051 };
 }
 function dkKesmeMetni(c) {   // C5: "M 2,0 değerinde" (Türkçe ondalık, ek uyumu sorunu yok)
@@ -10848,7 +10849,9 @@ function renderRegionInfo() {
     ? `SCEDC SCSN (${regionWindowStart ? regionWindowStart.toISOString().slice(0, 10) : '—'} – ${regionWindowEnd ? regionWindowEnd.toISOString().slice(0, 10) : '—'})`
     : (regionSource === 'afad' && hours > 720) ? (HOURS_LABEL[720] + ' — AFAD 1 yıl sağlamıyor')
     : (HOURS_LABEL[hours] || `${hours} sa`);
-  let line = `Kaynak: <b>${regionSourceLabel()}</b>`;
+  // C8: kaynak etiketi ekrandaki veriye göre (seçim değişip sorgu başarısız olduysa önceki verinin kaynağı)
+  const vkEt = { emsc: 'EMSC (canlı sorgu)', usgs: 'USGS (canlı sorgu)' }[regionVeriKaynagi()];
+  let line = `Kaynak: <b>${vkEt && regionVeriKaynagi() !== regionSource ? vkEt : regionSourceLabel()}</b>`;
   line += `<br>Pencere: ${winLabel} (${dfmt(regionWindowStart)} – ${dfmt(regionWindowEnd)})`;
   if (magMin || magMax) line += ` · ${regionSource === 'hk_local' ? 'ML' : regionSource === 'scedc' ? 'M (tercih edilen)' : 'Mw'} ${magMin||'0'}–${magMax||'∞'}`;
   if (regionSource === 'scedc' && !historicalMode && scedcLastMeta) {
@@ -11117,6 +11120,7 @@ async function fetchRegionEventsFromHistorical(bounds) {
   });
   regionLayer.addTo(map);
   regionCapped = false; // yerel filtreleme sınırsız
+  regionVeriDurumu = { saglayici: 'tarihsel', canli: false, neden: null, magMin: null };   // C8
   regionOrderUsed = 'time'; // yanlılık yok — TÜM eşleşenler alındı, "en büyük" bloğu tetiklenmez
   // 2026-10-27: analiz penceresi = seçili tarihsel pencere(ler) (önceden tüm katalog: 1900 → katalog sonu)
   regionWindowStart = histSelWindow ? histSelWindow.start : historicalCache ? new Date(historicalCache.starttime) : null;
@@ -11202,6 +11206,7 @@ async function fetchRegionEventsFromHKLocal(bounds) {
     });
     regionLayer.addTo(map);
     regionCapped = false;
+    regionVeriDurumu = { saglayici: 'hk_local', canli: false, neden: null, magMin: null };   // C8
     regionOrderUsed = 'time';
     regionWindowStart = new Date(Date.UTC(hkLocalCache.meta.year_range[0], 0, 1));
     regionWindowEnd   = new Date(Date.UTC(hkLocalCache.meta.year_range[1], 8, 30));
@@ -11266,6 +11271,7 @@ async function fetchRegionEventsFromHKHistorical(bounds) {
     });
     regionLayer.addTo(map);
     regionCapped = false;
+    regionVeriDurumu = { saglayici: 'hk_historical', canli: false, neden: null, magMin: null };   // C8
     regionOrderUsed = 'time';
     regionWindowStart = new Date(Date.UTC(hkHistoricalCache.meta.year_range[0], 0, 1));
     regionWindowEnd   = new Date(Date.UTC(hkHistoricalCache.meta.year_range[1], 11, 31));
@@ -11614,6 +11620,7 @@ async function fetchRegionEventsFromScedc(bounds) {
     });
     regionLayer.addTo(map);
     regionCapped = false;
+    regionVeriDurumu = { saglayici: 'scedc', canli: false, neden: null, magMin: null };   // C8
     regionOrderUsed = 'time';
     regionWindowStart = new Date(t0); regionWindowEnd = new Date(t1);
     const mtc = {}; evs.forEach(e => { mtc[e.mtype] = (mtc[e.mtype] || 0) + 1; });
@@ -11667,6 +11674,14 @@ function bolgeKatalogNedeni() {
   return 'parca-siniri';
 }
 if (typeof window !== 'undefined') window.eqBolgeKatalogNedeni = bolgeKatalogNedeni;
+// C8 (PR #122 v3 incelemesi D2): ekrandaki verinin KENDİ kaynağı ('emsc'|'usgs'|'afad'|'hk_local'|'hk_historical'|
+// 'scedc'|'tarihsel'). Başarılı yüklemede regionVeriDurumu'na yazılır; kaynak seçimi sonradan değişip sorgu başarısız
+// olursa QC satırları o an seçili kaynağın değil, ekrandaki verinin kuralını uygular. Kayıt yoksa eski davranış.
+function regionVeriKaynagi() {
+  if (historicalMode) return 'tarihsel';   // Tarihsel Katalog modunda gösterilen veri yerel katalogdur (eski davranış)
+  if (typeof regionVeriDurumu !== 'undefined' && regionVeriDurumu && regionVeriDurumu.saglayici) return regionVeriDurumu.saglayici;
+  return regionSource;
+}
 // C3: önceki başarılı sonucun penceresi (yoksa null). Pencere, her kaynağın başarılı yüklemesinde ayarlanır ve
 // regionDeselect'te silinir; bu yüzden "ekranda önceki bir sonuç var mı" sorusunun ölçütüdür.
 function regionOncekiSonuc() {
@@ -11863,6 +11878,7 @@ async function fetchRegionEventsFromAfad(bounds) {
     });
     regionLayer.addTo(map);
     regionCapped = false;
+    regionVeriDurumu = { saglayici: 'afad', canli: false, neden: null, magMin: null };   // C8
     regionOrderUsed = 'time';
     const genTime = json.generated ? new Date(json.generated) : new Date();
     regionWindowStart = new Date(genTime.getTime() - afadHours*3600000);
