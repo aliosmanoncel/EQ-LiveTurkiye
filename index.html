@@ -11757,6 +11757,9 @@ async function fetchRegionEventsLive(bounds, provider, sorguNo) {
       if (!chunked) { regionSorguBasarisiz('iptal edildi', '', providerLabel, sorguNo); return; }   // kullanıcı iptal etti (C3)
     } else {
       res = await fetchTimeout(url, {}, 10000);
+      // C11 (PR #122 v3 incelemesi Ö3): tek sorguda HTTP hatası açık hatadır — boş katalog kabul edilmez, önceki sonuç
+      // C3 ile "eski" diye işaretlenir. FDSN 204 (eşleşen olay yok) gerçekten boş sonuçtur.
+      if (res.status !== 204 && !res.ok) throw new Error(`${providerLabel} HTTP ${res.status} — sorgu başarısız, boş katalog kabul edilmedi`);
     }
     regionChunkInfo = chunked ? chunked.info : null;
     renderChunkLog();
@@ -11765,6 +11768,7 @@ async function fetchRegionEventsLive(bounds, provider, sorguNo) {
     // 20000 kayıt 19985 olaya inince limit tespiti kaçıyordu (Oklahoma).
     let evs, rawCount;
     if (chunked) { evs = chunked.events; rawCount = chunked.info.nUnique; }
+    else if (res.status === 204) { rawCount = 0; evs = []; }   // C11: FDSN nodata
     else if (provider === 'usgs') { const js = await res.json(); rawCount = (js.features || []).length; evs = parseGeoJSON(js); }
     else { const tx = await res.text(); rawCount = tx.split('\n').filter(l => l.trim() && !l.startsWith('#') && l.includes('|')).length; evs = parseEMSCText(tx); }
     regionPolyCounts = null;

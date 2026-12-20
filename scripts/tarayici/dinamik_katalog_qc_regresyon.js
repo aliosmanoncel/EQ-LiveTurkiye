@@ -48,6 +48,8 @@
 //      sonucu "eski" diye işaretlenmez; durum satırı A'nın geride kaldığını söyler.
 //  K17 (C10, Ö2) USGS tek sorgu 200 + HTML gövde (<i id="enj">) → hata mesajı bilgi kutusuna ve durum satırına kaçışlı
 //      yazılır; sayfada id="enj" öğesi oluşmaz.
+//  K18 (C11, Ö3) EMSC tek sorgu: başarılı (N > 0) → ardından HTTP 503: açık hata ("EMSC HTTP 503"), önceki sonuç korunur
+//      ve "eski" diye işaretlenir (eskiden sessizce 0 olay). Ardından HTTP 204: gerçekten boş, hata yok, N = 0.
 //  E   Sayfa hatası yok.
 // Ortam: LB (leaflet paketleri), PORT (yerel sunucu), BEKLENEN=yeni|eski (eski: main davranışını belgelemek için,
 //        çıkış kodu her zaman 0, sonuçlar yazdırılır).
@@ -110,6 +112,7 @@ function usgsYanit(url, sayac) {
   // 'bozuk' = her istek 503.
   await ctx.route(u => /seismicportal\.eu\/fdsnws/.test(u.href), r => {
     if (emscMod === 'bozuk') return r.fulfill({ status: 503, contentType: 'text/plain', body: 'Service Unavailable' });
+    if (emscMod === '204') return r.fulfill({ status: 204, body: '' });
     if (emscMod === 'eksik') return /\/count/.test(r.request().url()) ? r.fulfill({ status: 200, contentType: 'application/xml', body: '<Events>120</Events>' }) : r.fulfill({ status: 503, contentType: 'text/plain', body: 'Service Unavailable' });
     return r.fulfill({ status: 200, contentType: 'text/plain', body: emscGovde }); });
   await ctx.route(u => /earthquake\.usgs\.gov\/fdsnws/.test(u.href), async r => { if (usgsGecikmeMs) await new Promise(z => setTimeout(z, usgsGecikmeMs));
@@ -348,6 +351,25 @@ function usgsYanit(url, sayac) {
       durum: document.getElementById('statusTxt').textContent }));
     await p.evaluate(() => { regionSource = 'emsc'; });
     dogrula('K17_hata_metni_kacisli', k17.eski && !k17.enj && /Son sorgu tamamlanamadı/.test(k17.info), { enj: k17.enj, info: k17.info.slice(0, 260), durum: k17.durum.slice(0, 200) });
+  }
+
+  // K18 — C11 (Ö3): EMSC tek sorguda HTTP hatası sessiz boş katalog değildir
+  {
+    emscMod = null; emscGovde = emscText(dogal); await hazirla('emsc', { limit: 2000 });
+    await p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'emsc'));
+    const k18a = await p.evaluate(() => regionEvents.length);
+    emscMod = 'bozuk';
+    await p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'emsc').then(() => 1, () => 0));
+    const k18b = await p.evaluate(() => ({ N: regionEvents.length, eski: typeof regionSonucEski !== 'undefined' && !!regionSonucEski, durum: document.getElementById('statusTxt').textContent,
+      durumHata: !!document.querySelector('#statusTxt .err') }));
+    emscMod = '204';
+    await p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'emsc').then(() => 1, () => 0));
+    const k18c = await p.evaluate(() => ({ N: regionEvents.length, eski: typeof regionSonucEski !== 'undefined' && !!regionSonucEski, durumHata: !!document.querySelector('#statusTxt .err'),
+      durum: document.getElementById('statusTxt').textContent }));
+    emscMod = null;
+    dogrula('K18_emsc_tek_sorgu_http_hatasi_acik', k18a > 0 && k18b.N === k18a && k18b.eski && k18b.durumHata && /EMSC HTTP 503/.test(k18b.durum)
+      && k18c.N === 0 && !k18c.eski && !/HTTP 204|hatası/.test(k18c.durum),
+      { Na: k18a, b: { N: k18b.N, eski: k18b.eski, durum: k18b.durum.slice(0, 200) }, c: { N: k18c.N, eski: k18c.eski, durum: k18c.durum.slice(0, 160) } });
   }
 
   dogrula('E_sayfa_hatasi_yok', errs.length === 0, errs);
