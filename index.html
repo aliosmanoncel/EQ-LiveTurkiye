@@ -16517,6 +16517,146 @@ const P30D = (() => {
 })();
 if (typeof window !== 'undefined') window.eqP30Disa = P30D;
 /* P30-DISA-BITIR */
+/* P30-VATANDAS-BASLA — Konut Çevresi Deprem Etkinliği Özeti: tek sayfalık vatandaş belgesi (Rapor 14, Faz F3; 2026-12-20).
+   Mevcut kartlara ve hesap motorlarına DOKUNMAZ: veri eqP30Disa.model() ile (aynı motorlar, aynı yuvarlama ve dil ayarı) alınır;
+   #lpP30D'nin altına ayrı bir kap (#lpP30V) eklenir. Çıktılar: A4 PNG / JPEG (300 dpi) ve yazdır / PDF olarak kaydet (D8: yazdırma CSS'i,
+   yeni kütüphane yok). Belge bölgenin son 1 yıllık deprem ETKİNLİĞİNİ özetler; bina, parsel ya da zemin için değerlendirme üretmez.
+   Üç soru Türkiye karasında TBDY 2018 / 6306 sayılı Kanun'a göre, başka yerde genel ve kurum adı vermeden yazılır (D11: bağlantı yok). */
+const P30V = (() => {
+  const G = k => (typeof window !== 'undefined' && window[k]) || (typeof globalThis !== 'undefined' && globalThis[k]) || null;
+  const DPI = 300, A4 = [2480, 3508], DOI = 'https://doi.org/10.5281/zenodo.24947010';
+  const sayi = (x, d, dil) => Number.isFinite(x) ? x.toLocaleString(dil === 'en' ? 'en-US' : 'tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
+  const yuzde = (p, dil) => { if (!Number.isFinite(p)) return '—'; const v = p * 100, s = sayi(v, v < 10 ? 1 : 0, dil); return p < 0.001 ? (dil === 'en' ? '< 0.1%' : '< %0,1') : (dil === 'en' ? s + '%' : '%' + s); };
+  const koord = (la, lo, dil, d) => `${sayi(Math.abs(la), d, dil)}° ${la >= 0 ? (dil === 'en' ? 'N' : 'K') : (dil === 'en' ? 'S' : 'G')}, ${sayi(Math.abs(lo), d, dil)}° ${lo >= 0 ? (dil === 'en' ? 'E' : 'D') : (dil === 'en' ? 'W' : 'B')}`;
+  const zaman = s => new Date(s * 1000).toISOString().slice(0, 16).replace('T', ' ');
+  const SORU = {
+    tr: { baslikTR: 'Belediye İmar Müdürlüğüne veya yetkili bir inşaat mühendisine sorabileceğiniz 3 soru',
+      baslikGenel: 'Yerel yapı otoritesine veya yetkili bir inşaat mühendisine sorabileceğiniz 3 soru',
+      TR: ['Parselimin yerel zemin sınıfı nedir (Türkiye Bina Deprem Yönetmeliği 2018, ZA–ZF)? Zemin ve temel etüdü raporu belediyedeki yapı dosyasında var mı?',
+        'Binam ruhsat aldığı tarihte hangi deprem yönetmeliğine tabiydi (ör. 1975, 1998, 2007 ya da 2018)?',
+        'Binam için 6306 sayılı Kanun kapsamında riskli yapı tespiti nasıl yaptırılır; Bakanlıkça lisanslandırılmış hangi kuruluşlara başvurabilirim?'],
+      genel: ['Parselimin zemin sınıfı nedir ve bir zemin (geoteknik) etüdü raporu var mı?',
+        'Binam ruhsat aldığı tarihte hangi deprem/yapı yönetmeliğine göre tasarlandı?',
+        'Bulunduğum yerde mevcut binaların deprem performansı resmî olarak nasıl ve kim tarafından değerlendiriliyor?'] },
+    en: { baslikTR: '3 questions to ask the municipal zoning office or a licensed civil engineer',
+      baslikGenel: '3 questions to ask the local building authority or a licensed civil engineer',
+      TR: ['What is the local site (soil) class of my plot (Turkish Building Earthquake Code 2018, ZA–ZF)? Is a soil and foundation report in the municipal building file?',
+        'Which earthquake code applied when my building was permitted (e.g. 1975, 1998, 2007 or 2018)?',
+        'How can a risky-building assessment under Law No. 6306 be done for my building, and which ministry-licensed institutions can I apply to?'],
+      genel: ['What is the site (soil) class of my plot, and is there a geotechnical report?',
+        'Which seismic/building code was my building designed to when it was permitted?',
+        'Where I live, how and by whom is the seismic performance of existing buildings officially assessed?'] }
+  };
+  // Saf içerik (test edilir): kesin koordinat yalnız yuvarlama kapalıyken ve uyarıyla.
+  function icerik(m, dil) {
+    const en = dil === 'en', r = m.r, o = m.olcek[0];
+    const sonuc = m.kat === 'eksik' ? (en ? 'Catalog retrieval incomplete – no numerical result' : 'Katalog çekimi eksik – sayısal sonuç verilmez')
+      : m.kat === 'yetersiz' ? (en ? 'Insufficient data – no numerical result (fewer than 10 events)' : 'Veri yetersiz – sayısal sonuç verilmez (10\'dan az deprem)')
+        : m.kat === 'aralik' ? (en ? `between ${yuzde(r.p30Aralik[0], dil)} and ${yuzde(r.p30Aralik[1], dil)} (limited data; no single value)` : `${yuzde(r.p30Aralik[0], dil)} ile ${yuzde(r.p30Aralik[1], dil)} arasında (veri sınırlı; tek bir değer verilmez)`)
+          : (en ? `about ${yuzde(r.p30, dil)} (95% range ${yuzde(r.p30Aralik[0], dil)} – ${yuzde(r.p30Aralik[1], dil)})` : `yaklaşık ${yuzde(r.p30, dil)} (%95 aralık ${yuzde(r.p30Aralik[0], dil)} – ${yuzde(r.p30Aralik[1], dil)})`);
+    const guven = { yeterli: en ? 'adequate' : 'yeterli', 'düşük': en ? 'low' : 'düşük', 'güvenilir değil': en ? 'not reliable' : 'güvenilir değil' }[m.kat === 'eksik' || m.kat === 'yetersiz' ? 'güvenilir değil' : r.guven] || '—';
+    const satirlar = [
+      [en ? 'Location' : 'Konum', koord(m.merkez[0], m.merkez[1], dil, m.yuvarlandi ? 1 : 2) + (m.yuvarlandi ? (en ? ' (rounded to 0.1°)' : ' (0,1°\'ye yuvarlanmış)') : (en ? ' (exact location)' : ' (kesin konum)'))],
+      [en ? 'Radius' : 'Yarıçap', `${m.R} km`],
+      [en ? 'Result (P30)' : 'Sonuç (P30)', sonuc],
+      [en ? 'Reliability' : 'Güvenilirlik', `${guven} (N = ${r.n ?? 0})`],
+      [en ? 'Catalog' : 'Katalog', `${m.kaynak}, Mc ${sayi(r.mc, 1, dil)}${o ? `, ${en ? 'magnitude scale' : 'büyüklük ölçeği'} ${o[0]}` : ''}; ${m.zamanEt === 'katalog' ? (en ? 'catalog updated' : 'katalog güncellemesi') : (en ? 'retrieved' : 'sorgu')} ${zaman(m.sorguS)} UTC`]];
+    const p30Tanim = en ? `P30 is the statistical probability that at least one magnitude 7 or larger earthquake occurs within ${m.R} km in any 30-year period, if the earthquake activity of the last year continued.`
+      : `P30, son bir yıldaki deprem etkinliği sürerse, ${m.R} km içinde herhangi bir 30 yıllık sürede büyüklüğü 7 veya daha fazla en az bir deprem olma olasılığının istatistiksel bir göstergesidir.`;
+    const anlam = [p30Tanim,
+      en ? 'Low earthquake activity does not mean low earthquake hazard; faults that have been quiet for a long time can produce large earthquakes.' : 'Düşük deprem etkinliği, düşük deprem tehlikesi anlamına gelmez; uzun süre sessiz kalan faylar da büyük deprem üretebilir.',
+      en ? 'This is not the probability that your building will be damaged or collapse. Earthquake risk depends on the seismic hazard, the ground and the strength of the building together.' : 'Bu, binanızın hasar görme ya da yıkılma olasılığı değildir. Deprem riski; bölgenin deprem tehlikesine, zemine ve binanın dayanıklılığına birlikte bağlıdır.'];
+    if (m.mbBaskin) anlam.push(en ? 'Most magnitudes are on the mb scale; without conversion the result may be underestimated (roughly by a factor of 2).' : 'Büyüklüklerin çoğu mb ölçeğindedir; dönüşüm yapılmadığı için sonuç olduğundan düşük çıkmış olabilir (kabaca 2 kat).');
+    if (m.R === 500) anlam.push(en ? 'With a 500 km radius the area is 25 times larger and combines different regions; the result is not comparable with the 100 km result.' : '500 km yarıçapta alan 25 kat büyüktür ve farklı bölgeleri birleştirir; sonuç 100 km sonucuyla karşılaştırılamaz.');
+    const S = SORU[en ? 'en' : 'tr'];
+    return { baslik: en ? 'Home Seismic Activity Summary' : 'Konut Çevresi Deprem Etkinliği Özeti',
+      altBaslik: `${en ? 'Prepared' : 'Hazırlanma'}: ${zaman(Date.now() / 1000)} UTC · EQ-Live`,
+      uyari: en ? 'This document is an indicator of the earthquake activity in the area over the last year; assessing building risk requires a soil investigation and a structural inspection. It is not an earthquake forecast.'
+        : 'Bu belge bölgenin son 1 yıllık deprem etkinliği göstergesidir; bina riski için zemin etüdü ve yapısal inceleme gerekir. Deprem tahmini değildir.',
+      satirlar, anlamBaslik: en ? 'What does this mean?' : 'Bu ne demek?', anlam,
+      soruBaslik: m.turkiye ? S.baslikTR : S.baslikGenel, sorular: m.turkiye ? S.TR : S.genel,
+      altbilgi: (en ? 'Not an official document; do not use it in place of one. Source: Öncel, A. O. (2026). EQ-LiveTürkiye [Computer software]. Zenodo. '
+        : 'Resmî bir belge değildir; resmî belge yerine kullanmayın. Kaynak: Öncel, A. O. (2026). EQ-LiveTürkiye [Computer software]. Zenodo. ') + DOI };
+  }
+  const kac = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  function yazdirHtml(ic, dil) {   // D8: tarayıcının "PDF olarak kaydet" seçeneği için tek sayfa A4
+    return `<!DOCTYPE html><html lang="${dil}"><head><meta charset="utf-8"><title>${kac(ic.baslik)}</title><style>
+@page{size:A4;margin:16mm}body{font-family:Arial,Helvetica,sans-serif;font-size:11pt;color:#000;line-height:1.4;margin:0}
+h1{font-size:17pt;margin:0 0 2pt}.alt{color:#444;font-size:9pt;margin-bottom:10pt}.uyari{border:2pt solid #000;padding:8pt 10pt;font-weight:bold;margin-bottom:10pt}
+table{border-collapse:collapse;width:100%;margin-bottom:10pt}td{padding:4pt 6pt;border-bottom:.5pt solid #999;vertical-align:top}td:first-child{font-weight:bold;width:28%}
+h2{font-size:12.5pt;margin:10pt 0 4pt}.soru{border:1pt solid #000;padding:6pt 10pt}.soru li{margin:3pt 0}.alt2{font-size:8.5pt;color:#333;margin-top:12pt}
+@media screen{body{max-width:180mm;margin:10mm auto}}</style></head><body>
+<h1>${kac(ic.baslik)}</h1><div class="alt">${kac(ic.altBaslik)}</div><div class="uyari">${kac(ic.uyari)}</div>
+<table>${ic.satirlar.map(([a, b]) => `<tr><td>${kac(a)}</td><td>${kac(b)}</td></tr>`).join('')}</table>
+<h2>${kac(ic.anlamBaslik)}</h2>${ic.anlam.map(x => `<p style="margin:0 0 5pt">${kac(x)}</p>`).join('')}
+<h2>${kac(ic.soruBaslik)}</h2><div class="soru"><ol>${ic.sorular.map(x => `<li>${kac(x)}</li>`).join('')}</ol></div>
+<div class="alt2">${kac(ic.altbilgi)}</div></body></html>`;
+  }
+  function sarmala(c, metin, gen) {
+    const kel = String(metin).split(/\s+/), sat = []; let s = '';
+    for (const w of kel) { const d = s ? s + ' ' + w : w; if (c.measureText(d).width > gen && s) { sat.push(s); s = w; } else s = d; }
+    if (s) sat.push(s); return sat;
+  }
+  function ciz(ic) {   // A4, 300 dpi, beyaz zemin
+    const [W, H] = A4, M = 200, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const c = cv.getContext('2d'), F = (n, s = '') => `${s}${n}px Arial, Helvetica, sans-serif`, GEN = W - 2 * M;
+    c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.fillStyle = '#000'; c.textBaseline = 'alphabetic';
+    let y = M + 40; const yaz = (t, f, ara = 1.35, x = M, gen = GEN) => { c.font = f; const px = +f.match(/(\d+)px/)[1]; for (const s of sarmala(c, t, gen)) { c.fillText(s, x, y); y += Math.round(px * ara); } };
+    yaz(ic.baslik, F(72, 'bold ')); y -= 10; c.fillStyle = '#444'; yaz(ic.altBaslik, F(36)); c.fillStyle = '#000'; y += 30;
+    c.font = F(44, 'bold '); const us = sarmala(c, ic.uyari, GEN - 80), uh = us.length * 60 + 60;
+    c.lineWidth = 8; c.strokeRect(M, y, GEN, uh); y += 75; for (const s of us) { c.fillText(s, M + 40, y); y += 60; } y += 50;
+    for (const [a, b] of ic.satirlar) { c.font = F(42, 'bold '); c.fillText(a, M, y + 10); const y0 = y; y += 10; yaz(b, F(42), 1.35, M + 560, GEN - 560); y = Math.max(y, y0 + 70); c.strokeStyle = '#999'; c.lineWidth = 2; c.beginPath(); c.moveTo(M, y - 30); c.lineTo(W - M, y - 30); c.stroke(); y += 20; }
+    y += 30; yaz(ic.anlamBaslik, F(52, 'bold ')); y += 5; for (const p of ic.anlam) { yaz(p, F(42)); y += 18; }
+    y += 30; yaz(ic.soruBaslik, F(50, 'bold ')); y += 10;
+    c.font = F(42); const sat = ic.sorular.map((q, i) => sarmala(c, `${i + 1}. ${q}`, GEN - 80)); const sh = sat.reduce((a, s) => a + s.length * 57 + 25, 0) + 60;
+    c.strokeStyle = '#000'; c.lineWidth = 4; c.strokeRect(M, y, GEN, sh); y += 70; for (const s of sat) { for (const l of s) { c.fillText(l, M + 40, y); y += 57; } y += 25; }
+    y = Math.max(y + 60, H - M - 140); c.fillStyle = '#333'; yaz(ic.altbilgi, F(32)); return cv;
+  }
+  function jfif(u) { const D = G('eqP30Disa'); return D && D.jfifDpi ? D.jfifDpi(u) : u; }
+  function indir(blob, ad) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = ad; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+  async function eylem(tur, lat, lon) {
+    const D = G('eqP30Disa'), a = D.ayar(), R5 = G('eqP30R500'), R = R5 ? R5.secim() : 100;
+    const pen = tur === 'yazdir' ? window.open('', '_blank') : null;   // açılır pencere engeline karşı tıklamada açılır
+    const m = await D.model(lat, lon, R, a.yuvarla), ic = icerik(m, a.dil), ad = uz => `konut_cevresi_deprem_etkinligi_ozeti_R${R}_${new Date(m.sorguS * 1000).toISOString().slice(0, 10).replace(/-/g, '')}.${uz}`;
+    if (tur === 'yazdir') { if (!pen) return 'engellendi'; pen.document.open(); pen.document.write(yazdirHtml(ic, a.dil)); pen.document.close(); pen.focus(); setTimeout(() => pen.print(), 400); return 'yazdir'; }
+    const cv = ciz(ic);
+    if (tur === 'png') { const b = await new Promise(r => cv.toBlob(r, 'image/png')), PE = G('pngPhysEkle'); indir(PE ? PE(await b.arrayBuffer(), Math.round(DPI / 0.0254)) : b, ad('png')); return 'png'; }
+    const b = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.95)); indir(new Blob([jfif(new Uint8Array(await b.arrayBuffer()))], { type: 'image/jpeg' }), ad('jpg')); return 'jpeg';
+  }
+  function arayuz(kap, lat, lon) {
+    const D = G('eqP30Disa'), en = D && D.ayar().dil === 'en';
+    kap.innerHTML = `<details><summary>📄 ${en ? 'Home seismic activity summary (1 page)' : 'Konut çevresi deprem etkinliği özeti (1 sayfa)'}</summary>
+      <div class="p30-not" style="margin-top:4px">${en ? 'For the municipal zoning office or an engineer. Uses the radius, language and rounding selected above.' : 'Belediye İmar Müdürlüğüne veya mühendise götürmek için. Yukarıdaki yarıçap, dil ve yuvarlama ayarı kullanılır.'}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px">
+        <button type="button" class="p30-sure-btn" data-v="yazdir">🖨 ${en ? 'Print / PDF' : 'Yazdır / PDF'}</button>
+        <button type="button" class="p30-sure-btn" data-v="png">PNG A4</button><button type="button" class="p30-sure-btn" data-v="jpeg">JPEG A4</button></div>
+      <div class="p30-not p30v-durum" aria-live="polite" style="margin-top:4px"></div></details>`;
+    kap.querySelectorAll && kap.querySelectorAll('button[data-v]').forEach(b => b.addEventListener('click', async () => {
+      const d = kap.querySelector('.p30v-durum'); d.textContent = en ? 'Preparing…' : 'Hazırlanıyor…';
+      try { const s = await eylem(b.dataset.v, lat, lon); d.textContent = s === 'engellendi' ? (en ? 'Pop-up blocked; allow pop-ups to print.' : 'Açılır pencere engellendi; yazdırmak için izin verin.') : (en ? 'Ready.' : 'Hazır.'); }
+      catch (e) { d.textContent = en ? 'Could not prepare the summary.' : 'Özet hazırlanamadı.'; }
+    }));
+  }
+  function bagla() {
+    if (typeof document === 'undefined' || !document.getElementById) return false;
+    const el = document.getElementById('lpCenter'); if (!el || typeof MutationObserver === 'undefined') return false;
+    let son = '';
+    new MutationObserver(() => {
+      const s = el.textContent.trim(); if (!s || s === son) return; son = s;
+      const m = s.match(/(-?\d+(?:\.\d+)?)°\s*,\s*(-?\d+(?:\.\d+)?)°/); if (!m) return;
+      const sheet = document.getElementById('lpSheet'); if (!sheet) return;
+      let kap = sheet.querySelector('#lpP30V');
+      if (!kap) { kap = document.createElement('div'); kap.id = 'lpP30V'; kap.style.cssText = 'margin-top:6px;padding-top:6px;border-top:1px dashed #334;font-size:.76rem;line-height:1.35'; sheet.appendChild(kap); }
+      setTimeout(() => { const ref = sheet.querySelector('#lpP30D') || sheet.querySelector('#lpP30R') || sheet.querySelector('#lpP30'); if (ref && ref.nextSibling !== kap && ref.after) ref.after(kap); }, 0);
+      arayuz(kap, +m[1], +m[2]);
+    }).observe(el, { childList: true, characterData: true, subtree: true });
+    return true;
+  }
+  if (typeof document !== 'undefined' && document.getElementById) { if (!bagla() && document.addEventListener) document.addEventListener('DOMContentLoaded', bagla); }
+  return { icerik, yazdirHtml, ciz, eylem, SORU };
+})();
+if (typeof window !== 'undefined') window.eqP30Vatandas = P30V;
+/* P30-VATANDAS-BITIR */
 /* TEHLIKE-DUZEY-BASLA (T3, 2026-12-13) ──────────────────────────────────────────────────────────────────────────────
    EQ-Live global referans düzeyleri: yer hareketinin (PGA/SA) aşılma olasılığı. EQ-Live tehlike değeri HESAPLAMAZ;
    yalnız resmî katmanların sunduğu düzeyleri gösterir. Referans süre t değişirse ortalama dönüş periyodu T_R sabit kalır,
