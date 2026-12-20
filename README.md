@@ -76,12 +76,13 @@ ali.oncel@iuc.edu.tr
 **1. Academic record / Akademik kayıt**
 
 - Zenodo Concept DOI (all versions / tüm sürümler): [10.5281/zenodo.24947010](https://doi.org/10.5281/zenodo.24947010)
-- Version DOI (v1.0.0): [10.5281/zenodo.24947011](https://doi.org/10.5281/zenodo.24947011)
+- Version DOI (v1.1.0): [10.5281/zenodo.25442380](https://doi.org/10.5281/zenodo.25442380)
+- Previous version / Önceki sürüm (v1.0.0): [10.5281/zenodo.24947011](https://doi.org/10.5281/zenodo.24947011)
 - GitHub: [aliosmanoncel/EQ-LiveTurkiye](https://github.com/aliosmanoncel/EQ-LiveTurkiye)
 
 **2. How to cite / Nasıl atıf verilir? (APA 7)**
 
-> Öncel, A. O. (2026). *EQ-LiveTürkiye: canlı sismisite haritası ve AFAD–EMSC ham katalog arşivi* [EQ-LiveTürkiye: Live seismicity map and archive of raw AFAD–EMSC earthquake catalogues] (Version 1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24947011
+> Öncel, A. O. (2026). *EQ-LiveTürkiye: canlı sismisite haritası ve AFAD–EMSC ham katalog arşivi* [EQ-LiveTürkiye: Live seismicity map and archive of raw AFAD–EMSC earthquake catalogues] (Version 1.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25442380
 
 The title is the original (Turkish) title of the Zenodo record; the English translation in square brackets follows APA 7. / Başlık Zenodo kaydındaki özgün başlıktır; köşeli parantez içindeki İngilizce çeviri APA 7'ye göre eklenmiştir.
 
@@ -92,7 +93,7 @@ Machine-readable metadata: [`CITATION.cff`](CITATION.cff) (GitHub "Cite this rep
 | Use / Kullanım | DOI |
 |---|---|
 | General project citation; always resolves to the latest version / Genel proje atfı | Concept DOI · 10.5281/zenodo.24947010 |
-| A specific version, for reproducibility / Belirli sürüme atıf | Version DOI · 10.5281/zenodo.24947011 (v1.0.0) |
+| A specific version, for reproducibility / Belirli sürüme atıf | Version DOI · 10.5281/zenodo.25442380 (v1.1.0) |
 
 **4. Software license / Yazılım lisansı**
 
@@ -100,6 +101,6 @@ MIT License, see [`LICENSE`](LICENSE). It sets the terms for using, modifying an
 
 **5. Source code and documentation / Kaynak koduna ve belgelere erişim**
 
-[EQ-LiveTurkiye GitHub Repository](https://github.com/aliosmanoncel/EQ-LiveTurkiye) · [Zenodo record](https://zenodo.org/records/24947011) · [Technical methodology report / Teknik metodoloji raporu](https://aliosmanoncel.blogspot.com/p/eq-live-turkiye-technical-report.html) (the report documents the software; it has no DOI of its own — cite the software DOI)
+[EQ-LiveTurkiye GitHub Repository](https://github.com/aliosmanoncel/EQ-LiveTurkiye) · [Zenodo record](https://zenodo.org/records/25442380) · [Technical methodology report / Teknik metodoloji raporu](https://aliosmanoncel.blogspot.com/p/eq-live-turkiye-technical-report.html) (the report documents the software; it has no DOI of its own — cite the software DOI)
 
 The same information is shown in the live app (bottom bar → "📑 Atıf · DOI · Lisans" / "📑 Cite · DOI · License", with a TR/EN switch; direct links [`#atif`](https://aliosmanoncel.github.io/EQ-LiveTurkiye/#atif) (Turkish) and [`#cite`](https://aliosmanoncel.github.io/EQ-LiveTurkiye/#cite) (English)) and in the methodology report.

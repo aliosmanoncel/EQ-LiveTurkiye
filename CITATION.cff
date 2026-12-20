@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "Bu yazılımı kullanırsanız lütfen aşağıdaki biçimde atıf yapın. / If you use this software, please cite it as below."
 type: software
 title: "EQ-LiveTürkiye: canlı sismisite haritası ve AFAD–EMSC ham katalog arşivi"
-version: "1.0.0"
-date-released: "2026-12-07"
+version: "1.1.0"
+date-released: "2026-12-20"
 authors:
   - family-names: "Öncel"
     given-names: "Ali Osman"
@@ -15,6 +15,9 @@ identifiers:
   - type: doi
     value: "10.5281/zenodo.24947010"
     description: "Tüm sürümler (Zenodo concept DOI)"
+  - type: doi
+    value: "10.5281/zenodo.25442380"
+    description: "v1.1.0"
   - type: doi
     value: "10.5281/zenodo.24947011"
     description: "v1.0.0"
@@ -37,9 +40,9 @@ keywords:
 preferred-citation:
   type: software
   title: "EQ-LiveTürkiye: canlı sismisite haritası ve AFAD–EMSC ham katalog arşivi"
-  version: "1.0.0"
+  version: "1.1.0"
   year: 2026
-  date-released: "2026-12-07"
+  date-released: "2026-12-20"
   authors:
     - family-names: "Öncel"
       given-names: "Ali Osman"
@@ -47,5 +50,5 @@ preferred-citation:
       affiliation: "İstanbul Üniversitesi-Cerrahpaşa"
   publisher:
     name: "Zenodo"
-  doi: "10.5281/zenodo.24947011"
+  doi: "10.5281/zenodo.25442380"
   license: MIT

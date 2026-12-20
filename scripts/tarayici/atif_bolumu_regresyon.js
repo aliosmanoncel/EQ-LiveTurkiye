@@ -14,7 +14,7 @@
 // Kullanım: LB=/tmp/lb SP=/tmp/sp PORT=8773 node scripts/tarayici/atif_bolumu_regresyon.js
 const { chromium } = require('playwright');
 const LB = process.env.LB, SP = process.env.SP || '.', PORT = process.env.PORT || '8773';
-const APA = 'Öncel, A. O. (2026). EQ-LiveTürkiye: canlı sismisite haritası ve AFAD–EMSC ham katalog arşivi [EQ-LiveTürkiye: Live seismicity map and archive of raw AFAD–EMSC earthquake catalogues] (Version 1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24947011';
+const APA = 'Öncel, A. O. (2026). EQ-LiveTürkiye: canlı sismisite haritası ve AFAD–EMSC ham katalog arşivi [EQ-LiveTürkiye: Live seismicity map and archive of raw AFAD–EMSC earthquake catalogues] (Version 1.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25442380';
 const sonuc = {}, hatalar = [], bekle = ms => new Promise(r => setTimeout(r, ms));
 const dogrula = (ad, kosul, ayrinti) => { sonuc[ad] = kosul ? 'GEÇTİ' : 'KALDI'; if (!kosul) hatalar.push(ad + ': ' + JSON.stringify(ayrinti)); };
 (async () => {
@@ -47,7 +47,7 @@ const dogrula = (ad, kosul, ayrinti) => { sonuc[ad] = kosul ? 'GEÇTİ' : 'KALDI
       linkler: [...d.querySelectorAll('a')].map(a => a.href) }; });
     if (ad === 'masaustu') {
       dogrula('C2_bes_bolum', icerik.acik && icerik.baslik === 'Scientific Citation, DOI and Software License' &&
-        icerik.concept === 'https://doi.org/10.5281/zenodo.24947010' && icerik.version === 'https://doi.org/10.5281/zenodo.24947011' &&
+        icerik.concept === 'https://doi.org/10.5281/zenodo.24947010' && icerik.version === 'https://doi.org/10.5281/zenodo.25442380' &&
         icerik.apa === APA && ['1. Akademik kayıt', '2. Nasıl atıf verilir?', '3. Hangi DOI kullanılmalı?', '4. Yazılım lisansı', '5. Kaynak koduna ve belgelere erişim'].every(t => icerik.metin.includes(t)) &&
         /MIT License/.test(icerik.metin) && /ayrıca değerlendirilmelidir/.test(icerik.metin) && /Genel proje atfı/.test(icerik.metin) && /Belirli bir sürüme atıf/.test(icerik.metin) &&
         icerik.linkler.includes('https://github.com/aliosmanoncel/EQ-LiveTurkiye') && icerik.linkler.includes('https://aliosmanoncel.blogspot.com/p/eq-live-turkiye-technical-report.html') && icerik.linkler.some(u => /VERI_LISANSLARI\.md$/.test(u)), { ...icerik, metin: icerik.metin.slice(0, 200) });
