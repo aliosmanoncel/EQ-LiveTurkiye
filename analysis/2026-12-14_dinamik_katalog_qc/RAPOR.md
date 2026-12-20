@@ -110,3 +110,31 @@ Sayım yöntemi notu: sürüm 2 raporundaki "214 hesap alanı / 231 poster alan�
 kaydedilmemişti. Bu sürümde sayım açık bir betikle yapıldı (`v3_rapor_karsilastir.py`: ref ve aday raporlarının
 ORTAK yaprak alanları, ölçüm süreleri hariç). Aynı betik sürüm 2 raporlarına uygulandığında da aynı sayıları
 (414 / 198 / 78) ve 0 farkı verir; yani sonuç değişmedi, yalnız sayma yöntemi şimdi kayıtlı.
+
+## Sürüm 5 — v4 incelemesi bulguları (C12–C14), main ile senkronizasyon ve güncel main'e karşı tam regresyon (2026-12-20)
+
+Commit'ler: C7 `2caf48c`, C8 `8f1db1e`, C9 `836d5d3`, C10 `f4082b6`, C11 `111c413`, belge `27b2427`, C12 `b467524`,
+C13 `2a3c3a3`, C14 `f149e21`; main senkronizasyonu `1d447b9` (main `c4a6efe`: P30 #154–#156 ve otomatik data/;
+çakışma yok; senkron sonrası `data/` main ile aynı).
+
+**Tam regresyon** (ref = main `c4a6efe` index md5 `d3fc395e`; aday = `1d447b9` index md5 `23852288`; sunulan md5'ler her
+portta denetlendi — `v5_regresyon_durum.txt`):
+
+| Denetim | Sonuç |
+| --- | --- |
+| Ref–dal eşdeğerlik (3 betik) | 3/3 rc=0; 414 ortak alan (198 `hesap.*`), fark 0 |
+| Poster (6 betik) | 6/6 rc=0; 78 alan fark 0; 11 ref↔aday PNG çifti piksel aynı |
+| P30 / yerel b, 105 nokta | main ve dal bayt aynı (md5 `62900521…`) |
+| Korunan bilimsel fonksiyonlar (güncel main'de 68 aday) | main ile aynı; PR'da eksik yok |
+| PR tarayıcı testleri | kabul 31/31, sınır 20/20, neden metni 5/5, `lp_kapsam` hepsi, AFAD 10/10, Türkiye 26/26, atıf 12/12, mobil 9/9 (`v5_pr_testleri.txt`) |
+| JS birim | 20/20, çıktılar sürüm 2 ile birebir |
+| QC-2 betiği | tuttu (56/60, 0/18, 0/45; CSV fark 0) |
+
+Yeni testler ilgili düzeltmeden önceki kodda kalır (K15b C12 öncesi, K14b C13 öncesi, K16b C10 öncesi); K6
+sağlamlaştırması mutasyon denetimiyle sınandı (durum uyarısı kaldırılmış kopyada K6, K6b, K7 kalır). Bu, kısa bağımsız
+incelemeyle (karar A) ayrıca doğrulandı.
+
+**Bilinen sınırlar (bu PR'da bilerek bırakıldı):** geride kalmış bir sorgunun BAŞARILI sonucu yenisinin üstüne
+yazabilir (PR öncesinden); C3'ün kırmızı durum satırı ana akışın periyodik mesajıyla ezilebilir (PR öncesinden; bilgi
+kutusundaki işaret kalır); statik kaynakların bazı eski durum mesajları kaçışlanmaz (yerel dosya mesajları, düşük risk);
+poster/CSV/karşılaştırma çıktılarındaki kaynak etiketi seçili kaynağı izler.
