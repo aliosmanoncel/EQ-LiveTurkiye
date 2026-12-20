@@ -5195,15 +5195,20 @@ function timeAxisTicks(t0, t1) {
     const d0 = new Date(t0);
     let cursor = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), 1);
     if (cursor < t0) cursor = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + 1, 1);
-    let lastYear = null;
+    // 2026-12-21: yıl artık ay adının yanına yazılmaz. "Oca 2026" gibi uzun etiket, ay aralığı dar olan
+    // panellerde (özellikle poster/slaytta) komşu "Şub" etiketiyle çakışıyordu. Ocak tiki yalnız yılı
+    // gösterir; ilk tik de her zaman yılı gösterir, böylece ilk Ocak'tan önceki aylar da yıla bağlanır (ConciseDateFormatter mantığı).
     while (cursor <= t1) {
       const dt = new Date(cursor);
-      const y  = dt.getUTCFullYear();
-      const label = dt.toLocaleDateString('tr-TR', { month: 'short' }) + (y !== lastYear ? ` ${y}` : '');
+      const label = dt.getUTCMonth() === 0 ? String(dt.getUTCFullYear()) : dt.toLocaleDateString('tr-TR', { month: 'short' });
       ticks.push({ t: cursor, label });
-      lastYear = y;
       cursor = Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 1);
     }
+    if (ticks.length) ticks[0].label = String(new Date(ticks[0].t).getUTCFullYear());
+    // 8'den çok ay tiki varsa iki ayda bir tik kalır (Oca, Mar, May, …; ilk tik her zaman). İlk tik (yıl, sola yaslı)
+    // ile ardındaki ay adı poster ölçeğinde (~30 px/ay) yine bitişiyordu; seyrek tik ızgarayı da hafifletir.
+    // Etiketi boşaltmak yerine tik çıkarılır: boş <text/> öğesi posterdeki yazı büyütme düzenini bozuyordu.
+    if (ticks.length > 8) return ticks.filter((tk, i) => i === 0 || (i >= 2 && new Date(tk.t).getUTCMonth() % 2 === 0));
   } else {
     const N = 5;
     for (let i = 0; i <= N; i++) {
@@ -8685,7 +8690,7 @@ function renderBenioff(evList, Mc, cs) {
   window.lastAmrPlot = null; { const sa = document.getElementById('tmSvgAmr'); if (sa) { sa.style.display = 'none'; sa.innerHTML = ''; } }
   { const ao = document.getElementById('amrOut'); if (ao) ao.innerHTML = '<span style="color:#666">Test henüz çalıştırılmadı.</span>'; }
   let DEC = null;
-  const W = 660, H0 = 210, STRIP = 58, STRIP2 = 100, H = H0 + STRIP + STRIP2, PAD_L = 40, PAD_R = 14, PAD_T = 12, PAD_B = 24, plotW = W - PAD_L - PAD_R, plotH = H0 - PAD_T - PAD_B;
+  const W = 660, H0 = 210, STRIP = 66, STRIP2 = 124, H = H0 + STRIP + STRIP2, PAD_L = 40, PAD_R = 14, PAD_T = 12, PAD_B = 24, plotW = W - PAD_L - PAD_R, plotH = H0 - PAD_T - PAD_B;
   const mOf = e => e.mw ?? e.mag;
   let ev = evList.filter(e => Number.isFinite(mOf(e)) && e.time).map(e => ({ t: e.time.getTime(), m: mOf(e) }));
   let mFix = Mc, varItems = null, mLoAll = Mc;
