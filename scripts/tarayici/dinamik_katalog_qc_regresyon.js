@@ -67,6 +67,8 @@
 //  B2 (E2) Zaman–Büyüklük paneli: kesik katalogda kırmızı bant (neden + kaynak), TÜM .tmStats kutuları (Time-Mag, b(t),
 //      G–R + P30/Poisson, p/b dizileri) gri "doğrulanmamış"; declustering (GK74) açıkken de; doğal katalogda bant yok, gri
 //      yok; elle Mc kesmenin üstünde → ℹ bilgi bandı, gri yok; başarısız sorgudan sonra bant "önceki sorguya ait".
+//  B3 (E3) Katalog karşılaştırması (ham/bağımsız/bağımlı, GK74): kesik katalogda tablonun üstünde "Katalog doğrulanmamış"
+//      satırı (neden + kaynak), tablo gri; doğal katalogda uyarı yok, tablo gri değil, kaynak satırı var.
 //  E   Sayfa hatası yok.
 // Ortam: LB (leaflet paketleri), PORT (yerel sunucu), BEKLENEN=yeni|eski (eski: main davranışını belgelemek için,
 //        çıkış kodu her zaman 0, sonuçlar yazdırılır).
@@ -527,6 +529,20 @@ function usgsYanit(url, sayac) {
       && /^ℹ/.test(b2elle.bant) && b2elle.gri === 0 && b2elle.durum === 'bilgi'
       && tumGri(b2eski) && /önceki sorguya ait/.test(b2eski.bant),
       { b2kesik, b2dek: { bant: b2dek.bant.slice(0, 60), gri: b2dek.gri, kutu: b2dek.kutu }, b2dogal, b2elle: { bant: b2elle.bant.slice(0, 80), gri: b2elle.gri }, b2eski: { bant: b2eski.bant.slice(0, 120), gri: b2eski.gri, kutu: b2eski.kutu } });
+  }
+
+  // B3 — E3: katalog karşılaştırması
+  if (!ESKI) {
+    const kk = () => p.evaluate(async () => { if (!regionDeclusterOn) await toggleRegionDecluster(); renderCatCompare(); const b = document.getElementById('catCompare');
+      const r = { metin: b ? b.textContent : '', uyari: !!(b && b.querySelector('.b1-uyari')), griTablo: !!(b && b.querySelector('table.b1-gri')), tablo: !!(b && b.querySelector('table')) };
+      await toggleRegionDecluster(); return r; });
+    emscMod = null; emscGovde = emscText(kesik); await hazirla('emsc', { limit: 2000 }); await p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'emsc'));
+    const b3k = await kk();
+    emscGovde = emscText(dogal); await hazirla('emsc', { limit: 2000 }); await p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'emsc'));
+    const b3d = await kk();
+    dogrula('B3_katalog_karsilastirmasi_dogrulama', b3k.tablo && b3k.uyari && b3k.griTablo && /Katalog doğrulanmamış/.test(b3k.metin) && /M 2,0 değerinde kesilmiş/.test(b3k.metin) && /Kaynak: EMSC \(canlı sorgu\)/.test(b3k.metin)
+      && b3d.tablo && !b3d.uyari && !b3d.griTablo && /Kaynak: EMSC \(canlı sorgu\)/.test(b3d.metin),
+      { b3k: { ...b3k, metin: b3k.metin.slice(0, 260) }, b3d: { ...b3d, metin: b3d.metin.slice(0, 160) } });
   }
 
   dogrula('E_sayfa_hatasi_yok', errs.length === 0, errs);
