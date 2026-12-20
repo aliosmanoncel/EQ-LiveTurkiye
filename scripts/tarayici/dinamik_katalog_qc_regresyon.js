@@ -44,6 +44,10 @@
 //      eski sonuç gösteriminde neden hâlâ 'emsc-eksik' (USGS 20.000 değil), parça günlüğü geri gelir.
 //  K15 (C8, D2) EMSC sorgusu başarılı (400 olay) → kaynak USGS'ye çevrilir, USGS 503: eski sonuçta USGS'ye özgü
 //      QC-4 satırı ("USGS kaynak ağ", "deprem dışı") YOK, kaynak etiketi "EMSC (canlı sorgu)", eski-sonuç işareti var.
+//  K16 (C10, Ö1) yarış: yavaş USGS sorgusu A başlar, hızlı EMSC sorgusu B başarılı olur, sonra A 503 verir → ekrandaki B
+//      sonucu "eski" diye işaretlenmez; durum satırı A'nın geride kaldığını söyler.
+//  K17 (C10, Ö2) USGS tek sorgu 200 + HTML gövde (<i id="enj">) → hata mesajı bilgi kutusuna ve durum satırına kaçışlı
+//      yazılır; sayfada id="enj" öğesi oluşmaz.
 //  E   Sayfa hatası yok.
 // Ortam: LB (leaflet paketleri), PORT (yerel sunucu), BEKLENEN=yeni|eski (eski: main davranışını belgelemek için,
 //        çıkış kodu her zaman 0, sonuçlar yazdırılır).
@@ -78,7 +82,8 @@ const normalVeri = () => { NUS = NUS0; usTimes = usTimes0; };
 const usMags = grMags(NUS, 2.5, 1.0, 7);
 const usNet = i => (i % 10 === 0 ? 'ak' : 'us'), usType = i => (i % 97 === 0 ? 'quarry blast' : 'earthquake');
 let sayimOran = 0.6, sifirAralik = null, usgsBozuk = false, dialogRed = false;   // C3: K6–K9
-let emscMod = null;   // C7/C11   // K5 için: doğru sayım + bir alt aralıkta hatalı 0
+let emscMod = null;   // C7/C11
+let usgsGecikmeMs = 0, usgsOzelGovde = null;   // C10: K16 (yavaş sorgu yarışı), K17 (HTML içeren hata gövdesi)   // K5 için: doğru sayım + bir alt aralıkta hatalı 0
 function usgsYanit(url, sayac) {
   const u = new URL(url), q = u.searchParams;
   const t0 = Date.parse(q.get('starttime') + (/Z$/.test(q.get('starttime')) ? '' : 'Z')), t1 = Date.parse(q.get('endtime') + (/Z$/.test(q.get('endtime')) ? '' : 'Z'));
@@ -107,7 +112,9 @@ function usgsYanit(url, sayac) {
     if (emscMod === 'bozuk') return r.fulfill({ status: 503, contentType: 'text/plain', body: 'Service Unavailable' });
     if (emscMod === 'eksik') return /\/count/.test(r.request().url()) ? r.fulfill({ status: 200, contentType: 'application/xml', body: '<Events>120</Events>' }) : r.fulfill({ status: 503, contentType: 'text/plain', body: 'Service Unavailable' });
     return r.fulfill({ status: 200, contentType: 'text/plain', body: emscGovde }); });
-  await ctx.route(u => /earthquake\.usgs\.gov\/fdsnws/.test(u.href), r => usgsBozuk ? r.fulfill({ status: 503, contentType: 'text/plain', body: 'Service Unavailable' }) : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(usgsYanit(r.request().url(), sayac)) }));
+  await ctx.route(u => /earthquake\.usgs\.gov\/fdsnws/.test(u.href), async r => { if (usgsGecikmeMs) await new Promise(z => setTimeout(z, usgsGecikmeMs));
+    if (usgsOzelGovde != null) return r.fulfill({ status: 200, contentType: 'text/html', body: usgsOzelGovde });
+    return usgsBozuk ? r.fulfill({ status: 503, contentType: 'text/plain', body: 'Service Unavailable' }) : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(usgsYanit(r.request().url(), sayac)) }); });
   await ctx.route(u => /raw\.githubusercontent\.com/.test(u.href), r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ generated: new Date().toISOString(), events: [] }) }));
   await ctx.route(u => !/^http:\/\/localhost/.test(u.href) && !/leaflet|seismicportal\.eu\/fdsnws|earthquake\.usgs\.gov\/fdsnws|raw\.githubusercontent\.com/.test(u.href), r => r.abort());
   await p.goto(`http://localhost:${PORT}/index.html`, { waitUntil: 'domcontentloaded' });
@@ -311,6 +318,36 @@ function usgsYanit(url, sayac) {
     dogrula('K15_eski_sonuc_qc_satiri_verinin_kaynagina_gore', k15a.N > 0 && !/USGS kaynak ağ/.test(k15a.info) && k15b.eski && k15b.N === k15a.N
       && !/USGS kaynak ağ|deprem dışı/.test(k15b.info) && /Kaynak: EMSC \(canlı sorgu\)/.test(k15b.info) && /Auto-Mc/.test(k15b.info),
       { N: [k15a.N, k15b.N], eski: k15b.eski, info: k15b.info.slice(0, 600) });
+  }
+
+  // K16 — C10 (Ö1): yalnız en son başlatılan sorgu eski-sonuç işareti koyabilir
+  if (!ESKI) {
+    await hazirla('usgs', { limit: 2000 });
+    usgsBozuk = true; usgsGecikmeMs = 2500;
+    await p.evaluate(() => { window.__A = fetchRegionEventsLive(regionRect.getBounds(), 'usgs'); });   // A: yavaş, sonra 503
+    await p.waitForTimeout(200);
+    usgsGecikmeMs = 0;   // A'nın isteği zaten bekliyor
+    emscGovde = emscText(dogal);
+    await p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'emsc'));   // B: hızlı, başarılı
+    const k16b = await p.evaluate(() => regionEvents.length);
+    await p.evaluate(() => window.__A.then(() => 1, () => 0));
+    usgsBozuk = false;
+    const k16 = await p.evaluate(() => ({ N: regionEvents.length, eski: !!regionSonucEski, uyari: !!document.querySelector('#regionInfo .region-eski-uyari'),
+      durum: document.getElementById('statusTxt').textContent }));
+    dogrula('K16_geride_kalan_sorgu_hatasi_yeni_sonucu_isaretlemez', k16b > 0 && k16.N === k16b && !k16.eski && !k16.uyari && /Daha önce başlatılan bir bölge sorgusu \(USGS\) başarısız oldu/.test(k16.durum),
+      { Nb: k16b, N: k16.N, eski: k16.eski, uyari: k16.uyari, durum: k16.durum.slice(0, 220) });
+  }
+  // K17 — C10 (Ö2): hata metni kaçışlanır
+  if (!ESKI) {
+    emscGovde = emscText(dogal); await hazirla('emsc', { limit: 2000 });
+    await p.evaluate(() => fetchRegionEventsLive(regionRect.getBounds(), 'emsc'));
+    usgsOzelGovde = '<i id="enj">x</i>';
+    await p.evaluate(() => { regionSource = 'usgs'; return fetchRegionEventsLive(regionRect.getBounds(), 'usgs').then(() => 1, () => 0); });
+    usgsOzelGovde = null;
+    const k17 = await p.evaluate(() => ({ enj: !!document.getElementById('enj'), eski: !!regionSonucEski, info: document.getElementById('regionInfo').textContent,
+      durum: document.getElementById('statusTxt').textContent }));
+    await p.evaluate(() => { regionSource = 'emsc'; });
+    dogrula('K17_hata_metni_kacisli', k17.eski && !k17.enj && /Son sorgu tamamlanamadı/.test(k17.info), { enj: k17.enj, info: k17.info.slice(0, 260), durum: k17.durum.slice(0, 200) });
   }
 
   dogrula('E_sayfa_hatasi_yok', errs.length === 0, errs);
