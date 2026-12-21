@@ -7,6 +7,8 @@ B2  Gerçek ComCat örneği (2026-12-21 11:55 UTC, R = 500 km, Mc = 4,5): İstan
     6 Şubat sonrası dışlanınca kaybolur; dışlanan–kalan b farkı anlamlı değildir; dışlama b = 1 ana değerini de düşürür.
 B3  Delta yöntemi aralığı pivotal Monte Carlo (b ~ b̂·Γ(n,1)/n) ile ≤ 3 puan içinde; çıktı tablosu Tinti–Mulargia ve mb/Mw sayılarını içerir.
 B4  "Sabit b = 1 etrafında N duyarlılığı" bandı güven aralığı olarak etiketlenmez; Kahramanmaraş'ta b̂ tahminini dışarıda bırakabilir.
+B6  Üst kuyruk kesilmesi: b = 1 altında beklenen b̂ (M < 6: ≈ 1,12; M < 6,5: ≈ 1,04) analitik ve Monte Carlo ile; çakışan pencereler birleştirilir.
+B7  Alan–zaman normalizasyonu: log₁₀(N/(T·A)), a_{T,A}, a_T; P30 değişmez; JS ↔ Python.
 B5  Kart: N ≥ 50 satırları, kümelenme notu (N küçülmesi, ana değer etkisi), N < 50'de "değerlendirilmez"; T_eff kırpması.
 """
 import json
@@ -111,7 +113,7 @@ for(const [ad,d] of Object.entries(g.durumlar)){
   const ev=d.t.map((t,i)=>({t,lat:d.lat[i],lon:d.lon[i],mag:d.mag[i],mt:d.mt[i],net:'us'}));
   const v={olaylar:ev,tam:true,sayim:ev.length,alinan:ev.length,sayimTum:0,bitis:g.bitis,url:'',R:500,tobsGun:d.gun};
   const S=R.hesaplaS(v,d.c[0],d.c[1],g.bitis,d.tr);
-  o[ad]={bk:S.bk,kume:S.kume,html:R.html(S),n:S.r.n};}
+  o[ad]={bk:S.bk,kume:S.kume,norm:S.norm,p30:S.r.p30,html:R.html(S),n:S.r.n};}
 process.stdout.write(JSON.stringify(o));
 """
 # Örnek yalnız M ≥ 4,5 olayları taşır: sayimTum = 0 yerel MAXC'yi kapatır, Mc = 4,5 tabanı kullanılır (canlıda MAXC + 0,2 = 4,3–4,4 < 4,5).
@@ -148,6 +150,11 @@ def test_b1_js_python_ayni(tmp_path):
             assert kj['nAna'] == kp['n_ana'] and kj['nKal'] == kp['n_kal'] and kj['nCik'] == kp['n_cik']
             assert kj['gunEff'] == pytest.approx(kp['gun_eff'], rel=1e-12) and kj['p30Kal'] == pytest.approx(kp['p30_kal'], rel=1e-9)
             assert kj['z'] == pytest.approx(kp['z'], rel=1e-9) and kj['pz'] == pytest.approx(kp['pz'], rel=1e-5)
+            assert kj['bBeklenen'] == pytest.approx(kp['b_beklenen'], rel=1e-12)
+            for a in ('logYog', 'aTA', 'aTA4', 'aT', 'A'):
+                assert kj['normKal'][a] == pytest.approx(kp['norm_kal'][a], rel=1e-12)
+        for a in ('logYog', 'aTA', 'aTA4', 'aT', 'A'):
+            assert o[k]['norm'][a] == pytest.approx(py['norm'][a], rel=1e-12)
 
 
 @node_yok
@@ -156,6 +163,47 @@ def test_b5_kart_satirlari(tmp_path):
     h = o['km']['html']
     for k in ('Yerel b (Mc üstü)', 'Tinti–Mulargia', 'yalnız mb', 'yalnız Mw', 'olabilirlik oranı testi', 'ΔAIC', "b = 1'den sapma işareti",
               'Sabit b = 1 etrafında N duyarlılığı', 'güven aralığı değildir', 'Kümelenme duyarlılığı', 'M ≥ 6,0', 'M ≥ 6,5', 'T_eff',
-              "N'in küçülmesi", 'ana b = 1 değerini de değiştirir', 'Tanıdır'):
+              "N'in küçülmesi", 'ana b = 1 değerini de değiştirir', 'Tanıdır', 'Alan–zaman normalize oran', 'log₁₀(N/(T·A))',
+              'küresel başlık', 'adil kıyaslamaya yetmez', 'Üst kuyruk kesilmesi', 'kesilme altında b = 1 için beklenen', 'iki kez düşülmez'):
         assert k in h, k
     assert o['ist1']['n'] < 50 and 'değerlendirilmez' in o['ist1']['html'] and 'Kümelenme duyarlılığı' not in o['ist1']['html']
+    assert 'Alan–zaman normalize oran' in o['ist1']['html']        # normalizasyon N < 50'de de gösterilir
+
+
+# ── B6: üst kuyruk kesilmesi ve pencere birleştirme ──
+def test_b6_kesilme_beklentisi_analitik_ve_mc():
+    assert P.kesilme_beklenen_b(4.5, 6.0) == pytest.approx(1.1216, abs=2e-4)
+    assert P.kesilme_beklenen_b(4.5, 6.5) == pytest.approx(1.0440, abs=2e-4)
+    r = np.random.default_rng(1)
+    m = P.bin_to(4.45 + r.exponential(1 / math.log(10), 2_000_000))
+    for esik, b_bek in ((6.0, P.kesilme_beklenen_b(4.5, 6.0)), (6.5, P.kesilme_beklenen_b(4.5, 6.5))):
+        x = m[(m >= 4.5 - 1e-9) & (m < esik - 1e-9)]
+        assert P.b_ozet(x, 4.5)['bU'] == pytest.approx(b_bek, abs=3e-3)
+    q = 10 ** -0.1                                     # kesilmesiz: ayrık beklenti log10(e)/(ΔM/2 + ΔM·q/(1−q)) ≈ 0,9957 (Utsu düzeltmesinin
+    b_sonsuz = math.log10(math.e) / (0.05 + 0.1 * q / (1 - q))   # ikili kutulama kalıntısı; kesilme yanlılığının yanında küçük)
+    assert P.b_ozet(m[m >= 4.5 - 1e-9], 4.5)['bU'] == pytest.approx(b_sonsuz, abs=3e-3) and b_sonsuz == pytest.approx(0.9957, abs=1e-4)
+
+
+def test_b6_cakisan_pencereler_birlestirilir():
+    T = 1000.0
+    d = dict(t=np.array([BITIS - 600 * 86400.0, BITIS - 500 * 86400.0, BITIS - 50 * 86400.0]), mag=np.array([6.2, 6.1, 4.6]))
+    k = P.kumelenme_duyarlilik(d, BITIS, T, 4.5, 6.0)
+    assert k['dusulen_gun'] == pytest.approx(465.0) and k['gun_eff'] == pytest.approx(T - 465.0)   # 365 + 100, 730 değil
+    o = ornek('İstanbul', 10)
+    k6 = next(k for k in o['kume'] if k['m_esik'] == 6.0)
+    assert k6['n_ana'] == 7 and k6['dusulen_gun'] / 365.25 == pytest.approx(4.61, abs=0.01)
+    assert k6['dusulen_gun'] < 7 * 365.0      # birleşim: 7 × 365 gün değil
+
+
+# ── B7: alan–zaman normalizasyonu ──
+def test_b7_normalize_oran_istanbul():
+    for yil, ly, ata, ata4, at in ((10, -4.566, -0.116, 3.884, 5.778), (5, -4.603, -0.153, 3.847, 5.742)):
+        nm = ornek('İstanbul', yil)['norm']
+        assert nm['A'] == pytest.approx(784995, rel=1e-5) and nm['A'] == pytest.approx(math.pi * 500 ** 2, rel=6e-4)
+        assert (nm['logYog'], nm['aTA'], nm['aTA4'], nm['aT']) == pytest.approx((ly, ata, ata4, at), abs=1e-3)
+
+
+@node_yok
+def test_b7_p30_normalizasyondan_bagimsiz(tmp_path):
+    o = js({'ist10': durum('İstanbul', 10)}, str(tmp_path))
+    assert o['ist10']['p30'] == pytest.approx(P.p_lambda(P.lam_b(213, 10 * 365.25, 4.5, 1.0)), rel=1e-12)

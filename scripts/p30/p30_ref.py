@@ -299,7 +299,36 @@ def gr_dogrusu(M, n, b, mc, dm=DM):
     return n * 10 ** (-b * (np.asarray(M, float) - (mc - dm / 2)))
 
 
-def kumelenme_duyarlilik(daire, bitis_s, tobs_gun, mc, m_esik, dm=DM, M=M_HEDEF, T=T_YIL):
+R_DUNYA = 6371.0088
+
+
+def alan_km2(R):
+    """Küresel başlık alanı (km²): 2π·R_E²·(1 − cos(R/R_E))."""
+    return 2 * math.pi * R_DUNYA ** 2 * (1 - math.cos(R / R_DUNYA))
+
+
+def normalize_oran(n, tobs_gun, mc, R, b=1.0, dm=DM):
+    """Alan–zaman normalizasyonu (yalnız karşılaştırma; P30 değişmez). log₁₀(N/(T·A)) yıl⁻¹ km⁻², b'den bağımsız;
+    a_{T,A} = log₁₀(N/(T·A)) + b·Mc_eff (10⁴ km² başına +4); a_T = log₁₀(N/T) + b·Mc_eff."""
+    if not (n > 0 and tobs_gun > 0):
+        return None
+    T, A, mce = tobs_gun / 365.25, alan_km2(R), mc - dm / 2
+    ly = math.log10(n / (T * A))
+    return dict(A=A, logYog=ly, aTA=ly + b * mce, aTA4=ly + b * mce + 4, aT=math.log10(n / T) + b * mce)
+
+
+def kesilme_beklenen_b(mc, m_esik, b=1.0, dm=DM):
+    """Üst kuyruk kesilmesi: kalan kümede yalnız M < m_esik varken, gerçek b ve kümelenme yokken sınırsız Aki–Utsu b̂'nin
+    beklenen değeri (ayrık kesilmiş geometrik: k = 0 … K−1, K = (m_esik − Mc)/ΔM, q = 10^(−b·ΔM))."""
+    K = round((m_esik - mc) / dm)
+    if K < 1:
+        return float('nan')
+    q = 10 ** (-b * dm)
+    ek = q / (1 - q) - K * q ** K / (1 - q ** K)
+    return LOG10E / (dm / 2 + dm * ek)
+
+
+def kumelenme_duyarlilik(daire, bitis_s, tobs_gun, mc, m_esik, dm=DM, M=M_HEDEF, T=T_YIL, R=500.0):
     """Her bin_to(M) ≥ m_esik olaydan sonraki 365 gün (yalnız zaman, tüm daire) [bitiş − T_obs, bitiş]'e kırpılıp dışlanır;
     T_eff = T_obs − birleşim. Kalan ve dışlanan Mc üstü olaylar için b_ozet, b farkı z testi ve b = 1 ile P30."""
     t, mag = np.asarray(daire['t'], float), np.asarray(daire['mag'], float)
@@ -327,7 +356,9 @@ def kumelenme_duyarlilik(daire, bitis_s, tobs_gun, mc, m_esik, dm=DM, M=M_HEDEF,
     z = (oc['bU'] - ok['bU']) / math.sqrt(oc['bU'] ** 2 / oc['n'] + ok['bU'] ** 2 / ok['n']) if ok and oc else float('nan')
     return dict(m_esik=m_esik, n_ana=int(ana.size), gun_eff=gun_eff, n_kal=int(kal.size), n_cik=int(cik.size), kal=ok, cik=oc,
                 z=z, pz=(math.erfc(abs(z) / math.sqrt(2)) if np.isfinite(z) else float('nan')),
-                p30_kal=(p_lambda(lam_b(kal.size, gun_eff, mc, 1.0, M, dm), T) if gun_eff > 0 and kal.size else float('nan')))
+                p30_kal=(p_lambda(lam_b(kal.size, gun_eff, mc, 1.0, M, dm), T) if gun_eff > 0 and kal.size else float('nan')),
+                dusulen_gun=L / 86400.0, norm_kal=normalize_oran(int(kal.size), gun_eff, mc, R, 1.0, dm),
+                b_beklenen=kesilme_beklenen_b(mc, m_esik, 1.0, dm))
 
 
 def b_karsilastirma(olaylar, lat, lon, bitis_s, mc, R=500.0, tobs_gun=TOBS_GUN, kume_m=(6.0, 6.5), M=M_HEDEF, T=T_YIL, dm=DM):
@@ -335,8 +366,9 @@ def b_karsilastirma(olaylar, lat, lon, bitis_s, mc, R=500.0, tobs_gun=TOBS_GUN, 
     d = daire_sec(olaylar, lat, lon, bitis_s, tobs_gun, R)
     ust = ustu_maske(d['mag'], mc, dm)
     o = b_ozet(d['mag'][ust], mc, dm)
+    norm = normalize_oran(int(ust.sum()), tobs_gun, mc, R, 1.0, dm)
     if o is None or o['n'] < N_BK:
-        return dict(n=int(ust.sum()), degerlendirilmez=True)
+        return dict(n=int(ust.sum()), degerlendirilmez=True, norm=norm)
     tur = np.array([tur_grubu(x) for x in d.get('mt', np.array([''] * d['mag'].size))])[ust]
     mu = d['mag'][ust]
     tur_b = {ad: dict(n=int((tur == ad).sum()), b=(b_ozet(mu[tur == ad], mc, dm) or {}).get('bU', float('nan'))) for ad in ('mb', 'Mw')}
@@ -344,5 +376,5 @@ def b_karsilastirma(olaylar, lat, lon, bitis_s, mc, R=500.0, tobs_gun=TOBS_GUN, 
     o.update(mb=tur_b['mb'], Mw=tur_b['Mw'], lam_oran=10 ** (-(o['bU'] - 1) * dM),
              bhat=p_aralik_delta(o['n'], tobs_gun, mc, o['bU'], M, T, dm), b1=p_aralik_delta(o['n'], tobs_gun, mc, 1.0, M, T, dm),
              bhat_pivotal=p_aralik_pivotal(o['n'], tobs_gun, mc, o['bU'], M, T, dm),
-             kume=[k for k in (kumelenme_duyarlilik(d, bitis_s, tobs_gun, mc, me, dm, M, T) for me in kume_m) if k])
+             norm=norm, kume=[k for k in (kumelenme_duyarlilik(d, bitis_s, tobs_gun, mc, me, dm, M, T, R) for me in kume_m) if k])
     return o
