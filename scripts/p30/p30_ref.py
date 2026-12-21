@@ -227,3 +227,122 @@ def mc_kapisi(mags, turler, aglar, kapi=KAPI):
         k['c5'] = k['boot'][1] - k['boot'][0] <= kapi['boot_gen'] + 1e-9
     k['gecti'] = all(k[c] for c in ('c1', 'c2', 'c3', 'c4', 'c5'))
     return k
+
+
+# ── b karşılaştırması (2026-12-21, p30-b-karsilastirma) — index.html P30-R500 bloğundaki bOzet / bKarsilastir / kumelenme karşılığı ──
+# Ana değer b = 1 ile kalır (D12). Bu işlevler yalnız uzman bilgisi üretir ve JS hesabını doğrulamak içindir.
+# Gemini önerisinin düzeltilmiş hâli: (1) seçim yuvarlanmış büyüklükle, bin_to(m) ≥ Mc − ΔM/2; (2) haversine ≤ R ve
+# (bitiş − T_obs, bitiş] zaman filtresi; (3) G–R doğrusu Mc_eff = Mc − ΔM/2'den başlar; (4) b'nin dağılımı pivotal yönde,
+# b ~ b̂ · Γ(n, 1) / n (Aki–Utsu MLE'nin sonlu örneklem pivotu). JS kapalı biçimli delta yaklaşımı kullanır; testler ikisini karşılaştırır.
+LOG10E = math.log10(math.e)
+Z95 = 1.959963984540054
+N_BK = 50
+YIL_S = 365 * 86400.0
+
+
+def daire_sec(olaylar, lat, lon, bitis_s, tobs_gun, R):
+    """Kartla aynı seçim: büyük daire uzaklığı ≤ R ve t ∈ (bitiş − T_obs, bitiş]. Dönüş: seçili olayların sözlüğü."""
+    t = np.asarray(olaylar['t'], float)
+    sec = (haversine_km(lat, lon, np.asarray(olaylar['lat'], float), np.asarray(olaylar['lon'], float)) <= R) \
+        & (t > bitis_s - tobs_gun * 86400.0) & (t <= bitis_s)
+    return {k: np.asarray(v)[sec] for k, v in olaylar.items()}
+
+
+def ustu_maske(mags, mc, dm=DM):
+    return bin_to(mags, dm) >= mc - dm / 2 - 1e-9
+
+
+def b_ozet(mags, mc, dm=DM):
+    """Aki–Utsu b̂ (Mc_eff = Mc − ΔM/2), σ = b̂/√n, Tinti–Mulargia ayrık b ve b = 1'e karşı olabilirlik oranı testi
+    (ayrık geometrik model, χ²₁). Girdi: Mc üstü (yuvarlanmış eşikle seçilmiş) büyüklükler."""
+    m = bin_to(mags, dm)
+    n = int(m.size)
+    if n < 2:
+        return None
+    mbar, mce = float(m.mean()), mc - dm / 2
+    if not mbar > mce:
+        return None
+    bu = LOG10E / (mbar - mce)
+    k = np.round((m - mc) / dm)
+    ks, kbar = float(k.sum()), float(k.mean())
+    q, q0 = kbar / (1 + kbar), 10 ** (-dm)
+    ll = lambda qq: n * math.log(1 - qq) + (ks * math.log(qq) if ks > 0 else 0.0)
+    D = max(0.0, 2 * ((ll(q) if ks > 0 else 0.0) - ll(q0)))
+    return dict(n=n, bU=bu, sigma=bu / math.sqrt(n), bTM=(-math.log10(q) / dm if kbar > 0 else float('nan')),
+                D=D, p=math.erfc(math.sqrt(D / 2)) if D > 0 else 1.0, dAIC=D - 2)
+
+
+def lam_b(n, tobs_gun, mc, b, M=M_HEDEF, dm=DM):
+    return n / (tobs_gun / 365.25) * 10 ** (-b * (M - (mc - dm / 2)))
+
+
+def p_aralik_delta(n, tobs_gun, mc, b, M=M_HEDEF, T=T_YIL, dm=DM):
+    """Delta yöntemi (Poisson + b): σ(ln λ_M) = √((1 + (b·ln10·ΔM)²)/n), ΔM = M − Mc_eff."""
+    dM = M - (mc - dm / 2)
+    s = math.sqrt((1 + (b * math.log(10) * dM) ** 2) / n)
+    lam = lam_b(n, tobs_gun, mc, b, M, dm)
+    return dict(p=p_lambda(lam, T), alt=p_lambda(lam * math.exp(-Z95 * s), T), ust=p_lambda(lam * math.exp(Z95 * s), T), sigma_ln=s)
+
+
+def p_aralik_pivotal(n, tobs_gun, mc, b_hat, M=M_HEDEF, T=T_YIL, dm=DM, n_mc=200_000, tohum=20261221):
+    """Monte Carlo: b ~ b̂·Γ(n,1)/n (pivotal), sayım N* ~ Poisson(n); P30 dağılımının %2,5 ve %97,5 noktaları."""
+    r = np.random.default_rng(tohum)
+    bs = b_hat * r.gamma(n, size=n_mc) / n
+    ns = r.poisson(n, size=n_mc)
+    lam = ns / (tobs_gun / 365.25) * 10 ** (-bs * (M - (mc - dm / 2)))
+    P = -np.expm1(-T * lam)
+    return dict(alt=float(np.percentile(P, 2.5)), ust=float(np.percentile(P, 97.5)))
+
+
+def gr_dogrusu(M, n, b, mc, dm=DM):
+    """Şekil için G–R doğrusu: N(≥M) = n·10^(−b·(M − Mc_eff)); n, Mc_eff = Mc − ΔM/2 üzerindeki sayımdır."""
+    return n * 10 ** (-b * (np.asarray(M, float) - (mc - dm / 2)))
+
+
+def kumelenme_duyarlilik(daire, bitis_s, tobs_gun, mc, m_esik, dm=DM, M=M_HEDEF, T=T_YIL):
+    """Her bin_to(M) ≥ m_esik olaydan sonraki 365 gün (yalnız zaman, tüm daire) [bitiş − T_obs, bitiş]'e kırpılıp dışlanır;
+    T_eff = T_obs − birleşim. Kalan ve dışlanan Mc üstü olaylar için b_ozet, b farkı z testi ve b = 1 ile P30."""
+    t, mag = np.asarray(daire['t'], float), np.asarray(daire['mag'], float)
+    t0 = bitis_s - tobs_gun * 86400.0
+    ana = t[bin_to(mag, dm) >= m_esik - 1e-9]
+    if ana.size == 0:
+        return None
+    iv = sorted((max(a, t0), min(a + YIL_S, bitis_s)) for a in ana)
+    bl = []
+    for a, b in iv:
+        if b <= a:
+            continue
+        if bl and a <= bl[-1][1]:
+            bl[-1][1] = max(bl[-1][1], b)
+        else:
+            bl.append([a, b])
+    L = sum(b - a for a, b in bl)
+    gun_eff = tobs_gun - L / 86400.0
+    ic = np.zeros(t.size, bool)
+    for a, b in bl:
+        ic |= (t >= a) & (t <= b)
+    ust = ustu_maske(mag, mc, dm)
+    kal, cik = mag[ust & ~ic], mag[ust & ic]
+    ok, oc = b_ozet(kal, mc, dm), b_ozet(cik, mc, dm)
+    z = (oc['bU'] - ok['bU']) / math.sqrt(oc['bU'] ** 2 / oc['n'] + ok['bU'] ** 2 / ok['n']) if ok and oc else float('nan')
+    return dict(m_esik=m_esik, n_ana=int(ana.size), gun_eff=gun_eff, n_kal=int(kal.size), n_cik=int(cik.size), kal=ok, cik=oc,
+                z=z, pz=(math.erfc(abs(z) / math.sqrt(2)) if np.isfinite(z) else float('nan')),
+                p30_kal=(p_lambda(lam_b(kal.size, gun_eff, mc, 1.0, M, dm), T) if gun_eff > 0 and kal.size else float('nan')))
+
+
+def b_karsilastirma(olaylar, lat, lon, bitis_s, mc, R=500.0, tobs_gun=TOBS_GUN, kume_m=(6.0, 6.5), M=M_HEDEF, T=T_YIL, dm=DM):
+    """Kart (R = 500) uzman katmanının Python karşılığı. olaylar: 't', 'lat', 'lon', 'mag' ve isteğe bağlı 'mt' dizileri."""
+    d = daire_sec(olaylar, lat, lon, bitis_s, tobs_gun, R)
+    ust = ustu_maske(d['mag'], mc, dm)
+    o = b_ozet(d['mag'][ust], mc, dm)
+    if o is None or o['n'] < N_BK:
+        return dict(n=int(ust.sum()), degerlendirilmez=True)
+    tur = np.array([tur_grubu(x) for x in d.get('mt', np.array([''] * d['mag'].size))])[ust]
+    mu = d['mag'][ust]
+    tur_b = {ad: dict(n=int((tur == ad).sum()), b=(b_ozet(mu[tur == ad], mc, dm) or {}).get('bU', float('nan'))) for ad in ('mb', 'Mw')}
+    dM = M - (mc - dm / 2)
+    o.update(mb=tur_b['mb'], Mw=tur_b['Mw'], lam_oran=10 ** (-(o['bU'] - 1) * dM),
+             bhat=p_aralik_delta(o['n'], tobs_gun, mc, o['bU'], M, T, dm), b1=p_aralik_delta(o['n'], tobs_gun, mc, 1.0, M, T, dm),
+             bhat_pivotal=p_aralik_pivotal(o['n'], tobs_gun, mc, o['bU'], M, T, dm),
+             kume=[k for k in (kumelenme_duyarlilik(d, bitis_s, tobs_gun, mc, me, dm, M, T) for me in kume_m) if k])
+    return o

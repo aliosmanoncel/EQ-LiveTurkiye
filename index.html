@@ -16596,6 +16596,51 @@ const P30R = (() => {
     const artci = sorunlu.filter(d => d.mMax !== null && d.mMax >= ARTCI_M - 1e-9).map(d => ({ t0: d.t0, t: d.tMax, M: d.mMax }));
     return { dilimler: dil, asan, fark, nDeger: v.length, uyari, artci };
   }
+  // ── b karşılaştırması (p30-b-karsilastirma, 2026-12-21). Ana değer b = 1 ile kalır (D12); bunlar yalnız uzman bilgisidir.
+  // Yerel b: Aki (1965)–Utsu (1966) MLE, Mc_eff = Mc − ΔM/2; Tinti–Mulargia (1987) ayrık (geometrik) MLE.
+  // b = 1 ile uyum: ayrık geometrik modelde olabilirlik oranı testi D ~ χ²₁ ve ΔAIC = D − 2 (AIC(b = 1) − AIC(b̂)).
+  // P30 belirsizliği (delta yöntemi, Poisson + b): σ(ln λ₇) = √((1 + (b·ln10·ΔM)²) / N), ΔM = 7 − Mc_eff.
+  //   b̂ merkezli aralık: b = b̂; "sabit b = 1 etrafında N duyarlılığı" bandı: b = 1 (güven aralığı değildir).
+  // Kümelenme duyarlılığı: her M ≥ Mesik olaydan sonraki 365 gün (tüm daire, yalnız zaman) pencereye kırpılarak dışlanır; T_eff = T − birleşim.
+  const N_BK = 50, LN10 = Math.log(10), Z95 = 1.959963984540054, YIL_S = 365 * 86400, KUME_M = [6.0, 6.5];
+  // erfc: Numerical Recipes erfcc (bağıl hata < 1,2·10⁻⁷); χ²₁ üst kuyruğu = erfc(√(D/2)).
+  function erfc(x) { const z = Math.abs(x), t = 1 / (1 + 0.5 * z);
+    const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+    return x >= 0 ? r : 2 - r; }
+  const chi2sf1 = D => (D > 0 ? erfc(Math.sqrt(D / 2)) : 1);
+  function bOzet(mags, mc) {
+    const m = mags.map(binTo), n = m.length; if (n < 2) return null;
+    const mBar = m.reduce((a, x) => a + x, 0) / n, mce = mc - DM / 2; if (!(mBar > mce)) return null;
+    const bU = Math.log10(Math.E) / (mBar - mce);
+    const k = m.map(x => Math.round((x - mc) / DM)), kS = k.reduce((a, x) => a + x, 0), kBar = kS / n;
+    const q = kBar / (1 + kBar), q0 = 10 ** (-DM);
+    const ll = qq => n * Math.log(1 - qq) + (kS > 0 ? kS * Math.log(qq) : 0);
+    const D = Math.max(0, 2 * ((kS > 0 ? ll(q) : 0) - ll(q0)));
+    return { n, bU, sigma: bU / Math.sqrt(n), bTM: kBar > 0 ? -Math.log10(q) / DM : NaN, D, p: chi2sf1(D), dAIC: D - 2 };
+  }
+  const lamB = (n, gun, mc, b) => n / (gun / 365.25) * 10 ** (-b * (M_HEDEF - (mc - DM / 2)));
+  function pAralik(n, gun, mc, b) {
+    const dM = M_HEDEF - (mc - DM / 2), s = Math.sqrt((1 + (b * LN10 * dM) ** 2) / n), l = lamB(n, gun, mc, b);
+    return { p: pLam(l), alt: pLam(l * Math.exp(-Z95 * s)), ust: pLam(l * Math.exp(Z95 * s)), sigmaLn: s };
+  }
+  function bKarsilastir(ustu, mc, gun) {
+    const KK = K(), o = bOzet(ustu.map(e => e.mag), mc); if (!o) return null;
+    const tur = ad => { const x = ustu.filter(e => KK.turGrubu(e.mt) === ad); return { n: x.length, b: x.length >= 2 ? (bOzet(x.map(e => e.mag), mc) || {}).bU : NaN }; };
+    const dM = M_HEDEF - (mc - DM / 2);
+    return Object.assign(o, { mb: tur('mb'), Mw: tur('Mw'), lamOran: 10 ** (-(o.bU - 1) * dM),
+      bhat: pAralik(o.n, gun, mc, o.bU), b1: pAralik(o.n, gun, mc, 1.0) });
+  }
+  function kumelenme(daire, bitis, gun, mc, Mesik) {
+    const t0 = bitis - gun * 86400, ana = daire.filter(e => binTo(e.mag) >= Mesik - 1e-9); if (!ana.length) return null;
+    const iv = ana.map(e => [Math.max(e.t, t0), Math.min(e.t + YIL_S, bitis)]).filter(([a, b]) => b > a).sort((x, y) => x[0] - y[0]);
+    const bl = []; for (const [a, b] of iv) { if (bl.length && a <= bl[bl.length - 1][1]) bl[bl.length - 1][1] = Math.max(bl[bl.length - 1][1], b); else bl.push([a, b]); }
+    const L = bl.reduce((x, [a, b]) => x + b - a, 0), gunEff = gun - L / 86400;
+    const ic = e => bl.some(([a, b]) => e.t >= a && e.t <= b), ust = daire.filter(e => binTo(e.mag) >= mc - DM / 2 - 1e-9);
+    const kal = ust.filter(e => !ic(e)), cik = ust.filter(ic), ok = bOzet(kal.map(e => e.mag), mc), oc = bOzet(cik.map(e => e.mag), mc);
+    const z = ok && oc ? (oc.bU - ok.bU) / Math.sqrt(oc.bU ** 2 / oc.n + ok.bU ** 2 / ok.n) : NaN;
+    return { Mesik, nAna: ana.length, gunEff, nKal: kal.length, nCik: cik.length, kal: ok, cik: oc, z, pz: Number.isFinite(z) ? erfc(Math.abs(z) / Math.SQRT2) : NaN,
+      p30Kal: gunEff > 0 && kal.length > 0 ? pLam(lamB(kal.length, gunEff, mc, 1.0)) : NaN };
+  }
   function hesaplaS(v, lat, lon, simdiS, turkiye = false) {
     const H = P(), KK = K();
     const gun = v.tobsGun || TOBS_GUN;
@@ -16611,8 +16656,10 @@ const P30R = (() => {
     const sayTum = {}; for (const e of daire) { const k = KK.turGrubu(e.mt); sayTum[k] = (sayTum[k] || 0) + 1; }
     const olcekTum = Object.entries(sayTum).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1));
     const yillikMc = yillikMcDenetimi(daire, v.bitis, gun, r.mc);
+    const bk = Number.isFinite(r.mc) && r.n >= N_BK ? bKarsilastir(ustu, r.mc, gun) : null;
+    const kume = bk ? KUME_M.map(Me => kumelenme(daire, v.bitis, gun, r.mc, Me)).filter(Boolean) : [];
     const kat = !v.tam ? 'eksik' : r.n < N_DUSUK ? 'yetersiz' : r.n < N_YETERLI ? 'aralik' : 'tam';
-    return { r, v, kapi, olcek, olcekTabani: ustu.length || daire.length, mbBaskin: !!(olcek[0] && olcek[0][0] === 'mb'), mcD, kat, turkiye, olcekTum, yillikMc, yil: yilOf(gun), gun };
+    return { r, v, kapi, olcek, olcekTabani: ustu.length || daire.length, mbBaskin: !!(olcek[0] && olcek[0][0] === 'mb'), mcD, kat, turkiye, olcekTum, yillikMc, yil: yilOf(gun), gun, bk, kume };
   }
   const yuzde = p => !Number.isFinite(p) ? '—' : p < 0.001 ? '< %0,1' : '%' + (p * 100).toLocaleString('tr-TR', { maximumFractionDigits: p < 0.1 ? 1 : 0 });
   const f1 = x => Number.isFinite(x) ? x.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '—';
@@ -16643,6 +16690,27 @@ const P30R = (() => {
     return `<span class="p30k-deger" style="font-size:1.05rem;font-weight:700">${yuzde(r.p30)}</span> <span style="color:#94a3b8">(%95 aralık, yalnız sayım belirsizliği: ${yuzde(r.p30Aralik[0])} – ${yuzde(r.p30Aralik[1])})</span>${lam}
       <div style="margin-top:2px">Güvenilirlik: <b style="color:#22c55e">yeterli</b> <span style="color:#94a3b8">(N = ${r.n})</span></div>`;
   }
+  const f2 = x => Number.isFinite(x) ? x.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+  const pfmt = p => !Number.isFinite(p) ? '—' : p < 0.001 ? '< 0,001' : p.toLocaleString('tr-TR', { maximumSignificantDigits: 2 });
+  function bKarsilastirmaSatirlari(s, satir) {
+    if (!(s.r && s.r.n > 0)) return '';
+    const b = s.bk;
+    if (!b) return satir('b = 1 ile karşılaştırma', `N = ${s.r.n} &lt; ${N_BK}: değerlendirilmez.`);
+    const uyum = b.p < 0.05
+      ? `<b style="color:#eab308">b = 1'den sapma işareti</b>; bu dairede kümelenme ve büyüklük türü karışımı denetlenmeden tektonik b olarak okunmamalı (aşağıdaki kümelenme satırına bakın).`
+      : 'veri b = 1 ile uyumlu (fark örneklem gürültüsünden ayırt edilemiyor).';
+    let t = satir('Yerel b (Mc üstü)', `b̂ = ${f2(b.bU)} ± ${f2(b.sigma)} (Aki–Utsu) · ${f2(b.bTM)} (Tinti–Mulargia) · yalnız mb: ${f2(b.mb.b)} (N = ${b.mb.n}) · yalnız Mw: ${f2(b.Mw.b)} (N = ${b.Mw.n})`
+        + '<div class="p30-not">Ana değer b = 1 ile hesaplanır. Tür ayrımlı değerler tektonik b değildir: katalog küçük olaylara mb, büyüklere Mw verdiği için tür büyüklükle bağlıdır; karışık b̂ bu orana duyarlıdır.</div>')
+      + satir('b = 1 ile uyum (olabilirlik oranı testi)', `D = ${f2(b.D)}, p = ${pfmt(b.p)}, ΔAIC = ${f2(b.dAIC)} → ${uyum}<div class="p30-not">Tanıdır; ana değeri değiştiren bir karar kuralı değildir.</div>`)
+      + satir('P30 belirsizliği (Poisson + b)', `b̂ ile: ${yuzde(b.bhat.p)} [%95: ${yuzde(b.bhat.alt)} – ${yuzde(b.bhat.ust)}] · λ₇(b̂)/λ₇(1) = ${f2(b.lamOran)}×`
+        + `<div class="p30-not">Sabit b = 1 etrafında N duyarlılığı: ${yuzde(b.b1.alt)} – ${yuzde(b.b1.ust)} (σ_b = 1/√N ile; güven aralığı değildir, b̂'yi kapsamayabilir). Aralıklar delta yöntemiyle: σ(ln λ₇) = √((1 + (b·ln10·ΔM)²)/N).</div>`);
+    if (s.kume && s.kume.length) {
+      const sat = s.kume.map(k => `M ≥ ${f1(k.Mesik)}: ${k.nAna} olay, T_eff = ${f2(k.gunEff / 365.25)} yıl → kalan N = ${k.nKal}${k.kal ? `, b̂ = ${f2(k.kal.bU)}, p = ${pfmt(k.kal.p)}` : ''}; P30 (b = 1) ${yuzde(s.r.p30)} → ${yuzde(k.p30Kal)}`
+        + (Number.isFinite(k.z) ? `; dışlanan (N = ${k.nCik}, b̂ = ${f2(k.cik.bU)}) ile kalan b farkı z = ${f2(k.z)}, p = ${pfmt(k.pz)}` : '')).join('<br>');
+      t += satir('Kümelenme duyarlılığı', sat + '<div class="p30-not">Her olaydan sonraki 365 gün, tüm dairede ve yalnız zamanda dışlanır; pencereye kırpılır ve T_eff\'ten düşülür. Dışlama ana b = 1 değerini de değiştirir. Dışlama sonrası p\'deki değişimde hem artçı etkisi hem N\'in küçülmesi rol oynar; dışlanan ile kalan olayların b farkı ayrıca sınanır. Kümelenme ayıklama (ör. GK74) yerine geçmez.</div>');
+    }
+    return t;
+  }
   function html(s) {
     const r = s.r, k = s.kapi, KK = K(), o = s.olcek[0], gun = s.v.tobsGun || TOBS_GUN, yil = yilOf(gun);
     const olcek = !o ? 'ölçek: —' : s.mbBaskin ? `<b style="color:#eab308">ölçek: mb baskın (${o[1]}/${s.olcekTabani})</b>` : `ölçek: ${o[0]} baskın (${o[1]}/${s.olcekTabani})`;
@@ -16655,7 +16723,7 @@ const P30R = (() => {
       satir('Büyüklük türleri', s.olcek.slice(0, 4).map(([a, c]) => `${a} ${c}`).join(', ') || '—') +
       satir('Büyüklük türleri (tüm N)', (s.olcekTum || []).slice(0, 5).map(([a, c]) => `${a} ${c}`).join(', ') || '—') +
       (s.yillikMc ? satir('Yıllık Mc (MAXC + 0,2)', yillikMcMetni(s.yillikMc)) : '') +
-      satir('Katalog eşiği', COMCAT_ESIK_NOTU);
+      satir('Katalog eşiği', COMCAT_ESIK_NOTU) + bKarsilastirmaSatirlari(s, satir);
     if (s.mbBaskin) t += satir('Ölçek uyarısı', `<b style="color:#eab308">${KK.MB_UYARI}</b>`);
     if (say) t += satir('P30 (b = 1, tek değer)', `${yuzde(r.p30)} <span class="p30-not">(%95 sayım: ${yuzde(r.p30Aralik[0])} – ${yuzde(r.p30Aralik[1])})</span>`) +
       satir('Mc ± 0,2 duyarlılığı', s.mcD.map(x => `Mc ${f1(x.mc)} (N = ${x.n}) → ${yuzde(x.p)}`).join(' · ') + '<div class="p30-not">Birleşik aralık değildir.</div>') +
@@ -16718,7 +16786,8 @@ const P30R = (() => {
   }
   if (typeof document !== 'undefined' && document.getElementById) { if (!bagla() && document.addEventListener) document.addEventListener('DOMContentLoaded', bagla); }
   return { hesaplaR, hesaplaS, sorgu, parcali, html, secim, secimYaz, secimHtml, pencere, pencereYaz, guncelle, sonSonuc: () => son, onayli: () => onayli, pB,
-    R_SECENEK, R_GENIS, MC_TABAN, SORGU_MINMAG, ANAHTAR, ANAHTAR_W, UYARI_500, PENCERE_YIL, gunOf, yilOf, COMCAT_ESIK_NOTU, OTO_UST, ONAY_UST, PARCA_GUVENLI, YENIDEN_MAX, ARA_MS, ARTCI_M };
+    R_SECENEK, R_GENIS, MC_TABAN, SORGU_MINMAG, ANAHTAR, ANAHTAR_W, UYARI_500, PENCERE_YIL, gunOf, yilOf, COMCAT_ESIK_NOTU, OTO_UST, ONAY_UST, PARCA_GUVENLI, YENIDEN_MAX, ARA_MS, ARTCI_M,
+    bOzet, bKarsilastir, kumelenme, pAralik, erfc, N_BK, KUME_M };
 })();
 if (typeof window !== 'undefined') window.eqP30R500 = P30R;
 /* P30-R500-BITIR */
