@@ -2481,7 +2481,15 @@ let events      = [];        // mevcut deprem listesi (aktif pencere)
 let annualEvents = [];       // son 1 yıl — popup risk istatistikleri için
 let liveEvents  = [];        // WS ile gelen yeni depremler
 // 2026-12-07 (F0): canlı akış EMSC'dir; Kaynak AFAD seçiliyken AFAD verisine KARIŞTIRILMAZ (liveEvents korunur, yalnız gösterilmez).
-function liveEv() { return (typeof src !== 'undefined' && src === 'afad') ? [] : liveEvents; }
+// 2026-12-22: canlı olay, yüklü listede zaten varsa (unid; EMSC dışı kaynakta ≤ 16 s ve ≤ 100 km) ikinci kez sayılmaz; seçili pencere,
+// büyüklük eşiği ve kapsam dışındakiler listelere girmez. Tarihsel katalog durağandır, canlı olay eklenmez.
+function liveEv() {
+  if (!liveEvents.length || src === 'afad' || historicalMode) return [];
+  const t0 = Date.now() - hours * 3600e3, ids = new Set(), diger = [];
+  for (const e of events) { const id = e.unid || e.eid; if (CANLI_UNID.test(id || '')) ids.add(id); else diger.push(e); }
+  return liveEvents.filter(e => e.mag >= minMag && +e.time >= t0 && inTurkey(e.lat, e.lon) && !ids.has(e.unid)
+    && !diger.some(x => Math.abs(x.time - e.time) <= 16e3 && haversineKm(x.lat, x.lon, e.lat, e.lon) <= 100));
+}
 let heatLayer   = null;
 // leaflet.heat 0.2.0 düzeltmesi (2026-12-07): katman haritadan kaldırılırken önceden zamanlanmış yeniden çizim
 // (requestAnimFrame) iptal edilmiyor; çizim this._map === null iken çalışıp "reading 'getSize'" hatası veriyordu.
@@ -9713,10 +9721,12 @@ async function loadData(sourceName, h) {
       place   : e.place    || '',
       province: e.province || '',
       district: e.district || '',
-      time    : new Date(e.time)
+      time    : new Date(e.time),
+      unid    : e.id || null   // EMSC unid: canlı akış revizyonlarıyla eşleştirme
     })).filter(e => e.time >= cutoff && e.mag > 0);
 
     if (all.length === 0) throw new Error('Seçili zaman penceresinde veri yok');
+    canliRevizyonUygula(all, Date.parse(json.generated));   // depo dosyasından yeni revizyonlar korunur
 
     events = all;
     // Artçı paneli (Omori–Utsu) için gözlem penceresi sonu: olay zamanlarıyla aynı saat dilimi yorumu (işaretsizse yerel)
@@ -10101,6 +10111,69 @@ function setBadge(state) {  // 'on' | 'off' | 'retry'
   l.textContent = state==='on' ? 'EMSC Canlı ●' : state==='retry' ? 'Yeniden bağlanıyor…' : 'EMSC Canlı';
 }
 
+/* CANLI-AKIS-BASLA (2026-12-22): EMSC mesajı { action: 'create' | 'update', data: GeoJSON Feature }; değerler data.properties içindedir.
+   create → yeni olay (sayaç + işaret). update → yalnız bilinen unid yerinde güncellenir; sayaç artmaz, YENİ yazılmaz; bilinmeyen unid yok
+   sayılır. Revizyonla büyüklük eşiğinin, kapsamın ya da pencerenin dışına çıkan olay silinir. Hepsi bellekte; tarayıcı deposuna yazılmaz. */
+const CANLI_UNID = /^\d{8}_\d{7}$/;
+const canliRev = new Map();   // unid → { lu, ev }: son revizyon (depo dosyası saatlik olduğundan yeniden yüklemede eski değer geri gelmesin)
+const canliIsaretler = new Map();   // unid → işaret (olay nesnesine konmaz: dışa aktarımı bozmasın)
+function canliOku(d) {
+  const props = d?.data?.properties || d?.data; if (!props) return null;
+  const say = (...v) => parseFloat(v.find(x => x !== null && x !== undefined && x !== ''));
+  const lat = say(props.lat, props.latitude), lon = say(props.lon, props.longitude), mag = say(props.mag, props.magnitude);
+  const time = new Date(props.time || NaN), unid = String(props.unid || d.data.id || '');
+  if (!unid || ![lat, lon, mag, +time].every(Number.isFinite)) return null;
+  return { lu: Date.parse(props.lastupdate) || 0, ev: { unid, lat, lon, dep: depNum(props.depth), mag, mw: mag, mtype: String(props.magtype || '').trim(),
+    place: props.flynn_region || props.region || '', time } };
+}
+function canliUygun(ev) { return ev.mag > 0 && ev.mag >= minMag && inTurkey(ev.lat, ev.lon) && +ev.time >= Date.now() - hours * 3600e3; }
+const canliAyni = (a, b) => a.lat === b.lat && a.lon === b.lon && a.mag === b.mag && a.dep === b.dep && +a.time === +b.time;
+// Listeyi YERİNDE değiştirir (window.__eqGeneratedFor === events kimliği korunur); değişiklik olduysa true
+function canliListede(liste, ev, uygun) {
+  const i = liste.findIndex(e => (e.unid || e.eid) === ev.unid); if (i < 0) return false;
+  if (!uygun) { liste.splice(i, 1); return true; }
+  const e = liste[i]; if (canliAyni(e, ev)) return false;
+  liste[i] = { ...ev, province: e.province, district: e.district, eid: e.eid }; return true;
+}
+function canliRevizyonUygula(liste, uretim) {
+  for (const { lu, ev } of canliRev.values()) if (!(uretim >= lu)) canliListede(liste, ev, canliUygun(ev));
+}
+function canliIsaret(ev, yeni) {
+  const col = ev.mag>=5 ? '#ef4444' : ev.mag>=4 ? '#f97316' : '#fbbf24';
+  const m = L.circleMarker([ev.lat,ev.lon],{
+    radius:Math.max(5,ev.mag*2.2), color:col, fillColor:col, fillOpacity:.9, weight:2,
+    className: yeni ? 'new-eq' : ''
+  }).bindPopup(`<b style="color:${col}">${yeni ? '🔴 YENİ' : '↻ Güncellendi'} — M${ev.mag.toFixed(1)}</b><br>${ev.place}<br>${depTxt(ev.dep)}<br>${ev.time.toLocaleString('tr-TR')}`);
+  m.addTo(liveMarkers); canliIsaretler.set(ev.unid, m); return m;
+}
+function canliIsle(d) {
+  const o = canliOku(d); if (!o) return 'gecersiz';
+  const { ev, lu } = o, onceki = canliRev.get(ev.unid);
+  if (onceki && lu && lu < onceki.lu) return 'eski';   // sırası karışmış eski revizyon (lastupdate yoksa geliş sırası esas)
+  const uygun = canliUygun(ev), i = liveEvents.findIndex(e => e.unid === ev.unid);
+  const yuklu = !historicalMode && events.some(e => (e.unid || e.eid) === ev.unid);
+  // Yalnız bilinen ya da uygun olaylar saklanır: dünya geneli güncellemeler uzun süre açık sekmede birikmesin
+  if (onceki || i >= 0 || yuklu || uygun) canliRev.set(ev.unid, { lu: Math.max(lu, onceki ? onceki.lu : 0), ev });
+  let sonuc, degisti = false;
+  if (i < 0 && !yuklu) {
+    if (d.action === 'update' || !uygun) return 'yoksayildi';
+    liveEvents.push(ev); sonuc = 'yeni'; degisti = true;
+    if (src !== 'afad') canliIsaret(ev, true).openPopup();   // F0: AFAD görünümüne EMSC canlı olayı eklenmez
+  } else {
+    sonuc = uygun ? 'guncellendi' : 'silindi';
+    if (yuklu) degisti = canliListede(events, ev, uygun);
+    if (i >= 0) {
+      const eski = liveEvents[i]; if (!uygun || !canliAyni(eski, ev)) {
+        const m = canliIsaretler.get(ev.unid); degisti = true; if (m) { liveMarkers.removeLayer(m); canliIsaretler.delete(ev.unid); }
+        if (uygun) { liveEvents[i] = ev; if (m) canliIsaret(ev, false); } else liveEvents.splice(i, 1);
+      } }
+  }
+  liveCount = liveEvents.length; document.getElementById('liveCount').textContent = liveCount;
+  if (degisti && src !== 'afad' && !historicalMode) { const c = [...events, ...liveEv()]; renderHeat(c); updateStats(c); renderTimeMag(c); }
+  return sonuc;
+}
+/* CANLI-AKIS-BITIR */
+
 function connectWS() {
   if (ws) { try { ws.close(); } catch(e){} }
   setBadge('retry');
@@ -10114,36 +10187,8 @@ function connectWS() {
       if (!d || !d.data) return;
       try { if (window.eqIzle && window.eqIzle.aktif) window.eqIzle.canli(d); } catch (e) {}   // IZLEME: takip bölgesi canlı katmanı (yalnız ?izle=1)
       const info = d.data;
-      const lat  = parseFloat(info.lat||info.latitude||0);
-      const lon  = parseFloat(info.lon||info.longitude||0);
-      const mag  = parseFloat(info.mag||info.magnitude||0);
-      if (!inTurkey(lat, lon) || isNaN(mag) || mag<=0) return;
-
-      const ev = {
-        lat, lon,
-        dep:   depNum(info.depth),   // PR-1
-        mag,
-        place: info.flynn_region||info.region||'',
-        time:  new Date(info.time||Date.now())
-      };
-      liveEvents.push(ev);
-      liveCount++;
-      document.getElementById('liveCount').textContent = liveCount;
-      if (src === 'afad') return;   // F0: AFAD görünümüne EMSC canlı olayı eklenmez
-
-      // yeni deprem noktasını haritaya ekle (flash)
-      const col = mag>=5 ? '#ef4444' : mag>=4 ? '#f97316' : '#fbbf24';
-      const m = L.circleMarker([lat,lon],{
-        radius:Math.max(5,mag*2.2), color:col, fillColor:col, fillOpacity:.9, weight:2,
-        className:'new-eq'
-      }).bindPopup(`<b style="color:${col}">🔴 YENİ — M${mag.toFixed(1)}</b><br>${ev.place}<br>${depTxt(ev.dep)}<br>${ev.time.toLocaleString('tr-TR')}`);
-      m.addTo(liveMarkers).openPopup();
-
-      // heat map'i de güncelle
-      renderHeat([...events, ...liveEv()]);
-      updateStats([...events, ...liveEv()]);
-      renderTimeMag([...events, ...liveEv()]);
-    } catch(e) {}
+      if (info) canliIsle(d);
+    } catch(e) { console.warn('EMSC canlı akış mesajı işlenemedi:', e); }
   };
 
   ws.onerror  = () => { setBadge('off'); };
