@@ -258,7 +258,7 @@ const cevap = feats => ({ ok: true, status: 200, json: async () => ({ type: 'Fea
   ok(/location\.assign\(klPresetUrl\(ad\) \+ \(window\.eqIzle && window\.eqIzle\.aktif \? '&izle=1' : ''\)/.test(src), 'Vaka Kütüphanesi kartı ?izle=1 parametresini korur');
   ok(!/\b(loadData|fetchRegionEvents|reapplyRegionQuery|syncRegionURL|regionEvents\s*=(?!=)|regionRect\s*=(?!=)|\bhours\s*=(?!=)|minMag\s*=(?!=))/.test(blok.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')),
     'IZLEME bloğu ana veri, bölge analizi ve zaman durumuna yazmaz / onları çağırmaz');
-  ok(/#izlePanel\{position:absolute;left:430px;bottom:110px/.test(blok) && /@media\(max-width:1200px\)\{#izlePanel\{left:10px;bottom:120px\}\}/.test(blok)
+  ok(/#izlePanel\{position:absolute;left:430px;bottom:110px/.test(blok) && /@media\(max-width:1200px\)\{#izlePanel\{left:10px;bottom:120px;max-height:calc\(100% - 305px\)\}\}/.test(blok)
     && /body\.mobileDock #izlePanel\{left:8px;right:8px;width:auto;bottom:160px;max-height:40vh\}/.test(blok) && /body\.lpOpen #izlePanel\{display:none !important\}/.test(blok),
     'panel konumu: geniş ekranda açık Bölge Analizi menüsünün sağında, dar ekranda solda, mobilde tam genişlik; Yakınım paneli açıkken gizli');
   ok(/acik = !\(document\.body && document\.body\.classList\.contains\('mobileDock'\)\)/.test(blok), 'mobilde panel küçük başlar');
