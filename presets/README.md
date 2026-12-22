@@ -7,7 +7,7 @@ Makale ve posterler için kısa, kayıpsız bağlantı: `https://aliosmanoncel.g
 1. Uygulamada analizi kurun. Bölgenin **başlangıç ve bitiş tarihini** girin; bitiş geçmiş bir tarih olsun (yoksa katalog büyüdükçe sonuç değişir).
 2. Zaman–Büyüklük paneli → 🎓 Akademik poster → **🔗 Kısa Link / Preset** → kısa ad yazın → **💾 Preset JSON İndir**.
 3. İnen dosyayı bu klasöre ekleyin (GitHub: *Add file → Upload files → Commit*). Yayına çıkması birkaç dakika sürebilir.
-4. `…/?preset=<ad>` adresini açın; yüklenen olay sayısını dosyadaki `_olay_sayisi` ile karşılaştırın.
+4. `…/?preset=<ad>` adresini açın. Vaka bilgi kutusu yüklenen olay sayısını dosyadaki `_olay_sayisi` ile karşılaştırır: "Yüklenen: 16 olay (beklenen 16) ✓".
 5. Posteri **bu adresten açılmış sayfada** dışa aktarın: posterdeki QR kendiliğinden preset adresini taşır. Ayrı QR için **▦ SVG QR İndir**.
 
 ## Bölge / Vaka Kütüphanesine ekleme
