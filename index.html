@@ -2,6 +2,128 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8">
+  <!-- PRESET-BASLA (2026-12-22): ?preset=<ad> → ./presets/<ad>.json. Uygulama URL parametrelerini betik ayrıştırılırken EŞZAMANLI okur
+       (map, btn, rcs, rpoly…); bu yüzden preset ana betikten ÖNCE uygulanmalıdır. 1. geçiş: sayfa durdurulur, JSON fetch ile alınır,
+       sessionStorage'a konur, aynı KISA adres yeniden yüklenir. 2. geçiş: parametreler location.search'e açılır; ana kod değişmeden okur.
+       preset yoksa bu blok hiçbir şey yapmaz. Yükleme bittikten sonra bölge geometrisi adresten çıkarılır (preset'te tam duyarlıkla durur):
+       sayfa yenilense de adres kısa, bölge kayıpsız kalır. Kullanıcı bölgeyi değiştirirse ya da preset'teki bir ayarı kaldırırsa preset
+       adresten düşer ve adres eskisi gibi tam yazılır. -->
+  <script>
+  (function () {
+    const AD = /^[a-zA-Z0-9_-]+$/, KUTU = 'eqlivePresetKutu';
+    const SINIR = ['rminlat', 'rmaxlat', 'rminlon', 'rmaxlon'], GEO = SINIR.concat('rcirc', 'rpoly'), GORUNUM = ['lat', 'lng', 'zoom'];
+    // Uygulamanın URL'ye YAZMADIĞI varsayılanlar: preset'te bu değer varsa adreste bulunmaması fark sayılmaz
+    const VARSAYILAN = { rsource: 'emsc', btn: '100', bclass: '1', banchor: 'mean', bci: 'chi2', rchunk: '0', rgk: '0', rrb: '0', rcat: 'gk74-ind' };
+    const E = window.eqPreset = { ad: null, P: null, hazir: false };
+    const halkalar = s => String(s || '').split('|').map(h => h.split(';').map(n => n.split(',').map(Number))
+      .filter(a => a.length === 2 && a.every(isFinite) && Math.abs(a[0]) <= 90)).filter(h => h.length >= 3);
+    // Geometrinin uygulamanın URL duyarlığındaki (3 ondalık; dairede 4/4/1) karşılaştırma metni; geometri yoksa null
+    E.geometri = function (al) {
+      const c = String(al('rcirc') || '').split(',').map(Number);
+      if (c.length === 3 && c.every(isFinite) && c[2] > 0) return 'daire:' + c[0].toFixed(4) + ',' + c[1].toFixed(4) + ',' + (+c[2].toFixed(1));
+      const H = halkalar(al('rpoly'));
+      if (H.length) return 'cokgen:' + H.map(h => {
+        const n = h.length, a = n > 3 && h[0][0] === h[n - 1][0] && h[0][1] === h[n - 1][1] ? h.slice(0, -1) : h;   // kapanış noktası (Leaflet de atar)
+        return a.map(p => p[0].toFixed(3) + ',' + p[1].toFixed(3)).join(';'); }).join('|');
+      return SINIR.every(k => al(k) != null && al(k) !== '' && isFinite(al(k))) ? 'kutu:' + SINIR.map(k => (+al(k)).toFixed(3)).join(',') : null;
+    };
+    const esit = (a, b) => a === b || (a !== undefined && b !== undefined && a !== '' && b !== '' && +a === +b);
+    E.taban = () => location.origin + location.pathname.replace(/index\.html$/, '');
+
+    // JSON → { anahtar: metin }. '_' ile başlayan alanlar açıklamadır, uygulanmaz.
+    E.coz = function (j) {
+      if (!j || typeof j !== 'object' || Array.isArray(j)) throw new Error('dosya bir JSON nesnesi değil');
+      const P = {};
+      Object.keys(j).forEach(k => { const v = j[k];
+        if (k[0] === '_' || k === 'preset' || v === null || v === '') return;
+        if (!/^(string|number|boolean)$/.test(typeof v)) throw new Error('"' + k + '" alanı metin ya da sayı olmalı');
+        P[k] = v === true ? '1' : v === false ? '0' : String(v); });
+      if (P.rpoly && !halkalar(P.rpoly).length) throw new Error('"rpoly" geçersiz (lat,lon;lat,lon;… biçiminde en az 3 nokta gerekir)');
+      if (P.rpoly && !SINIR.some(k => k in P)) {   // elle yazılmış preset: sınırlar poligondan
+        const n = halkalar(P.rpoly).flat(), u = (f, i) => String(n.reduce((m, a) => f(m, a[i]), n[0][i]));
+        P.rminlat = u(Math.min, 0); P.rmaxlat = u(Math.max, 0); P.rminlon = u(Math.min, 1); P.rmaxlon = u(Math.max, 1);
+      }
+      if ((P.rcirc || SINIR.some(k => k in P)) && !SINIR.every(k => k in P && isFinite(P[k]))) throw new Error('bölge sınırları eksik (rminlat, rmaxlat, rminlon, rmaxlon)');
+      return P;
+    };
+    // Preset temel; adreste ayrıca verilen parametreler üzerine yazar. Adreste bölge biçimi verilmişse preset'in biçimi bırakılır.
+    E.birlestir = function (P, q) {
+      const M = Object.assign({}, P);
+      if (q.has('rcirc') || (!q.has('rpoly') && SINIR.every(k => q.has(k)))) delete M.rpoly;
+      if (q.has('rpoly') || SINIR.every(k => q.has(k))) delete M.rcirc;
+      q.forEach((v, k) => { if (k !== 'preset') M[k] = v; });
+      return M;
+    };
+    // Adres çubuğuna yazılacak URL'yi preset ile uzlaştırır (yalnız preset etkinken çağrılır)
+    E.uzlastir = function (u) {
+      const q = u.searchParams, P = E.P; if (!P || !E.hazir) return u;
+      if (q.get('preset') !== E.ad) { E.P = E.ad = null; return u; }          // bölge temizlendi
+      const g = E.geometri(k => q.get(k)), gP = E.geometri(k => P[k]);
+      const kaldirilan = Object.keys(P).some(k => !GEO.includes(k) && !GORUNUM.includes(k) && !q.has(k) && P[k] !== VARSAYILAN[k]);
+      if ((g && g !== gP) || kaldirilan) {
+        q.delete('preset'); E.P = E.ad = null;
+        if (!g && gP) { SINIR.forEach(k => q.set(k, (+P[k]).toFixed(3))); if (!/^kutu/.test(gP)) q.set(/^daire/.test(gP) ? 'rcirc' : 'rpoly', gP.replace(/^\w+:/, '')); }
+        return u;
+      }
+      GEO.forEach(k => q.delete(k)); return u;
+    };
+    // Etkin preset'in paylaşım adresi: ?preset=<ad> + yalnız preset'ten farklı ayarlar. Preset etkin değilse null.
+    E.adres = function () {
+      if (!E.P) return null;
+      const u = new URL(E.taban()); u.searchParams.set('preset', E.ad);
+      new URLSearchParams(location.search).forEach((v, k) => {
+        if (k === 'preset' || GEO.includes(k) || (GORUNUM.includes(k) && k in E.P) || esit(k in E.P ? E.P[k] : VARSAYILAN[k], v)) return;
+        u.searchParams.set(k, v); });
+      return u.href;
+    };
+
+    function uyar(ad, neden) {   // uygulama normal açılır; ileti kapatılabilir
+      const goster = () => { const d = document.createElement('div'); d.id = 'presetUyari'; d.setAttribute('role', 'alert');
+        d.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:5000;max-width:min(560px,92vw);background:#3b2f0b;border:1px solid #b45309;color:#fde68a;border-radius:8px;padding:9px 12px;font:13px/1.45 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.5)';
+        d.textContent = '⚠ "' + String(ad).slice(0, 60) + '" preseti yüklenemedi: ' + neden + '. Uygulama preset ayarları olmadan açıldı. ';
+        const b = (t, f) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.onclick = f;
+          x.style.cssText = 'background:none;border:1px solid #b45309;color:#fde68a;border-radius:4px;cursor:pointer;padding:1px 8px;margin:4px 6px 0 0;font:inherit'; d.appendChild(x); };
+        d.appendChild(document.createElement('br'));
+        if (AD.test(ad)) b('Yeniden dene', () => location.assign(ilk));
+        b('Kapat', () => d.remove()); document.body.appendChild(d); };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', goster); else goster();
+    }
+    const ilk = location.href, url = new URL(ilk), ad = url.searchParams.get('preset');
+    if (ad === null) return;
+    const presetsiz = () => { url.searchParams.delete('preset'); return url; };
+    if (!AD.test(ad)) { history.replaceState(null, '', presetsiz()); uyar(ad, 'geçersiz ad (yalnız harf, rakam, - ve _ kullanılabilir; Türkçe karakter ve boşluk olmaz)'); return; }
+
+    let k = null; try { k = JSON.parse(sessionStorage.getItem(KUTU)); sessionStorage.removeItem(KUTU); } catch (e) {}
+    if (k && k.ad === ad && Date.now() - k.t < 60000) {   // 2. geçiş
+      if (k.hata) { history.replaceState(null, '', presetsiz()); uyar(ad, k.hata); return; }
+      E.ad = ad; E.P = k.P;
+      const M = E.birlestir(k.P, url.searchParams); Object.keys(M).forEach(a => url.searchParams.set(a, M[a]));
+      history.replaceState(null, '', url);
+      const asil = history.replaceState.bind(history);
+      history.replaceState = (s, t, u) => asil(s, t, u == null || !E.P ? u : E.uzlastir(new URL(u, location.href)));
+      document.addEventListener('DOMContentLoaded', () => { E.hazir = true; history.replaceState(null, '', location.href); });
+      return;
+    }
+    // 1. geçiş
+    window.stop();
+    const de = document.documentElement, body = document.body || de.appendChild(document.createElement('body'));
+    body.style.cssText = 'margin:0;background:#111;color:#cbd5e1;font:15px/1.5 system-ui,sans-serif;display:grid;place-items:center;height:100vh';
+    body.textContent = 'Preset yükleniyor: ' + ad + '…';
+    const kes = new AbortController(), sure = setTimeout(() => kes.abort(), 10000);
+    fetch('./presets/' + ad + '.json', { cache: 'no-cache', signal: kes.signal })
+      .then(r => { if (!r.ok) throw new Error(r.status === 404 ? 'presets/' + ad + '.json bulunamadı' : 'HTTP ' + r.status); return r.text(); })
+      .then(t => { let j; try { j = JSON.parse(t); } catch (e) { throw new Error('JSON biçimi bozuk'); } return { ad, P: E.coz(j) }; })
+      .catch(e => ({ ad, hata: e.name === 'AbortError' ? 'zaman aşımı (10 sn)' : e.name === 'TypeError' ? 'ağ bağlantısı kurulamadı' : e.message }))
+      .then(s => { clearTimeout(sure); s.t = Date.now(); const m = JSON.stringify(s); let saklandi = false;
+        try { sessionStorage.setItem(KUTU, m); saklandi = sessionStorage.getItem(KUTU) === m; } catch (e) {}
+        if (saklandi) { location.reload(); return; }
+        // sessionStorage yok: yeniden yükleme döngüsüne girmeden tam (uzun) adresle aç
+        const M = s.hata ? null : E.birlestir(s.P, url.searchParams); presetsiz(); if (M) Object.keys(M).forEach(a => url.searchParams.set(a, M[a]));
+        if (s.hata) alert('Preset yüklenemedi: ' + s.hata);
+        location.replace(url.href); });
+  })();
+  </script>
+  <!-- PRESET-BITIR -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- Ana ekrana eklenebilir uygulama (PWA): manifest + simgeler + service worker (sw.js) -->
   <link rel="manifest" href="manifest.webmanifest">
@@ -1453,6 +1575,20 @@
         <div style="min-width:150px;"><div style="color:#94a3b8;font-size:.92em;margin-bottom:1px;">Alt şerit</div><label style="cursor:pointer;display:block;" title="Çıkarılırsa teşekkür sayfa altında tek satır olarak kalır; 1.–2. sütun uzar"><input type="checkbox" id="pcRefs" checked onchange="posterCompChanged()" style="vertical-align:middle;"> Kaynaklar (+ teşekkür)</label><label style="cursor:pointer;display:block;" title="Çıkarılırsa 3. sütun sayfa altına uzar"><input type="checkbox" id="pcQr" checked onchange="posterCompChanged()" style="vertical-align:middle;"> Daha Fazla Bilgi (QR)</label></div>
       </div>
     </div>
+    </details>
+    <details class="pdet" id="klPanel" style="margin-top:6px;">
+      <summary>🔗 Kısa Link / Preset <span class="pdet-note">QR koda ve PDF'e sığan bağlantı</span></summary>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0;">
+        <button type="button" onclick="klKisaKopyala()" style="background:none;border:1px solid #334;color:#cbd5e1;border-radius:4px;cursor:pointer;padding:1px 8px;" title="Anlık paylaşım. Bağlantı 1.500 karakteri aşarsa poligonun gereksiz ara noktaları elenir; nokta sayısı ve km cinsinden sapma gösterilir.">📋 Kısa Link Kopyala</button>
+        <span style="color:#666;">makale / poster:</span>
+        <label for="klAd">kısa ad</label><input id="klAd" maxlength="60" placeholder="ör. caldiran-1976" autocomplete="off" style="width:11em;background:#111;border:1px solid #334;color:#e2e8f0;border-radius:3px;font-size:.95em;padding:1px 4px;">
+        <button type="button" onclick="klPresetIndir()" style="background:none;border:1px solid #b45309;color:#fbbf24;border-radius:4px;cursor:pointer;padding:1px 8px;" title="Analizin kayıpsız parametreleri (poligon tam duyarlıkta). Dosyayı depodaki presets/ klasörüne ekleyin.">💾 Preset JSON İndir</button>
+        <label for="klQrSec">QR</label><select id="klQrSec" style="background:#111;border:1px solid #334;color:#e2e8f0;border-radius:3px;font-size:.95em;"><option value="preset">preset bağlantısı</option><option value="kisa">kısa link</option></select>
+        <button type="button" onclick="klQrIndir()" style="background:none;border:1px solid #334;color:#cbd5e1;border-radius:4px;cursor:pointer;padding:1px 8px;" title="Vektörel SVG; baskıda keskin kalır">▦ SVG QR İndir</button>
+      </div>
+      <input id="klUrl" readonly aria-label="Üretilen bağlantı" onclick="this.select()" style="display:none;width:100%;background:#111;border:1px solid #334;color:#7ecbff;border-radius:3px;font-size:.95em;padding:2px 4px;">
+      <div id="klNot" aria-live="polite" style="margin-top:3px;line-height:1.5;"></div>
+      <div style="color:#666;margin-top:2px;">Bağlantı ve preset yalnız adres çubuğuna yazılan ayarları taşır; büyüklük dönüşümü, elle seçilen Mc ve poster metinleri dahil değildir.</div>
     </details>
     <div id="posterFitNote" style="margin-top:3px;color:#f59e0b;"></div>
     <div id="posterIdNote" style="margin-top:4px;color:#fbbf24;"></div>
@@ -5539,6 +5675,162 @@ function posterLoadQR() {
     sc.onload = () => res(window.qrcode || null); sc.onerror = () => { _qrLib = null; res(null); }; document.head.appendChild(sc); });
   return _qrLib;
 }
+/* KISA-LINK-BASLA (2026-12-22): kısa bağlantı, preset JSON ve SVG QR. Sunucu yok; hesaplamaya dokunmaz.
+   - Kısa link: rpoly yalnız bağlantı KL_HEDEF karakteri aşarsa sadeleştirilir (Douglas–Peucker). Sınır değerlerini belirleyen köşeler
+     (min/maks enlem ve boylam) sabit tutulur → rminlat/rmaxlat/rminlon/rmaxlon değişmez. Sığdıran EN KÜÇÜK tolerans aranır; bölge
+     köşegeninin %2'sini aşan ya da kendini kesen sonuç üretilmez (preset önerilir).
+   - Preset: poligon bellekteki tam duyarlıkla yazılır (adres çubuğundaki rpoly 3 ondalığa yuvarlıdır, ondan üretilmez). */
+const KL_HEDEF = 1500, KL_KM = 111.195, KL_MAX_ORAN = 0.02;
+// p'nin a–b parçasına uzaklığı (km). Kenarlar uygulamada enlem–boylam düzleminde düzdür (pointInPolygon); ölçek p'nin enleminde cos(lat).
+function klUzaklikKm(p, a, b) {
+  const c = Math.cos(p[0] * Math.PI / 180), ax = (a[1] - p[1]) * c, ay = a[0] - p[0], dx = (b[1] - a[1]) * c, dy = b[0] - a[0], L2 = dx * dx + dy * dy;
+  const t = L2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2)) : 0;
+  return Math.hypot(ax + t * dx, ay + t * dy) * KL_KM;
+}
+// Kapalı halka ([[lat, lon], …], kapanış noktası olmadan) → korunacak köşe sıraları
+function klHalkaSadelestir(h, tolKm) {
+  const n = h.length, tut = new Set(), uc = [0, 0, 0, 0];
+  h.forEach((p, i) => { if (p[0] < h[uc[0]][0]) uc[0] = i; if (p[0] > h[uc[1]][0]) uc[1] = i; if (p[1] < h[uc[2]][1]) uc[2] = i; if (p[1] > h[uc[3]][1]) uc[3] = i; });
+  uc.forEach(i => tut.add(i));
+  const S = [...tut].sort((a, b) => a - b), yigin = S.map((a, k) => [a, k + 1 < S.length ? S[k + 1] : S[0] + n]);
+  while (yigin.length) { const [a, b] = yigin.pop(); let enb = tolKm, m = -1;
+    for (let i = a + 1; i < b; i++) { const d = klUzaklikKm(h[i % n], h[a % n], h[b % n]); if (d > enb) { enb = d; m = i; } }
+    if (m >= 0) { tut.add(m % n); yigin.push([a, m], [m, b]); } }
+  return [...tut].sort((a, b) => a - b);
+}
+// İşaretli alan (birim küre, sr). Kenar enlem–boylamda düz: ∫ boylam d(sin φ) kenar boyunca kapalı biçimde; kenarın bölünmesi sonucu değiştirmez
+function klAlan(h) { const D = Math.PI / 180; let s = 0;
+  for (let i = 0, j = h.length - 1; i < h.length; j = i++) { const y = (h[i][0] - h[j][0]) * D / 2; s -= (h[i][1] - h[j][1]) * D * Math.sin((h[i][0] + h[j][0]) * D / 2) * (y ? Math.sin(y) / y : 1); }
+  return s; }
+function klKesisir(h) {   // halka kendini kesiyor mu (ortak uçlar kesişme sayılmaz)
+  const y = (a, b, c) => Math.sign((b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1])), n = h.length;
+  for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) { if (i === 0 && j === n - 1) continue;
+    const a = h[i], b = h[i + 1], c = h[j], d = h[(j + 1) % n];
+    if (y(a, b, c) * y(a, b, d) < 0 && y(c, d, a) * y(c, d, b) < 0) return true; }
+  return false;
+}
+const klYuvarla = h => h.map(p => [+p[0].toFixed(3), +p[1].toFixed(3)]);
+const klMetin = P => P.map(h => h.map(p => p[0].toFixed(3) + ',' + p[1].toFixed(3)).join(';')).join('|');
+// Tek toleransla tüm parçalar → { polys (3 ondalık), sapmaKm (yuvarlama dahil, özgün köşelerin en büyük uzaklığı), n } ya da geçersizse null
+function klSadelestir(polys, tolKm) {
+  let sapma = 0; const out = [];
+  for (const h of polys) { const s = klHalkaSadelestir(h, tolKm), yeni = klYuvarla(s.map(i => h[i])), n = h.length;
+    if (yeni.length < 3 || !(klAlan(yeni) * klAlan(h) > 0) || (klKesisir(yeni) && !klKesisir(h))) return null;
+    s.forEach((a, k) => { const b = k + 1 < s.length ? s[k + 1] : s[0] + n; for (let i = a; i < b; i++) sapma = Math.max(sapma, klUzaklikKm(h[i % n], yeni[k], yeni[(k + 1) % yeni.length])); });
+    out.push(yeni); }
+  return { polys: out, sapmaKm: sapma, n: out.reduce((a, h) => a + h.length, 0) };
+}
+// URL karakter bütçesine sığdıran en küçük tolerans; sınırsız bozmaz: tolerans ≤ bölge köşegeninin %2'si
+function klSigdir(polys, uzunluk, hedef) {
+  const T = polys.flat(), u = (f, i) => T.reduce((m, p) => f(m, p[i]), T[0][i]);
+  const kosegen = Math.max(klUzaklikKm([u(Math.min, 0), u(Math.min, 1)], [u(Math.max, 0), u(Math.max, 1)], [u(Math.max, 0), u(Math.max, 1)]), 0.1);
+  for (let tol = 0.02; tol <= kosegen * KL_MAX_ORAN; tol *= 1.2) { const r = klSadelestir(polys, tol); if (r && uzunluk(klMetin(r.polys)) <= hedef) return { ...r, tolKm: tol }; }
+  return null;
+}
+// O anki analizin parametreleri: adres çubuğu + bellekteki tam duyarlıklı bölge. { q, polys, hata }
+function klDurum() {
+  const q = new URL(location.href).searchParams, E = window.eqPreset; q.delete('preset');
+  q.set('btn', String(BT_WIN_N)); q.set('bclass', btClassOn ? '1' : '0');   // tarayıcıda hatırlanan ayarlar: alıcının kendi seçimi sonucu değiştirmesin
+  if (!regionRect) return { q, polys: null };
+  const eski = E.P ? E.geometri(k => E.P[k]) : E.geometri(k => q.get(k)), B = regionRect.getBounds(); let polys = null;
+  const koy = o => Object.keys(o).forEach(k => q.set(k, String(o[k])));
+  ['rcirc', 'rpoly'].forEach(k => q.delete(k));
+  koy({ rminlat: B.getSouth(), rmaxlat: B.getNorth(), rminlon: B.getWest(), rmaxlon: B.getEast() });
+  if (regionIsCircle && regionCircleCenter) koy({ rcirc: [regionCircleCenter.lat, regionCircleCenter.lon, regionCircleRadiusKm].join(',') });
+  else if (regionIsPolygon) { const P = regionPolys() || [];
+    if (P.some(r => r.length > 1)) return { hata: 'Delikli poligon bağlantı biçiminde (rpoly) gösterilemez; bağlantı bölgeyi yanlış kurardı. Deliksiz bir bölge seçin.' };
+    polys = P.map(r => r[0].map(ll => [ll.lat, ll.lng])); koy({ rpoly: polys.map(h => h.map(p => p.join(',')).join(';')).join('|') }); }
+  if (E.geometri(k => q.get(k)) !== eski) return { hata: 'Seçili bölge adres çubuğundaki bölgeyle aynı değil (sorgu tamamlanmadı ya da bu katalog modu bağlantıya yazılmıyor). Bölge sorgusu bitince yeniden deneyin.' };
+  return { q, polys };
+}
+// Bağlantı duyarlığına (3 ondalık; daire 4/4/1) indirilmiş parametreler
+function klUrl(q0, rpoly) { const q = new URLSearchParams(q0), g = k => q.get(k);
+  ['rminlat', 'rmaxlat', 'rminlon', 'rmaxlon'].forEach(k => { if (g(k)) q.set(k, (+g(k)).toFixed(3)); });
+  if (g('rcirc')) { const c = g('rcirc').split(',').map(Number); q.set('rcirc', `${c[0].toFixed(4)},${c[1].toFixed(4)},${+c[2].toFixed(1)}`); }
+  if (rpoly) q.set('rpoly', rpoly);
+  return window.eqPreset.taban() + '?' + q.toString(); }
+// { url, tur: 'preset' | 'tam' | 'sade', … } ya da { hata }
+function klKisaLink() {
+  const p = window.eqPreset.adres(); if (p) return { url: p, tur: 'preset' };
+  const D = klDurum(); if (D.hata) return D;
+  const tam = klUrl(D.q, D.polys && klMetin(D.polys)); if (tam.length <= KL_HEDEF) return { url: tam, tur: 'tam' };
+  const r = D.polys && klSigdir(D.polys, m => klUrl(D.q, m).length, KL_HEDEF);
+  if (!r) return { hata: `Bağlantı ${tam.length.toLocaleString('tr-TR')} karakter; bölge biçimini belirgin bozmadan ${KL_HEDEF.toLocaleString('tr-TR')} karaktere inmiyor. Preset yöntemini kullanın.` };
+  const L0 = r.polys.map(h => [h.map(a => ({ lat: a[0], lng: a[1] }))]), A = D.polys.reduce((s, h) => s + Math.abs(klAlan(h)), 0), Y = r.polys.reduce((s, h) => s + Math.abs(klAlan(h)), 0);
+  return { url: klUrl(D.q, klMetin(r.polys)), tur: 'sade', tamN: tam.length, n0: D.polys.reduce((s, h) => s + h.length, 0), n1: r.n, tolKm: r.tolKm, sapmaKm: r.sapmaKm,
+    alanYuzde: 100 * (Y - A) / A, olay: regionEvents.length, disarida: regionEvents.filter(e => !pointInPolys(e.lat, e.lon, L0)).length };
+}
+function klAd() { const el = document.getElementById('klAd');
+  return ((el && el.value) || '').replace(/[İI]/g, 'i').toLowerCase().replace(/[ğüşıöç]/g, c => ({ ğ: 'g', ü: 'u', ş: 's', ı: 'i', ö: 'o', ç: 'c' })[c]).replace(/[^a-z0-9_-]+/g, '-').replace(/^[-_]+|[-_]+$/g, '').slice(0, 60); }
+const klPresetUrl = ad => window.eqPreset.taban() + '?preset=' + ad;
+// Tekrarlanabilirlik uyarıları: tarih aralığı sabit mi, bağlantıya yazılmayan seçim var mı
+function klUyarilar(q) {
+  const u = [], bugun = new Date().toISOString().slice(0, 10);
+  if (q.has('rminlat')) {
+    if (!q.get('rfrom') || !q.get('rto')) u.push('Bölge tarih aralığı sabit değil (başlangıç ve bitiş girilmeli): bağlantı her açılışta o günkü zaman penceresini kullanır.');
+    if ((q.get('rto') || '') >= bugun) u.push(`Bitiş tarihi (${q.get('rto')}) bugün ya da gelecekte: o güne kadar kataloğa yeni olay eklenir, sonuç değişir. Yayın için geçmiş bir tarih seçin.`);
+  }
+  if ((document.getElementById('regionMcOverride') || {}).value) u.push('Elle seçilen Mc bağlantıya ve presete yazılmaz.');
+  return u;
+}
+function klYaz(satirlar, hata) { const el = document.getElementById('klNot'); if (!el) return; el.textContent = '';
+  satirlar.filter(Boolean).forEach(t => { const d = document.createElement('div'); d.textContent = t; if (hata || /^⚠/.test(t)) d.style.color = '#fbbf24'; el.appendChild(d); }); }
+function klGoster(url) { const i = document.getElementById('klUrl'); i.value = url; i.style.display = ''; return i; }
+async function klKopyala(url) { const i = klGoster(url);
+  try { await navigator.clipboard.writeText(url); return true; } catch (e) { i.focus(); i.select(); try { return document.execCommand('copy'); } catch (_) { return false; } } }
+const klSayi = (x, d) => x.toLocaleString('tr-TR', { maximumFractionDigits: d });
+function klAciklama(r) { const E = window.eqPreset;
+  return [`${r.url.length.toLocaleString('tr-TR')} karakter · QR koda ${r.url.length <= KL_HEDEF ? 'uygun ✓' : 'uygun değil'}`,
+    r.tur === 'preset' ? `Etkin preset “${E.ad}”: bölge kayıpsız, sadeleştirme yok.` : r.tur === 'tam' ? 'Sadeleştirme gerekmedi; bölge, uygulamanın olağan bağlantı duyarlığında (3 ondalık).' :
+    `Poligon sadeleştirildi: ${r.n0} → ${r.n1} nokta (özgün bağlantı ${r.tamN.toLocaleString('tr-TR')} karakter) · tolerans ${klSayi(r.tolKm, 2)} km · ölçülen en büyük sapma ${klSayi(r.sapmaKm, 3)} km · alan farkı ${r.alanYuzde < 0 ? '−' : ''}%${klSayi(Math.abs(r.alanYuzde), 3)}`,
+    r.tur === 'sade' && r.olay ? `${r.disarida ? '⚠ ' : ''}Yüklü ${r.olay.toLocaleString('tr-TR')} olaydan ${r.disarida} tanesi sadeleştirilmiş sınırın dışında kalıyor (içeri girebilecek yeni olaylar sayılmaz).` : '',
+    r.tur === 'sade' ? 'Makale ve poster için kayıpsız preset bağlantısını kullanın.' : ''];
+}
+async function klKisaKopyala() {
+  const r = klKisaLink(); if (r.hata) { klYaz(['⚠ ' + r.hata], true); return; }
+  const ok = await klKopyala(r.url);
+  klYaz([ok ? 'Kopyalandı ✓' : '⚠ Pano erişimi yok; adresi yukarıdaki kutudan kopyalayın.', ...klAciklama(r), ...klUyarilar(new URL(r.url).searchParams).map(t => '⚠ ' + t)]);
+}
+function klIndir(metin, tur, ad) { const url = URL.createObjectURL(new Blob([metin], { type: tur })), a = document.createElement('a');
+  a.href = url; a.download = ad; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); }
+function klPresetNesnesi() {
+  const D = klDurum(); if (D.hata) return D;
+  const j = { _aciklama: 'EQ-Live Türkiye preset: kayıpsız analiz parametreleri. "_" ile başlayan alanlar uygulanmaz.', _olusturma: new Date().toISOString() };
+  if (regionRect) j._olay_sayisi = regionEvents.length;   // açılınca aynı sayının gelip gelmediği denetlenebilir (canlı kataloglar sonradan değişebilir)
+  if (D.polys) j._poligon_nokta = D.polys.reduce((s, h) => s + h.length, 0);
+  D.q.forEach((v, k) => { j[k] = String(+v) === v ? +v : v; });
+  return { j, q: D.q };
+}
+async function klPresetVarMi(ad) { try { return (await fetchTimeout(`./presets/${ad}.json`, { method: 'HEAD', cache: 'no-store' }, 6000)).ok; } catch (e) { return false; } }
+async function klPresetIndir() {
+  const ad = klAd(); if (!ad) { klYaz(['⚠ Preset için kısa bir ad yazın (ör. caldiran-1976).'], true); return; }
+  const r = klPresetNesnesi(); if (r.hata) { klYaz(['⚠ ' + r.hata], true); return; }
+  document.getElementById('klAd').value = ad;
+  klIndir(JSON.stringify(r.j, null, 2) + '\n', 'application/json', ad + '.json'); klGoster(klPresetUrl(ad));
+  const satir = [`${ad}.json indirildi. Depodaki presets/ klasörüne ekleyip yayımlayınca yukarıdaki adres çalışır.`,
+    r.j._poligon_nokta ? `Poligon kayıpsız: ${r.j._poligon_nokta} nokta.` : '', ...klUyarilar(r.q).map(t => '⚠ ' + t)];
+  klYaz(satir);
+  if (await klPresetVarMi(ad)) klYaz([...satir, `⚠ presets/${ad}.json zaten yayında: aynı adla yüklerseniz bu adresi kullanan eski poster ve makaleler değişir. Yeni bir ad seçin.`]);
+}
+// Yatay dolu modüller tek dikdörtgen: vektörel, 4 modül sessiz bölge
+function klQrSvg(lib, url) {
+  const q = lib(0, 'M'); q.addData(url); q.make(); const n = q.getModuleCount(), m = n + 8, mm = Math.max(30, Math.ceil(m * 0.4)); let d = '';
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) { let w = 1; while (k + w < n && q.isDark(r, k + w)) w++; d += `M${k + 4} ${r + 4}h${w}v1h-${w}z`; k += w; }
+  const x = url.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  return { mm, n, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${m} ${m}" width="${mm}mm" height="${mm}mm" shape-rendering="crispEdges"><title>${x}</title><path fill="#fff" d="M0 0h${m}v${m}H0z"/><path fill="#000" d="${d}"/></svg>\n` };
+}
+async function klQrIndir() {
+  const preset = document.getElementById('klQrSec').value === 'preset', E = window.eqPreset; let url, not = [], ad;
+  if (preset) { ad = klAd() || E.ad; if (!ad) { klYaz(['⚠ Preset QR kodu için kısa ad yazın.'], true); return; }
+    url = ad === E.ad ? E.adres() : klPresetUrl(ad);
+    if (!(await klPresetVarMi(ad))) not.push(`⚠ presets/${ad}.json henüz yayında değil; dosya yayımlanmadan bu QR çalışmaz.`);
+  } else { const r = klKisaLink(); if (r.hata) { klYaz(['⚠ QR üretilmedi. ' + r.hata], true); return; } url = r.url; ad = r.tur === 'preset' ? E.ad : klAd() || 'kisa-link'; not = klAciklama(r); }
+  if (url.length > KL_HEDEF) { klGoster(url); klYaz([`⚠ QR üretilmedi: bağlantı ${url.length} karakter (sınır ${KL_HEDEF}). Preset yöntemini kullanın.`], true); return; }
+  const lib = await posterLoadQR(); if (!lib) { klYaz(['⚠ QR kütüphanesi yüklenemedi (çevrimdışı olabilir).'], true); return; }
+  const s = klQrSvg(lib, url); klIndir(s.svg, 'image/svg+xml', `qr-${ad}.svg`); klGoster(url);
+  klYaz([`qr-${ad}.svg indirildi (${s.n}×${s.n} modül). Baskıda en az ${s.mm} × ${s.mm} mm kullanın.`, ...not]);
+}
+/* KISA-LINK-BITIR */
 // ══════════════════════════════════════════
 // DİNAMİK POSTER BAŞLIĞI (2026-11-29; kullanıcı kararı: önce A — başlık; zaman kapsamı figürü sonra). Kaynak: lab/zaman-kapsam/baslik.mjs
 // ve kapsam.mjs (arşiv dalı arsiv/zaman-kapsam-prototip). İlkeler: bölge adı UYDURULMAZ — sıra: kullanıcı ("Bölge adı") → seçili literatür
@@ -6491,13 +6783,14 @@ async function exportPosterAGU(scale, evt, bicim) {
   if (INC.qr) {
   c.fillStyle = '#ffffff'; c.fillRect(X3, BT, W3, BH); c.strokeStyle = '#111'; c.lineWidth = 1.2; c.strokeRect(X3, BT, W3, BH);
   const QZ = BH - 6, qzx = X3 + W3 - 3 - QZ, qzy = BT + 3; let qrDrawn = false;
-  if (qrLib) { try { const q = qrLib(0, 'L'); q.addData(location.href); q.make(); const n = q.getModuleCount(), m = n + 8;
+  const qrUrl = window.eqPreset.adres() || location.href;   // 2026-12-22: etkin preset varsa kısa, kayıpsız adres
+  if (qrLib) { try { const q = qrLib(0, 'L'); q.addData(qrUrl); q.make(); const n = q.getModuleCount(), m = n + 8;
     // 1 px/modül ara tuval + en yakın komşu ölçekleme (keskin kenar); 4 modüllük sessiz bölge
     const qc = document.createElement('canvas'); qc.width = qc.height = m; const qx2 = qc.getContext('2d');
     qx2.fillStyle = '#ffffff'; qx2.fillRect(0, 0, m, m); qx2.fillStyle = '#000000';
     for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) qx2.fillRect(k + 4, r + 4, 1, 1);
     c.save(); const ppm = QZ * SC / m; if (ppm >= 3) c.imageSmoothingEnabled = false; else { c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; } c.drawImage(qc, qzx, qzy, QZ, QZ); c.restore();
-    qrDrawn = true; } catch (e) { qrDrawn = false; } }
+    qrDrawn = true; } catch (e) { qrDrawn = false; PW.push(L(`QR çizilemedi: bağlantı ${qrUrl.length} karakter. “🔗 Kısa Link / Preset” bölümünden preset oluşturup posteri preset bağlantısıyla açın`, `QR not drawn: link is ${qrUrl.length} characters. Create a preset (“🔗 Kısa Link / Preset”) and open the poster from the preset link`)); } }
   const eW = (qrDrawn ? qzx - 12 : X3 + W3 - 16) - (X3 + 16);
   text(L('Daha Fazla Bilgi', 'More Information'), X3 + 16, BT + 12, 'bold 21px Arial', '#111827');
   const srcShort = SRC(regionRect ? regionKaynakEtiketi() : 'Canlı akış');
@@ -6686,8 +6979,8 @@ async function exportTimeMagPNG(theme, evt, layout) {
     c.textAlign = 'right'; c.fillText(`Üretim: ${new Date().toLocaleString('tr-TR')}`, PW - PP, PH - PP - 30); c.textAlign = 'left';
     // Yeniden üretim bağlantısı (tüm URL parametreleriyle), sığmazsa kısaltılır
     c.font = '11px Arial';
-    let u = location.href; while (u.length > 20 && c.measureText(u).width > PW - 2 * PP) u = u.slice(0, -4);
-    c.fillText(u === location.href ? u : u + '…', PP, PH - PP - 12);
+    const uTam = window.eqPreset.adres() || location.href; let u = uTam; while (u.length > 20 && c.measureText(u).width > PW - 2 * PP) u = u.slice(0, -4);
+    c.fillText(u === uTam ? u : u + '…', PP, PH - PP - 12);
     cv.toBlob(blob => {
       const url = URL.createObjectURL(blob), a = document.createElement('a');
       a.href = url; a.download = `EQ-Live-Poster-${theme === 'light' ? 'acik' : 'koyu'}${INCE_F}-${new Date().toISOString().slice(0, 10)}.png`;
@@ -12241,7 +12534,7 @@ function restoreRegionStateFromURL(p) {
 
 function clearRegionURL() {
   const url = new URL(location.href);
-  ['rminlat','rmaxlat','rminlon','rmaxlon','rlimit','rorder','rsource','rmagmin','rmagmax','rdepmin','rdepmax','rchunk','rfrom','rto','rcirc','rpoly', ...REGION_STATE_KEYS]
+  ['rminlat','rmaxlat','rminlon','rmaxlon','rlimit','rorder','rsource','rmagmin','rmagmax','rdepmin','rdepmax','rchunk','rfrom','rto','rcirc','rpoly','preset', ...REGION_STATE_KEYS]
     .forEach(k => url.searchParams.delete(k));
   history.replaceState(null, '', url);
 }

@@ -1,0 +1,72 @@
+// Tarayıcı testi (CI dışı, elle): kısa link, ?preset= ve QR (2026-12-22). Ağ gerekmez: USGS yanıtı YAPAY olaylarla verilir.
+// Ortam: LB = leaflet-1.9.4, leaflet.heat-0.2.0, qrcode-generator-1.4.4, jsqr-1.4.0 klasörleri (npm pack + tar), SP = çıktı klasörü;
+// depo kökü http://localhost:8772'de sunulur (python3 -m http.server 8772). Kullanım: LB=/tmp/lb SP=/tmp/sp node scripts/tarayici/kisa_link.js
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'); const LB = process.env.LB, SP = process.env.SP; const jsQR = require(LB + '/jsqr-1.4.0');
+const KOK = 'http://localhost:8772/'; let kaldi = 0; const ok = (c, m, ek) => { console.log((c ? 'ok   ' : 'FAIL ') + m + (ek !== undefined ? '  [' + ek + ']' : '')); if (!c) kaldi++; };
+let s = 11; const rnd = () => (s = (s * 48271) % 2147483647) / 2147483647;
+const OLAY = Array.from({ length: 4000 }, (_, i) => ({ type: 'Feature', id: 'us' + i, properties: { mag: +(4 - Math.log10(1 - rnd())).toFixed(1), place: 'yapay', time: Date.UTC(2000, 0, 1) + Math.floor(rnd() * 26 * 365 * 864e5), type: 'earthquake', magType: 'mb' },
+  geometry: { type: 'Point', coordinates: [+(141 + 25 * rnd()).toFixed(3), +(40 + 17 * rnd()).toFixed(3), 20] } }));
+const usgs = u => { const g = k => new URL(u).searchParams.get(k); const F = OLAY.filter(o => { const [x, y] = o.geometry.coordinates; return y >= +g('minlatitude') && y <= +g('maxlatitude') && x >= +g('minlongitude') && x <= +g('maxlongitude') && o.properties.time >= Date.parse(g('starttime') + 'Z') && o.properties.time <= Date.parse(g('endtime') + 'Z'); });
+  return /\/count/.test(u) ? JSON.stringify({ count: F.length, maxAllowed: 20000 }) : JSON.stringify({ type: 'FeatureCollection', features: F }); };
+const kose = [[44.103, 141.978], [40.596, 145.740], [52.9, 165.350], [56.445, 161.2]], nokta = [];
+kose.forEach((a, k) => { const b = kose[(k + 1) % 4]; for (let i = 0; i < 380; i++) nokta.push([a[0] + (b[0] - a[0]) * i / 380, a[1] + (b[1] - a[1]) * i / 380]); });
+const UZUN = KOK + '?' + new URLSearchParams({ lat: '48.5', lng: '153.6', zoom: '4', btn: '50', rminlat: '40.596', rmaxlat: '56.445', rminlon: '141.978', rmaxlon: '165.350', rlimit: '20000', rorder: 'time', rsource: 'usgs', rfrom: '2000-01-01', rto: '2026-11-28',
+  rpoly: nokta.map(p => p.map(x => x.toFixed(3)).join(',')).join(';') });
+(async () => { const b = await chromium.launch(); const sanal = {}; const istek = [];
+  const ac = async (url, o = {}) => { const ctx = await b.newContext({ viewport: { width: 1400, height: 1000 }, acceptDownloads: true, serviceWorkers: o.sw ? 'allow' : 'block', permissions: ['clipboard-read', 'clipboard-write'] }); const errs = [];
+    if (o.init) await ctx.addInitScript(o.init);
+    const js = f => r => r.fulfill({ path: LB + f, contentType: /css$/.test(f) ? 'text/css' : 'application/javascript', headers: { 'access-control-allow-origin': '*' } });
+    await ctx.route(u => !/^http:\/\/localhost/.test(u.href), r => { const u = r.request().url();
+      if (/leaflet\.js$/.test(u)) return js('/leaflet-1.9.4/dist/leaflet.js')(r); if (/leaflet\.css$/.test(u)) return js('/leaflet-1.9.4/dist/leaflet.css')(r);
+      if (/leaflet-heat/.test(u)) return js('/leaflet.heat-0.2.0/dist/leaflet-heat.js')(r); if (/qrcode/.test(u)) return js('/qrcode-generator-1.4.4/qrcode.js')(r);
+      if (/earthquake\.usgs\.gov\/fdsnws/.test(u) && /minlatitude/.test(u)) return r.fulfill({ contentType: 'application/json', body: usgs(u), headers: { 'access-control-allow-origin': '*' } });
+      return r.abort(); });
+    await ctx.route(/\/presets\/[\w-]+\.json/, r => { const a = /presets\/([\w-]+)\.json/.exec(r.request().url())[1]; return a in sanal ? r.fulfill({ contentType: 'application/json', body: sanal[a] }) : r.continue(); });
+    const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('request', q => { if (q.isNavigationRequest()) istek.push(q.url()); });
+    await p.goto(url, { waitUntil: 'commit' }).catch(() => {}); await p.waitForFunction(() => window.eqPreset && document.readyState === 'complete' && typeof regionEvents !== 'undefined' && (window.eqPreset.hazir || !/preset=/.test(location.search)), null, { timeout: 60000 });
+    if (!o.bolgesiz) await p.waitForFunction(() => regionEvents.length > 0, null, { timeout: 60000 });
+    return { p, ctx, errs }; };
+  const durum = p => p.evaluate(() => ({ N: regionEvents.length, kimlik: regionEvents.map(e => +e.time + '' + e.lat).sort().join(), P: JSON.stringify((regionPolys() || []).map(r => r[0].map(l => [l.lat, l.lng]))), btn: BT_WIN_N, z: map.getZoom(), url: location.href }));
+  const not = p => p.evaluate(() => document.getElementById('klNot').innerText);
+  const indir = async (p, f) => { const [d] = await Promise.all([p.waitForEvent('download', { timeout: 120000 }), p.evaluate(f)]); const y = SP + '/' + d.suggestedFilename(); await d.saveAs(y); return y; };
+  const qrOku = async (ctx, dosya, mime) => { const q = await ctx.newPage(); const veri = await q.evaluate(async ([src, w]) => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'), k = w || im.naturalWidth; c.width = k; c.height = Math.round(k * im.naturalHeight / im.naturalWidth); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingEnabled = false; x.drawImage(im, 0, 0, c.width, c.height);
+      // posterde QR sağ alttadır: yalnız sağ alt bölge okunur
+      const kx = w ? 0 : Math.round(c.width * .8), ky = w ? 0 : Math.round(c.height * .78), W = c.width - kx, H = c.height - ky; return { d: [...x.getImageData(kx, ky, W, H).data], W, H }; }, ['data:' + mime + ';base64,' + fs.readFileSync(dosya).toString('base64'), mime === 'image/svg+xml' ? 1100 : 0]);
+    await q.close(); const r = jsQR(Uint8ClampedArray.from(veri.d), veri.W, veri.H); return r && r.data; };
+
+  // A — eski uzun bağlantı aynen çalışır; kısa link
+  const A = await ac(UZUN), a = await durum(A.p); ok(a.N > 100 && JSON.parse(a.P)[0].length === nokta.length && a.btn === 50, 'A uzun bağlantı (preset yok) eskisi gibi açılır', `${UZUN.length} karakter, ${nokta.length} nokta, N=${a.N}`);
+  await A.p.evaluate(() => klKisaKopyala()); const kisa = await A.p.evaluate(() => navigator.clipboard.readText()), kn = await not(A.p); console.log('     ' + kn.replace(/\n/g, '\n     '));
+  ok(kisa.length <= 1500, 'A kısa link panoda ve ≤ 1500', kisa.length); ok(/1.?520 → 4 nokta/.test(kn) && /tolerans [\d,]+ km/.test(kn), 'A nokta sayıları ve tolerans gösterilir');
+  { const y = await indir(A.p, () => { document.getElementById('klQrSec').value = 'kisa'; klQrIndir(); }); ok(await qrOku(A.ctx, y, 'image/svg+xml') === kisa, 'A kısa link SVG QR çözülünce aynı adres'); }
+  { await A.p.evaluate(() => { if (!tmAnyOpen()) toggleTimeMag(); }); await A.p.waitForTimeout(3000); const n = await A.p.evaluate(() => location.href.length); await indir(A.p, () => { exportPosterAGU(1); });
+    const t = await A.p.evaluate(() => document.getElementById('posterFitNote').textContent); ok(t.includes(`${n} `) && /QR (çizilemedi|not drawn)/.test(t), 'A sığmayan bağlantıda poster QR uyarısı, QR adresinin uzunluğuyla', n); }
+  const B = await ac(kisa), kb = await durum(B.p); ok(kb.N === a.N && kb.kimlik === a.kimlik, 'B kısa link aynı olay kümesini verir', kb.N); await B.ctx.close();
+
+  // C — tam duyarlıklı poligon → preset JSON → ?preset=
+  await A.p.evaluate(async n => { map.removeLayer(regionRect); regionRect = L.polygon(n).addTo(map); await fetchRegionEvents(regionRect.getBounds()); }, nokta); const a2 = await durum(A.p);
+  const dosya = await indir(A.p, () => { document.getElementById('klAd').value = 'Kuril Çukuru 2026'; klPresetIndir(); }); ok(/kuril-cukuru-2026\.json$/.test(dosya), 'C dosya adı ASCII kısa ad');
+  ok(/preset=kuril-cukuru-2026$/.test(await A.p.inputValue('#klUrl')), 'C kısa adres ekranda'); sanal['kuril-cukuru-2026'] = fs.readFileSync(dosya, 'utf8'); console.log('     dosya ' + fs.statSync(dosya).size + ' bayt');
+  istek.length = 0; const C = await ac(KOK + '?preset=kuril-cukuru-2026'); let c = await durum(C.p);
+  ok(c.P === a2.P, 'C preset poligonu bit düzeyinde kayıpsız'); ok(c.kimlik === a2.kimlik && c.btn === 50, 'C aynı olaylar, btn=50', c.N);
+  await C.p.waitForTimeout(500); c = await durum(C.p); ok(/preset=/.test(c.url) && !/rpoly|rminlat/.test(c.url) && c.url.length < 400, 'C adres çubuğu kısa kalır', c.url.length);
+  await C.p.reload(); await C.p.waitForFunction(() => window.eqPreset && window.eqPreset.hazir && regionEvents.length > 0); const c2 = await durum(C.p); ok(c2.P === a2.P && c2.kimlik === a2.kimlik, 'C yenilemede de kayıpsız'); ok(istek.every(u => u.length < 400), 'C sunucuya uzun adres gitmez', istek.length + ' gezinme');
+  ok(await C.p.evaluate(() => window.eqPreset.adres()) === KOK + '?preset=kuril-cukuru-2026', 'C paylaşım adresi yalın');
+  { const y = await indir(C.p, () => { document.getElementById('klQrSec').value = 'preset'; klQrIndir(); }); ok(await qrOku(C.ctx, y, 'image/svg+xml') === KOK + '?preset=kuril-cukuru-2026', 'C preset SVG QR'); }
+  // Poster QR'ı
+  await C.p.evaluate(() => { if (!tmAnyOpen()) toggleTimeMag(); }); await C.p.waitForTimeout(3000); await C.p.evaluate(() => { document.getElementById('posterPanel').open = true; const d = document.getElementById('klPanel'); d.open = true; d.scrollIntoView({ block: 'center' }); }); await C.p.waitForTimeout(400);
+  await C.p.screenshot({ path: SP + '/panel.png' }); await (await C.p.$('#klPanel')).screenshot({ path: SP + '/klPanel.png' });
+  try { const y = await indir(C.p, () => { exportPosterAGU(2); }); const q = await qrOku(C.ctx, y, 'image/png'); ok(q === KOK + '?preset=kuril-cukuru-2026', 'C posterdeki QR preset adresi', q); } catch (e) { ok(false, 'C poster QR', e.message.slice(0, 200)); }
+  // D — ayar değişiklikleri
+  await C.p.evaluate(() => { document.getElementById('btWinSel').value = '30'; onBtWinChange(); }); ok(await C.p.evaluate(() => window.eqPreset.adres()) === KOK + '?preset=kuril-cukuru-2026&btn=30', 'D değişen ayar override olarak eklenir');
+  await C.p.evaluate(() => toggleRegionDecluster()); await C.p.waitForTimeout(800); ok(/&rgk=1$/.test(await C.p.evaluate(() => window.eqPreset.adres())), 'D GK74 eklenir'); await C.p.evaluate(() => toggleRegionDecluster()); await C.p.waitForTimeout(800);
+  await C.p.evaluate(async () => { map.removeLayer(regionRect); regionIsPolygon = false; regionRect = L.rectangle([[45, 145], [50, 155]]).addTo(map); await fetchRegionEvents(regionRect.getBounds()); }); let d = await durum(C.p); ok(!/preset=/.test(d.url) && /rminlat=45\.000/.test(d.url), 'D bölge değişince preset adresten düşer'); ok(!C.errs.length, 'C/D sayfa hatası yok', C.errs.join(' | ')); await C.ctx.close();
+  { const X = await ac(KOK + '?preset=kuril-cukuru-2026&zoom=6&rto=2010-12-31'); const x = await durum(X.p); ok(x.z === 6 && x.N < a2.N && x.P === a2.P, 'D URL parametresi preset üzerine yazar', `N=${x.N}`); await X.p.evaluate(() => regionDeselect()); ok(!/preset=|rminlat/.test((await durum(X.p)).url), 'D bölge temizlenince preset düşer'); await X.ctx.close(); }
+  { sanal.gk = JSON.stringify({ ...JSON.parse(sanal['kuril-cukuru-2026']), rgk: 1 }); const X = await ac(KOK + '?preset=gk'); await X.p.waitForTimeout(500); await X.p.evaluate(() => toggleRegionDecluster()); await X.p.waitForTimeout(500); const u = (await durum(X.p)).url; ok(!/preset=/.test(u) && /rpoly=/.test(u) && !/rgk/.test(u), 'D preset ayarı kaldırılınca tam adrese dönülür'); await X.ctx.close(); }
+  // E — hatalar açılışı engellemez
+  sanal.bozuk = '{ "lat": 39,'; sanal.eksik = '{"rminlat": 39}';
+  for (const [ad, re] of [['yok-boyle', /bulunamadı/], ['bozuk', /JSON biçimi bozuk/], ['eksik', /sınırları eksik/], ['..%2Fgizli', /geçersiz ad/], ['%C3%A7al', /geçersiz ad/]]) { const X = await ac(KOK + '?preset=' + ad + '&zoom=7&lat=39&lng=43', { bolgesiz: 1 }); const t = await X.p.innerText('#presetUyari').catch(() => ''); const x = await durum(X.p); ok(re.test(t) && x.z === 7 && !/preset=/.test(x.url) && !X.errs.length, 'E ' + ad, t.split('\n')[0]); if (ad === 'yok-boyle') await X.p.screenshot({ path: SP + '/hata.png' }); await X.ctx.close(); }
+  // F — sessionStorage kapalı; G — service worker açık; H — örnek dosya
+  { const X = await ac(KOK + '?preset=kuril-cukuru-2026', { init: () => { Object.defineProperty(window, 'sessionStorage', { get() { throw new Error('kapalı'); } }); } }); ok((await durum(X.p)).P === a2.P, 'F sessionStorage yokken de açılır'); await X.ctx.close(); }
+  { const X = await ac(KOK + '?preset=caldiran-1976', { sw: 1, bolgesiz: 1 }); await X.p.waitForTimeout(2500); await X.p.reload(); await X.p.waitForFunction(() => window.eqPreset && window.eqPreset.hazir); const x = await X.p.evaluate(() => ({ sw: !!navigator.serviceWorker.controller, k: regionRect.getBounds().toBBoxString(), s: regionSource, f: document.getElementById('regionDateFrom').value, l: document.getElementById('regionLimit').value, o: document.getElementById('regionOrder').value })); ok(x.sw && x.k === '43.58,38.95,44.21,39.3' && x.s === 'usgs' && x.f === '1976-01-01' && x.l === '20000' && x.o === 'time', 'G/H örnek preset, service worker etkin', JSON.stringify(x)); await X.ctx.close(); }
+  ok(!A.errs.length, 'A sayfa hatası yok', A.errs.join(' | ')); await b.close(); console.log(kaldi ? `\n${kaldi} kaldı` : '\nhepsi geçti'); process.exit(kaldi ? 1 : 0); })();
