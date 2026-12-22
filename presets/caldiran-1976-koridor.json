@@ -3,10 +3,14 @@
   "_olusturma": "2026-12-22T12:26:47.293Z",
   "_vaka": {
     "baslik": "Çaldıran 1976 — fay koridoru",
+    "baslik_en": "Çaldıran 1976 — fault corridor",
     "yil": 1976,
     "bilgi": "Ms 7.3 · Mw 7.0 — W = 10 km, ≈ 592 km²",
+    "bilgi_en": "Ms 7.3 · Mw 7.0 — W = 10 km, ≈ 592 km²",
     "aciklama": "MTA fay izi boyunca her yana 5 km (L ≈ 51,4 km). Araştırma penceresidir; kırılma genişliği ya da sismojenik zon sınırı değildir. USGS bu bölgede çoğunlukla M ≥ 4 depremleri listeler. Katalogda toplam 16 olay var; b-değeri hesabına yalnız 10'u girer (M ≥ 4,5, otomatik Mc). Güvenilir b-değeri için yetersizdir.",
+    "aciklama_en": "5 km on each side of the MTA fault trace (L ≈ 51.4 km). This is a research window, not a rupture width or a seismogenic-zone boundary. In this region USGS mostly lists earthquakes of M ≥ 4. The catalogue contains 16 events in total; only 10 of them enter the b-value calculation (M ≥ 4.5, automatic Mc). This is insufficient for a reliable b-value.",
     "kaynak": "Ms: Toksöz vd. (1977), Nature 270, 423–425 · Mw ve merkez üssü: ISC 706299 · fay: MTA TDFH-2026",
+    "kaynak_en": "Ms: Toksöz et al. (1977), Nature 270, 423–425 · Mw and epicentre: ISC 706299 · fault: MTA TDFH-2026",
     "katmanlar": [
       "labels"
     ],
@@ -17,7 +21,9 @@
         "lon": 43.9785,
         "yon": "left",
         "metin": "24.11.1976 · Ms 7.3 · Mw 7.0",
+        "metin_en": "24 Nov 1976 · Ms 7.3 · Mw 7.0",
         "ayrinti": "Merkez üssü 39.079°K, 43.979°D; Mw 7.01",
+        "ayrinti_en": "Epicentre 39.079°N, 43.979°E; Mw 7.01",
         "kaynak": "ISC 706299 (data/eq_historical.json)"
       },
       {
@@ -26,7 +32,9 @@
         "lon": 43.7,
         "yon": "top",
         "metin": "Çaldıran Fayı — 1976 yüzey kırığı",
+        "metin_en": "Çaldıran Fault — 1976 surface rupture",
         "ayrinti": "Fay uzunluğu 52 km, sağ yanal, genel doğrultu K60B",
+        "ayrinti_en": "Fault length 52 km, right-lateral, general strike N60W",
         "kaynak": "MTA TDFH-2026"
       }
     ]

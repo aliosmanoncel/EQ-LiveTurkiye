@@ -155,4 +155,22 @@ ok(KORNEK.every(([a]) => yalnizSayi(KU(a)) === yalnizSayi(a)), 'sonuç kutusu: �
 const etiket = x => (x.match(/<[^>]*>/g) || []).join(''); ok(KORNEK.every(([a]) => etiket(KU(a)) === etiket(a)), 'sonuç kutusu: HTML etiketleri korunur');
 o.D.sec('tr'); ok(KORNEK.every(([a]) => KU(a) === a), 'sonuç kutusu: Türkçe kipte aynen kalır');
 ok((s.match(/eqDil\.kutu\(/g) || []).length === 1 && /function kutuYaz\(\)/.test(s), 'çeviri yalnız gösterim noktasında (poster ve CSV metinleri etkilenmez)');
+
+// 9) Vaka kutusu ve kütüphanesi (4. dilim)
+const PD = path.join(__dirname, '..', 'presets'), ALAN = ['baslik', 'bilgi', 'aciklama', 'kaynak'], ISR = ['metin', 'ayrinti', 'kaynak'];
+const say2 = x => sayi(String(x).replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, m => ' ' + (1 + 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m) / 3) + ' ')).join().split(',').sort().join();
+JSON.parse(fs.readFileSync(path.join(PD, 'index.json'), 'utf8')).vakalar.forEach(ad => {
+  const v = JSON.parse(fs.readFileSync(path.join(PD, ad + '.json'), 'utf8'))._vaka, cift = [];
+  ALAN.forEach(a => v[a] && cift.push([a, v[a], v[a + '_en']])); (v.isaretler || []).forEach((i, n) => ISR.forEach(a => i[a] && (a !== 'kaynak' || i.kaynak_en) && cift.push([`isaret ${n} ${a}`, i[a], i[a + '_en']])));
+  const var_ = cift.filter(c => c[2]);
+  ok(!var_.length || var_.length === cift.length, `vaka ${ad}: İngilizce metinler tam ya da hiç yok`, cift.filter(c => !c[2]).map(c => c[0]));
+  const f = var_.filter(c => say2(c[1].replace(/(\d\d)\.(\d\d)\.(\d{4})/g, (m, g, a, y) => `${g} ${+a} ${y}`)) !== say2(c[2])); ok(!f.length, `vaka ${ad}: çevirideki sayılar aynı`, f);
+  ok(var_.every(c => !/[ğışİĞŞ]|\b(ve|olay|fay|merkez|kaynak)\b/i.test(c[2].replace(/Çaldıran/g, ''))), `vaka ${ad}: İngilizce metinde Türkçe parça yok`);
+});
+const vk = s.slice(s.indexOf('const vakaDil ='), s.indexOf("document.addEventListener('DOMContentLoaded', () => { if (window.eqPreset.P) vakaGoster"));
+const vc = { window: { addEventListener() {}, eqDil: { d: 'en' } } }; vm.createContext(vc); const VM = vm.runInContext(vk.slice(0, vk.indexOf('let vakaLayer')) + ';({ vakaMetin, vakaBaslik })', vc);
+ok(VM.vakaMetin({ bilgi: 'A', bilgi_en: 'B' }, 'bilgi') === 'B' && VM.vakaMetin({ bilgi: 'A', bilgi_en: '' }, 'bilgi') === 'A', 'İngilizcesi olmayan (ya da boş) alan Türkçe gösterilir');
+ok(VM.vakaBaslik('x', { baslik: 'Van', baslik_en: 'Van (EN)', yil: 2011 }) === 'Van (EN) 2011' && VM.vakaBaslik('x', null) === 'x', 'başlık: yıl eklenir, vaka yoksa ad');
+vc.window.eqDil.d = 'tr'; ok(VM.vakaMetin({ bilgi: 'A', bilgi_en: 'B' }, 'bilgi') === 'A', 'Türkçe kipte _en alanı kullanılmaz');
+const vd = vk.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').replace(/vakaDil\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, '').match(/['`][^'`\n]*[çğıöşüÇĞİÖŞÜ][^'`\n]*['`]/g); ok(!vd, 'vaka kodunda vakaDil() dışında Türkçe metin yok', vd);
 console.log(`\n${pass} geçti, ${fail} başarısız`); process.exit(fail ? 1 : 0);
