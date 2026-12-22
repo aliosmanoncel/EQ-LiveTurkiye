@@ -13,6 +13,7 @@ on:
       - 'scripts/test_mc_grid.js'
       - 'scripts/test_mc_esitlik.js'
       - 'scripts/test_mc_karisik.js'
+      - 'scripts/test_donem_kesme.js'
       - 'scripts/test_bt_window.js'
       - 'scripts/test_bt_leak.js'
       - '.github/workflows/b-ci.yml'
@@ -39,6 +40,8 @@ jobs:
         run: node scripts/test_mc_esitlik.js
       - name: Karışık büyüklük ölçeği uyarısı (yalnız bilgi; Mc ve ΔM değişmez)
         run: node scripts/test_mc_karisik.js
+      - name: Dönem içi katalog kesmesi uyarısı (yalnız bilgi; Mc ve b değişmez)
+        run: node scripts/test_donem_kesme.js
       - name: Seçilebilir b(t) penceresi (N = 100/50/30/20)
         run: node scripts/test_bt_window.js
       - name: Zamansal Pencere Uyarısı (taşan pencereler; Adıyaman P3 yeniden üretimi)
