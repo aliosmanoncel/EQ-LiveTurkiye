@@ -4313,6 +4313,15 @@ function mcKarisikDurum(sc, esik = MC_KARISIK_ESIK) {
   const gor = bag.filter(o => o.pay >= esik - 1e-9), mcs = gor.map(o => o.mc);
   return { on: true, n, bag: gor, pay2: bag[1].pay, mc: sc.mc, mcMin: Math.min(...mcs), mcMax: Math.max(...mcs) };
 }
+// 2026-12-22 — Tek başına paylaşılan görseller (Özet 16:9, akademik poster) için etkin uyarıların kısa adları [tr, en]. Uyarı metinleri panelde kalır.
+let lastMcKarisik = null;
+function aktifUyarilar(k = lastMcKarisik, mc = lastMcUyari, tur = lastTurUyari) {
+  const u = [];
+  if (k && k.on) u.push(['Karışık büyüklük ölçeği', 'Mixed magnitude scales']);
+  if (mc && mc.on) u.push(mc.tur === 'gecici' ? ['Geçici tamlık eksikliği', 'Temporary incompleteness'] : ['Katalog tamlığı', 'Catalogue completeness']);
+  if (tur && tur.on) u.push(['Büyüklük türü geçişi', 'Magnitude-type transition']);
+  return u;
+}
 function mcKarisikHtml(d) {
   if (!d || !d.on) return '';
   const f = v => fmtM(v).replace('.', ',');
@@ -7780,6 +7789,8 @@ async function exportPosterAGU(scale, evt, bicim) {
       : '**Kalite kontrol:** tamlık basamakları kullanılmadı; b ve oranlar tek Mc\'nin tüm dönemde geçerli olduğu varsayımına dayanır.' + (XC.legacy && regionRect && !regionDeclusterOn ? ' Artçılar ayıklanmadı (GK74 kapalı).' : ''));
     if (!XC.legacy && XC.caution.tr) rItems.push(L(XC.caution.tr, XC.caution.en));
   }
+  const UYR = CMP_ON ? [] : aktifUyarilar();   // 2026-12-22: karşılaştırma modunda uyarılar yalnız son bölgeye ait olduğundan eklenmez
+  if (UYR.length) rItems.unshift(L(`**⚠ ${UYR.map(q => q[0]).join(' · ')}:** b ve Mc yanlı olabilir; ayrıntı EQ-Live Time-Mag panelinde.`, `**⚠ ${UYR.map(q => q[1]).join(' · ')}:** b and Mc may be biased; see the EQ-Live Time-Mag panel.`));
   if (B1M) rItems.unshift(B1M);   // #163 E6: katalog doğrulanmamışsa İLK madde (kullanıcı sonuç metni girse de); sığdırma son maddelerden düşürür
   // Sonuçlar kutusu (poster düzeltmesi iv; Patch 2b — madde bütünlüğü): punto 14,5 → 10 arasında küçültülür, küçük puntoda
   // madde aralığı daralır. 10 puntoda da sığmazsa HİÇBİR MADDE ORTASINDAN KESİLMEZ: sığmayan son maddeler bütün olarak
@@ -7995,6 +8006,9 @@ async function exportTimeMagPNG(theme, evt, layout) {
     const metaL = metaRawLines.flatMap(l => wrapText(l, PW - 2 * PP, '15px Arial').map(w => ({ text: w, isRegion: l.startsWith('Bölge:') }))).slice(0, 3);
     c.font = '15px Arial';
     metaL.forEach(l => { c.fillStyle = l.isRegion ? pal.region : pal.meta; c.fillText(l.text, PP, yy); yy += 21; });
+    const uy = aktifUyarilar();   // 2026-12-22: grafik altı metin iki satıra kısaldığı için uyarılar burada kaybolmaz
+    if (uy.length) { c.font = 'bold 15px Arial'; c.fillStyle = theme === 'light' ? '#b45309' : '#f59e0b';
+      c.fillText('⚠ ' + uy.map(q => q[0]).join(' · ') + ' — b ve Mc yanlı olabilir; ayrıntı Time-Mag panelinde', PP, yy); yy += 21; }
     yy += 14;
     const top = yy, footH = 34, bottom = PH - PP - footH;
     // Yerleşim: solda Zaman–Magnitude (üst) + b(t) (alt), sağda Gutenberg–Richter.
@@ -9532,7 +9546,8 @@ function renderTimeMag(evList) {
     (cs ? ` &nbsp;|&nbsp; <span style="color:#f59e0b">Tamlık dönemleri: ${cs.periods.map(csLabel).join('; ')} · analize giren N=<b>${cs.kept.length}</b> (${cs.nExcluded} olay basamak altında, soluk)</span>` : '');
 
   if (bGridNote()) statsEl.innerHTML += `<div style="color:#f59e0b;font-size:.85em" title="RAPOR §16: karma çözünürlükte ortak sınıflama b'yi yansız, %95 aralığı nominal tutar. ?bgrid=ham ile eski hesap.">ℹ ${bGridNote()}</div>`;
-  if (!mcIsManual && !cs) statsEl.innerHTML += mcKarisikHtml(mcKarisikDurum(tmMcScale));   // yalnız otomatik tek Mc kullanılırken
+  lastMcKarisik = !mcIsManual && !cs ? mcKarisikDurum(tmMcScale) : null;
+  if (lastMcKarisik) statsEl.innerHTML += mcKarisikHtml(lastMcKarisik);   // yalnız otomatik tek Mc kullanılırken
   if (tmMode === 'ince') renderBvalueTS(evB, Mc, csB, { step: 1, store: false, storeInce: true });   // ince mod: aynı öğeler, adım 1
   else renderBvalueTS(evB, Mc, csB);
   { const am = document.getElementById('aftMeta'), tm = document.getElementById('tmMeta'); if (am && tm) am.textContent = tm.textContent; }

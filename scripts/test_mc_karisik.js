@@ -6,6 +6,7 @@
 //   4. Metin: paylar, Mc aralığı, tek cümlelik yönlendirme ve #171 bağlantısı.
 //   5. Gerçek katalog (data/eq_historical.json, 1° hücreler, bütün dönüşüm seçenekleri): Mc, ΔM ve 'share', uyarı eklenmeden önceki
 //      mcScale tanımıyla birebir aynıdır.
+//   6. Kısa uyarı adları (Özet 16:9 ve poster): yalnız etkin uyarılar, sabit sırada, Türkçe ve İngilizce.
 // Kullanım (depo kökünde): node scripts/test_mc_karisik.js [index.html]
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -18,7 +19,7 @@ const satir = a => { const i = src.indexOf('\n' + a); if (i < 0) throw new Error
 const c = {}; vm.createContext(c);
 vm.runInContext([satir('const TURKEY_REGIONAL_BBOX'), satir('const HIGHMAG_QC_THRESHOLD'), satir('const NATIVE_MW_TYPES'), fn('inTurkeyRegional'), fn('isNativeMw'), fn('panelBaseMag'),
   cut('const MAG_CONVERSIONS = {', '// ── Magnitüd tipi duyarlılık'), fn('applyMagConversionForDisplay'), fn('turNorm'), cut('const MC_DM = 0.1;', '// Aki (1965) MLE b-değeri'),
-  'globalThis.X = { MAG_CONVERSIONS, app: applyMagConversionForDisplay, sc: computeMcScale, srcMag: mcSrcMag, durum: mcKarisikDurum, html: mcKarisikHtml, ESIK: MC_KARISIK_ESIK };'].join('\n'), c);
+  'var lastMcUyari = null, lastTurUyari = null;', 'globalThis.X = { MAG_CONVERSIONS, app: applyMagConversionForDisplay, sc: computeMcScale, srcMag: mcSrcMag, durum: mcKarisikDurum, html: mcKarisikHtml, uyari: aktifUyarilar, ESIK: MC_KARISIK_ESIK };'].join('\n'), c);
 const X = c.X; let gecti = 0, kaldi = 0;
 const ok = (k, m) => { if (k) gecti++; else { kaldi++; console.log('FAIL', m); } };
 const ol = (mtype, n, mag = 2.8) => Array.from({ length: n }, () => ({ mtype, mag, lat: 39, lon: 35, dep: 10 }));   // YAPAY VERİ
@@ -59,4 +60,10 @@ for (const kay of ['EMSC', 'ISC']) for (const mod of Object.keys(X.MAG_CONVERSIO
     if (s.mc !== o.mc || s.dm !== o.dm || s.share !== o.share) fark++; if (X.durum(s).on) u++; }
   hucre += n; if (mod === 'none') ok(u === 0, `${kay}: dönüşüm yokken uyarı yok`); console.log(`  ${kay} ${mod}: ${n} hücre, uyarı ${u}`); }
 ok(hucre > 1000 && fark === 0, `Mc, ΔM ya da pay değişen hücre: ${fark}/${hucre}`); console.log(`  Mc, ΔM ve pay: ${hucre} hesapta ${fark} fark`);
+// 6. Kısa uyarı adları
+{ const on = { on: true }, ad = (...a) => X.uyari(...a).map(q => q[0]).join(' · ');
+  ok(X.uyari(null, null, null).length === 0 && X.uyari({ on: false }, { on: false }, { on: false }).length === 0, 'etkin uyarı yoksa liste boş');
+  ok(ad(on, { on: true, tur: 'tekMc' }, on) === 'Karışık büyüklük ölçeği · Katalog tamlığı · Büyüklük türü geçişi', 'üç uyarı sabit sırada');
+  ok(ad(null, { on: true, tur: 'gecici' }, null) === 'Geçici tamlık eksikliği', 'geçici eksiklik ayrı adlandırılır');
+  ok(X.uyari(on, on, on).every(q => q.length === 2 && q[0] && q[1] && q[0] !== q[1]), 'her adın İngilizcesi var'); }
 console.log(`${kaldi ? '!! FAIL' : 'PASS'}: ${gecti} geçti, ${kaldi} kaldı`); process.exit(kaldi ? 1 : 0);

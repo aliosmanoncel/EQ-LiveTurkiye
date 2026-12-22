@@ -3,6 +3,7 @@
 ## Yayımlanmamış (v1.1.0 sonrası)
 
 - **2026-12-23 — İngilizce arayüz, 3. dilim:** Bölge Analizi sonuç kutusu İngilizce kipte çevrilir; hesaplar, poster ve CSV metinleri değişmez.
+- **2026-12-22 — Paylaşılan görsellerde uyarılar:** Etkin uyarıların kısa adları (karışık büyüklük ölçeği, katalog tamlığı, büyüklük türü geçişi) Özet 16:9 görselinde başlığın altında, akademik posterde Sonuçlar kutusunun başında gösterilir; hiçbir hesap değişmez.
 - **2026-12-22 — İngilizce arayüz, 2. dilim:** Alt durum satırı, "Haritada: N" başlığı ve son M4.5+ sayacı İngilizce kipte çevrilir; Türkçe kipte metinler değişmez.
 - **2026-12-22 — İngilizce arayüz, 1. dilim:** Üst çubuğa EN düğmesi ve `?lang=en` desteği eklendi; sabit arayüz metinleri ve canlı izleme kartı İngilizce gösterilebilir. Varsayılan dil Türkçedir. İpuçları, kodun ürettiği metinler, grafikler ve poster çıktıları şimdilik Türkçe kalır.
 - **2026-12-22 — Karışık büyüklük ölçeği uyarısı ([#197](https://github.com/aliosmanoncel/EQ-LiveTurkiye/issues/197)):** Time-Mag panelinde büyüklük dönüşümü seçiliyken Mc çevresindeki olaylarda ikinci bağıntının payı %10 ve üzerindeyse uyarı gösterilir; hiçbir hesap değişmez.
