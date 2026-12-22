@@ -18644,11 +18644,18 @@ const IZLE = (() => {
   const akisSon = new Map(), AKIS_BEKLE_MS = 15 * 60e3;   // sorguda görünmeyen canlı akış olayı en çok bu kadar korunur
   // lastupdate'i olmayan (lu = 0) revizyon sıralanamaz: geliş sırasıyla işlenir, bilinen son zamanı sıfırlamaz
   const akisIsle = e => akisSon.set(e.id, Math.max(e.lu, akisSon.get(e.id) || 0));
-  const durum = { son: null, hata: null, sinirda: false, t0: null, t1: null, h: null, nKutu: null, yukleniyor: false };
+  const durum = { son: null, hata: null, sinirda: false, t0: null, t1: null, h: null, nKutu: null, yukleniyor: false, deneniyor: false };
   let geoAnahtar = null, sorguNo = 0, katman = null, panel = null, acik = true, tekrar = null, maske = null;
   const MASKE_OPAK = 0.45, DAIRE_N = 256;   // 256 nokta: 50 km dairede kiriş sapması ≈ 3,8 m (z15'te ≈ 1 px)
   let maskeAcik = true;   // varsayılan açık; tercih yalnız bu oturumda tutulur (IZLEME bloğu tarayıcı deposu kullanmaz)
-  const TEKRAR_MS = 30e3;   // başarısız sorgudan sonra tek bir erken yeniden deneme (geçici ağ/EMSC hatası; 5 dk beklenmez)
+  // Yeniden deneme (2026-12-22): EMSC'ye ilk bağlantı tekrarlı biçimde ağ hatasıyla düşüyor (canlı sitede ve dal önizlemesinde gözlendi;
+  // aynı sorgu birkaç saniye sonra başarılı). İlk hatada HIZLI_MS sonra tek hızlı deneme (bu sırada uyarı yerine "yeniden deneniyor");
+  // o da düşerse uyarı gösterilir ve TEKRAR_MS sonra bir deneme daha; sonrası 5 dakikalık düzenli yenilemeye kalır (EMSC gereksiz yüklenmez).
+  // Tek zamanlayıcı: yeni sorgu, bölge değişimi ya da bölgenin kaldırılması bekleyen denemeyi iptal eder; geç gelen eski yanıt sorguNo ile atılır.
+  const HIZLI_MS = 4e3, TEKRAR_MS = 30e3;
+  let ardisikHata = 0;
+  const denemeIptal = () => { if (tekrar) { clearTimeout(tekrar); tekrar = null; } };
+  function denemeZamanla(ms) { denemeIptal(); const k = geoAnahtar; tekrar = setTimeout(() => { tekrar = null; if (geoAnahtar === k) yenile(); }, ms); }
 
   // ── Saf yardımcılar (scripts/test_izleme.js sınar) ──
   const iso = d => new Date(d).toISOString().slice(0, 19);
@@ -18724,7 +18731,7 @@ const IZLE = (() => {
   async function yenile() {
     const geo = geoAl(); if (!geo) return;
     const my = ++sorguNo, t1 = Date.now(), h = typeof hours === 'number' && hours > 0 ? hours : 2160, t0 = t1 - h * 3600e3;
-    durum.yukleniyor = true; panelYaz();
+    denemeIptal(); durum.yukleniyor = true; panelYaz();
     try {
       const r = await fetchTimeout(sorguUrl(kutu(), t0, t1), {}, 30000);
       if (my !== sorguNo) return;
@@ -18739,11 +18746,13 @@ const IZLE = (() => {
       const sinirli = feats.length >= LIMIT;
       const akis = [...olaylar.values()].filter(e => e.akis && e.t >= t0 && icerde(e, geo) && (sinirli || t1 - e.alindi < AKIS_BEKLE_MS));
       olaylar.clear(); evs.forEach(e => olaylar.set(e.id, e)); akis.forEach(e => { if (!olaylar.has(e.id)) olaylar.set(e.id, e); });
-      Object.assign(durum, { son: t1, hata: null, sinirda: feats.length >= LIMIT, t0, t1, h, nKutu: feats.length });
+      Object.assign(durum, { son: t1, hata: null, deneniyor: false, sinirda: feats.length >= LIMIT, t0, t1, h, nKutu: feats.length }); ardisikHata = 0;
     } catch (ex) {
       if (my !== sorguNo) return;
-      durum.hata = String((ex && ex.name === 'AbortError') ? 'zaman aşımı' : (ex && ex.message) || ex);   // önceki olaylar korunur, eski olarak işaretlenir
-      if (!tekrar) { const k = geoAnahtar; tekrar = setTimeout(() => { tekrar = null; if (geoAnahtar === k && durum.hata) yenile(); }, TEKRAR_MS); }
+      const neden = String((ex && ex.name === 'AbortError') ? 'zaman aşımı' : (ex && ex.message) || ex);   // önceki olaylar korunur
+      ardisikHata++;
+      if (ardisikHata === 1) { durum.deneniyor = true; durum.sonNeden = neden; denemeZamanla(HIZLI_MS); }        // ilk hata: uyarı yok, hızlı deneme
+      else { durum.deneniyor = false; durum.hata = neden; if (ardisikHata === 2) denemeZamanla(TEKRAR_MS); }   // ikinci hata: uyarı + 30 sn
     } finally { if (my === sorguNo) durum.yukleniyor = false; }
     ciz(); panelYaz();
   }
@@ -18784,7 +18793,7 @@ const IZLE = (() => {
     maske = L.polygon(h, { pane: 'izleMaskePane', interactive: false, bubblingMouseEvents: false, stroke: false, fill: true, fillColor: '#020617', fillOpacity: MASKE_OPAK, fillRule: 'evenodd', className: 'izle-maske' }).addTo(map);
   }
   function maskeDegistir() { maskeAcik = !maskeAcik; maskeCiz(geoAl()); panelYaz(); }
-  function temizle() { if (maske && typeof map !== 'undefined') { map.removeLayer(maske); maske = null; } if (katman) katman.clearLayers(); olaylar.clear(); akisSon.clear(); Object.assign(durum, { son: null, hata: null, t0: null }); if (panel) panel.style.display = 'none'; }
+  function temizle() { if (maske && typeof map !== 'undefined') { map.removeLayer(maske); maske = null; } if (katman) katman.clearLayers(); olaylar.clear(); akisSon.clear(); denemeIptal(); ardisikHata = 0; Object.assign(durum, { son: null, hata: null, deneniyor: false, t0: null }); if (panel) panel.style.display = 'none'; }
 
   // ── Panel ──
   const ing = () => !!(window.eqDil && window.eqDil.d === 'en'), dil = (tr, en) => ing() ? en : tr;   // DIL: yalnız bu kart; harita pencereleri Türkçe
@@ -18819,7 +18828,7 @@ const IZLE = (() => {
       `Window: last ${pencereAdEn(h)} · M ≥ ${ondalik(MMIN)} · inside the region (${sayi(durum.nKutu)} in the box)`)));
     if (o.enB) panel.append(satir(`${dil('En büyük', 'Largest')}: M ${ondalik(o.enB.mag)} · ${saat(o.enB.t)}`));
     if (o.son) panel.append(satir(`${dil('Son olay', 'Latest event')}: M ${ondalik(o.son.mag)} · ${saat(o.son.t)}`));
-    panel.append(satir(durum.yukleniyor ? dil('Yenileniyor…', 'Refreshing…') : durum.son ? dil(`Son yenileme: ${saat(durum.son)} · 5 dk'da bir`, `Last refresh: ${saat(durum.son)} · every 5 min`) : dil('Henüz yenilenmedi', 'Not refreshed yet'), 'opacity:.8'));
+    panel.append(satir(durum.yukleniyor ? dil('Yenileniyor…', 'Refreshing…') : durum.deneniyor ? dil('Bağlantı kuruluyor, birkaç saniye içinde yeniden deneniyor…', 'Connecting; retrying in a few seconds…') : durum.son ? dil(`Son yenileme: ${saat(durum.son)} · 5 dk'da bir`, `Last refresh: ${saat(durum.son)} · every 5 min`) : dil('Henüz yenilenmedi', 'Not refreshed yet'), 'opacity:.8'));
     if (durum.hata) panel.append(satir(dil(`⚠ EMSC'ye ulaşılamadı (${durum.hata}); gösterilen olaylar son başarılı yenilemedendir.`,
       `⚠ EMSC could not be reached (${durum.hata === 'zaman aşımı' ? 'timeout' : durum.hata}); the events shown are from the last successful refresh.`), 'color:#fbbf24'));
     if (durum.sinirda) panel.append(satir(dil(`⚠ Sorgu ${sayi(LIMIT)} olay sınırına ulaştı; liste eksik olabilir. Daha kısa pencere seçin.`,
@@ -18847,7 +18856,7 @@ const IZLE = (() => {
   function kontrol() {
     const geo = geoAl(), k = anahtar(geo);
     if (!k) { if (geoAnahtar) { geoAnahtar = null; sorguNo++; temizle(); } return; }
-    if (k !== geoAnahtar) { geoAnahtar = k; olaylar.clear(); akisSon.clear(); maskeCiz(geo); yenile(); }
+    if (k !== geoAnahtar) { geoAnahtar = k; olaylar.clear(); akisSon.clear(); ardisikHata = 0; Object.assign(durum, { hata: null, deneniyor: false }); maskeCiz(geo); yenile(); }
   }
   function basla() {
     if (!aktif) return false;
@@ -18859,7 +18868,7 @@ const IZLE = (() => {
       document.querySelectorAll('.tbtn[data-h]').forEach(b => b.addEventListener('click', () => setTimeout(() => { if (geoAnahtar) yenile(); }, 0)));
     return true;
   }
-  return { aktif, MMIN, LIMIT, N_MC, YENILE_MS, TEKRAR_MS, MASKE_OPAK, daireHalka, maskeHalkalari, maskeDegistir, maskeAcik: () => maskeAcik, sorguUrl, olay, icerde, mc, ozet, pencereAd, yenile, canli, kontrol, basla, durum, olaylar };
+  return { aktif, MMIN, LIMIT, N_MC, YENILE_MS, HIZLI_MS, TEKRAR_MS, MASKE_OPAK, daireHalka, maskeHalkalari, maskeDegistir, maskeAcik: () => maskeAcik, sorguUrl, olay, icerde, mc, ozet, pencereAd, yenile, canli, kontrol, basla, durum, olaylar };
 })();
 if (typeof window !== 'undefined') {
   window.eqIzle = IZLE;
