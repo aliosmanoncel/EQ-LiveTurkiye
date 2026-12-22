@@ -99,6 +99,14 @@ const UZUN = KOK + '?' + new URLSearchParams({ lat: '48.5', lng: '153.6', zoom: 
     const v1 = await p.evaluate(D => { const o = JSON.parse(D); o.surum = 'fault-trace-zonation-v1 (2026-11-23)'; const r = korZone(o.izler.map(t => t.iz), { W: 10, p: 0.7, cap: 'duz' }, polygonClipping, korGeod()); o.alan = { km2: areaKm2({ type: 'MultiPolygon', polys: r.polys }) }; return JSON.stringify(o); }, b2.D5), e = await yukle(v1);
     ok(/-v1/.test(e.surum) && e.parca === 2 && Math.abs(e.fark) < 0.01, 'G eski v1 D5 kaydı kendi geometrisiyle açılır', JSON.stringify(e));
     const h = await kur([[[39, 43.3], [39, 43.8], [39.4, 43.8], [39.4, 43.3], [39, 43.3]]], 5, { korCap: 'yuvarlak', korP: '50' }); ok(h.delik === 1 && /geniş iç boşluk/.test(h.info), 'G geniş halka içi korunur ve uyarı verilir');
+    // Elips biçimi: geçiş, uç satırı, bilimsel not, D5 ve preset gidiş–dönüşü
+    await kur([F], 20, { korCap: 'yuvarlak', korP: '50', korSekil: 'koridor' }); await p.evaluate(() => { const s = document.getElementById('korSekil'); s.value = 'elips'; s.dispatchEvent(new Event('change')); });
+    const el = await p.evaluate(() => ({ m: korMeta, n: korCurPolysLL()[0][0].length, capRow: document.getElementById('korCapRow').style.display, not: document.getElementById('korSekilNot').textContent, info: document.getElementById('litRegionInfo').innerText }));
+    ok(el.m.zon_bicimi === 'elips' && el.n === 128 && /-v3/.test(el.m.surum) && el.capRow === 'none' && Math.abs(el.m.alan.km2 - Math.PI * el.m.elips.L_eksen_km * 5) < 1, 'G elips: seçince aynı izle kurulur, alan πLW/4', el.m.alan.km2 + ' km²'); ok(/Kagan \(2002\)/.test(el.not) && /Wells & Coppersmith \(1994\)/.test(el.not) && /biçim: elips/.test(el.info), 'G elips: bilimsel not ve bilgi kutusu');
+    await p.evaluate(() => litRegionCommitToQuery()); await p.waitForTimeout(800); const pj = await p.evaluate(() => ({ r: klPresetNesnesi(), P: regionPolys()[0][0].map(l => l.lat + ',' + l.lng).join(';') })); ok(pj.r.j && pj.r.j.rpoly === pj.P, 'G elips: preset kayıpsız');
+    await kur([F], 10, { korSekil: 'koridor' }); const ed = await yukle(JSON.stringify(el.m)); ok(await p.evaluate(() => document.getElementById('korSekil').value) === 'elips' && /-v3/.test(ed.surum) && Math.abs(ed.fark) < 0.01, 'G elips: D5 geri yüklenir', JSON.stringify(ed));
+    await yukle(v1); ok(await p.evaluate(() => document.getElementById('korSekil').value === 'koridor' && document.getElementById('korCapRow').style.display === ''), 'G eski kayıt koridor biçimine döner');
+    await kur([F], 20, { korSekil: 'elips' }); await p.evaluate(() => { document.getElementById('litRegionKorUI').scrollIntoView(); }); await p.waitForTimeout(900); await p.screenshot({ path: SP + '/elips.png' });
     ok(!X.errs.length, 'G sayfa hatası yok', X.errs.join(' | ')); await X.ctx.close(); }
   // E — hatalar açılışı engellemez
   sanal.bozuk = '{ "lat": 39,'; sanal.eksik = '{"rminlat": 39}';

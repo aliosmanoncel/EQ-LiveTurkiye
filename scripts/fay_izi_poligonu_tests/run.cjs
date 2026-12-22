@@ -12,7 +12,7 @@ ctx.polygonClipping = require(path.join(ROOT, 'vendor', 'polygon-clipping-0.15.7
 vm.createContext(ctx);
 vm.runInContext(between('const AREA_METHOD = ', '// Bölge Karşılaştırma, G–R Oran/Yoğunluk') + '\n' + fnSrc('pointInPolygon') + '\n' + fnSrc('pointInPolys') + '\n' +
   between('// ══ Fay Geometrisine Uyumlu Sismik Zonlama', '// ── Fay İzinden Araştırma Poligonu: iz çizimi') +
-  '\nthis.K = { korZone, korWidth, korLengths, korMergeLines }; this.areaKm2 = areaKm2; this.pointInPolys = pointInPolys;', ctx);
+  '\nthis.K = { korZone, korWidth, korLengths, korMergeLines, korEllipse, korGeometri }; this.areaKm2 = areaKm2; this.pointInPolys = pointInPolys;', ctx);
 const PC = ctx.polygonClipping, G = ctx.geodesic, K = ctx.K, s = { areaKm2: ctx.areaKm2 };
 const DATA = path.join(ROOT, 'data', 'turkiye_diri_fay_mta2026.geojson');
 const g=G.Geodesic.WGS84, A=r=>s.areaKm2({type:'MultiPolygon',polys:r.polys});
@@ -100,5 +100,22 @@ for (const cap of ['duz','yuvarlak']) { const r=K.korZone([st],{W:20,cap},PC,g);
     // 64 köşeli dairede kiriş payı 5000·(1−cos(π/64)) = 6,02 m: aynı dairenin farklı örneklenmesi bundan çok fark vermez
     const h=Math.max(yak(P,R),yak(R,P)), sha=require('crypto').createHash('sha256').update(P.map(q=>q.join(',')).join(';')).digest('hex');
     ok('11_caldiran_preset_yeniden_uretimi', r.polys.length===1&&delik(r)===0&&h<6.1&&Math.abs(A(r)-ap)/ap<1e-4&&sha===F.preset_rpoly_sha256, {enBuyukSinirFarki_m:+h.toFixed(2),kirisPayi_m:6.02,A_yeni:+A(r).toFixed(3),A_preset:+ap.toFixed(3),kose:[R.length,P.length]}); } }
+// ── Eliptik zon (2026-12-22) ──
+{ const km=(x,y)=>{const r=g.Direct(39,43,Math.atan2(x,y)*180/Math.PI,Math.hypot(x,y)*1000);return [r.lat2,r.lon2];}, iz=a=>a.map(p=>km(...p)), E=(l,o)=>K.korEllipse(l.map(iz),{W:10,...o},PC,g);
+  const uzak=(p,q)=>g.Inverse(p[0],p[1],q[0],q[1]).s12/1000, yakin=(a,b,e)=>Math.abs(a-b)<e, R=r=>r.polys[0][0];
+  // 45° doğrultulu 40 km düz iz: eksenler, alan πLW/4, denklem; uçlar elipsin tepeleridir
+  { const c=40/Math.SQRT2, r=E([[[0,0],[c,c]]]), m=r.elips.merkez, d=R(r).map(p=>uzak(m,p)), b=Math.PI*40*10/4;
+    ok('12_elips_eksen_ve_alan', yakin(r.elips.L_eksen_km,40,0.01)&&yakin(Math.max(...d),20,0.01)&&yakin(Math.min(...d),5,0.01)&&yakin(r.elips.dogrultu,45,0.2)&&Math.abs(A(r)-b)/b<0.001&&r.polys.length===1&&r.polys[0].length===1&&r.elips.iz_ic_pay>0.999, {L:+r.elips.L_eksen_km.toFixed(3),yariEksen:[+Math.max(...d).toFixed(3),+Math.min(...d).toFixed(3)],dogrultu:+r.elips.dogrultu.toFixed(2),A:+A(r).toFixed(2),beklenen_piLW_4:+b.toFixed(2)}); }
+  { let en=0; for (const az of [0,30,90,120,179]) { const q=[Math.sin(az*Math.PI/180)*25,Math.cos(az*Math.PI/180)*25], r=E([[[-q[0],-q[1]],q]]), f=Math.abs(((r.elips.dogrultu-az+90)%180+180)%180-90); en=Math.max(en,f); }
+    ok('12b_elips_dogrultu_tum_yonler', en<0.2, {enBuyukHata_derece:+en.toFixed(3)}); }
+  // köşe sıklığı ve çizim yönü sonucu değiştirmez
+  { const l=[[0,0],[20,2],[40,-3]], sik=[]; for(let i=0;i<2;i++) for(let k=0;k<(i?3:50);k++) sik.push([l[i][0]+(l[i+1][0]-l[i][0])*k/(i?3:50),l[i][1]+(l[i+1][1]-l[i][1])*k/(i?3:50)]); sik.push(l[2]);
+    const a=E([l]), b=E([sik]), c=E([l.slice().reverse()]); ok('12c_elips_ornekleme_ve_yonden_bagimsiz', uzak(a.elips.merkez,b.elips.merkez)<0.02&&yakin(a.elips.dogrultu,b.elips.dogrultu,0.02)&&uzak(a.elips.merkez,c.elips.merkez)<1e-6&&yakin(A(a),A(c),1e-3), {merkezFarki_km:+uzak(a.elips.merkez,b.elips.merkez).toFixed(4),A:+A(a).toFixed(2)}); }
+  { const r=E([[[0,0],[40,0]]],{p:0.75}), e=E([[[0,0],[40,0]]]); ok('12d_elips_ust_pay_kaydirir', yakin(uzak(r.elips.merkez,e.elips.merkez),2.5,0.01)&&r.elips.merkez[0]>e.elips.merkez[0]&&yakin(A(r),A(e),0.05), {kayma_km:+uzak(r.elips.merkez,e.elips.merkez).toFixed(3)}); }
+  { const r=E([[[0,0],[15,0]],[[30,1],[50,1]]]); ok('12e_elips_coklu_iz_tek_poligon', r.polys.length===1&&r.elips.L_eksen_km>49.9&&r.elips.L_eksen_km<50.2, {L:+r.elips.L_eksen_km.toFixed(3)}); }
+  ok('12f_elips_gecersiz_girdi', E([[[0,0],[10,0]]],{W:0})===null&&E([[[0,0],[10,0]]],{p:2})===null&&K.korEllipse([],{W:5},PC,g)===null&&E([[[3,3],[3,3]]])===null, {});
+  { const F=JSON.parse(fs.readFileSync(path.join(__dirname,'caldiran_1976_iz.json'),'utf8')).iz, r=K.korGeometri([F],{W:20,sekil:'elips'},PC,g), k=K.korGeometri([F],{W:10,cap:'yuvarlak',temiz:true},PC,g), k0=K.korZone([F],{W:10,cap:'yuvarlak',temiz:true},PC,g);
+    const PL=[[R(r).map(([a,b])=>({lat:a,lng:b}))]], uc=ctx.pointInPolys(39.121,44.029,PL);
+    ok('12g_caldiran_elips_ve_koridor_yolu_degismedi', JSON.stringify(k.polys)===JSON.stringify(k0.polys)&&yakin(A(r),Math.PI*r.elips.L_eksen_km*20/4,1)&&r.elips.dogrultu>110&&r.elips.dogrultu<120&&uc, {L:+r.elips.L_eksen_km.toFixed(2),dogrultu:+r.elips.dogrultu.toFixed(1),A:+A(r).toFixed(1),iz_ic_pay:+r.elips.iz_ic_pay.toFixed(3),usgs_ana_sok_icinde:uc}); } }
 const oi = process.argv.indexOf('--out'); if (oi > 0) fs.writeFileSync(process.argv[oi + 1], JSON.stringify(out, null, 1));
 const np=Object.values(out).filter(x=>x.gecti).length, nt=Object.keys(out).length; console.log('Toplam', np+'/'+nt); if (np!==nt) process.exit(1);
