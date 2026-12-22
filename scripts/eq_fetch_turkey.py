@@ -148,7 +148,59 @@ def _afad_request(t0, t1, minmag):
     req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
     return json.loads(urllib.request.urlopen(req, timeout=30).read().decode('utf-8'))
 
-def fetch_afad(hours, minmag, now=None, pause=AFAD_PAUSE_S):
+# ── 2026-12-22: ham arşivle tamamlama ve gerçek "complete" denetimi ────────────────────────────────────────────────────
+# Gözlem (Aşama 0, 2026-12-22): AFAD API'si hatasız yanıt verdiği hâlde ~5–6 günden eski günlük parçaları BOŞ döndürüyor.
+# eq_month_afad.json 2026-11-21'den istenmiş, olaylar 12-16'da başlıyordu; 24 parça boş, buna karşın complete=True idi.
+# Aynı aralıkta ham arşivde (data/arsiv/afad, scripts/arsiv_topla.py) 76 olay (M≥2.5) var. Düzeltme:
+#  1) API'nin boş döndürdüğü (ya da kısmen döndürdüğü) parçalar, arşivde TAM çekilmiş UTC günleriyle kapsanıyorsa arşivden
+#     tamamlanır. Arşiv kaydı API kaydıyla aynı nesnedir (kayıt değişmez); aynı eventID'de API kaydı önceliklidir.
+#  2) En az 24 saatlik bir parça API'de boş geldi ve arşivle açıklanamıyorsa "chunks_empty"e yazılır ve complete=False olur.
+#     (Türkiye kutusunda bir günde hiç olay olmaması pratikte görülmez; 1 saatlik pencere bu denetimin dışındadır.)
+# Arşivde "tam gün": cekim_kaydi.jsonl'de AFAD için durum=basarili, sinirda=False ve pencere [G 00:00, G+1 00:00) olan gün.
+import os as _os
+AFAD_ARSIV_KOK = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'data', 'arsiv')
+BOS_DENETIM_SAAT = 24
+
+def _utc(dstr):
+    """AFAD 'date' alanı (UTC, saat dilimi eki yok) → aware datetime; çözülemezse None."""
+    try:
+        d = datetime.fromisoformat(str(dstr).replace('Z', ''))
+        return d.replace(tzinfo=timezone.utc) if d.tzinfo is None else d.astimezone(timezone.utc)
+    except (ValueError, TypeError):
+        return None
+
+def arsiv_tam_gunler(kok=None):
+    """Arşivde AFAD için tam çekilmiş UTC günleri ('YYYY-MM-DD' kümesi)."""
+    yol = _os.path.join(kok or AFAD_ARSIV_KOK, 'cekim_kaydi.jsonl'); gunler = set()
+    if not _os.path.exists(yol): return gunler
+    with open(yol, encoding='utf-8') as f:
+        for satir in f:
+            try: k = json.loads(satir)
+            except ValueError: continue
+            if k.get('kaynak') != 'AFAD' or k.get('durum') != 'basarili' or k.get('sinirda'): continue
+            a, b = _utc(k.get('baslangic')), _utc(k.get('bitis'))
+            if a and b and a.hour == a.minute == a.second == 0 and b - a == timedelta(days=1): gunler.add(a.strftime('%Y-%m-%d'))
+    return gunler
+
+def arsiv_gun_kayitlari(gun, kok=None):
+    """Bir UTC gününün arşiv kayıtları: her kimliğin en yüksek 'surum' satırındaki ham AFAD nesnesi."""
+    yol = _os.path.join(kok or AFAD_ARSIV_KOK, 'afad', 'ham', gun[:4], f'{gun}.jsonl'); son = {}
+    if not _os.path.exists(yol): return []
+    with open(yol, encoding='utf-8') as f:
+        for satir in f:
+            try: s = json.loads(satir)
+            except ValueError: continue
+            k = str(s.get('kimlik', ''))
+            if k and (k not in son or s.get('surum', 0) >= son[k].get('surum', 0)): son[k] = s
+    return [s['kayit'] for s in son.values() if isinstance(s.get('kayit'), dict)]
+
+def _gunler(a, b):
+    """[a, b) aralığının değdiği UTC günleri."""
+    g, out = a.replace(hour=0, minute=0, second=0, microsecond=0), []
+    while g < b: out.append(g.strftime('%Y-%m-%d')); g += timedelta(days=1)
+    return out
+
+def fetch_afad(hours, minmag, now=None, pause=AFAD_PAUSE_S, arsiv_kok=None):
     """Parçalı AFAD çekimi. Dönüş: (ham_kayıtlar, rapor). ham_kayıtlar eventID ile tekilleştirilmiştir."""
     now = now or datetime.now(timezone.utc)
     t_start = now - timedelta(hours=hours)
@@ -166,7 +218,7 @@ def fetch_afad(hours, minmag, now=None, pause=AFAD_PAUSE_S):
                 log(f'AFAD parça {k+1}/{len(chunks)} hata (deneme {attempt+1}): {ex}')
                 if pause: _time.sleep(pause * (attempt + 1))
         if res is None:
-            failed.append([a.isoformat(), b.isoformat()]); continue
+            failed.append([a.isoformat(), b.isoformat()]); counts.append([a.isoformat(), None]); continue
         counts.append([a.isoformat(), len(res)])
         if len(res) >= LIMIT:
             at_limit.append([a.isoformat(), b.isoformat()])
@@ -175,9 +227,31 @@ def fetch_afad(hours, minmag, now=None, pause=AFAD_PAUSE_S):
             if key in seen: continue
             seen.add(key); raw.append(e)
         if pause and k < len(chunks) - 1: _time.sleep(pause)
-    # Kapsam başlangıcı: verinin gerçekte başladığı an. Parçalar hatasız dönse de baştaki parçalar boş olabilir
-    # (2026-12-07 canlı gözlem: 30 günlük parçalı çekimde ilk 19 gün boş geldi). Bu durumda veri istenen başlangıçtan
-    # sonra başlıyor demektir; site bunu kullanıcıya bildirir. Neden (API saklama süresi vb.) F1'de araştırılır.
+    # Arşivle tamamlama: parçanın değdiği ve arşivde TAM çekilmiş her UTC gününden, API'de olmayan kayıtlar eklenir.
+    # Parçanın tüm günleri arşivde tamsa parça kapsanmış sayılır: API'de boş ya da başarısız olsa da eksik sayılmaz.
+    # Yalnız bir kısmı tamsa o kısmın kayıtları yine eklenir, ama parça (API boşsa) eksik kalır.
+    tam = arsiv_tam_gunler(arsiv_kok); gun_onbellek, arsivden, empty = {}, [], []
+    for k, (a, b) in enumerate(chunks):
+        gl = _gunler(a, b); kapsanir = bool(gl) and all(g in tam for g in gl); eklenen = 0
+        for g in (g for g in gl if g in tam):
+            if g not in gun_onbellek: gun_onbellek[g] = arsiv_gun_kayitlari(g, arsiv_kok)
+            for e in gun_onbellek[g]:
+                d = _utc(e.get('date'))
+                try: m = float(e.get('magnitude'))
+                except (TypeError, ValueError): continue
+                if d is None or not (a <= d < b) or m < minmag: continue
+                key = str(e.get('eventID', '')) or json.dumps(e, sort_keys=True)
+                if key in seen: continue
+                seen.add(key); raw.append(e); eklenen += 1
+        if eklenen: arsivden.append([a.isoformat(), eklenen])
+        if kapsanir:
+            if counts[k][1] is None:   # API başarısız ama arşiv bu aralığı tam kapsıyor
+                failed = [f for f in failed if f[0] != a.isoformat()]
+        n_api = counts[k][1]
+        if n_api == 0 and not kapsanir and (b - a) >= timedelta(hours=BOS_DENETIM_SAAT):
+            empty.append([a.isoformat(), b.isoformat()])
+    raw.sort(key=lambda e: str(e.get('date', '')), reverse=True)
+    # Kapsam başlangıcı: verinin gerçekte başladığı an (arşivle tamamlandıktan sonra).
     times = sorted(str(e.get('date', '')) for e in raw if e.get('date'))
     lead_empty = 0
     for _, n in counts:
@@ -190,12 +264,15 @@ def fetch_afad(hours, minmag, now=None, pause=AFAD_PAUSE_S):
         'chunks'         : len(chunks),
         'chunks_failed'  : failed,
         'chunks_at_limit': at_limit,
-        'complete'       : not failed and not at_limit,
-        'chunk_counts'   : counts,
+        'chunks_empty'   : empty,      # API'de boş, arşivle açıklanamayan ≥24 sa parçalar (eksik sayılır)
+        'chunks_from_archive': arsivden,   # [parça başı, arşivden eklenen olay sayısı]
+        'complete'       : not failed and not at_limit and not empty,
+        'chunk_counts'   : counts,     # API'nin her parçada döndürdüğü olay sayısı (None: başarısız)
         'coverage_start' : (times[0][:19] + 'Z') if times else None,
-        'leading_empty_chunks': lead_empty,
+        'leading_empty_chunks': lead_empty,   # API yanıtına göre (arşiv tamamlaması öncesi)
     }
-    log(f'AFAD: {len(raw)} olay · {len(chunks)} parça · başarısız {len(failed)} · sınırda {len(at_limit)} · baştaki boş parça {lead_empty}')
+    log(f'AFAD: {len(raw)} olay · {len(chunks)} parça · başarısız {len(failed)} · sınırda {len(at_limit)} · '
+        f'boş (açıklanamayan) {len(empty)} · arşivden tamamlanan parça {len(arsivden)} · baştaki boş parça {lead_empty}')
     return raw, rapor
 
 def parse_afad_event(e):
