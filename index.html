@@ -2052,7 +2052,7 @@ let shakemapLib = null;
 function shakemapInfoBox(m, base) {
   let d = document.getElementById('shakemapInfo');
   if (!d) {
-    d = L.DomUtil.create('div', 'shakemap-info', map.getContainer());
+    d = L.DomUtil.create('div', 'shakemap-info leaflet-control', map.getContainer());
     d.id = 'shakemapInfo';
     d.style.cssText = 'position:absolute;left:62px;top:104px;z-index:900;background:rgba(10,14,21,.92);color:#e2e8f0;padding:8px 10px;border-radius:8px;font:12px/1.45 system-ui,sans-serif;width:260px;border:1px solid rgba(255,255,255,.15)';
     L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
@@ -5878,7 +5878,7 @@ function vakaGoster(ad, v) {
   });
   vakaLayer.addTo(map);
   (Array.isArray(v.katmanlar) ? v.katmanlar : []).forEach(k => { const b = document.getElementById(VAKA_KATMAN[k] || ''); if (b && !b.classList.contains('active')) toggleLayer(k); });
-  const d = vakaEl('div'); d.id = 'vakaInfo'; d.setAttribute('role', 'note');
+  const d = vakaEl('div'); d.id = 'vakaInfo'; d.className = 'leaflet-control'; /* çizim araçları (iz, poligon, daire merkezi) .leaflet-control tıklamalarını nokta saymaz */ d.setAttribute('role', 'note');
   const x = vakaEl('button', '×', 'float:right;background:none;border:0;color:inherit;cursor:pointer;opacity:.7;font-size:16px;line-height:1;margin-left:8px'); x.title = 'Kapat'; x.setAttribute('aria-label', 'Kapat'); x.onclick = () => d.remove();
   d.append(x, vakaEl('strong', vakaBaslik(ad, v))); [v.bilgi, v.aciklama].filter(Boolean).forEach((t, i) => d.append(vakaEl('div', t, i ? 'opacity:.8;margin-top:3px' : '')));
   if (v.kaynak) d.append(vakaEl('div', 'Kaynak: ' + v.kaynak, 'opacity:.65;margin-top:3px;font-size:11px'));
