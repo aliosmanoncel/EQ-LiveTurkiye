@@ -818,7 +818,7 @@
       <input type="number" id="korP" value="50" min="0" max="100" step="5" style="width:52px" oninput="korUpdateLenInfo()">
       <button class="tbtn" onclick="korSwapSides()" style="width:auto;padding:3px 7px" title="Üst ve alt uzaklıkları yer değiştirir (p → 100 − p)">↕</button></div>
     <div class="rowbox"><label>Uçlar</label>
-      <select id="korCap" class="src-sel"><option value="duz">Düz — üst/alt sınır uçları birleştirilir</option><option value="yuvarlak">Yuvarlak — uçta W/2 yarıçaplı yay</option></select></div>
+      <select id="korCap" class="src-sel"><option value="yuvarlak">Yuvarlak — uçta W/2 yarıçaplı yarım daire</option><option value="duz">Düz — iz ucunda dik kesim</option></select></div>
     <div id="korWarn" style="display:none;color:#f59e0b;line-height:1.45;margin:3px 0"></div>
     <div style="display:flex;gap:4px;flex-wrap:wrap;margin:3px 0">
       <button class="tbtn" id="btnKorBuild" onclick="korBuild()" style="width:auto;background:#3b0764;border-color:#a855f7" disabled>⚙ Poligonu Oluştur</button>
@@ -13054,7 +13054,20 @@ function korSideParts(P, s, w, seg, out) {
     const a0 = Math.atan2(d0[0] * s, -d0[1] * s), th = Math.atan2(cr, dt);
     out.push(korArc(P[j], w, a0, a0 + th, seg)); }
 }
-// lines: [[[lat, lon], …], …]; opt: { W: TOPLAM genişlik (km), p: üst pay (0–1, vars. 0,5), cap: 'duz' | 'yuvarlak', seg, tol }
+// Uç kavisi (v2): üst ve alt sınırın uçlarını birleştiren, W/2 yarıçaplı TEK yarım daire. Merkezi iki sınırın ortasıdır: simetrik zonda
+// iz ucu; asimetrikte (p ≠ 0,5) iz ucundan üst yana (WU − WA)/2 kaymıştır, böylece uçta basamak oluşmaz.
+function korEndCap(P, atEnd, WU, WA, seg) {
+  const n = P.length, a = atEnd ? P[n - 2] : P[0], b = atEnd ? P[n - 1] : P[1], e = atEnd ? b : a;
+  const g = Math.atan2(b[1] - a[1], b[0] - a[0]), k = (WU - WA) / 2, o = atEnd ? g : g + Math.PI, H = Math.PI / 2;
+  const c = [e[0] - Math.sin(g) * k, e[1] + Math.cos(g) * k], r = (WU + WA) / 2, m = Math.max(2, Math.round(seg / 2)), ring = [];
+  for (let i = 0; i <= m; i++) { const t = o - H + Math.PI * i / m; ring.push([c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)]); }   // parça sayısı sabit: korArc'taki ceil, açının son basamağına göre 16/17 verebiliyor
+  // Yarım daire zona yalnız kenardan değerse sayısal yuvarlamada ayrı parça kalabilir: çap kenarı 1 m içeri alınarak bindirilir
+  const b0 = 0.001, ic = q => [q[0] - Math.cos(o) * b0, q[1] - Math.sin(o) * b0];
+  return [[...ring, ic(ring[ring.length - 1]), ic(ring[0]), ring[0]]];
+}
+// lines: [[[lat, lon], …], …]; opt: { W: TOPLAM genişlik (km), p: üst pay (0–1, vars. 0,5), cap: 'duz' | 'yuvarlak', seg, tol,
+//   temiz: true → v2 (2026-12-22): yarım daire uç; birleşen iz uçlarında (ortak düğüm, kapalı iz ya da iz doğrultusunda W'den yakın iz ucu) düz uç
+//   seçilse de yuvarlak geçiş; alanı ≤ W² olan iç boşluklar doldurulur. Verilmezse v1 geometrisi aynen üretilir (eski D5 kayıtları). }
 function korZone(lines, opt, PC, geod) {
   const W = opt.W, p = opt.p == null ? 0.5 : opt.p, cap = opt.cap || 'duz', seg = opt.seg || 64;   // 64 köşeli tam daire: yay kirişi sapması W/2·(1−cos(π/64)) ≈ %0,12·W/2
   const clean = (lines || []).map(l => l.filter(q => q && isFinite(q[0]) && isFinite(q[1]))).filter(l => l.length >= 2);
@@ -13065,7 +13078,7 @@ function korZone(lines, opt, PC, geod) {
   const wmin = Math.min(...[WU, WA].filter(v => v > 0));
   const tol = opt.tol != null ? opt.tol : Math.min(0.05, wmin / 100);   // sadeleştirme sapması ≤ 50 m
   const { chains, branchNodes } = korMergeLines(clean);
-  const parts = [], oriented = []; let maxScale = 1;
+  const parts = [], oriented = [], temiz = !!opt.temiz; let maxScale = 1;
   for (const ch of chains) {
     let P = korSimplify(ch.map(([a, b]) => pr.fwd(a, b)), tol);
     P = P.filter((q, i) => !i || Math.hypot(q[0] - P[i - 1][0], q[1] - P[i - 1][1]) > 1e-9);
@@ -13075,17 +13088,29 @@ function korZone(lines, opt, PC, geod) {
     // Üst (sol) WU ve alt (sağ) WA yanları: parça dikdörtgenleri + dışbükey köşe dilimleri (paralel sınır = ofset eğrisi).
     // Simetrikte WU = WA = W/2. Düz uçta sınırların uçları dik doğruyla birleşir; yuvarlak uçta çeyrek yaylar eklenir.
     korSideParts(P, +1, WU, seg, parts); korSideParts(P, -1, WA, seg, parts);
-    if (cap === 'yuvarlak') {
+    if (!temiz && cap === 'yuvarlak') {
       const n = P.length, g0 = Math.atan2(P[1][1] - P[0][1], P[1][0] - P[0][0]), g1 = Math.atan2(P[n - 1][1] - P[n - 2][1], P[n - 1][0] - P[n - 2][0]), H = Math.PI / 2;
       if (WU > 0) { parts.push(korArc(P[0], WU, g0 + H, g0 + 2 * H, seg)); parts.push(korArc(P[n - 1], WU, g1, g1 + H, seg)); }
       if (WA > 0) { parts.push(korArc(P[0], WA, g0 + 2 * H, g0 + 3 * H, seg)); parts.push(korArc(P[n - 1], WA, g1 - H, g1, seg)); }
     }
   }
+  if (temiz) {
+    const uc = oriented.flatMap((P, i) => [{ i, e: P[0], ic: P[1] }, { i, e: P[P.length - 1], ic: P[P.length - 2] }]);
+    // u ucu birleşim ucu mu: aynı düğümde başka uç var ya da W'den yakın ve ilerisinde (iz yönüne ≤ 60°) başka bir iz ucu var
+    const birlesir = u => uc.some(v => { if (v === u) return false; const x = v.e[0] - u.e[0], y = v.e[1] - u.e[1], d = Math.hypot(x, y); if (d < 1e-6) return true;
+      const ux = u.e[0] - u.ic[0], uy = u.e[1] - u.ic[1]; return v.i !== u.i && d <= W && (x * ux + y * uy) >= 0.5 * d * Math.hypot(ux, uy); });
+    uc.forEach((u, k) => { if (cap === 'yuvarlak' || birlesir(u)) parts.push(korEndCap(oriented[u.i], k % 2 === 1, WU, WA, seg)); });
+  }
   // Birleşim kayan nokta artığı olan yozlaşmış halkalar (düzlem alanı < 1e-4 km² = 100 m²) atılır; sayı kayda yazılır
   const ringA = r => { let a = 0; for (let i = 0; i + 1 < r.length; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return Math.abs(a) / 2; };
   let dropped = 0;
-  const U = korUnionAll(PC, parts).filter(poly => { if (ringA(poly[0]) < 1e-4) { dropped++; return false; } return true; })
+  let U = korUnionAll(PC, parts).filter(poly => { if (ringA(poly[0]) < 1e-4) { dropped++; return false; } return true; })
     .map(poly => poly.filter((r, h) => { if (h && ringA(r) < 1e-4) { dropped++; return false; } return true; }));
+  const dolgu = { sayi: 0, alan_km2: 0 };
+  if (temiz) {   // yalnız dar boşluklar: büyük bir halkanın içi (faydan W/2'den uzak, geniş alan) sessizce bölgeye katılmaz
+    U = U.map(poly => poly.filter((r, h) => { if (!h || ringA(r) > W * W) return true; dolgu.sayi++; dolgu.alan_km2 += ringA(r); return false; }));
+    if (dolgu.sayi && U.length > 1) U = korUnionAll(PC, U);
+  }
   const step = Math.min(1, W / 8);
   const dens = ring => { const o = []; for (let i = 0; i + 1 < ring.length; i++) { const [ax, ay] = ring[i], [bx, by] = ring[i + 1], k = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / step)); for (let t = 0; t < k; t++) o.push([ax + (bx - ax) * t / k, ay + (by - ay) * t / k]); } return o; };
   const polys = U.map(poly => poly.map(ring => dens(ring).map(([x, y]) => pr.inv(x, y))));   // [[ [lat,lon]… açık halka ]…]
@@ -13097,7 +13122,7 @@ function korZone(lines, opt, PC, geod) {
     let h = s / 2, i = 0; for (; i + 2 < P.length; i++) { const l = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]); if (h <= l) break; h -= l; }
     const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = Math.min(1, h / l), m = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
     labels = { ust: pr.inv(m[0] + n[0] * WU, m[1] + n[1] * WU), alt: pr.inv(m[0] - n[0] * WA, m[1] - n[1] * WA) }; }
-  return { polys, Lsum, Luni, W, WU, WA, p, sym, cap, nParts: parts.length, dropped, nChains: chains.length, branchNodes, maxScale, tol, seg, q: 1e-6, step,
+  return { polys, Lsum, Luni, W, WU, WA, p, sym, cap, nParts: parts.length, dropped, dolgu, temiz, nChains: chains.length, branchNodes, maxScale, tol, seg, q: 1e-6, step,
     center: [pr.lat0, pr.lon0], labels };
 }
 // Uzunluklar (WGS84 jeodezik, özgün iz koordinatları): L_toplam = tüm seçili parçalar; L_birleşik = aynı kenar bir kez (yön bağımsız)
@@ -13115,7 +13140,7 @@ function korWidth(rule, L) {
   return { W: rule.W, raw: null, clamped: null };
 }
 // ── Fay İzinden Araştırma Poligonu: iz çizimi (MTA izine yapışma), L/W bilgisi, poligon üretimi, elle düzenleme, D5 kaydı ──
-const KOR_VERSION = 'fault-trace-zonation-v1 (2026-11-23)';
+const KOR_VERSION = 'fault-trace-zonation-v2 (2026-12-22)', KOR_VERSION_V1 = 'fault-trace-zonation-v1 (2026-11-23)';   // v2: yarım daire uç, yuvarlak birleşim, dar iç boşluk dolgusu (korZone temiz)
 const KOR_SNAP_PX = 12;
 let korTraces = [];          // tamamlanan izler: { clicks:[{ll:[lat,lon], snap}], line:[[lat,lon]…], bridges, routed }
 let korCur = null;           // çizilmekte olan iz
@@ -13369,7 +13394,8 @@ function korBuild(opts) {
   if (w.err) { setStatus(w.err, true); return false; }
   if (!(prm.p >= 0 && prm.p <= 1)) { setStatus('Üst pay p %0–100 arasında olmalı', true); return false; }
   let r; const t0 = performance.now();
-  try { r = korZone(lines, { W: w.W, p: prm.p, cap: prm.cap }, polygonClipping, geod); } catch (e) { setStatus('Poligon üretilemedi: ' + e.message, true); return; }
+  const temiz = !opts.v1;   // v1 D5 kaydı kendi geometrisiyle yeniden üretilir
+  try { r = korZone(lines, { W: w.W, p: prm.p, cap: prm.cap, temiz }, polygonClipping, geod); } catch (e) { setStatus('Poligon üretilemedi: ' + e.message, true); return; }
   if (!r || !r.polys.length) { setStatus('Poligon üretilemedi (boş geometri)', true); return; }
   korClearPolygon();
   const LL = r.polys.map(poly => poly.map(ring => ring.map(([a, b]) => L.latLng(a, b))));
@@ -13379,7 +13405,7 @@ function korBuild(opts) {
   korTraces.forEach(t => t.clicks.forEach(c => { if (c.snap) { const P = idx.F[c.snap.k]; segs.set(c.snap.k, { mta_ozellik: P.fi, parca: P.pi, fay_adi: P.name, faytipi: P.tip, kayma_turu: P.kayma }); } }));
   const label = document.getElementById('korLabel').value, snapped = korTraces.some(t => t.clicks.some(c => c.snap));
   korMeta = {
-    ozellik: 'Fay İzinden Sismik Araştırma Poligonu (Fault-Trace-Based Zonation)', surum: KOR_VERSION, olusturma: new Date().toISOString(),
+    ozellik: 'Fay İzinden Sismik Araştırma Poligonu (Fault-Trace-Based Zonation)', surum: temiz ? KOR_VERSION : KOR_VERSION_V1, olusturma: new Date().toISOString(),
     zon_etiketi: KOR_LABEL_AD[label], zon_kodu: label, mekanizma: korMechMeta(), etiket_notu: 'MTA 2026 katmanında ana/tali alanı yoktur; etiket araştırmacı tarafından atanmıştır.',
     kaynak: snapped ? { tur: 'MTA TDFH-2026 diri fay izi', dosya: FAY_URL, yapisma_px: KOR_SNAP_PX } : { tur: 'araştırmacı çizimli eksen', not: 'Eksen haritalanmış bir fay DEĞİLDİR (ör. artçı kümesinden çizim).' },
     fay_adlari: [...new Set([...segs.values()].map(s => s.fay_adi))], mta_parcalari: [...segs.values()],
@@ -13394,7 +13420,8 @@ function korBuild(opts) {
     uzunluk: { L_toplam_km: +Lsum.toFixed(3), L_birlesik_km: +Luni.toFixed(3), yontem: 'WGS84 jeodezik (GeographicLib Inverse), iz köşeleri arası; L_birleşik: aynı kenar (5 ondalık, yön bağımsız) bir kez' },
     yontem: { projeksiyon: 'elipsoidal eşit uzaklıklı azimutal (GeographicLib; WGS84), kapsama kutusu merkezli', merkez: r.center.map(v => +v.toFixed(6)),
       en_buyuk_enine_olcek: +r.maxScale.toFixed(6), sadelestirme_tol_km: r.tol, yay_kose: r.seg, izgara_q_km: r.q, sinir_sikilastirma_km: r.step,
-      birlesim: 'polygon-clipping 0.15.7 (yalnız birleşim)', atilan_yozlasmis_halka: r.dropped, zincir: r.nChains, dallanma_dugumu: r.branchNodes, parca_sayisi: r.nParts, sure_ms: Math.round(performance.now() - t0) },
+      birlesim: 'polygon-clipping 0.15.7 (yalnız birleşim)', atilan_yozlasmis_halka: r.dropped, zincir: r.nChains, dallanma_dugumu: r.branchNodes, parca_sayisi: r.nParts,
+      ...(temiz ? { uc_birlesim: 'yarım daire uç (W/2) ve yuvarlak birleşim', doldurulan_ic_bosluk: { sayi: r.dolgu.sayi, alan_km2: +r.dolgu.alan_km2.toFixed(3), kural: 'boşluk alanı ≤ W²' } } : {}), sure_ms: Math.round(performance.now() - t0) },
     alan: null, alan_yontemi: AREA_METHOD, elle_duzenleme: { yapildi: false },
     ifade: 'Bu özellik araştırma penceresi oluşturur; fayın fiziksel kırılma genişliğini veya sismojenik zon sınırını belirlemez.'
   };
@@ -13403,7 +13430,7 @@ function korBuild(opts) {
     const altW = prm.mode === 'oranli' ? (prm.W > 0 ? { W: prm.W, kural: 'sabit' } : null)
       : (prm.k > 0 && prm.Wmin > 0 && prm.Wmax >= prm.Wmin ? { W: korWidth({ mode: 'oranli', k: prm.k, Wmin: prm.Wmin, Wmax: prm.Wmax }, Luni).W, kural: 'oranli' } : null);
     if (altW && Math.abs(altW.W - w.W) > 1e-9) {
-      const ra = korZone(lines, { W: altW.W, p: prm.p, cap: prm.cap }, polygonClipping, geod);
+      const ra = korZone(lines, { W: altW.W, p: prm.p, cap: prm.cap, temiz }, polygonClipping, geod);
       const Aa = ra ? areaKm2({ type: 'MultiPolygon', polys: ra.polys }) : null;
       korMeta.karsilastirma = { kural: altW.kural, W_toplam_km: +altW.W.toFixed(4), alan_km2: Aa != null ? +Aa.toFixed(3) : null,
         not: 'Aynı iz, p ve uç biçimiyle diğer genişlik kuralı. Olay sayısı, alternatif zon mevcut zonun içindeyse (daha dar W) aynı sorgudan sayılır; daha genişse "⇄" ile ayrı sorgu gerekir.' };
@@ -13442,6 +13469,9 @@ function korRenderInfo() {
       `<br>Alan: <b>${A ? Math.round(A).toLocaleString('tr-TR') + ' km²</b> <span style="color:#888">(WGS84 jeodezik; üyelik bölgesi)</span>' : '—</b>'}` +
       (m.karsilastirma && m.karsilastirma.alan_km2 && A ? `<br><span style="color:#a5b4fc">⇄ Diğer kural (${m.karsilastirma.kural === 'sabit' ? 'sabit' : 'orantılı kL'}, W = ${f1(m.karsilastirma.W_toplam_km)} km): A = ${Math.round(m.karsilastirma.alan_km2).toLocaleString('tr-TR')} km² (×${(m.karsilastirma.alan_km2 / A).toFixed(2).replace('.', ',')})</span>` : '') +
       `<br>${polys.length > 1 ? polys.length + ' parça, ' : ''}${nV} köşe${nH ? `, ${nH} delik` : ''}${m.elle_duzenleme.yapildi ? ' · <span style="color:#fdba74">elle düzenlendi</span>' : ''}` +
+      (d => d && d.sayi ? `<br><span style="color:#a5b4fc">${d.sayi} dar iç boşluk dolduruldu (+${f1(d.alan_km2)} km²; faydan W/2'den uzak alan)</span>` : '')(m.yontem.doldurulan_ic_bosluk) +
+      (nH ? `<br><span style="color:#f59e0b">${nH} geniş iç boşluk (&gt; W²) korundu; delikli bölge bağlantıya ve presete yazılamaz.</span>` : '') +
+      (polys.length > 1 ? `<br><span style="color:#f59e0b">İz parçaları bu W ile birbirine değmiyor: ${polys.length} ayrı koridor. Tek parça için arayı izleyin ya da W'yi artırın.</span>` : '') +
       `<br><span style="color:#888">Projeksiyon bozulması (enine ölçek) en çok %${((m.yontem.en_buyuk_enine_olcek - 1) * 100).toFixed(3)} · sadeleştirme ≤ ${(m.yontem.sadelestirme_tol_km * 1000).toFixed(0)} m. Bölge: ${B.getSouth().toFixed(3)},${B.getWest().toFixed(3)} – ${B.getNorth().toFixed(3)},${B.getEast().toFixed(3)}</span>` +
       (m.yuklenen ? `<br><span style="color:#93c5fd">D5'ten yüklendi${m.yuklenen.dosya ? ' (' + m.yuklenen.dosya + ')' : ''}: ${m.yuklenen.geometri}${m.yuklenen.fark_km2 != null ? ` · kayıtla alan farkı ${(+m.yuklenen.fark_km2).toLocaleString('tr-TR', { maximumFractionDigits: 4 })} km²` : ''}</span>` : '') +
       `<br><span style="color:#888">${m.ifade}</span></div>` +
@@ -13519,12 +13549,13 @@ function korD5FileChosen(inp) {
   f.text().then(t => { let o; try { o = JSON.parse(t); } catch (e) { setStatus('D5 dosyası okunamadı (JSON değil): ' + e.message, true); return; } korD5Load(o, f.name); });
 }
 function korD5Load(o, dosya) {
-  if (!o || typeof o !== 'object' || !/Fault-Trace-Based Zonation/.test(o.ozellik || '') || !/^fault-trace-zonation-v1/.test(o.surum || '') || !Array.isArray(o.izler) || !o.genislik) {
-    setStatus('Bu dosya bir "Fay İzinden Araştırma Poligonu" D5 kaydı (v1) değil', true); return null; }
+  if (!o || typeof o !== 'object' || !/Fault-Trace-Based Zonation/.test(o.ozellik || '') || !/^fault-trace-zonation-v[12]\b/.test(o.surum || '') || !Array.isArray(o.izler) || !o.genislik) {
+    setStatus('Bu dosya bir "Fay İzinden Araştırma Poligonu" D5 kaydı (v1/v2) değil', true); return null; }
   if (litRegionMode !== 'kor') setLitRegionMode('kor');
   korReset(true);
   const idx = korBuildSnapIndex(), g = o.genislik, set = (id, v) => { if (v != null && document.getElementById(id)) document.getElementById(id).value = v; };
-  set('korLabel', o.zon_kodu); set('korWMode', g.kip); if (g.kip !== 'oranli') set('korW', g.W_toplam_km);   // orantılıda sabit W alanı değiştirilmez set('korP', +(g.ust_pay_p * 100).toFixed(6)); set('korCap', o.uc);
+  set('korLabel', o.zon_kodu); set('korWMode', g.kip); if (g.kip !== 'oranli') set('korW', g.W_toplam_km);   // orantılıda sabit W alanı değiştirilmez
+  set('korP', +(g.ust_pay_p * 100).toFixed(6)); set('korCap', o.uc);
   const on = g.oneri || {}; set('korK', g.k ?? on.k); set('korWmin', g.W_min_km ?? on.W_min_km); set('korWmax', g.W_max_km ?? on.W_max_km);
   document.getElementById('korSnap').checked = /MTA/.test((o.kaynak || {}).tur || '');
   const mk = o.mekanizma || {}, srcKey = Object.keys(KOR_MECH_SRC).find(k => KOR_MECH_SRC[k] === mk.kaynak) || 'mta';
@@ -13539,7 +13570,7 @@ function korD5Load(o, dosya) {
   if (!korTraces.length) { setStatus('D5 kaydında iz yok', true); return null; }
   korRedraw();
   const kayitA = o.alan && o.alan.km2;
-  if (!korBuild({ noRender: true })) return null;
+  if (!korBuild({ noRender: true, v1: /-v1\b/.test(o.surum) })) return null;
   const uretilenA = areaKm2({ type: 'MultiPolygon', polys: korCurPolysLL().map(rs => rs.map(r => r.map(p => [p.lat, p.lng]))) });
   const elle = o.elle_duzenleme && o.elle_duzenleme.yapildi;
   if (elle && o.geometri && Array.isArray(o.geometri.coordinates)) {   // son (elle düzenlenmiş) geometri kayıttan
