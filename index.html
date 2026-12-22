@@ -3387,9 +3387,29 @@ function mcScale(evList, mcSrc) {
   if (!conv.length || conv.length < near.length / 2) return { mc: mcSrc, dm: MC_DM, mapped: false, mcSrc };
   const cnt = new Map();
   conv.forEach(e => { const C = MAG_CONVERSIONS[e.mcv], f = x => C.convert({ ...e, mag: x }), a = f(mcSrc), d = f(mcSrc + MC_DM) - a;
-    const k = a.toFixed(6) + '|' + d.toFixed(6), o = cnt.get(k) || { a, d, n: 0 }; o.n++; cnt.set(k, o); });
+    const k = a.toFixed(6) + '|' + d.toFixed(6), o = cnt.get(k) || { a, d, n: 0, tur: new Set() }; o.n++; o.tur.add(e.mtype); cnt.set(k, o); });
   const best = [...cnt.values()].sort((p, q) => q.n - p.n)[0];
-  return best.d > 0 ? { mc: best.a, dm: best.d, mapped: true, mcSrc, share: best.n / conv.length } : { mc: mcSrc, dm: MC_DM, mapped: false, mcSrc };
+  return best.d > 0 ? { mc: best.a, dm: best.d, mapped: true, mcSrc, share: best.n / conv.length,
+    bag: [...cnt.values()].map(o => ({ mc: o.a, n: o.n, tur: [...o.tur] })) } : { mc: mcSrc, dm: MC_DM, mapped: false, mcSrc };
+}
+// 2026-12-22 — Karışık büyüklük ölçeği uyarısı (#197). Mc çevresindeki (±0,25) dönüştürülmüş olaylarda ikinci bağıntının payı
+// MC_KARISIK_ESIK'e ulaşınca gösterilir. YALNIZ BİLGİ: Mc, ΔM, b ve diğer sonuçlar değişmez. Eşik yalnız burada tanımlıdır.
+const MC_KARISIK_ESIK = 0.10;
+function mcKarisikDurum(sc, esik = MC_KARISIK_ESIK) {
+  if (!sc || !sc.mapped || !sc.bag || sc.bag.length < 2) return { on: false };
+  const n = sc.bag.reduce((t, o) => t + o.n, 0), bag = sc.bag.map(o => ({ ...o, tur: [...new Set(o.tur.map(turNorm))].sort().join('/'), pay: o.n / n })).sort((p, q) => q.n - p.n || p.mc - q.mc);
+  if (bag[1].pay < esik - 1e-9) return { on: false, pay2: bag[1].pay };
+  const gor = bag.filter(o => o.pay >= esik - 1e-9), mcs = gor.map(o => o.mc);
+  return { on: true, n, bag: gor, pay2: bag[1].pay, mc: sc.mc, mcMin: Math.min(...mcs), mcMax: Math.max(...mcs) };
+}
+function mcKarisikHtml(d) {
+  if (!d || !d.on) return '';
+  const f = v => fmtM(v).replace('.', ',');
+  return `<div id="mcKarisikUyari" style="color:#f59e0b;border:1px solid #f59e0b55;border-radius:4px;padding:3px 6px;margin-top:4px">⚠ <b>Karışık büyüklük ölçeği.</b> ` +
+    `Mc çevresindeki dönüştürülmüş ${d.n} olay farklı bağıntılardan geliyor: ${d.bag.map(o => `${o.tur} %${Math.round(100 * o.pay)} (Mc ${f(o.mc)})`).join(', ')}. ` +
+    `Kullanılan Mc ${f(d.mc)}; bağıntıya göre ${f(d.mcMin)}–${f(d.mcMax)} arasında değişir, bu yüzden b yanlı olabilir. ` +
+    `<b>Ne yapmalı:</b> tarih aralığını tek büyüklük türünün baskın olduğu döneme daraltıp Mc ve b'yi yeniden karşılaştırın ` +
+    `(<a href="https://github.com/aliosmanoncel/EQ-LiveTurkiye/issues/171" target="_blank" rel="noopener" style="color:#fbbf24">dönem bazlı Mc: #171</a>).</div>`;
 }
 function computeMcScale(evList) {
   const src = computeMcSrc(evList);
@@ -8601,6 +8621,7 @@ function renderTimeMag(evList) {
     (cs ? ` &nbsp;|&nbsp; <span style="color:#f59e0b">Tamlık dönemleri: ${cs.periods.map(csLabel).join('; ')} · analize giren N=<b>${cs.kept.length}</b> (${cs.nExcluded} olay basamak altında, soluk)</span>` : '');
 
   if (bGridNote()) statsEl.innerHTML += `<div style="color:#f59e0b;font-size:.85em" title="RAPOR §16: karma çözünürlükte ortak sınıflama b'yi yansız, %95 aralığı nominal tutar. ?bgrid=ham ile eski hesap.">ℹ ${bGridNote()}</div>`;
+  if (!mcIsManual && !cs) statsEl.innerHTML += mcKarisikHtml(mcKarisikDurum(tmMcScale));   // yalnız otomatik tek Mc kullanılırken
   if (tmMode === 'ince') renderBvalueTS(evB, Mc, csB, { step: 1, store: false, storeInce: true });   // ince mod: aynı öğeler, adım 1
   else renderBvalueTS(evB, Mc, csB);
   { const am = document.getElementById('aftMeta'), tm = document.getElementById('tmMeta'); if (am && tm) am.textContent = tm.textContent; }
