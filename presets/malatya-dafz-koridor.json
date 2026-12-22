@@ -5,7 +5,7 @@
     "baslik": "Malatya — Doğu Anadolu Fay Zonu ve Kale Fayı koridoru",
     "yil": "",
     "bilgi": "W = 20 km, ≈ 4.081 km² · izleme bölgesi (?izle=1)",
-    "aciklama": "MTA fay izi boyunca her yana 10 km (L_birleşik ≈ 252,0 km). Araştırma penceresidir; kırılma genişliği ya da sismojenik zon sınırı değildir. Fay seçimi ve W, 2026-12-05 – 2026-12-22 AFAD ham arşivinde olayların aday faylara uzaklığına göre verildi (analysis/2026-12-23_asama2d_fay_uzakligi). Uzaklık ölçümünde (AFAD, M ≥ 1,0, N = 133) olayların %68,4'ü DAFZ'a ≤ 10 km; Kale Fayı tek başına %15,8. Malatya Fayı koridora alınmadı (medyan 53,3 km). Referans katman EMSC (canlı FDSN), sabit 1 yıl. Aşama 0 (2026-12-22) karşılaştırmasında EMSC'nin Türkiye kayıtlarının çoğu AFAD aktarımıdır; Muradiye dizisinde EMSC AFAD'a göre %14 eksik ve Mc 1,8 (AFAD 1,5) idi. Canlı izleme katmanı da EMSC'dir.",
+    "aciklama": "MTA fay izi boyunca her yana 10 km (L_birleşik ≈ 252,0 km). Araştırma penceresidir; kırılma genişliği ya da sismojenik zon sınırı değildir. Referans: EMSC, sabit 1 yıl; Türkiye kayıtlarının çoğu AFAD aktarımıdır (Muradiye dizisinde AFAD'a göre %14 eksik, Mc 1,8; AFAD 1,5).",
     "kaynak": "fay: MTA TDFH-2026 · katalog: EMSC FDSN",
     "katmanlar": [
       "labels"
@@ -39,6 +39,7 @@
       "DOĞU ANADOLU FAY ZONU",
       "KALE FAYI"
     ],
+    "gerekce": "Fay seçimi ve W, 2026-12-05 – 2026-12-22 AFAD ham arşivinde olayların aday faylara uzaklığına göre verildi (analysis/2026-12-23_asama2d_fay_uzakligi). Uzaklık ölçümünde (AFAD, M ≥ 1,0, N = 133) olayların %68,4'ü DAFZ'a ≤ 10 km; Kale Fayı tek başına %15,8. Malatya Fayı koridora alınmadı (medyan 53,3 km).",
     "secim": "adı listede olan ve en az bir köşesi merkeze ≤ 50 km olan MTA parçalarının tamamı",
     "merkez": [
       38.355,

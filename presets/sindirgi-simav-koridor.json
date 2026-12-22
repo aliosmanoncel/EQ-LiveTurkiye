@@ -5,14 +5,14 @@
     "baslik": "Sındırgı — Simav, Düvertepe ve Gelenbe koridoru",
     "yil": "",
     "bilgi": "W = 20 km, ≈ 3.236 km² · izleme bölgesi (?izle=1)",
-    "aciklama": "MTA fay izi boyunca her yana 10 km (L_birleşik ≈ 250,7 km). Araştırma penceresidir; kırılma genişliği ya da sismojenik zon sınırı değildir. Fay seçimi ve W, 2026-12-05 – 2026-12-22 AFAD ham arşivinde olayların aday faylara uzaklığına göre verildi (analysis/2026-12-23_asama2d_fay_uzakligi). Uzaklık ölçümünde (AFAD, M ≥ 1,0, N = 205) olayların %88,8'i üç faydan birine ≤ 10 km; tek bir fay en çok %53,7 kapsar. Referans katman EMSC (canlı FDSN), sabit 1 yıl. Aşama 0 (2026-12-22) karşılaştırmasında EMSC'nin Türkiye kayıtlarının çoğu AFAD aktarımıdır; Muradiye dizisinde EMSC AFAD'a göre %14 eksik ve Mc 1,8 (AFAD 1,5) idi. Canlı izleme katmanı da EMSC'dir.",
+    "aciklama": "MTA fay izi boyunca her yana 10 km (L_birleşik ≈ 250,7 km). Araştırma penceresidir; kırılma genişliği ya da sismojenik zon sınırı değildir. Referans: EMSC, sabit 1 yıl; Türkiye kayıtlarının çoğu AFAD aktarımıdır (Muradiye dizisinde AFAD'a göre %14 eksik, Mc 1,8; AFAD 1,5).",
     "kaynak": "fay: MTA TDFH-2026 · katalog: EMSC FDSN",
     "katmanlar": [
       "labels"
     ],
     "isaretler": []
   },
-  "_olay_sayisi": 6103,
+  "_olay_sayisi": 6104,
   "_poligon_nokta": 347,
   "lat": 39.1768,
   "lng": 28.3077,
@@ -40,6 +40,7 @@
       "DÜVERTEPE FAY ZONU",
       "GELENBE FAY ZONU"
     ],
+    "gerekce": "Fay seçimi ve W, 2026-12-05 – 2026-12-22 AFAD ham arşivinde olayların aday faylara uzaklığına göre verildi (analysis/2026-12-23_asama2d_fay_uzakligi). Uzaklık ölçümünde (AFAD, M ≥ 1,0, N = 205) olayların %88,8'i üç faydan birine ≤ 10 km; tek bir fay en çok %53,7 kapsar.",
     "secim": "adı listede olan ve en az bir köşesi merkeze ≤ 50 km olan MTA parçalarının tamamı",
     "merkez": [
       39.24,
