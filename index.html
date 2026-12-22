@@ -19178,11 +19178,14 @@ const IZLE = (() => {
   // Referans katmanı gizlemek yalnız haritadaki noktaları kaldırır: regionLayer değişkenine yazılmaz, Bölge Analizi onu yeniden kurunca
   // layeradd ile yine haritadan çıkarılır. Bölge Analizi istatistikleri (Mc, b, olasılıklar) regionEvents'ten hesaplandığı için değişmez.
   const gorunur = { ref: true, canli: true };
-  let refDinleniyor = false, sonRefN = null;
+  let refDinleniyor = false, sonRefImza = null;
   const refKatman = () => typeof regionLayer !== 'undefined' ? regionLayer : null;
   const refN = () => typeof regionEvents !== 'undefined' && Array.isArray(regionEvents) ? regionEvents.length : null;
   const KAYNAK_AD = { emsc: 'EMSC', usgs: 'USGS', afad: 'AFAD', scedc: 'SCEDC', hk_local: 'HK', hk_historical: 'HK' };
   const refKaynak = () => { const k = typeof regionSource !== 'undefined' ? String(regionSource || '') : ''; return KAYNAK_AD[k] || k.toUpperCase() || '—'; };
+  // Referans işareti katmanın gerçek rengini taşır (Bölge Analizi kaynağa göre renk değiştirir: EMSC mavi, USGS mor, AFAD turuncu …)
+  const refRenk = () => { const r = refKatman(), l = r && r.getLayers && r.getLayers()[0], o = l && l.options; return o ? { dolgu: o.fillColor || o.color, kenar: o.color || o.fillColor } : null; };
+  const refImza = () => `${refN()}|${refKaynak()}`;
   const haritaVar = () => typeof map !== 'undefined' && map && typeof map.hasLayer === 'function';
   function refUygula() {
     if (!haritaVar()) return;
@@ -19217,7 +19220,7 @@ const IZLE = (() => {
     const k = document.createElement('div'); k.id = 'izleAnahtar'; k.className = 'izle-anahtar'; k.setAttribute('role', 'group'); k.setAttribute('aria-label', dil('Katmanlar', 'Layers'));
     anahtarSatirlari().forEach(s => {
       const r = document.createElement('div'); r.className = 'izle-anahtar-satir' + (s.gorunur ? '' : ' kapali');
-      const i = document.createElement('i'); i.className = 'izle-sw-' + s.tur; const m = document.createElement('span'); m.textContent = s.metin;
+      const i = document.createElement('i'); i.className = 'izle-sw-' + s.tur; const rr = s.tur === 'ref' && refRenk(); if (rr) { i.style.background = rr.dolgu; i.style.borderColor = rr.kenar; } const m = document.createElement('span'); m.textContent = s.metin;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'izle-dug'; b.dataset.katman = s.tur; b.textContent = s.gorunur ? dil('Gizle', 'Hide') : dil('Göster', 'Show');
       b.setAttribute('aria-pressed', String(s.gorunur)); b.title = (s.gorunur ? dil('Katmanı haritada gizle', 'Hide the layer on the map') : dil('Katmanı haritada göster', 'Show the layer on the map'));
       b.onclick = () => katmanDegistir(s.tur); r.append(i, m, b); k.append(r);
@@ -19225,13 +19228,13 @@ const IZLE = (() => {
     if (!gorunur.ref) { const n = document.createElement('div'); n.className = 'izle-anahtar-not'; n.textContent = dil('Referans gizliyken yalnız haritadaki noktalar kalkar; Bölge Analizi istatistikleri değişmez.', 'With the reference hidden only its map points are removed; Region Analysis statistics are unchanged.'); k.append(n); }
     if (vi) vi.append(k); else panel.insertBefore(k, panel.children[1] || null);
     if (window.L && L.DomEvent) L.DomEvent.disableClickPropagation(k);
-    sonRefN = refN();
+    sonRefImza = refImza();
   }
   // kontrol() her turda: vaka kutusu açıldı/kapandı ya da referans olay sayısı değiştiyse anahtar yeniden yazılır
   function anahtarEskidi() {
     if (!geoAnahtar || typeof document === 'undefined' || !document.getElementById) return false;
     const el = document.getElementById('izleAnahtar'), vi = document.getElementById('vakaInfo');
-    return !el || (vi ? !vi.contains(el) : !(panel && panel.contains(el))) || refN() !== sonRefN;
+    return !el || (vi ? !vi.contains(el) : !(panel && panel.contains(el))) || refImza() !== sonRefImza;
   }
 
   // ── Panel ──
