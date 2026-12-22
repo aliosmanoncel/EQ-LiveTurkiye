@@ -197,6 +197,40 @@ const cevap = feats => ({ ok: true, status: 200, json: async () => ({ type: 'Fea
   ok(K.gorunur().ref === true && K.gorunur().canli === true && harita.hasLayer(c.regionLayer), 'izleme bölgesi kalkınca iki katman da görünür duruma döner');
   ok(!/\bregionLayer\s*=(?!=)|\bregionEvents\s*=(?!=)|\bregionSource\s*=(?!=)/.test(blok.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')), 'IZLEME bloğu regionLayer/regionEvents/regionSource değişkenlerine yazmaz');
 
+  // 6f) Aşama 2c: izleme bölgesi varken referans daireleri içi boş gri halka; yıldız vb. işaretler değişmez; bölge kalkınca özgün stil
+  c = ortam('?izle=1');
+  class CM { constructor(o) { this.options = Object.assign({ opacity: 1, fill: true }, o); } setStyle(st) { Object.assign(this.options, st); return this; } }
+  class Isaret { constructor() { this.options = { icon: 'yildiz', zIndexOffset: 1000 }; } }
+  const grup2 = (...ls) => { const g = { ls, eachLayer(f) { ls.forEach(f); }, clearLayers() {}, addTo(m) { m.addLayer(g); return g; } }; return g; };
+  const h2 = { katmanlar: new Set(), dinle: {}, hasLayer(l) { return this.katmanlar.has(l); }, addLayer(l) { this.katmanlar.add(l); (this.dinle.layeradd || []).forEach(f => f({ layer: l })); return this; },
+    removeLayer(l) { this.katmanlar.delete(l); return this; }, on(ev, f) { (this.dinle[ev] = this.dinle[ev] || []).push(f); return this; }, createPane() { return { style: {} }; }, getPane() { return { style: {} }; } };
+  c.map = h2; c.L = { CircleMarker: CM, layerGroup: () => grup2(), circleMarker: () => ({ bindPopup() { return this; }, addTo() { return this; } }), polygon: () => grup2() };
+  c.document.createElement = () => ({ append() {}, style: {}, setAttribute() {} });
+  const usgs = () => new CM({ radius: 3.5, color: '#a78bfa', weight: 1, fillColor: '#8b5cf6', fillOpacity: 0.7 });
+  const d1 = usgs(), d2 = usgs(), yildiz = new Isaret(), yildiz0 = JSON.stringify(yildiz.options);
+  c.regionLayer = grup2(d1, d2, yildiz); c.regionLayer.addTo(h2); c.regionEvents = [1, 2]; c.regionSource = 'usgs';
+  ok(d1.options.color === '#a78bfa' && d1.options.fillOpacity === 0.7, 'izleme bölgesi yokken referans daireleri kaynak renginde (USGS mor)');
+  c.regionRect = kutuYap(38.5, 39.5, 43.1, 44.4); c.regionIsCircle = true; c.regionCircleCenter = { lat: 39.045, lon: 43.737 }; c.regionCircleRadiusKm = 50;
+  c.cevaplar.push(cevap([])); c.IZLE.kontrol(); await new Promise(r => setImmediate(r));
+  const gri = o => o.color === '#94a3b8' && o.weight === 1.2 && o.opacity === 0.85 && o.fill === true && o.fillOpacity === 0;
+  ok(gri(d1.options) && gri(d2.options) && d1.options.radius === 3.5, 'izleme bölgesi kurulunca referans daireleri içi boş gri halka (fill: true, fillOpacity: 0; yarıçap aynı)', d1.options);
+  ok(JSON.stringify(yildiz.options) === yildiz0, 'daire olmayan işaret (yıldız) değişmez');
+  const e1 = new CM({ radius: 3.5, color: '#38bdf8', weight: 1, fillColor: '#0ea5e9', fillOpacity: 0.7 });
+  c.regionLayer = grup2(e1); c.regionLayer.addTo(h2);   // kaynak değişimi / yeni sorgu: Bölge Analizi katmanı yeniden kurar
+  ok(gri(e1.options), 'Bölge Analizi katmanı yeniden kurunca (EMSC) yeni daireler de gri halka');
+  h2.removeLayer(c.regionLayer); h2.addLayer(c.regionLayer);   // katalog görünürlüğü (cat_view) katmanı çıkarıp geri ekler
+  ok(gri(e1.options) && h2.hasLayer(c.regionLayer), 'katman çıkarılıp geri eklenince gri kalır');
+  c.IZLE.katmanDegistir('ref'); const e2 = new CM({ color: '#f59e0b', fillColor: '#d97706', fillOpacity: 0.7, weight: 1 });
+  c.regionLayer = grup2(e2); c.regionLayer.addTo(h2);
+  ok(!h2.hasLayer(c.regionLayer), '2b ile uyum: referans gizliyken yeniden kurulan katman gizli kalır');
+  c.IZLE.katmanDegistir('ref');
+  ok(h2.hasLayer(c.regionLayer) && gri(e2.options), 'yeniden gösterilince AFAD daireleri de gri halka');
+  c.regionRect = null; c.IZLE.kontrol();
+  ok(e2.options.color === '#f59e0b' && e2.options.fillColor === '#d97706' && e2.options.fillOpacity === 0.7 && e2.options.weight === 1 && e2.options.opacity === 1,
+    'izleme bölgesi kalkınca daireler özgün kaynak stiline döner', e2.options);
+  ok(c.IZLE.REF_GRI.fill === true && c.IZLE.REF_GRI.fillOpacity === 0, 'REF_GRI: içi boş ama tıklanabilir (fill: true, fillOpacity: 0)');
+  ok(/\.izle-sw-ref\{background:transparent;border:1\.5px solid #94a3b8\}/.test(blok), 'anahtardaki referans işareti içi boş gri halka');
+
   // 6b) Aşama 2a: bölge dışı karartma maskesi
   c = ortam('?izle=1');
   const hav = (a1, o1, a2, o2) => { const R = 6371.0088, r = x => x * Math.PI / 180; const d = Math.sin(r(a2 - a1) / 2) ** 2 + Math.cos(r(a1)) * Math.cos(r(a2)) * Math.sin(r(o2 - o1) / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(d)); };

@@ -19200,7 +19200,7 @@ const IZLE = (() => {
     maske = L.polygon(h, { pane: 'izleMaskePane', interactive: false, bubblingMouseEvents: false, stroke: false, fill: true, fillColor: '#020617', fillOpacity: MASKE_OPAK, fillRule: 'evenodd', className: 'izle-maske' }).addTo(map);
   }
   function maskeDegistir() { maskeAcik = !maskeAcik; maskeCiz(geoAl()); panelYaz(); }
-  function temizle() { if (maske && typeof map !== 'undefined') { map.removeLayer(maske); maske = null; } if (katman) katman.clearLayers(); olaylar.clear(); akisSon.clear(); denemeIptal(); ardisikHata = 0; Object.assign(durum, { son: null, hata: null, deneniyor: false, t0: null }); if (panel) panel.style.display = 'none'; gorunurSifirla(); }
+  function temizle() { if (maske && typeof map !== 'undefined') { map.removeLayer(maske); maske = null; } if (katman) katman.clearLayers(); olaylar.clear(); akisSon.clear(); denemeIptal(); ardisikHata = 0; Object.assign(durum, { son: null, hata: null, deneniyor: false, t0: null }); if (panel) panel.style.display = 'none'; gorunurSifirla(); refOzgun(refKatman()); }
 
   // ── Aşama 2b (2026-12-23): katman anahtarı (Referans / Canlı) ve katman başına aç/kapat ──
   // Yer: vaka (preset) açıksa #vakaInfo içinde, değilse #izlePanel'in en üstünde; vaka kutusu kapanır/yeniden kurulursa kontrol() taşır.
@@ -19213,13 +19213,30 @@ const IZLE = (() => {
   const refN = () => typeof regionEvents !== 'undefined' && Array.isArray(regionEvents) ? regionEvents.length : null;
   const KAYNAK_AD = { emsc: 'EMSC', usgs: 'USGS', afad: 'AFAD', scedc: 'SCEDC', hk_local: 'HK', hk_historical: 'HK' };
   const refKaynak = () => { const k = typeof regionSource !== 'undefined' ? String(regionSource || '') : ''; return KAYNAK_AD[k] || k.toUpperCase() || '—'; };
-  // Referans işareti katmanın gerçek rengini taşır (Bölge Analizi kaynağa göre renk değiştirir: EMSC mavi, USGS mor, AFAD turuncu …)
-  const refRenk = () => { const r = refKatman(), l = r && r.getLayers && r.getLayers()[0], o = l && l.options; return o ? { dolgu: o.fillColor || o.color, kenar: o.color || o.fillColor } : null; };
   const refImza = () => `${refN()}|${refKaynak()}`;
   const haritaVar = () => typeof map !== 'undefined' && map && typeof map.hasLayer === 'function';
+  // ── Aşama 2c (2026-12-23): izleme bölgesi varken referans daireleri içi boş gri halka ──
+  // Yalnız regionLayer içindeki L.CircleMarker'ların görünümü değişir; Bölge Analizi'nin kaynağa göre çizim kodlarına dokunulmaz.
+  // Özgün stil daire başına saklanır, izleme bölgesi kalkınca geri yüklenir. Daire dışı işaretlere (yıldız vb.) dokunulmaz; vaka işaretleri
+  // ve ana şok yıldızı zaten ayrı katmandadır (vakaLayer). fill: true + fillOpacity: 0 — içi boş görünür, içine tıklamak bilgi penceresini açar.
+  const REF_GRI = { color: '#94a3b8', weight: 1.2, opacity: 0.85, fill: true, fillOpacity: 0 };
+  const ozgunStil = new WeakMap();
+  const daireMi = l => typeof L !== 'undefined' && !!L.CircleMarker && l instanceof L.CircleMarker;
+  function refGrile(g) {
+    if (!g || !g.eachLayer) return;
+    g.eachLayer(l => { if (!daireMi(l)) return;
+      if (!ozgunStil.has(l)) { const o = l.options || {}, k = {}; ['color', 'weight', 'opacity', 'fill', 'fillColor', 'fillOpacity'].forEach(a => { if (o[a] !== undefined) k[a] = o[a]; }); ozgunStil.set(l, k); }
+      l.setStyle(REF_GRI); });
+  }
+  function refOzgun(g) { if (!g || !g.eachLayer) return; g.eachLayer(l => { const o = ozgunStil.get(l); if (o) { l.setStyle(o); ozgunStil.delete(l); } }); }
+  // Bölge Analizi katmanı her yeniden kurulup haritaya eklendiğinde (sorgu, kaynak, yeniden çizim, katalog görünürlüğü): gizliyse kaldırılır, değilse grilenir
+  function refDinle() {
+    if (refDinleniyor || !haritaVar() || !map.on) return; refDinleniyor = true;
+    map.on('layeradd', e => { if (!e || !e.layer || e.layer !== refKatman()) return; if (!gorunur.ref) { map.removeLayer(e.layer); return; } if (geoAnahtar) refGrile(e.layer); });
+  }
   function refUygula() {
     if (!haritaVar()) return;
-    if (!refDinleniyor && map.on) { refDinleniyor = true; map.on('layeradd', e => { if (!gorunur.ref && e && e.layer && e.layer === refKatman()) map.removeLayer(e.layer); }); }
+    refDinle();
     const r = refKatman(); if (!r) return;
     if (gorunur.ref) { if (!map.hasLayer(r)) map.addLayer(r); } else if (map.hasLayer(r)) map.removeLayer(r);
   }
@@ -19250,7 +19267,7 @@ const IZLE = (() => {
     const k = document.createElement('div'); k.id = 'izleAnahtar'; k.className = 'izle-anahtar'; k.setAttribute('role', 'group'); k.setAttribute('aria-label', dil('Katmanlar', 'Layers'));
     anahtarSatirlari().forEach(s => {
       const r = document.createElement('div'); r.className = 'izle-anahtar-satir' + (s.gorunur ? '' : ' kapali');
-      const i = document.createElement('i'); i.className = 'izle-sw-' + s.tur; const rr = s.tur === 'ref' && refRenk(); if (rr) { i.style.background = rr.dolgu; i.style.borderColor = rr.kenar; } const m = document.createElement('span'); m.textContent = s.metin;
+      const i = document.createElement('i'); i.className = 'izle-sw-' + s.tur; const m = document.createElement('span'); m.textContent = s.metin;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'izle-dug'; b.dataset.katman = s.tur; b.textContent = s.gorunur ? dil('Gizle', 'Hide') : dil('Göster', 'Show');
       b.setAttribute('aria-pressed', String(s.gorunur)); b.title = (s.gorunur ? dil('Katmanı haritada gizle', 'Hide the layer on the map') : dil('Katmanı haritada göster', 'Show the layer on the map'));
       b.onclick = () => katmanDegistir(s.tur); r.append(i, m, b); k.append(r);
@@ -19321,7 +19338,7 @@ const IZLE = (() => {
       + '.izle-maske{pointer-events:none !important}'
       + '.izle-anahtar{margin:4px 0;padding:4px 0;border-top:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.12);font-size:11px}'
       + '.izle-anahtar-satir{display:flex;align-items:center;gap:5px;margin:2px 0}.izle-anahtar-satir span{flex:1 1 auto;min-width:0}.izle-anahtar-satir.kapali span,.izle-anahtar-satir.kapali i{opacity:.45}'
-      + '.izle-anahtar i{flex:0 0 auto;display:inline-block;width:9px;height:9px;border-radius:50%}.izle-sw-ref{background:#0ea5e9;border:1px solid #38bdf8}.izle-sw-canli{background:linear-gradient(90deg,#f43f5e,#fb923c,#facc15);border:1px solid #fff}'
+      + '.izle-anahtar i{flex:0 0 auto;display:inline-block;width:9px;height:9px;border-radius:50%}.izle-sw-ref{background:transparent;border:1.5px solid #94a3b8}.izle-sw-canli{background:linear-gradient(90deg,#f43f5e,#fb923c,#facc15);border:1px solid #fff}'
       + '.izle-anahtar .izle-dug{flex:0 0 auto;background:none;border:1px solid #334;border-radius:4px;color:#cbd5e1;cursor:pointer;font:inherit;line-height:1.2;padding:1px 6px}.izle-anahtar .izle-dug[aria-pressed=false]{border-color:#fbbf24;color:#fbbf24}'
       + '.izle-anahtar-not{opacity:.7;margin-top:2px}'
       + '#izlePanel .izle-lejant{display:flex;gap:8px;margin-top:3px;font-size:11px;opacity:.85}#izlePanel .izle-lejant i{display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid #fff;margin-right:3px;vertical-align:-1px}'
@@ -19334,7 +19351,7 @@ const IZLE = (() => {
   function kontrol() {
     const geo = geoAl(), k = anahtar(geo);
     if (!k) { if (geoAnahtar) { geoAnahtar = null; sorguNo++; temizle(); } return; }
-    if (k !== geoAnahtar) { geoAnahtar = k; olaylar.clear(); akisSon.clear(); ardisikHata = 0; Object.assign(durum, { hata: null, deneniyor: false }); maskeCiz(geo); yenile(); }
+    if (k !== geoAnahtar) { geoAnahtar = k; olaylar.clear(); akisSon.clear(); ardisikHata = 0; Object.assign(durum, { hata: null, deneniyor: false }); maskeCiz(geo); refDinle(); refGrile(refKatman()); yenile(); }
     else if (anahtarEskidi()) panelYaz();
   }
   function basla() {
@@ -19347,7 +19364,7 @@ const IZLE = (() => {
       document.querySelectorAll('.tbtn[data-h]').forEach(b => b.addEventListener('click', () => setTimeout(() => { if (geoAnahtar) yenile(); }, 0)));
     return true;
   }
-  return { aktif, MMIN, LIMIT, N_MC, YENILE_MS, HIZLI_MS, TEKRAR_MS, kutu, anahtar, anahtarSatirlari, katmanDegistir, gorunur: () => Object.assign({}, gorunur), MASKE_OPAK, daireHalka, maskeHalkalari, maskeDegistir, maskeAcik: () => maskeAcik, sorguUrl, olay, icerde, mc, ozet, pencereAd, yenile, canli, kontrol, basla, durum, olaylar };
+  return { aktif, MMIN, LIMIT, N_MC, YENILE_MS, HIZLI_MS, TEKRAR_MS, kutu, anahtar, anahtarSatirlari, katmanDegistir, REF_GRI, gorunur: () => Object.assign({}, gorunur), MASKE_OPAK, daireHalka, maskeHalkalari, maskeDegistir, maskeAcik: () => maskeAcik, sorguUrl, olay, icerde, mc, ozet, pencereAd, yenile, canli, kontrol, basla, durum, olaylar };
 })();
 if (typeof window !== 'undefined') {
   window.eqIzle = IZLE;
