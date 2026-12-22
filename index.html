@@ -3398,6 +3398,13 @@ function computeMcScale(evList) {
 function computeMc(evList) { const r = computeMcScale(evList); return r ? r.mc : null; }
 // Gösterim: ızgara üzerindeki değer 1 ondalık, eşlenmiş (ızgara dışı) değer 2 ondalık
 function fmtM(v) { return v === null || v === undefined || !Number.isFinite(+v) ? '—' : Math.abs(v * 10 - Math.round(v * 10)) < 1e-6 ? (+v).toFixed(1) : (+v).toFixed(2); }
+// 2026-12-22 — Eşitlik kuralı. En dolu 0,1'lik kutu birden fazlaysa EN DÜŞÜK büyüklüklü kutu seçilir. Önceden ilk karşılaşılan
+// kutu seçiliyordu; aynı katalog, olay sırasına göre farklı Mc verebiliyordu (Çaldıran koridoru, 16 olay: 4,5 ya da 5,2).
+// Gerekçe: (1) p30_ref.py, p30_katalog.py, FTLS kodları ve SeismoStats (argmax) aynı kuralı kullanır; (2) eşitlik çoğunlukla
+// az olaylı kümelerde görülür (EMSC hücrelerinde eşitliklerin %82'si N < 50) ve orada b'nin toplam hatası, daha çok olay
+// tutulduğu için en yüksek kutudan küçüktür. Bedeli: tamlık sınırı kademeliyse b düşük yanlı çıkar (sentetik, b = 1:
+// eşitlik durumlarında medyan 0,88–0,93). ZMAP (calc_McMaxCurvature) en yüksek kutuyu seçer; karşılaştırmada dikkate alınmalıdır.
+// Eşitlik yoksa sonuç eskisiyle birebir aynıdır. Test: scripts/test_mc_esitlik.js
 function computeMcSrc(evList) {
   const mags = evList.map(mcSrcMag).filter(m => m > 0);
   if (mags.length < 10) return null;
@@ -3407,8 +3414,9 @@ function computeMcSrc(evList) {
     bins[b] = (bins[b] || 0) + 1;
   });
   let maxCount = -1, maxBin = null;
-  for (const b in bins) {
-    if (bins[b] > maxCount) { maxCount = bins[b]; maxBin = parseFloat(b); }
+  for (const b in bins) {   // eşitlikte en düşük kutu (2026-12-22): sonuç olay sırasına bağlı değildir
+    const v = parseFloat(b);
+    if (bins[b] > maxCount || (bins[b] === maxCount && v < maxBin)) { maxCount = bins[b]; maxBin = v; }
   }
   return maxBin !== null ? +(maxBin + 0.2).toFixed(1) : null;
 }
