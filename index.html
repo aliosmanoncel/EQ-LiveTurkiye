@@ -1922,7 +1922,8 @@
 <script>
 /* DIL-BASLA (2026-12-22): arayüz dili TR/EN, 1. dilim: sayfadaki SABİT metinler ve canlı izleme kartı.
    Varsayılan Türkçe; tarayıcı diline bakılmaz. Öncelik: ?lang=tr|en → kayıtlı tercih (localStorage eqliveDil) → tr. ?lang= tercihi değiştirmez; yalnız düğme kaydeder.
-   Kapsam dışı (Türkçe kalır): ipuçları (title, placeholder, aria-label), kodun ürettiği metinler, grafikler, poster ve dosya çıktıları.
+   2. dilim (2026-12-22): alt durum satırı (setStatus; aşağıda DURUM kalıpları), "Haritada: N" başlığı ve son M4.5+ sayacı.
+   Kapsam dışı (Türkçe kalır): ipuçları (title, placeholder, aria-label), kodun ürettiği öteki metinler, grafikler, poster ve dosya çıktıları.
    Çeviri TAM metin eşleşmesiyledir. Bu blok ana betikten ÖNCE durur: o anda sayfada yalnız sabit metin vardır. Kod sabit bir düğmenin metnini sonradan
    sözlükteki başka bir sabit metinle değiştirirse yalnız o öğe yeniden çevrilir; sözlükte olmayan metne dokunulmaz. Yeni sabit metin eklenince sözlüğe de ekleyin
    (scripts/test_dil.js eksikleri listeler). */
@@ -2410,6 +2411,235 @@
     "⏱ Zaman ve kaynak": "⏱ Time and source",
     "🗺️ Harita katmanları": "🗺️ Map layers"
   };
+  // Durum satırı: [Türkçe kalıp, İngilizce]. {} = herhangi bir metin ($1, $2 …), {#} = Türkçe biçimli sayı (1.234,5 → 1,234.5). Kalıplar SIRAYLA uygulanır:
+  // özel olan genel olandan önce gelmeli. setStatus çağrıları değişmez; eşleşmeyen parça Türkçe kalır. Yeni ileti eklenince buraya da ekleyin (scripts/test_dil.js bildirir).
+  const DURUM = [
+    ["İndirilecek veri yok — önce Time-Mag panelini açın", "No data to download — open the Time-Mag panel first"],
+    ["İndirilecek veri yok — önce bir bölge seçin", "No data to download — select a region first"],
+    ["Önce Time-Mag panelinde veri yükleyin", "Load data in the Time-Mag panel first"],
+    ["Öneri üretilemedi — yıl başına en az 50 olay gerekir", "No suggestion could be made — at least 50 events per year are needed"],
+    ["Aday merdiven ISC-GEM Mw katmanıyla sınandı; katman kapalıyken bu birleşim doğrulanmadı", "The candidate ladder was tested with the ISC-GEM Mw layer; this combination has not been validated with the layer off"],
+    ["Önce tamlık basamaklarını etkinleştirip G-R panelini hesaplayın", "Enable the completeness steps and compute the G-R panel first"],
+    ["Kararlılık ölçütünü sağlayan M_min bulunamadı (N ≥ 50, |b_ave − b| ≤ σ); M_min elle girilebilir", "No M_min meets the stability criterion (N ≥ 50, |b_ave − b| ≤ σ); M_min can be entered manually"],
+    ["Önerilen M_min = {} alana yazıldı (öneri; değiştirilebilir)", "Suggested M_min = $1 written to the field (a suggestion; can be changed)"],
+    ["Çevrimdışı — bağlantı gelince otomatik yenilenecek ({}sn)", "Offline — will refresh automatically when the connection returns ($1 s)"],
+    ["Deprem kataloğu kaynakları yanıt vermedi — {} sn sonra tekrar denenecek.", "The earthquake catalogue sources did not respond — retrying in $1 s."],
+    ["AFAD yerine EMSC verisi gösterilmez; EMSC için Kaynak: EMSC seçin.", "EMSC data are not shown in place of AFAD; for EMSC choose Source: EMSC."],
+    ["AFAD kataloğu yalnız Türkiye modunda sunulur.", "The AFAD catalogue is available only in Türkiye mode."],
+    ["AFAD kataloğu 1 hafta penceresi için sunulmuyor", "The AFAD catalogue is not available for the 1-week window"],
+    ["AFAD kataloğu {}g penceresi için sunulmuyor", "The AFAD catalogue is not available for the $1-day window"],
+    ["AFAD kataloğu {}s penceresi için sunulmuyor", "The AFAD catalogue is not available for the $1-hour window"],
+    ["(AFAD için en uzun pencere: 1 Ay)", "(longest AFAD window: 1 Month)"],
+    ["GitHub veri deposu okunuyor…", "Reading the GitHub data repository…"],
+    ["— doğrudan EMSC deneniyor…", "— trying EMSC directly…"],
+    ["{} deneniyor…", "Trying $1…"],
+    ["· Güncellendi: {} UTC", "· Updated: $1 UTC"],
+    ["· ⚠️ AFAD verisi eksik: {}/{} günlük parça alınamadı, boş geldi ya da sınıra ulaştı", "· ⚠️ AFAD data incomplete: $1/$2 daily chunks failed, came back empty or reached the limit"],
+    ["· ⚠️ AFAD verisi yalnız {} tarihinden itibaren var (istenen: {})", "· ⚠️ AFAD data are available only from $1 (requested: $2)"],
+    ["Seçili zaman penceresinde veri yok", "No data in the selected time window"],
+    ["Seçili pencere(ler)de veri yok", "No data in the selected window(s)"],
+    ["Boş yanıt", "Empty response"],
+    ["beklenmeyen şema", "unexpected schema"],
+    ["ISC-GEM katmanı yüklenemedi ({}) — katalog büyüklükleri kullanılıyor", "The ISC-GEM layer could not be loaded ($1) — catalogue magnitudes are used"],
+    ["Otoriter Mw tablosu yüklenemedi ({}) — katalog büyüklükleri kullanılıyor", "The authoritative Mw table could not be loaded ($1) — catalogue magnitudes are used"],
+    ["Tarihsel pencere seçili değil", "No historical window selected"],
+    ["Tarihsel katalog yükleniyor (14MB, ilk seferde biraz sürebilir)…", "Loading the historical catalogue (14 MB; the first time may take a while)…"],
+    ["{} deprem · Tarihsel katalog ({}) · {} · katalog sonu: ", "$1 earthquakes · Historical catalogue ($2) · $3 · catalogue end: "],
+    ["Tarihsel katalog hatası: ", "Historical catalogue error: "],
+    ["Tarihsel Katalog hatası: ", "Historical Catalogue error: "],
+    ["Zemin (VS30): bulunduğunuz nokta sorgulandı — konum yalnız tarayıcınızda kullanıldı, paylaşılmadı.", "Site conditions (VS30): your location was queried — it was used only in your browser and not shared."],
+    ["Konum izni verilmedi", "Location permission was not granted"],
+    ["Konum alınamadı", "Location could not be obtained"],
+    ["Konum alınıyor…", "Getting your location…"],
+    ["— haritada bir noktaya tıklayarak yaklaşık zemini sorgulayabilirsiniz.", "— you can click a point on the map to query the approximate site conditions."],
+    ["Yakınım: {} çevresinde 100 km (konum ~10 km yuvarlandı)", "Near me: 100 km around $1 (location rounded to ~10 km)"],
+    ["Bağlamlı GK74: daire dışı ana şoklar {}'den getiriliyor…", "Context-aware GK74: fetching mainshocks outside the circle from $1…"],
+    ["Bağlamlı GK74: {#} bağlam olayı (dar halka {}, geniş halka {})", "Context-aware GK74: $1 context events (inner ring $2, outer ring $3)"],
+    ["— 🔴 bağlam sorgusu 20.000 sınırına ulaştı; sonuç eksik olabilir", "— 🔴 the context query reached the 20,000 limit; the result may be incomplete"],
+    ["Bağlamlı GK74: bağlam alınamadı ({}) — bağlamsız GK74 kullanılıyor", "Context-aware GK74: the context could not be obtained ($1) — GK74 without context is used"],
+    ["Bölge seçmek için haritada basılı tutup sürükleyin", "To select a region, press and drag on the map"],
+    ["Poligon çizmek için haritada nokta nokta tıklayın, bitince \"✓ Bitir\"e basın (en az 3 nokta)", "To draw a polygon, click point by point on the map, then press \"✓ Finish\" (at least 3 points)"],
+    ["Poligon için en az 3 nokta gerekir", "A polygon needs at least 3 points"],
+    ["Poligon için en az 3 köşe gerekir", "A polygon needs at least 3 vertices"],
+    ["Tarihsel katalogdan bölge filtreleniyor…", "Filtering the region from the historical catalogue…"],
+    ["AFAD önceden çekilmiş katalogdan bölge filtreleniyor…", "Filtering the region from the pre-fetched AFAD catalogue…"],
+    ["Bölgede {} deprem — Tarihsel Katalog TAMAMI, limit yok", "$1 earthquakes in the region — ENTIRE Historical Catalogue, no limit"],
+    ["Bölgede {} deprem — HK Yerel Katalog TAMAMI (ML, 1970-2011), limit yok", "$1 earthquakes in the region — ENTIRE HK Local Catalogue (ML, 1970–2011), no limit"],
+    ["Bölgede {} deprem — HK Tarihsel Katalog TAMAMI (Mw≥5.0, 1067-2005), limit yok", "$1 earthquakes in the region — ENTIRE HK Historical Catalogue (Mw≥5.0, 1067–2005), no limit"],
+    ["Bölgede {} deprem — SCEDC SCSN (statik arşiv, SHA-256 doğrulandı), limit yok", "$1 earthquakes in the region — SCEDC SCSN (static archive, SHA-256 verified), no limit"],
+    ["· {} deprem dışı olay (qb vb.) hariç", "· $1 non-earthquake events (qb etc.) excluded"],
+    ["Seçilen bölge SCEDC SCSN kapsamı dışında (32–37° K, 122–114° B) — 0 olay", "The selected region is outside SCEDC SCSN coverage (32–37° N, 122–114° W) — 0 events"],
+    ["⚠ Seçili pencereler bitişik değil: T, aradaki boşluğu da içerir", "⚠ The selected windows are not contiguous: T also includes the gap between them"],
+    ["· derinliği bilinmeyen {} olay derinlik süzgeci dışında", "· $1 events of unknown depth excluded by the depth filter"],
+    ["(görsel: {} örnekleniyor + M ≥ {} olayların tümü)", "(display: $1 sampled + all events with M ≥ $2)"],
+    ["· görsel: {} örnekleniyor + M ≥ {} olayların tümü", "· display: $1 sampled + all events with M ≥ $2"],
+    ["HK Yerel Katalog (statik, 1970-2011) taranıyor…", "Scanning the HK Local Catalogue (static, 1970–2011)…"],
+    ["HK Tarihsel Katalog (statik, 1067-2005) taranıyor…", "Scanning the HK Historical Catalogue (static, 1067–2005)…"],
+    ["{} parçalı sorgu: toplam olay sayısı sorgulanıyor…", "$1 chunked query: requesting the total event count…"],
+    ["{} parçalı sorgu: aralıklar planlanıyor ({} parça hazır)…", "$1 chunked query: planning intervals ($2 chunks ready)…"],
+    ["Parçalı sorgu iptal edildi.", "The chunked query was cancelled."],
+    ["USGS parçalı sorgu: parça {}/{} indiriliyor ({} → {}, ~{} olay)…", "USGS chunked query: downloading chunk $1/$2 ($3 → $4, ~$5 events)…"],
+    ["USGS parçalı sorgu: son sayım…", "USGS chunked query: final count…"],
+    ["USGS parçalı sorgu: son sayımda {} olay açık — parçalar yeniden sayılıyor ({}/{})…", "USGS chunked query: the final count is $1 events short — recounting chunks ($2/$3)…"],
+    ["EMSC parçalı sorgu: parça {}/{} indiriliyor ({} → {}, beklenen {})…", "EMSC chunked query: downloading chunk $1/$2 ($3 → $4, expected $5)…"],
+    ["SCEDC SCSN statik arşivi yükleniyor…", "Loading the SCEDC SCSN static archive…"],
+    ["SCEDC SCSN {} yükleniyor ve doğrulanıyor…", "Loading and verifying SCEDC SCSN $1…"],
+    ["Daha önce başlatılan bir bölge sorgusu ({}) başarısız oldu; ekrandaki sonuç daha yeni bir sorguya ait, etkilenmedi.", "An earlier region query ($1) failed; the result on screen belongs to a newer query and is not affected."],
+    ["Daha önce başlatılan bir bölge sorgusu ({}) iptal edildi; ekrandaki sonuç daha yeni bir sorguya ait, etkilenmedi.", "An earlier region query ($1) was cancelled; the result on screen belongs to a newer query and is not affected."],
+    ["Bölge sorgusu hatası ({})", "Region query error ($1)"],
+    ["Bölge sorgusu iptal edildi ({})", "Region query cancelled ($1)"],
+    ["— ekrandaki sayılar ve Mc/b önceki sorguya ait ({} → {}); güncel değil.", "— the counts and Mc/b on screen belong to the previous query ($1 → $2); not up to date."],
+    ["Bölgedeki küçük depremler {}'den getiriliyor…", "Fetching small earthquakes in the region from $1…"],
+    ["poligon ({} bbox içinde)", "in the polygon ($1 in the bbox)"],
+    ["daire ({} bbox içinde)", "in the circle ($1 in the bbox)"],
+    ["poligon ({} eşleşen)", "in the polygon ($1 matching)"],
+    ["daire ({} eşleşen)", "in the circle ($1 matching)"],
+    ["Bölgede {} deprem gösteriliyor ({}, canlı)", "Showing region earthquakes: $1 ($2, live)"],
+    ["Bölgede {} deprem ({}, canlı) — bbox ilk {} (en büyük) gösteriliyor", "Region earthquakes: $1 ($2, live) — showing the first $3 in the bbox (largest)"],
+    ["Bölgede {} deprem ({}, canlı) — bbox ilk {} (en yeni) gösteriliyor", "Region earthquakes: $1 ($2, live) — showing the first $3 in the bbox (newest)"],
+    ["· {} üst sınırı, artırılamaz", "· $1 upper limit, cannot be raised"],
+    ["· limiti artırabilirsiniz", "· you can raise the limit"],
+    ["Bölgede {} deprem — EMSC parçalı sorgu TAMAM: {} parça, {} benzersiz olay (sayım {}), katalog", "Region earthquakes: $1 — EMSC chunked query COMPLETE: $2 chunks, $3 unique events (count $4), catalogue"],
+    ["→ indirme sonu ", "→ at end of download "],
+    ["🔴 EMSC parçalı sorgu EKSİK: {} parça indirilemedi — katalog analiz edilmedi. Parça günlüğündeki \"Yeniden dene\" ile yalnız eksik parçalar indirilir.", "🔴 EMSC chunked query INCOMPLETE: $1 chunks could not be downloaded — the catalogue was not analysed. \"Yeniden dene\" (retry) in the chunk log downloads only the missing chunks."],
+    ["Bölgede {} deprem — USGS parçalı sorgu: {} parça, {} benzersiz olay, katalog", "Region earthquakes: $1 — USGS chunked query: $2 chunks, $3 unique events, catalogue"],
+    ["— 🔴 EKSİK İNDİRME ({}, {} olay)", "— 🔴 INCOMPLETE DOWNLOAD ($1, $2 events)"],
+    ["— 🔴 EKSİK İNDİRME", "— 🔴 INCOMPLETE DOWNLOAD"],
+    ["— 🔴 bir parça 20.000 sınırına ulaştı (Bölge Analizi Mc/b hesaplanmaz)", "— 🔴 a chunk reached the 20,000 limit (Region Analysis Mc/b not calculated)"],
+    ["Bölgede {} deprem (AFAD, önceden çekilmiş — saatlik güncellenir)", "Region earthquakes: $1 (AFAD, pre-fetched — updated hourly)"],
+    ["· ⚠ AFAD'da 1 yıllık veri yok, {} penceresi gösteriliyor", "· ⚠ AFAD has no 1-year data; showing the longest available window"],
+    ["GK74 uygulandı: {#} → {#} ana şok ({}% artçı ayıklandı, {} ms)", "GK74 applied: $1 → $2 mainshocks ($3% aftershocks removed, $4 ms)"],
+    ["GK74 kapalı — ham veri", "GK74 off — raw data"],
+    ["Merkez seçimi iptal edildi", "Centre selection cancelled"],
+    ["Merkez depremin dış merkezine yapıştırıldı", "Centre snapped to the earthquake epicentre"],
+    ["Kullanıcı Tanımlı Poligon: haritaya tıklayarak köşe ekleyin (Enter/✓ Bitir: tamamla · Geri: son köşe · Esc: iptal)", "User-defined Polygon: click the map to add vertices (Enter/✓ Finish: complete · Backspace: last vertex · Esc: cancel)"],
+    ["Kullanıcı Tanımlı Poligon çizimi iptal edildi", "User-defined Polygon drawing cancelled"],
+    ["Poligonun kenarları kesişiyor — alan ve üyelik tanımsız olur. Son köşeleri geri alıp yeniden çizin.", "The polygon edges intersect — area and membership would be undefined. Undo the last vertices and redraw."],
+    ["Kullanıcı Tanımlı Poligon çizildi: {} köşe, A = {#} km² (WGS84)", "User-defined Polygon drawn: $1 vertices, A = $2 km² (WGS84)"],
+    ["MTA diri fay katmanı henüz yüklenmedi — tıklar yapışmadan alınacak", "The MTA active-fault layer has not loaded yet — clicks will not be snapped"],
+    ["Bu noktanın yakınında (≤ 12 piksel) MTA fay izi yok — nokta yapışmadan alındı", "No MTA fault trace near this point (≤ 12 pixels) — the point was taken without snapping"],
+    ["Fay izi: başlangıç → ara noktalar → bitiş tıklayın (Enter/✓: bitir · Geri: son nokta · Esc: iptal)", "Fault trace: click start → intermediate points → end (Enter/✓: finish · Backspace: last point · Esc: cancel)"],
+    ["İz için en az iki nokta (başlangıç ve bitiş) gerekir", "A trace needs at least two points (start and end)"],
+    ["İz tamamlandı: {} köşe", "Trace completed: $1 vertices"],
+    ["· {} düz köprü (bağlantısız parçalar arası)", "· $1 straight bridges (between unconnected segments)"],
+    ["— W'yi girip \"⚙ Poligonu Oluştur\"a basın", "— enter W and press \"⚙ Build Polygon\""],
+    ["İz çizimi iptal edildi", "Trace drawing cancelled"],
+    ["Fay izleri temizlendi", "Fault traces cleared"],
+    ["İzin yapıştığı MTA parçalarında kayma türü bilgisi yok", "The MTA segments the trace snapped to have no slip-type information"],
+    ["MTA kayma türü \"{}\" bir mekanizmaya eşlenmedi; elle seçin", "MTA slip type \"$1\" was not matched to a mechanism; choose it manually"],
+    ["Önce izi bitirin (Enter / ✓ İzi Bitir)", "Finish the trace first (Enter / ✓ Finish Trace)"],
+    ["Önce fay izini çizin", "Draw the fault trace first"],
+    ["Geometri kütüphaneleri yüklenemedi", "The geometry libraries could not be loaded"],
+    ["Orantılı kipte k > 0 ve 0 < W_min ≤ W_max zorunludur", "Proportional mode requires k > 0 and 0 < W_min ≤ W_max"],
+    ["Geçerli bir toplam genişlik W (km) girin", "Enter a valid total width W (km)"],
+    ["Üst pay p %0–100 arasında olmalı", "End margin p must be between 0 and 100%"],
+    ["Poligon üretilemedi (boş geometri)", "The polygon could not be built (empty geometry)"],
+    ["Poligon üretilemedi: ", "The polygon could not be built: "],
+    ["Fay izinden araştırma poligonu: L_birleşik = {#} km, W = {#} km, A = {#} km²", "Research polygon from the fault trace: L_combined = $1 km, W = $2 km, A = $3 km²"],
+    ["Elle düzenleme için köşe sayısı çok yüksek ({} > {}, sadeleştirme 2 km'de bile); daha kısa bir iz seçin", "Too many vertices for manual editing ($1 > $2, even with 2 km simplification); choose a shorter trace"],
+    ["Elle düzenleme: {} köşe (sadeleştirme {} m). Köşeyi sürükleyin · kenar ortasındaki soluk tutamakla köşe ekleyin · sağ tık: köşeyi sil", "Manual editing: $1 vertices (simplification $2 m). Drag a vertex · add a vertex with the faint mid-edge handle · right-click: delete vertex"],
+    ["Halkada en az 3 köşe kalmalı", "A ring must keep at least 3 vertices"],
+    ["Düzenlenen sınır kendini kesiyor — alan ve üyelik tanımsız olur. Köşeleri düzeltin.", "The edited boundary intersects itself — area and membership would be undefined. Fix the vertices."],
+    ["D5 dosyası okunamadı (JSON değil): ", "The D5 file could not be read (not JSON): "],
+    ["Bu dosya bir \"Fay İzinden Araştırma Poligonu\" D5 kaydı (v1–v3) değil", "This file is not a \"Research Polygon from a Fault Trace\" D5 record (v1–v3)"],
+    ["D5 kaydında iz yok", "The D5 record contains no trace"],
+    ["D5 yüklendi: {}; alan kayıt {#} km²", "D5 loaded: $1; area recorded $2 km²"],
+    ["· son geometri {#} km²", "· final geometry $1 km²"],
+    ["· yeniden üretilen {#} km²", "· rebuilt $1 km²"],
+    ["(fark {#} km²)", "(difference $1 km²)"],
+    ["· {} MTA tıkı çözülemedi", "· $1 MTA clicks could not be resolved"],
+    ["Circle için geçerli Merkez Enlemi/Boylamı/Yarıçap girin", "Enter a valid Centre Latitude/Longitude/Radius for the circle"],
+    ["Araştırma Bölgesi: Mekânsal Araştırma Penceresi çizildi (daire; merkez {}, R={}km)", "Research Region: spatial research window drawn (circle; centre $1, R=$2 km)"],
+    ["Araştırma bölgesi verisi yüklenemedi: ", "Research region data could not be loaded: "],
+    ["🧪 PİLOT BÖLGE (Yöntem Doğrulama): ", "🧪 PILOT REGION (Method Validation): "],
+    ["Araştırma Bölgesi: ", "Research Region: "],
+    [" çizildi", " drawn"],
+    ["{} kayıt CSV olarak indirildi", "$1 records downloaded as CSV"],
+    ["Tanıklık aralığı ayarlandı — göstermek için 🗣️ Tanıklıklar katmanını açın", "Felt-report range set — turn on the 🗣️ Felt reports layer to show it"],
+    ["Tanıklıklar (hissedilen depremler) getiriliyor…", "Fetching felt reports…"],
+    ["Tanıklıklar: {} deprem hissedildi olarak bildirildi · seçili zaman penceresi", "Felt reports: $1 earthquakes reported as felt · selected time window"],
+    ["Tanıklık sorgusu hatası: ", "Felt-report query error: "],
+    ["Sismik Risk Endeksi", "Seismic Risk Index"],
+    ["Avrupa Sismik Tehlike", "European Seismic Hazard"],
+    ["Levha Sınırları", "Plate Boundaries"],
+    ["Dünya Diri Fayları", "World Active Faults"],
+    ["İstasyon Ağı · AFAD (statik) + KOERI (zaman filtreli) · keşif/diagnostic katmanı", "Station Network · AFAD (static) + KOERI (time-filtered) · exploratory/diagnostic layer"],
+    ["Fay Düzlemi Çözümleri · Global CMT (globalcmt.org) · doğrulanmış moment-tensör çözümü olan olaylar", "Fault Plane Solutions · Global CMT (globalcmt.org) · events with a verified moment-tensor solution"],
+    ["· statik karşılaştırma — bölge/dönem değişince yeniden hesaplanmaz", "· static comparison — not recalculated when the region/period changes"],
+    ["Şehir Tabanlı İzleme · Hong Kong Observatory 8-istasyon ağı (yaklaşık konumlar)", "City-based Monitoring · Hong Kong Observatory 8-station network (approximate positions)"],
+    ["Tarihsel Depremler · EPICA v1.1 (Batı) + SHARE-CET (Doğu)", "Historical Earthquakes · EPICA v1.1 (West) + SHARE-CET (East)"],
+    ["Hong Kong Tarihsel", "Hong Kong Historical"],
+    ["Marmara Tarihsel", "Marmara Historical"],
+    ["Ambraseys 2002 katalogu yüklenemedi: ", "The Ambraseys 2002 catalogue could not be loaded: "],
+    ["Topografya kapatıldı", "Topography turned off"],
+    ["Topografya ·", "Topography ·"],
+    ["Uydu görünümü kapatıldı", "Satellite view turned off"],
+    ["Uydu Görüntüsü", "Satellite Imagery"],
+    ["Güven Endeksi", "Confidence Index"],
+    ["Tarihsel Confidence Index · MAR=2000yr (yeşil) · KAFZ=500yr (sarı) · DAFZ=200yr (kırmızı)", "Historical Confidence Index · MAR=2000yr (green) · NAFZ=500yr (yellow) · EAFZ=200yr (red)"],
+    ["Üretkenlik katmanı için veri yükleniyor…", "Loading data for the productivity layer…"],
+    ["a-Üretkenlik", "a-Productivity"],
+    ["b-Adaptif", "b-Adaptive"],
+    ["T_L Vadesi", "T_L Term"],
+    ["T_L verisi", "T_L data"],
+    ["Δb verisi", "Δb data"],
+    ["Δb İndeksi", "Δb Index"],
+    ["T_L Validasyon", "T_L Validation"],
+    ["Validasyon katmanı", "Validation layer"],
+    ["Validasyon", "Validation"],
+    ["İstasyon Ağı", "Station Network"],
+    ["Fay Düzlemi Çözümleri", "Fault Plane Solutions"],
+    ["Tekrarlanma Süresi katmanı", "Recurrence Time layer"],
+    ["GK74 / Reasenberg katmanı", "GK74 / Reasenberg layer"],
+    ["Şehir Tabanlı İzleme", "City-based Monitoring"],
+    ["Strain Rate (GSRM) katmanı", "Strain Rate (GSRM) layer"],
+    ["Strain Rate (GSRM, Global) katmanı", "Strain Rate (GSRM, Global) layer"],
+    ["Forecast katmanı", "Forecast layer"],
+    ["b-value haritası", "b-value map"],
+    ["Fraktal D_c haritası", "Fractal D_c map"],
+    ["b-Adaptive katmanı", "b-Adaptive layer"],
+    ["şiddet haritası", "intensity map"],
+    ["VS30 Tabanlı Zemin Özellikleri Haritası", "VS30-based Site Conditions Map"],
+    ["b-value IDW interpolasyon hesaplaniyor…", "Computing the b-value IDW interpolation…"],
+    ["Fraktal haritası henüz hesaplanmadı — build_fractal_grid.py çalıştırın", "The fractal map has not been computed yet — run build_fractal_grid.py"],
+    ["Fraktal ", "Fractal "],
+    ["(N=50 adaptif R)", "(N=50 adaptive R)"],
+    ["· %{} kapsama", "· $1% coverage"],
+    ["· kapsama %{} (yalnızca plaka sınırı bölgeleri)", "· $1% coverage (plate-boundary regions only)"],
+    ["· mor=kümelenme · sarı=homojen", "· purple=clustering · yellow=homogeneous"],
+    ["🔴 Düşük b odağı: {} · 🟠 Düşük b segmenti: ", "🔴 Low-b focus: $1 · 🟠 Low-b segment: "],
+    ["T_L Anomalisi (Mw {})", "T_L Anomaly (Mw $1)"],
+    ["· min={} yıl · T_L < 100 yıl: {} nokta · sınıf etiketi; tahmin değildir", "· min=$1 years · T_L < 100 years: $2 points · class label; not a prediction"],
+    ["· sınıf etiketi; yorum ya da tahmin değildir", "· class label; not an interpretation or a prediction"],
+    ["R<50km (%{})", "R<50km ($1%)"],
+    ["Δb < −0,1", "Δb < −0.1"],
+    ["|Δb| ≤ 0,1", "|Δb| ≤ 0.1"],
+    ["Δb > +0,1", "Δb > +0.1"],
+    ["MODEL (GPS-tabanlı, canlı ölçüm değil)", "MODEL (GPS-based, not a live measurement)"],
+    ["log skala", "log scale"],
+    ["Test: {} olay M≥5.0 (2020-2026)", "Test: $1 events M≥5.0 (2020–2026)"],
+    ["Düşük-b → yüksek stres → büyük deprem lokasyonu", "Low b → high stress → large-earthquake location"],
+    ["Eğitim: 1998-2019", "Training: 1998–2019"],
+    ["Test: {} olay ML≥3.0 (2020-2026) · Kırmızı=düşük-b=yüksek stres", "Test: $1 events ML≥3.0 (2020–2026) · Red=low b=high stress"],
+    ["📍 Yaşadığınız bölgenin zemin özelliklerini öğrenin: haritaya tıklayın ya da 📍 ile konumunuzu sorgulayın · Renkli alanlar yaklaşık bölgesel zemin göstergeleridir; bina bazında zemin etüdü veya deprem performans analizi değildir.", "📍 Find out the site conditions where you live: click the map or query your location with 📍 · Coloured areas are approximate regional site indicators; not a building-specific site investigation or seismic performance assessment."],
+    ["EarthScope IEB açıldı · Seçili bölge sınırlarıyla · Başlangıç {} ({}) · Mc değerini not alın → b-value katmanını açın", "EarthScope IEB opened · With the selected region bounds · Start $1 ($2) · Note the Mc value → open the b-value layer"],
+    ["EarthScope IEB açıldı · Mevcut harita görünümüyle · Select New Region → histogram → Mc değerini not alın → b-value katmanını açın", "EarthScope IEB opened · With the current map view · Select New Region → histogram → note the Mc value → open the b-value layer"],
+    ["(varsayılan (1970))", "(default (1970))"],
+    ["(tamlık basamağı 1)", "(completeness step 1)"],
+    ["(bölge analiz penceresi)", "(region analysis window)"],
+    ["{} deprem · {} (doğrudan) · ", "$1 earthquakes · $2 (direct) · "],
+    ["{} deprem · GitHub/", "$1 earthquakes · GitHub/"],
+    ["{} HTTP {} — sorgu başarısız, boş katalog kabul edilmedi", "$1 HTTP $2 — query failed; an empty catalogue was not accepted"],
+    ["meta bulunamadı", "metadata not found"],
+    ["bulunamadı", "not found"],
+    [" olay · ✅ ", " events · ✅ "],
+    [" nokta", " points"],
+    [" yükleniyor…", " loading…"],
+    [" yüklenemedi: ", " could not be loaded: "],
+    [" hatası: ", " error: "],
+    ["kayıttaki elle düzenlenmiş son geometri", "final hand-edited geometry from the record"],
+    ["kayıttaki iz ve parametrelerden yeniden üretildi", "rebuilt from the recorded trace and parameters"]
+  ];
   const ANAHTAR = 'eqliveDil', DILLER = ['tr', 'en'], duz = s => s.replace(/\s+/g, ' ').trim();
   const ATLA = 'script,style,svg,#map,#citeDlg,#litRegionGroupSel,#citeLink';
   const HARITA = new Map(Object.entries(SOZLUK)), kayit = [], sahip = new WeakSet();   // kayit: { n: metin düğümü, tr, en }
@@ -2417,6 +2647,18 @@
   const saklanan = () => { try { const v = localStorage.getItem(ANAHTAR); return DILLER.includes(v) ? v : null; } catch (e) { return null; } };
   const E = window.eqDil = { d: urlDil() || saklanan() || 'tr', SOZLUK };
   E.ek = () => urlDil() ? '&lang=' + urlDil() : '';   // sayfa içi vaka bağlantılarında dil korunur
+
+  const sayiEn = x => x.replace(/[.,]/g, c => c === '.' ? ',' : '.');
+  let kaliplar = null;   // ilk kullanımda derlenir (Türkçe kipte hiç)
+  function derle([tr, en]) {
+    const tip = []; const re = tr.split(/(\{#?\})/).map(p => p === '{}' ? (tip.push(0), '(.*?)') : p === '{#}' ? (tip.push(1), '([\\d.,]+|—)') : p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('');
+    return m => m.replace(new RegExp(re, 'g'), (...a) => en.replace(/\$(\d)/g, (_, i) => tip[i - 1] ? sayiEn(a[i]) : a[i]));
+  }
+  E.durum = msg => {
+    if (E.d !== 'en' || !msg) return msg;
+    if (!kaliplar) kaliplar = DURUM.map(derle);
+    return kaliplar.reduce((m, f) => f(m), String(msg)).replace(/ · 1 hafta(?= ·|$)/, ' · 1 week').replace(/ · (\d+)([gs])(?= ·|$)/, (_, n, b) => ` · ${n} ${b === 'g' ? 'd' : 'h'}`);
+  };
 
   function ekle(n) {
     const en = HARITA.get(duz(n.data)); if (en === undefined) return null;
@@ -10095,8 +10337,9 @@ function renderAmrFig() {
 let lastBigEq = null;
 let timerInterval = null;
 
-function agoDuration(ms) {
+function agoDuration(ms, en) {
   const s = Math.floor(ms/1000), m = Math.floor(s/60), h = Math.floor(m/60), d = Math.floor(h/24);
+  if (en) return d>0 ? `${d} d ${h%24} h` : h>0 ? `${h} h ${m%60} min` : m>0 ? `${m} min ${s%60} s` : `${s} s`;
   if (d>0)  return `${d} gün ${h%24} sa`;
   if (h>0)  return `${h} sa ${m%60} dk`;
   if (m>0)  return `${m} dk ${s%60} sn`;
@@ -10153,7 +10396,7 @@ function lcDurumYaz(v) { try { localStorage.setItem(LC_ANAHTAR, v); } catch (e) 
 function updateLastCard() {
   if (!lastBigEq) return;
   const elapsed = Date.now() - lastBigEq.time.getTime();
-  document.getElementById('lcTimer').textContent = agoDuration(elapsed);
+  document.getElementById('lcTimer').textContent = agoDuration(elapsed, !!(window.eqDil && window.eqDil.d === 'en'));
 }
 
 function updateStats(evList) {
@@ -10187,8 +10430,11 @@ function updateStats(evList) {
   }
 }
 
+let sonDurum = null;   // dil değişince son ileti yeniden yazılır (DIL)
 function setStatus(msg, isErr) {
+  sonDurum = [msg, isErr];
   const el = document.getElementById('statusTxt');
+  if (window.eqDil) msg = window.eqDil.durum(msg);
   el.innerHTML = isErr ? `<span class="err">${msg}</span>` : msg;
 }
 
@@ -11247,6 +11493,8 @@ function onEqlSortChange() {
   updateEqList();
 }
 
+// Dil değişince: başlık, son M4.5+ sayacı ve durum satırı (öteki dinamik metinler Türkçe kalır)
+window.addEventListener('eqdil', () => { updateEqList(); updateLastCard(); if (sonDurum) setStatus(...sonDurum); });
 function updateEqList() {
   const body  = document.getElementById('eqlBody');
   const title = document.getElementById('eqlTitle');
@@ -11256,7 +11504,7 @@ function updateEqList() {
     .filter(({e}) => bounds.contains([e.lat, e.lon]))
     .sort(eqlSortComparator);
 
-  title.textContent = `Haritada: ${eqlVisibleList.length}`;
+  title.textContent = `${window.eqDil && window.eqDil.d === 'en' ? 'On map' : 'Haritada'}: ${eqlVisibleList.length}`;
 
   if (!eqlVisibleList.length) {
     body.innerHTML = '<div class="eqlist-empty">Bu görünümde deprem yok</div>';
@@ -18659,11 +18907,18 @@ const IZLE = (() => {
   const akisSon = new Map(), AKIS_BEKLE_MS = 15 * 60e3;   // sorguda görünmeyen canlı akış olayı en çok bu kadar korunur
   // lastupdate'i olmayan (lu = 0) revizyon sıralanamaz: geliş sırasıyla işlenir, bilinen son zamanı sıfırlamaz
   const akisIsle = e => akisSon.set(e.id, Math.max(e.lu, akisSon.get(e.id) || 0));
-  const durum = { son: null, hata: null, sinirda: false, t0: null, t1: null, h: null, nKutu: null, yukleniyor: false };
+  const durum = { son: null, hata: null, sinirda: false, t0: null, t1: null, h: null, nKutu: null, yukleniyor: false, deneniyor: false };
   let geoAnahtar = null, sorguNo = 0, katman = null, panel = null, acik = true, tekrar = null, maske = null;
   const MASKE_OPAK = 0.45, DAIRE_N = 256;   // 256 nokta: 50 km dairede kiriş sapması ≈ 3,8 m (z15'te ≈ 1 px)
   let maskeAcik = true;   // varsayılan açık; tercih yalnız bu oturumda tutulur (IZLEME bloğu tarayıcı deposu kullanmaz)
-  const TEKRAR_MS = 30e3;   // başarısız sorgudan sonra tek bir erken yeniden deneme (geçici ağ/EMSC hatası; 5 dk beklenmez)
+  // Yeniden deneme (2026-12-22): EMSC'ye ilk bağlantı tekrarlı biçimde ağ hatasıyla düşüyor (canlı sitede ve dal önizlemesinde gözlendi;
+  // aynı sorgu birkaç saniye sonra başarılı). İlk hatada HIZLI_MS sonra tek hızlı deneme (bu sırada uyarı yerine "yeniden deneniyor");
+  // o da düşerse uyarı gösterilir ve TEKRAR_MS sonra bir deneme daha; sonrası 5 dakikalık düzenli yenilemeye kalır (EMSC gereksiz yüklenmez).
+  // Tek zamanlayıcı: yeni sorgu, bölge değişimi ya da bölgenin kaldırılması bekleyen denemeyi iptal eder; geç gelen eski yanıt sorguNo ile atılır.
+  const HIZLI_MS = 4e3, TEKRAR_MS = 30e3;
+  let ardisikHata = 0;
+  const denemeIptal = () => { if (tekrar) { clearTimeout(tekrar); tekrar = null; } };
+  function denemeZamanla(ms) { denemeIptal(); const k = geoAnahtar; tekrar = setTimeout(() => { tekrar = null; if (geoAnahtar === k) yenile(); }, ms); }
 
   // ── Saf yardımcılar (scripts/test_izleme.js sınar) ──
   const iso = d => new Date(d).toISOString().slice(0, 19);
@@ -18739,7 +18994,7 @@ const IZLE = (() => {
   async function yenile() {
     const geo = geoAl(); if (!geo) return;
     const my = ++sorguNo, t1 = Date.now(), h = typeof hours === 'number' && hours > 0 ? hours : 2160, t0 = t1 - h * 3600e3;
-    durum.yukleniyor = true; panelYaz();
+    denemeIptal(); durum.yukleniyor = true; panelYaz();
     try {
       const r = await fetchTimeout(sorguUrl(kutu(), t0, t1), {}, 30000);
       if (my !== sorguNo) return;
@@ -18754,11 +19009,13 @@ const IZLE = (() => {
       const sinirli = feats.length >= LIMIT;
       const akis = [...olaylar.values()].filter(e => e.akis && e.t >= t0 && icerde(e, geo) && (sinirli || t1 - e.alindi < AKIS_BEKLE_MS));
       olaylar.clear(); evs.forEach(e => olaylar.set(e.id, e)); akis.forEach(e => { if (!olaylar.has(e.id)) olaylar.set(e.id, e); });
-      Object.assign(durum, { son: t1, hata: null, sinirda: feats.length >= LIMIT, t0, t1, h, nKutu: feats.length });
+      Object.assign(durum, { son: t1, hata: null, deneniyor: false, sinirda: feats.length >= LIMIT, t0, t1, h, nKutu: feats.length }); ardisikHata = 0;
     } catch (ex) {
       if (my !== sorguNo) return;
-      durum.hata = String((ex && ex.name === 'AbortError') ? 'zaman aşımı' : (ex && ex.message) || ex);   // önceki olaylar korunur, eski olarak işaretlenir
-      if (!tekrar) { const k = geoAnahtar; tekrar = setTimeout(() => { tekrar = null; if (geoAnahtar === k && durum.hata) yenile(); }, TEKRAR_MS); }
+      const neden = String((ex && ex.name === 'AbortError') ? 'zaman aşımı' : (ex && ex.message) || ex);   // önceki olaylar korunur
+      ardisikHata++;
+      if (ardisikHata === 1) { durum.deneniyor = true; durum.sonNeden = neden; denemeZamanla(HIZLI_MS); }        // ilk hata: uyarı yok, hızlı deneme
+      else { durum.deneniyor = false; durum.hata = neden; if (ardisikHata === 2) denemeZamanla(TEKRAR_MS); }   // ikinci hata: uyarı + 30 sn
     } finally { if (my === sorguNo) durum.yukleniyor = false; }
     ciz(); panelYaz();
   }
@@ -18799,7 +19056,7 @@ const IZLE = (() => {
     maske = L.polygon(h, { pane: 'izleMaskePane', interactive: false, bubblingMouseEvents: false, stroke: false, fill: true, fillColor: '#020617', fillOpacity: MASKE_OPAK, fillRule: 'evenodd', className: 'izle-maske' }).addTo(map);
   }
   function maskeDegistir() { maskeAcik = !maskeAcik; maskeCiz(geoAl()); panelYaz(); }
-  function temizle() { if (maske && typeof map !== 'undefined') { map.removeLayer(maske); maske = null; } if (katman) katman.clearLayers(); olaylar.clear(); akisSon.clear(); Object.assign(durum, { son: null, hata: null, t0: null }); if (panel) panel.style.display = 'none'; }
+  function temizle() { if (maske && typeof map !== 'undefined') { map.removeLayer(maske); maske = null; } if (katman) katman.clearLayers(); olaylar.clear(); akisSon.clear(); denemeIptal(); ardisikHata = 0; Object.assign(durum, { son: null, hata: null, deneniyor: false, t0: null }); if (panel) panel.style.display = 'none'; }
 
   // ── Panel ──
   const ing = () => !!(window.eqDil && window.eqDil.d === 'en'), dil = (tr, en) => ing() ? en : tr;   // DIL: yalnız bu kart; harita pencereleri Türkçe
@@ -18834,7 +19091,7 @@ const IZLE = (() => {
       `Window: last ${pencereAdEn(h)} · M ≥ ${ondalik(MMIN)} · inside the region (${sayi(durum.nKutu)} in the box)`)));
     if (o.enB) panel.append(satir(`${dil('En büyük', 'Largest')}: M ${ondalik(o.enB.mag)} · ${saat(o.enB.t)}`));
     if (o.son) panel.append(satir(`${dil('Son olay', 'Latest event')}: M ${ondalik(o.son.mag)} · ${saat(o.son.t)}`));
-    panel.append(satir(durum.yukleniyor ? dil('Yenileniyor…', 'Refreshing…') : durum.son ? dil(`Son yenileme: ${saat(durum.son)} · 5 dk'da bir`, `Last refresh: ${saat(durum.son)} · every 5 min`) : dil('Henüz yenilenmedi', 'Not refreshed yet'), 'opacity:.8'));
+    panel.append(satir(durum.yukleniyor ? dil('Yenileniyor…', 'Refreshing…') : durum.deneniyor ? dil('Bağlantı kuruluyor, birkaç saniye içinde yeniden deneniyor…', 'Connecting; retrying in a few seconds…') : durum.son ? dil(`Son yenileme: ${saat(durum.son)} · 5 dk'da bir`, `Last refresh: ${saat(durum.son)} · every 5 min`) : dil('Henüz yenilenmedi', 'Not refreshed yet'), 'opacity:.8'));
     if (durum.hata) panel.append(satir(dil(`⚠ EMSC'ye ulaşılamadı (${durum.hata}); gösterilen olaylar son başarılı yenilemedendir.`,
       `⚠ EMSC could not be reached (${durum.hata === 'zaman aşımı' ? 'timeout' : durum.hata}); the events shown are from the last successful refresh.`), 'color:#fbbf24'));
     if (durum.sinirda) panel.append(satir(dil(`⚠ Sorgu ${sayi(LIMIT)} olay sınırına ulaştı; liste eksik olabilir. Daha kısa pencere seçin.`,
@@ -18862,7 +19119,7 @@ const IZLE = (() => {
   function kontrol() {
     const geo = geoAl(), k = anahtar(geo);
     if (!k) { if (geoAnahtar) { geoAnahtar = null; sorguNo++; temizle(); } return; }
-    if (k !== geoAnahtar) { geoAnahtar = k; olaylar.clear(); akisSon.clear(); maskeCiz(geo); yenile(); }
+    if (k !== geoAnahtar) { geoAnahtar = k; olaylar.clear(); akisSon.clear(); ardisikHata = 0; Object.assign(durum, { hata: null, deneniyor: false }); maskeCiz(geo); yenile(); }
   }
   function basla() {
     if (!aktif) return false;
@@ -18874,7 +19131,7 @@ const IZLE = (() => {
       document.querySelectorAll('.tbtn[data-h]').forEach(b => b.addEventListener('click', () => setTimeout(() => { if (geoAnahtar) yenile(); }, 0)));
     return true;
   }
-  return { aktif, MMIN, LIMIT, N_MC, YENILE_MS, TEKRAR_MS, MASKE_OPAK, daireHalka, maskeHalkalari, maskeDegistir, maskeAcik: () => maskeAcik, sorguUrl, olay, icerde, mc, ozet, pencereAd, yenile, canli, kontrol, basla, durum, olaylar };
+  return { aktif, MMIN, LIMIT, N_MC, YENILE_MS, HIZLI_MS, TEKRAR_MS, MASKE_OPAK, daireHalka, maskeHalkalari, maskeDegistir, maskeAcik: () => maskeAcik, sorguUrl, olay, icerde, mc, ozet, pencereAd, yenile, canli, kontrol, basla, durum, olaylar };
 })();
 if (typeof window !== 'undefined') {
   window.eqIzle = IZLE;
