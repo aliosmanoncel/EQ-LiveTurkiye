@@ -3690,8 +3690,8 @@ function bGridList(list, a = 0, dm = 0.1) {   // olay listesi → { list, nOff, 
 }
 function bGridNote(en = false) {
   const g = tmGridInfo; if (!g || !g.nOff) return '';
-  return en ? `mixed magnitude resolution: ${g.nOff} of ${g.n} magnitudes off the ΔM = ${g.dm} grid; all magnitudes binned to class centres before b (raw values shown)`
-            : `karma büyüklük çözünürlüğü: ${g.n} büyüklüğün ${g.nOff}'i ΔM = ${String(g.dm).replace('.', ',')} ızgarasının dışında; b hesabından önce bütün büyüklükler sınıf merkezlerine yuvarlandı (gösterimde ham değerler)`;
+  return en ? `mixed magnitude resolution: ${g.nOff} of ${g.n} magnitudes off the ΔM = ${+g.dm.toFixed(3)} grid; all magnitudes binned to class centres before b (raw values shown)`
+            : `karma büyüklük çözünürlüğü: ${g.n} büyüklüğün ${g.nOff}'i ΔM = ${String(+g.dm.toFixed(3)).replace('.', ',')} ızgarasının dışında; b hesabından önce bütün büyüklükler sınıf merkezlerine yuvarlandı (gösterimde ham değerler)`;
 }
 let tmMagDM = 0.1, tmMcScale = null;   // 2026-10-18: Time-Mag panelinin büyüklük ızgarası (dönüşümde ΔM_Mw) ve Mc eşlemesi
 let tmSharedAxis = null; // { t0, t1 } — Zaman–Magnitude panelinin ekseni; b(t) ve Benioff bunu paylaşır
@@ -5220,7 +5220,7 @@ function renderGutenbergRichter(evList, Mc) {
       let dTxt = '';
       if (effMode === 'density') { const ci = poissonGarwood(nAboveMc), f6 = 1e6 / (years * areaKm2);
         dTxt = ` · D = N(≥Mc)/(T·A) = <b>${(nAboveMc * f6).toFixed(2)}</b> /10⁶km²/yıl <span style="color:#888" title="${POIS_CI_AD}: Garwood (1936) kesin Poisson aralığı. Artçı kümelenmesi ve zamansal bağımlılık bu aralıkta yoktur; tüm belirsizlikleri kapsamaz.">[${(ci[0] * f6).toFixed(2)}–${(ci[1] * f6).toFixed(2)}; ${POIS_CI_AD}]</span>${nAboveMc < 20 ? ' <span style="color:#f59e0b">küçük örneklem</span>' : ''}`; }
-      fitStatsStr = ` &nbsp;|&nbsp; N≥Mc=<b>${nAboveMc}</b> · ${aLab}=<b>${aShow.toFixed(2)}</b> <span style="color:#888">(${aDef})</span>${aRawTxt}${dTxt} · b_GR=<b>${bFit.toFixed(2)}</b>${bErr !== null ? bCiTxt(lastGrSimple) + ` <span style="color:#888">(%95, ${lastGrSimple.ciM === 'normal' ? 'Aki 1965' : lastGrSimple.ciM === 'tm' ? 'Tinti &amp; Mulargia 1987' : 'χ²₂N, Utsu 1966; ızgara dışı büyüklük'})</span>` : ''} · <span title="Aki MLE yalnızca M ≥ Mc olaylarıyla; GoF kümülatif N(≥M) ile Mc–Mmax aralığında. Mc tahmindir (maks. eğrilik +0,2): bölgeye, zaman aralığına ve yönteme bağlıdır.">uyum M ${Mc}–${mMax}</span> · <span title="Wiemer &amp; Wyss (2000) goodness-of-fit measure (not R²)">GoF=<b>${gofR !== null ? gofR.toFixed(1)+'%' : '—'}</b></span>`;
+      fitStatsStr = ` &nbsp;|&nbsp; N≥Mc=<b>${nAboveMc}</b> · ${aLab}=<b>${aShow.toFixed(2)}</b> <span style="color:#888">(${aDef})</span>${aRawTxt}${dTxt} · b_GR=<b>${bFit.toFixed(2)}</b>${bErr !== null ? bCiTxt(lastGrSimple) + ` <span style="color:#888">(%95, ${lastGrSimple.ciM === 'normal' ? 'Aki 1965' : lastGrSimple.ciM === 'tm' ? 'Tinti &amp; Mulargia 1987' : 'χ²₂N, Utsu 1966; ızgara dışı büyüklük'})</span>` : ''} · <span title="Aki MLE yalnızca M ≥ Mc olaylarıyla; GoF kümülatif N(≥M) ile Mc–Mmax aralığında. Mc tahmindir (maks. eğrilik +0,2): bölgeye, zaman aralığına ve yönteme bağlıdır.">uyum M ${fmtM(Mc)}–${mMax}</span> · <span title="Wiemer &amp; Wyss (2000) goodness-of-fit measure (not R²)">GoF=<b>${gofR !== null ? gofR.toFixed(1)+'%' : '—'}</b></span>`;
     } else {
       fitStatsStr = ` &nbsp;|&nbsp; GR fit: yetersiz veri (N≥Mc=${fmtM(Mc)}: ${nAboveMc} &lt; 10)`;
     }
@@ -8625,7 +8625,7 @@ function renderTimeMag(evList) {
   // yalnız rapor üretir; seçimi bu grafiğe uygulanmaz (regionEvents ham kalır, yalnız GK74 süzgeci uygulanır).
   const catC = usingRegion ? regionCatalog() : null;
   const catTag = usingRegion ? catLabel(catC) + (catC.note ? ' — seçilen yöntem hazır değil' : '') : '';
-  statsEl.innerHTML = `N = <b>${evList.length}</b>${catTag ? ` <span style="color:#9ab0c5" title="Bu grafik ve istatistikler bu katalogdan hesaplandı (📊 Analiz kataloğu).">(${catTag})</span>` : ''} &nbsp;|&nbsp; Mmax = <b>${mMax}</b> &nbsp;|&nbsp; Mc = <b>${Mc !== null ? Mc : '—'}</b>${mcIsManual ? ' (elle)' : ''}${convStatsStr}` +
+  statsEl.innerHTML = `N = <b>${evList.length}</b>${catTag ? ` <span style="color:#9ab0c5" title="Bu grafik ve istatistikler bu katalogdan hesaplandı (📊 Analiz kataloğu).">(${catTag})</span>` : ''} &nbsp;|&nbsp; Mmax = <b>${mMax}</b> &nbsp;|&nbsp; Mc = <b>${fmtM(Mc)}</b>${mcIsManual ? ' (elle)' : ''}${convStatsStr}` +
     (cs ? ` &nbsp;|&nbsp; <span style="color:#f59e0b">Tamlık dönemleri: ${cs.periods.map(csLabel).join('; ')} · analize giren N=<b>${cs.kept.length}</b> (${cs.nExcluded} olay basamak altında, soluk)</span>` : '');
 
   if (bGridNote()) statsEl.innerHTML += `<div style="color:#f59e0b;font-size:.85em" title="RAPOR §16: karma çözünürlükte ortak sınıflama b'yi yansız, %95 aralığı nominal tutar. ?bgrid=ham ile eski hesap.">ℹ ${bGridNote()}</div>`;
