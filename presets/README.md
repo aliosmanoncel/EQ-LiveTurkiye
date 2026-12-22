@@ -32,6 +32,14 @@ Sağ panel → **🧭 Vaka Kütüphanesi**. Liste `index.json`'dan, her vakanın
 - ShakeMap için `_vaka` dışında `"shakemap": "<id>"` yazın.
 - Büyüklük türünü belirtin (Ms, Mw, mb) ve kaynağını yazın.
 
+## Kendi vakalarım (yalnız tarayıcıda)
+
+Vaka Kütüphanesi → **Kendi vakalarım** → **＋ Seçili bölgeyi ekle**. Kayıtlar tarayıcıda (`localStorage` → `eqliveVakalar`) durur; tarayıcı verisi silinirse kaybolur, başka cihaza geçmez. Yedek için **⬇ Tümünü indir**, geri almak için **⬆ JSON yükle**.
+
+- **⬇ JSON** ile inen dosya bu klasördeki biçimdedir. Yayımlamak için: dosyayı klasöre ekleyin, `_vaka` içindeki `yil`, `kaynak`, `isaretler` ve `_en` alanlarını tamamlayın, adını `index.json` listesine yazın.
+- `?preset=_benim-…` adresi yalnız kaydedildiği tarayıcıda çalışır. Paylaşmak için **🔗 Bağlantıyı kopyala** kullanın: bütün ayarları taşıyan adresi verir (poligon 3 ondalık).
+- Beklenen olay sayısı yalnız tarih aralığı sabit ve bitişi geçmişte ise saklanır.
+
 ## Kurallar
 
 - Ad: yalnız `a–z A–Z 0–9 - _`. Büyük/küçük harf ayrımı vardır. `_` ile başlatmayın (GitHub Pages böyle dosyaları yayımlamayabilir).

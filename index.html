@@ -7,7 +7,9 @@
        sessionStorage'a konur, aynı KISA adres yeniden yüklenir. 2. geçiş: parametreler location.search'e açılır; ana kod değişmeden okur.
        preset yoksa bu blok hiçbir şey yapmaz. Yükleme bittikten sonra bölge geometrisi adresten çıkarılır (preset'te tam duyarlıkla durur):
        sayfa yenilense de adres kısa, bölge kayıpsız kalır. Kullanıcı bölgeyi değiştirirse ya da preset'teki bir ayarı kaldırırsa preset
-       adresten düşer ve adres eskisi gibi tam yazılır. -->
+       adresten düşer ve adres eskisi gibi tam yazılır.
+       "_benim-" ile başlayan adlar kullanıcının kendi vakalarıdır (localStorage eqliveVakalar): dosya istenmez, sayfa yeniden yüklenmez. Bu kısa adres
+       yalnız kaydedildiği tarayıcıda çalışır; paylaşım, poster ve QR için bütün ayarları taşıyan adres (E.acik) kullanılır. -->
   <script>
   (function () {
     const AD = /^[a-zA-Z0-9_-]+$/, KUTU = 'eqlivePresetKutu';
@@ -76,8 +78,27 @@
       }
       GEO.forEach(k => q.delete(k)); Object.keys(P).forEach(k => { if (gizli(k) && esit(P[k], q.get(k) ?? undefined)) q.delete(k); }); return u;
     };
-    // Etkin preset'in paylaşım adresi: ?preset=<ad> + yalnız preset'ten farklı ayarlar. Preset etkin değilse null.
-    E.adres = function () {
+    // Kendi vakalarım: { surum: 1, vakalar: [{ ad, j }] }; j, presets/<ad>.json ile aynı biçimdedir
+    const KENDI = E.KENDI = 'eqliveVakalar', ON = E.KENDI_ON = '_benim-';
+    E.kendiMi = a => typeof a === 'string' && a.startsWith(ON);
+    E.kendiOku = function () {   // depolama kapalıysa ya da kayıt bozuksa hata verir
+      const m = localStorage.getItem(KENDI); if (!m) return [];
+      const o = JSON.parse(m); if (!o || !Array.isArray(o.vakalar)) throw new Error('kayıt bozuk');
+      return o.vakalar.filter(x => x && AD.test(x.ad) && E.kendiMi(x.ad) && x.j && typeof x.j === 'object');
+    };
+    E.kendiYaz = l => localStorage.setItem(KENDI, JSON.stringify({ surum: 1, vakalar: l }));
+    // Başka tarayıcıda da çalışan adres: kendi vakamda preset adı yerine bütün ayarlar (geometri 3 ondalık); öteki durumlarda adres çubuğu
+    E.acik = function () {
+      const u = new URL(location.href), q = u.searchParams; if (!E.P || !E.kendiMi(E.ad)) return u.href;
+      const g = E.geometri(k => E.P[k]); q.delete('preset'); E.tamamla(q);
+      if (g) { SINIR.forEach(k => q.set(k, (+E.P[k]).toFixed(3))); if (!/^kutu/.test(g)) q.set(/^daire/.test(g) ? 'rcirc' : 'rpoly', g.replace(/^\w+:/, '')); }
+      return u.href;
+    };
+    E.birak = birak;
+
+    // Etkin preset'in paylaşım adresi: ?preset=<ad> + yalnız preset'ten farklı ayarlar. Preset etkin değilse (ya da paylaşılamayan kendi vakamsa) null.
+    E.adres = () => E.kendiMi(E.ad) ? null : E.kisaAdres();
+    E.kisaAdres = function () {   // kendi vakam dahil; yalnız bu tarayıcıdaki karşılaştırmalar için
       if (!E.P) return null;
       const u = new URL(E.taban()); u.searchParams.set('preset', E.ad);
       new URLSearchParams(location.search).forEach((v, k) => {
@@ -106,6 +127,11 @@
     if (!AD.test(ad)) { history.replaceState(null, '', presetsiz()); uyar(ad, 'geçersiz ad (yalnız harf, rakam, - ve _ kullanılabilir; Türkçe karakter ve boşluk olmaz)'); return; }
 
     let k = null; try { k = JSON.parse(sessionStorage.getItem(KUTU)); sessionStorage.removeItem(KUTU); } catch (e) {}
+    if (E.kendiMi(ad)) {   // kendi vakam: eşzamanlı okunur, doğrudan 2. geçiş
+      k = { ad, t: Date.now() };
+      try { const x = E.kendiOku().find(o => o.ad === ad); if (!x) throw new Error('kendi vakalar yalnız kaydedildikleri tarayıcıda açılır ve bu tarayıcıda böyle bir kayıt yok');
+        k.P = E.coz(x.j); k.vaka = x.j._vaka; k.olay = x.j._olay_sayisi; } catch (e) { k.hata = e.message; }
+    }
     if (k && k.ad === ad && Date.now() - k.t < 60000) {   // 2. geçiş
       if (k.hata) { history.replaceState(null, '', presetsiz()); uyar(ad, k.hata); return; }
       E.ad = ad; E.P = k.P; E.vaka = k.vaka || null; E.olay = Number.isInteger(k.olay) ? k.olay : null;
@@ -5519,7 +5545,7 @@ function cmpAdd() {
   // #163 E4: satır, EKLEME ANINDAKİ katalog doğrulama durumunu ve ekrandaki verinin kaynağını saklar (o an seçili kaynağı değil)
   const b1d = regionRect ? bolgeKatalogDurumu(regionEvents) : null;
   CMP.push({ name: nm, src: b1d ? b1d.kaynakEtiketi : regionSourceLabel(), b1: b1d ? { dogrulanmis: !b1d.uyariGerekir, durum: b1d.durum, neden: b1d.neden, eski: b1d.eski, metin: bolgeKatalogDurumMetni(b1d) } : null, shape: regionShapeText(), area: regionAreaKm2(), areaMethod: AREA_METHOD, cLat, t0, t1, Mc, dm,
-    mags: ev.map(e => Math.round((e.mw ?? e.mag) * 100) / 100), types, url: location.href, added: new Date().toISOString(),
+    mags: ev.map(e => Math.round((e.mw ?? e.mag) * 100) / 100), types, url: window.eqPreset.acik(), added: new Date().toISOString(),
     kor: regionIsPolygon && regionRect && regionRect._eqKor ? (m => ({ etiket: m.zon_etiketi, mekanizma: m.mekanizma ? m.mekanizma.ad : null, fay: m.fay_adlari, W: m.genislik.W_toplam_km, kip: m.genislik.kip, ust: m.genislik.ust_km, alt: m.genislik.alt_km, uc: m.uc, L_toplam: m.uzunluk.L_toplam_km, L_birlesik: m.uzunluk.L_birlesik_km, elle: m.elle_duzenleme.yapildi, surum: m.surum }))(regionRect._eqKor) : undefined,
     // 2026-11-01 (olasılık modülü): eklendiği andaki GK74 durumu ve yorum katmanı uyarıları; eski kayıtlarda yok → "bilinmiyor"
     // Aşama 4: gk74 alanının anlamı korunur (true = GK74 bağımsız, false = ham); diğer kataloglarda null + kat2 tanımı
@@ -6761,8 +6787,8 @@ function klKisaLink() {
   return { url: klUrl(D.q, klMetin(r.polys)), tur: 'sade', tamN: tam.length, n0: D.polys.reduce((s, h) => s + h.length, 0), n1: r.n, tolKm: r.tolKm, sapmaKm: r.sapmaKm,
     alanYuzde: 100 * (Y - A) / A, olay: regionEvents.length, disarida: regionEvents.filter(e => !pointInPolys(e.lat, e.lon, L0)).length };
 }
-function klAd() { const el = document.getElementById('klAd');
-  return ((el && el.value) || '').replace(/[İI]/g, 'i').toLowerCase().replace(/[ğüşıöç]/g, c => ({ ğ: 'g', ü: 'u', ş: 's', ı: 'i', ö: 'o', ç: 'c' })[c]).replace(/[^a-z0-9_-]+/g, '-').replace(/^[-_]+|[-_]+$/g, '').slice(0, 60); }
+const klKisaAd = m => String(m || '').replace(/[İI]/g, 'i').toLowerCase().replace(/[ğüşıöç]/g, c => ({ ğ: 'g', ü: 'u', ş: 's', ı: 'i', ö: 'o', ç: 'c' })[c]).replace(/[^a-z0-9_-]+/g, '-').replace(/^[-_]+|[-_]+$/g, '').slice(0, 60);
+function klAd() { const el = document.getElementById('klAd'); return klKisaAd(el && el.value); }
 const klPresetUrl = ad => window.eqPreset.taban() + '?preset=' + ad;
 // Tekrarlanabilirlik uyarıları: tarih aralığı sabit mi, bağlantıya yazılmayan seçim var mı
 function klUyarilar(q) {
@@ -6794,9 +6820,10 @@ async function klKisaKopyala() {
 }
 function klIndir(metin, tur, ad) { const url = URL.createObjectURL(new Blob([metin], { type: tur })), a = document.createElement('a');
   a.href = url; a.download = ad; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); }
+const KL_ACIKLAMA = 'EQ-Live Türkiye preset: kayıpsız analiz parametreleri. "_" ile başlayan alanlar uygulanmaz.';
 function klPresetNesnesi() {
   const D = klDurum(); if (D.hata) return D;
-  const j = { _aciklama: 'EQ-Live Türkiye preset: kayıpsız analiz parametreleri. "_" ile başlayan alanlar uygulanmaz.', _olusturma: new Date().toISOString() };
+  const j = { _aciklama: KL_ACIKLAMA, _olusturma: new Date().toISOString() };
   j._vaka = { baslik: (document.getElementById('posterRegion') || {}).value || '', yil: '', bilgi: '', baslik_en: '', bilgi_en: '', isaretler: [] };   // kütüphane için elle doldurulur (presets/README.md)
   if (regionRect) j._olay_sayisi = regionEvents.length;   // açılınca aynı sayının gelip gelmediği denetlenebilir (canlı kataloglar sonradan değişebilir)
   if (D.polys) j._poligon_nokta = D.polys.reduce((s, h) => s + h.length, 0);
@@ -6823,7 +6850,7 @@ function klQrSvg(lib, url) {
 }
 async function klQrIndir() {
   const preset = document.getElementById('klQrSec').value === 'preset', E = window.eqPreset; let url, not = [], ad;
-  if (preset) { ad = klAd() || E.ad; if (!ad) { klYaz(['⚠ Preset QR kodu için kısa ad yazın.'], true); return; }
+  if (preset) { ad = klAd() || (E.kendiMi(E.ad) ? '' : E.ad); if (!ad) { klYaz(['⚠ Preset QR kodu için kısa ad yazın.'], true); return; }
     url = ad === E.ad ? E.adres() : klPresetUrl(ad);
     if (!(await klPresetVarMi(ad))) not.push(`⚠ presets/${ad}.json henüz yayında değil; dosya yayımlanmadan bu QR çalışmaz.`);
   } else { const r = klKisaLink(); if (r.hata) { klYaz(['⚠ QR üretilmedi. ' + r.hata], true); return; } url = r.url; ad = r.tur === 'preset' ? E.ad : klAd() || 'kisa-link'; not = klAciklama(r); }
@@ -6843,7 +6870,7 @@ const vakaEl = (tag, metin, css) => { const e = document.createElement(tag); if 
 const vakaDil = (tr, en) => window.eqDil && window.eqDil.d === 'en' ? en : tr;
 const vakaMetin = (o, alan) => vakaDil(o[alan], o[alan + '_en'] || o[alan]);
 const vakaBaslik = (ad, v) => { const b = v && vakaMetin(v, 'baslik'); return b ? b + (v.yil && !String(b).includes(v.yil) ? ' ' + v.yil : '') : ad; };
-let vakaLayer = null, vakaListe = null, vakaSon = null;   // vakaSon: { ad, v } — dil değişince yeniden yazmak için
+let vakaLayer = null, vakaListe = null, vakaListeHata = false, vakaSon = null;   // vakaSon: { ad, v } — dil değişince yeniden yazmak için
 function vakaKaldir() { if (vakaLayer) { map.removeLayer(vakaLayer); vakaLayer = null; } const d = document.getElementById('vakaInfo'); if (d) d.remove(); }
 function vakaGoster(ad, v) {
   vakaKaldir(); vakaSon = v ? { ad, v } : null; if (!v) return;
@@ -6857,7 +6884,7 @@ function vakaDilYenile() {
     const { ad, v } = vakaSon, d = document.getElementById('vakaInfo'), a = d && d.querySelector('details'), acik = !a || a.open;
     vakaKaldir(); vakaIsaretle(v); if (d) vakaKutu(ad, v, acik);
   }
-  const box = document.getElementById('vakaLibBox'); if (vakaListe && box) renderVakaLib(box);
+  const box = document.getElementById('vakaLibBox'); vakaMesaj = null; if (box && !box.classList.contains('hidden')) renderVakaLib(box);
 }
 window.addEventListener('eqdil', vakaDilYenile);
 function vakaIsaretle(v) {
@@ -6893,26 +6920,144 @@ function vakaOlay() {
   const f = n => n.toLocaleString(vakaDil('tr-TR', 'en-US')), yaz = (t, renk) => { o.textContent = t; o.style.color = renk || ''; };
   if (regionLoading) return yaz(vakaDil('Olaylar yükleniyor…', 'Loading events…'));
   if (regionSonucEski) return yaz(vakaDil('⚠ Olay sorgusu tamamlanamadı; Bölge Analizi → Yenile', '⚠ The event query could not be completed; Region Analysis → Refresh'), '#fbbf24');
-  const N = regionEvents.length, adres = E.hazir ? E.adres() : null, q = adres ? new URL(adres).searchParams : null, degisti = !!q && VAKA_SORGU.some(k => q.has(k));
+  const N = regionEvents.length, adres = E.hazir ? E.kisaAdres() : null, q = adres ? new URL(adres).searchParams : null, degisti = !!q && VAKA_SORGU.some(k => q.has(k));
   if (E.olay === null || degisti) return yaz(vakaDil(`Yüklenen: ${f(N)} olay${degisti ? ' (sorgu ayarları değiştirildi)' : ''}`, `Loaded: ${f(N)} events${degisti ? ' (query settings changed)' : ''}`));
   if (N === E.olay) return yaz(vakaDil(`Yüklenen: ${f(N)} olay (beklenen ${f(E.olay)}) ✓`, `Loaded: ${f(N)} events (expected ${f(E.olay)}) ✓`), '#86efac');
   yaz(vakaDil(`⚠ Yüklenen: ${f(N)} olay (beklenen ${f(E.olay)}). Katalog sonradan güncellenmiş olabilir.`, `⚠ Loaded: ${f(N)} events (expected ${f(E.olay)}). The catalogue may have been updated since.`), '#fbbf24');
 }
 function vakaAc(ad) {
-  const o = (vakaListe || []).find(x => x.ad === ad); if (!o || o.hata) return;
-  if ((window.eqPreset.adres() || '').replace(/&(lang|izle)=[^&#]*/g, '') === klPresetUrl(ad)) { map.setView([+o.P.lat, +o.P.lng], +o.P.zoom); vakaGoster(ad, o.vaka); return; }   // zaten açık: görünüme dön
-  window.eqPreset.sakla({ ad, P: o.P, vaka: o.vaka, olay: o.olay }); location.assign(klPresetUrl(ad) + (window.eqIzle && window.eqIzle.aktif ? '&izle=1' : '') + (window.eqDil ? window.eqDil.ek() : ''));   // IZLEME: ?izle=1, DIL: ?lang= korunur
+  const E = window.eqPreset, kendi = E.kendiMi(ad), o = (kendi ? vakaKendi() : vakaListe || []).find(x => x.ad === ad); if (!o || o.hata) return;
+  if ((E.kisaAdres() || '').replace(/&(lang|izle)=[^&#]*/g, '') === klPresetUrl(ad)) { map.setView([+o.P.lat, +o.P.lng], +o.P.zoom); vakaGoster(ad, o.vaka); return; }   // zaten açık: görünüme dön
+  if (!kendi) E.sakla({ ad, P: o.P, vaka: o.vaka, olay: o.olay });
+  location.assign(klPresetUrl(ad) + (window.eqIzle && window.eqIzle.aktif ? '&izle=1' : '') + (window.eqDil ? window.eqDil.ek() : ''));   // IZLEME: ?izle=1, DIL: ?lang= korunur
+}
+function vakaKart(o) {
+  const acik = o.ad === window.eqPreset.ad, b = vakaEl('button'); b.type = 'button'; b.className = 'vakaKart' + (acik ? ' acik' : ''); b.dataset.vaka = o.ad; b.disabled = !!o.hata; if (acik) b.setAttribute('aria-current', 'true');
+  b.append(vakaEl('b', (acik ? '✓ ' : '') + vakaBaslik(o.ad, o.vaka)), vakaEl('span', o.hata ? '⚠ ' + vakaDil('yüklenemedi (', 'could not be loaded (') + o.hata + ')' : (o.vaka && vakaMetin(o.vaka, 'bilgi')) || vakaDil('Kayıtlı analiz bölgesi', 'Saved analysis region')));
+  b.onclick = () => vakaAc(o.ad); return b;
+}
+function vakaDugme(metin, is, ek) { const b = vakaEl('button', metin, 'background:none;border:0;color:#7ecbff;cursor:pointer;font:inherit;padding:0 2px 5px;margin-right:6px' + (ek || '')); b.type = 'button'; b.onclick = is; return b; }
+function vakaKopyala(adres) {
+  const k = vakaDugme(vakaDil('🔗 Bağlantıyı kopyala', '🔗 Copy link'), async () => { const u = adres(); let ok = false; if (!u) return; try { await navigator.clipboard.writeText(u); ok = true; } catch (e) {} k.textContent = ok ? vakaDil('Kopyalandı ✓', 'Copied ✓') : u; k.style.wordBreak = 'break-all'; }); return k;
 }
 function renderVakaLib(box) {
-  box.textContent = ''; const etkin = window.eqPreset.ad;
+  box.textContent = '';
   box.append(vakaEl('div', vakaDil('Bölge / Vaka Kütüphanesi', 'Region / Case Library'), 'color:#9fb8d4;font-weight:700;margin-bottom:4px'));
-  vakaListe.forEach(o => { const acik = o.ad === etkin, b = vakaEl('button', '', ''); b.type = 'button'; b.className = 'vakaKart' + (acik ? ' acik' : ''); b.dataset.vaka = o.ad; b.disabled = !!o.hata; if (acik) b.setAttribute('aria-current', 'true');
-    b.append(vakaEl('b', (acik ? '✓ ' : '') + vakaBaslik(o.ad, o.vaka)), vakaEl('span', o.hata ? '⚠ ' + vakaDil('yüklenemedi (', 'could not be loaded (') + o.hata + ')' : (o.vaka && vakaMetin(o.vaka, 'bilgi')) || vakaDil('Kayıtlı analiz bölgesi', 'Saved analysis region')));
-    b.onclick = () => vakaAc(o.ad); box.append(b);
-    if (acik) { const k = vakaEl('button', vakaDil('🔗 Bağlantıyı kopyala', '🔗 Copy link'), 'background:none;border:0;color:#7ecbff;cursor:pointer;font:inherit;padding:0 2px 5px'); k.type = 'button';
-      k.onclick = async () => { const u = window.eqPreset.adres(); let ok = false; try { await navigator.clipboard.writeText(u); ok = true; } catch (e) {} k.textContent = ok ? vakaDil('Kopyalandı ✓', 'Copied ✓') : u; }; box.append(k); } });
-  if (!vakaListe.length) box.append(vakaEl('div', vakaDil('Henüz kayıtlı vaka yok.', 'No saved cases yet.')));
+  if (!vakaListe) box.append(vakaEl('div', vakaListeHata ? vakaDil('Vaka listesi yüklenemedi.', 'The case list could not be loaded.') : vakaDil('Yükleniyor…', 'Loading…')));
+  else if (!vakaListe.length) box.append(vakaEl('div', vakaDil('Henüz kayıtlı vaka yok.', 'No saved cases yet.')));
+  else vakaListe.forEach(o => { box.append(vakaKart(o)); if (o.ad === window.eqPreset.ad) box.append(vakaKopyala(() => window.eqPreset.adres())); });
+  vakaKendiCiz(box);
 }
+/* KENDI-VAKAM-BASLA (2026-12-23): "Kendi vakalarım". Kayıtlar yalnız bu tarayıcıda durur (localStorage eqliveVakalar); biçim presets/<ad>.json ile aynıdır,
+   indirilen dosya presets/ klasörüne konabilir. Yüklenen dosya denetlenir: yalnız bilinen biçimde alanlar alınır, metinler HTML olarak yorumlanmaz. Yeni kayıt
+   mevcut bir kaydın üzerine yazmaz (aynı adda -2, -3 … eklenir; birebir aynı kayıt atlanır). Kütüphanedeki yayımlanmış vakalar buradan silinemez. */
+const KV_SINIR = { baslik: 80, not: 600, dosya: 2e6 }, KV_ATLA = ['preset', 'lang', 'izle', 'mobil', 'vs30'];   // dil, izleme kipi, VS30 noktası: vakaya ait değil
+let vakaForm = null, vakaMesaj = null, vakaSilinecek = null;   // vakaForm: { baslik, not }; dil değişince yazılan metin kaybolmaz
+function vakaKendi() { const E = window.eqPreset;
+  try { return E.kendiOku().map(x => { const o = { ad: x.ad, j: x.j, vaka: x.j._vaka, olay: x.j._olay_sayisi }; try { o.P = E.coz(x.j); } catch (e) { o.hata = e.message; } return o; }); } catch (e) { return []; } }
+// Dışarıdan gelen ya da ekrandan üretilen preset nesnesi → kaydedilecek temiz nesne; uygun değilse hata
+function vakaDenetle(j, yedekAd) {
+  const E = window.eqPreset, dur = m => { throw new Error(m); }; let P;
+  try { P = E.coz(j); } catch (e) { dur(vakaDil(e.message, 'the analysis parameters are not valid')); }
+  Object.keys(P).forEach(k => { if (KV_ATLA.includes(k)) delete P[k]; else if (!/^[a-z][a-z0-9_]{0,19}$/i.test(k) || (k !== 'rpoly' && P[k].length > 200)) dur(vakaDil(`tanınmayan alan: ${k.slice(0, 30)}`, `unknown field: ${k.slice(0, 30)}`)); });
+  const n = k => P[k] === undefined || P[k].trim() === '' ? NaN : +P[k], ic = (k, m) => Math.abs(n(k)) <= m;
+  if (!E.geometri(k => P[k])) dur(vakaDil('bölge tanımı yok', 'no region is defined'));
+  if (!(ic('rminlat', 90) && ic('rmaxlat', 90) && ic('rminlon', 360) && ic('rmaxlon', 360) && n('rminlat') < n('rmaxlat') && n('rminlon') < n('rmaxlon'))) dur(vakaDil('bölge sınırları geçersiz', 'the region bounds are not valid'));
+  if (!(ic('lat', 90) && ic('lng', 360) && n('zoom') >= 0 && n('zoom') <= 22)) dur(vakaDil('harita görünümü (lat, lng, zoom) eksik ya da geçersiz', 'the map view (lat, lng, zoom) is missing or not valid'));
+  const metin = (o, k, u) => { const x = o && o[k]; return typeof x === 'string' || Number.isFinite(x) ? String(x).trim().slice(0, u) : ''; };
+  const sec = (o, alanlar, u) => { const y = {}; alanlar.forEach(a => [a, a + '_en'].forEach(k => { const m = metin(o, k, u); if (m) y[k] = m; })); return y; };
+  const v0 = j._vaka, v = Object.assign(sec(v0, ['baslik'], KV_SINIR.baslik), sec(v0, ['bilgi'], 200), sec(v0, ['aciklama', 'kaynak'], 2000)), yil = metin(v0, 'yil', 10); if (yil) v.yil = yil;
+  if (!v.baslik) v.baslik = String(yedekAd || vakaDil('Adsız vaka', 'Untitled case')).slice(0, KV_SINIR.baslik);
+  if (v0 && Array.isArray(v0.katmanlar)) v.katmanlar = v0.katmanlar.filter(k => typeof k === 'string' && Object.keys(VAKA_KATMAN).includes(k));
+  if (v0 && Array.isArray(v0.isaretler)) v.isaretler = v0.isaretler.filter(i => i && Number.isFinite(i.lat) && Number.isFinite(i.lon) && metin(i, 'metin', 200)).slice(0, 50)
+    .map(i => Object.assign({ tur: i.tur === 'merkez' ? 'merkez' : 'etiket', lat: i.lat, lon: i.lon, yon: metin(i, 'yon', 10) }, sec(i, ['metin', 'ayrinti', 'kaynak'], 200)));
+  const y = { _aciklama: KL_ACIKLAMA, _olusturma: metin(j, '_olusturma', 40), _vaka: v };
+  if (Number.isInteger(j._olay_sayisi) && j._olay_sayisi >= 0) y._olay_sayisi = j._olay_sayisi;
+  return Object.assign(y, P);
+}
+// Temiz nesneleri kayda ekler → { eklenen: [ad], ayni: n }. Kayıt okunamıyorsa ham metin silinmez, eqliveVakalar.bozuk altında saklanır.
+function vakaKendiEkle(yeni) {
+  const E = window.eqPreset, eklenen = []; let l, ayni = 0;
+  try { l = E.kendiOku(); } catch (e) { const m = localStorage.getItem(E.KENDI); if (m) localStorage.setItem(E.KENDI + '.bozuk', m); l = []; }
+  yeni.forEach(j => { const m = JSON.stringify(j); if (l.some(x => JSON.stringify(x.j) === m)) { ayni++; return; }
+    const t = E.KENDI_ON + (klKisaAd(j._vaka.baslik) || 'vaka'); let ad = t; for (let i = 2; l.some(x => x.ad === ad); i++) ad = t + '-' + i;
+    l.push({ ad, j }); eklenen.push(ad); });
+  if (eklenen.length) E.kendiYaz(l); return { eklenen, ayni };
+}
+function vakaBildir(satirlar, uyari) { vakaMesaj = satirlar && { satirlar: [].concat(satirlar).filter(Boolean), uyari }; const box = document.getElementById('vakaLibBox'); renderVakaLib(box); const m = document.getElementById('vakaMesaj'); if (m) m.scrollIntoView({ block: 'nearest' }); }
+const vakaDepoHata = () => vakaBildir(vakaDil('Kaydedilemedi: tarayıcı depolaması kapalı ya da dolu.', 'Could not be saved: browser storage is disabled or full.'), true);
+function vakaKaydet() {
+  const f = vakaForm, baslik = f.baslik.trim(); if (!baslik) return vakaBildir(vakaDil('Başlık yazın.', 'Enter a title.'), true);
+  if (!regionRect) return vakaBildir(vakaDil('Önce haritada bir bölge seçin (Bölge Analizi).', 'Select a region on the map first (Region Analysis).'), true);
+  if (regionLoading) return vakaBildir(vakaDil('Bölge sorgusu sürüyor; bitince yeniden deneyin.', 'The region query is still running; try again when it finishes.'), true);
+  const r = klPresetNesnesi(); if (r.hata) return vakaBildir(vakaDil(r.hata, 'This region cannot be saved: its query is not complete, or the polygon has holes.'), true);
+  const j = r.j, sabit = !!j.rfrom && !!j.rto && String(j.rto) < new Date().toISOString().slice(0, 10), mc = (document.getElementById('regionMcOverride') || {}).value;
+  if (!sabit || regionSonucEski) delete j._olay_sayisi;   // kayan pencerede olay sayısı zaten değişir: "beklenen" sayı yanıltırdı
+  j._vaka = { baslik, bilgi: [String(j.rsource || 'emsc').toUpperCase(), (j.rfrom || j.rto) && `${j.rfrom || '…'} – ${j.rto || '…'}`, j.rmagmin !== undefined && `M ≥ ${j.rmagmin}`].filter(Boolean).join(' · '), aciklama: f.not.trim() };
+  let s; try { s = vakaKendiEkle([vakaDenetle(j)]); } catch (e) { return e.name === 'Error' ? vakaBildir(e.message, true) : vakaDepoHata(); }
+  if (s.eklenen.length) vakaForm = null;
+  vakaBildir([vakaDil('Kaydedildi ✓', 'Saved ✓'),
+    !sabit && vakaDil('⚠ Tarih aralığı sabit değil ya da bitişi geçmişte değil: vaka her açılışta güncel veriyi kullanır, beklenen olay sayısı saklanmadı.', '⚠ The date range is not fixed or does not end in the past: the case uses current data each time it is opened, so no expected event count was stored.'),
+    sabit && regionSonucEski && vakaDil('⚠ Son sorgu tamamlanamadığı için olay sayısı saklanmadı.', '⚠ The last query did not complete, so the event count was not stored.'),
+    mc && vakaDil('⚠ Elle seçilen Mc vakaya yazılmaz.', '⚠ A manually selected Mc is not stored in the case.')]);
+}
+function vakaSilOnayli(ad) {
+  const E = window.eqPreset; vakaSilinecek = null;
+  try { E.kendiYaz(E.kendiOku().filter(x => x.ad !== ad)); } catch (e) { return vakaDepoHata(); }
+  if (E.ad === ad) { const u = E.acik(); E.birak(); history.replaceState(null, '', u); vakaKaldir(); vakaSon = null; }   // açık vaka silindi: bölge ve ayarlar ekranda kalır, adres tam yazılır
+  vakaBildir(vakaDil('Silindi.', 'Deleted.'));
+}
+const vakaDosyaAdi = ad => ad.slice(window.eqPreset.KENDI_ON.length) + '.json';
+const vakaJson = j => JSON.stringify(j, null, 2) + '\n';
+function vakaHepsiniIndir() {
+  const l = vakaKendi(), t = new Date().toISOString();
+  klIndir(vakaJson({ _tur: 'eqlive-vakalar', surum: 1, _olusturma: t, vakalar: l.map(o => o.j) }), 'application/json', `eqlive-vakalarim-${t.slice(0, 10)}.json`);
+}
+async function vakaDosyaYukle(dosya) {
+  if (!dosya) return; let o;
+  if (dosya.size > KV_SINIR.dosya) return vakaBildir(vakaDil('Dosya çok büyük (sınır 2 MB). Kayıtlar değişmedi.', 'The file is too large (limit 2 MB). Your cases were not changed.'), true);
+  try { o = JSON.parse(await dosya.text()); } catch (e) { return vakaBildir(vakaDil('Dosya geçerli bir JSON değil. Kayıtlar değişmedi.', 'The file is not valid JSON. Your cases were not changed.'), true); }
+  const l = o && Array.isArray(o.vakalar) ? o.vakalar : [o], iyi = [], kotu = [];
+  l.forEach((j, i) => { try { iyi.push(vakaDenetle(j, dosya.name.replace(/\.json$/i, ''))); } catch (e) { kotu.push((l.length > 1 ? `${i + 1}. ` : '') + e.message); } });
+  let s; try { s = vakaKendiEkle(iyi); } catch (e) { return vakaDepoHata(); }
+  const n = s.eklenen.length;
+  vakaBildir([n ? vakaDil(`${n} vaka eklendi ✓`, `${n} case${n > 1 ? 's' : ''} added ✓`) : vakaDil('Yeni vaka eklenmedi; kayıtlar değişmedi.', 'No case was added; your cases were not changed.'),
+    s.ayni && vakaDil(`${s.ayni} vaka zaten kayıtlı.`, `${s.ayni} already saved.`),
+    ...kotu.slice(0, 5).map(m => vakaDil('⚠ Alınmadı: ', '⚠ Rejected: ') + m), kotu.length > 5 && vakaDil(`⚠ … ve ${kotu.length - 5} vaka daha alınmadı.`, `⚠ … and ${kotu.length - 5} more rejected.`)], !n || kotu.length > 0);
+}
+// Paylaşım: tam adres; çok uzunsa (sunucu sınırı) mevcut kısa bağlantı sadeleştirmesi, o da olmazsa JSON önerilir
+function vakaKendiAdres() {
+  const u = window.eqPreset.acik(); if (u.length <= 7000) return u;
+  const r = klKisaLink(); if (r.hata) { vakaBildir(vakaDil('Bölge bağlantıya sığmıyor; JSON dosyasını paylaşın.', 'The region does not fit in a link; share the JSON file instead.'), true); return null; }
+  vakaMesaj = { satirlar: [vakaDil(`⚠ Bağlantıda poligon sadeleştirildi (en büyük sapma ${klSayi(r.sapmaKm, 2)} km). Kayıpsız paylaşım için JSON kullanın.`, `⚠ The polygon was simplified in the link (largest deviation ${r.sapmaKm.toFixed(2)} km). Use JSON to share it without loss.`)], uyari: true };
+  const m = document.getElementById('vakaMesaj'); if (m) vakaMesajYaz(m); return r.url;
+}
+function vakaMesajYaz(d) { d.textContent = ''; if (!vakaMesaj) return; vakaMesaj.satirlar.forEach(t => d.append(vakaEl('div', t, /^⚠/.test(t) || vakaMesaj.uyari ? 'color:#fbbf24' : 'color:#86efac'))); }
+function vakaKendiCiz(box) {
+  const l = vakaKendi(), alan = 'display:block;width:100%;box-sizing:border-box;background:#0f172a;border:1px solid #334;border-radius:4px;color:#e2e8f0;font:inherit;padding:3px 5px;margin:2px 0 4px';
+  box.append(vakaEl('div', vakaDil('Kendi vakalarım', 'My cases'), 'color:#9fb8d4;font-weight:700;margin:8px 0 2px;padding-top:6px;border-top:1px solid #334'),
+    vakaEl('div', vakaDil('Yalnız bu tarayıcıda saklanır. Yedek için JSON indirin.', 'Stored only in this browser. Download JSON as a backup.'), 'opacity:.7;margin-bottom:3px'));
+  let bozuk = false; try { window.eqPreset.kendiOku(); } catch (e) { bozuk = true; }
+  if (bozuk) box.append(vakaEl('div', vakaDil('⚠ Kayıtlar okunamadı.', '⚠ Your saved cases could not be read.'), 'color:#fbbf24'));
+  l.forEach(o => { box.append(vakaKart(o)); const s = vakaEl('div');
+    if (vakaSilinecek === o.ad) s.append(vakaEl('span', vakaDil('Silinsin mi? ', 'Delete this case? '), 'color:#fbbf24'), vakaDugme(vakaDil('Evet, sil', 'Yes, delete'), () => vakaSilOnayli(o.ad), ';color:#fca5a5'), vakaDugme(vakaDil('Vazgeç', 'Cancel'), () => { vakaSilinecek = null; vakaBildir(null); }));
+    else { if (o.ad === window.eqPreset.ad) s.append(vakaKopyala(vakaKendiAdres));
+      s.append(vakaDugme('⬇ JSON', () => klIndir(vakaJson(o.j), 'application/json', vakaDosyaAdi(o.ad))), vakaDugme(vakaDil('🗑 Sil', '🗑 Delete'), () => { vakaSilinecek = o.ad; vakaBildir(null); })); }
+    box.append(s); });
+  if (vakaForm) {
+    const f = vakaEl('form'), b = vakaEl('input', '', alan), n = vakaEl('textarea', '', alan + ';resize:vertical'), kaydet = vakaDugme(vakaDil('Kaydet', 'Save'), null, ';font-weight:700'); f.id = 'vakaForm'; kaydet.type = 'submit';
+    b.maxLength = KV_SINIR.baslik; b.value = vakaForm.baslik; b.oninput = () => { vakaForm.baslik = b.value; }; n.maxLength = KV_SINIR.not; n.rows = 3; n.value = vakaForm.not; n.oninput = () => { vakaForm.not = n.value; };
+    [[vakaDil('Başlık', 'Title'), b], [vakaDil('Not (isteğe bağlı)', 'Note (optional)'), n]].forEach(([t, e]) => { const L2 = vakaEl('label', t); L2.append(e); f.append(L2); });
+    f.append(kaydet, vakaDugme(vakaDil('Vazgeç', 'Cancel'), () => { vakaForm = null; vakaBildir(null); })); f.onsubmit = e => { e.preventDefault(); vakaKaydet(); }; box.append(f);
+  } else box.append(vakaDugme(vakaDil('＋ Seçili bölgeyi ekle', '＋ Add selected region'), () => {
+    if (!regionRect) return vakaBildir(vakaDil('Önce haritada bir bölge seçin (Bölge Analizi).', 'Select a region on the map first (Region Analysis).'), true);
+    vakaForm = { baslik: ((document.getElementById('posterRegion') || {}).value || '').slice(0, KV_SINIR.baslik), not: '' }; vakaBildir(null); const e = document.querySelector('#vakaForm input'); if (e) e.focus(); }));
+  const d = vakaEl('input'); d.type = 'file'; d.id = 'vakaDosya'; d.accept = '.json,application/json'; d.hidden = true; d.onchange = () => vakaDosyaYukle(d.files[0]);
+  box.append(vakaEl('br'), vakaDugme(vakaDil('⬆ JSON yükle', '⬆ Load JSON'), () => d.click()), d); if (l.length) box.append(vakaDugme(vakaDil('⬇ Tümünü indir', '⬇ Download all'), vakaHepsiniIndir));
+  const m = vakaEl('div'); m.id = 'vakaMesaj'; m.setAttribute('role', 'status'); vakaMesajYaz(m); box.append(m);
+}
+window.addEventListener('storage', e => { const box = document.getElementById('vakaLibBox'); if (e.key === window.eqPreset.KENDI && !vakaForm && !box.classList.contains('hidden')) renderVakaLib(box); });   // başka sekmede eklendi ya da silindi
+/* KENDI-VAKAM-BITIR */
 async function vakaYukle() {
   const al = u => fetchTimeout(u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)));
   const adlar = (await al('presets/index.json')).vakalar.filter(a => /^[a-zA-Z0-9_-]+$/.test(a));
@@ -6922,12 +7067,13 @@ function toggleVakaLib() {
   const box = document.getElementById('vakaLibBox'), btn = document.getElementById('btnVakaLib'), open = box.classList.toggle('hidden') === false;
   btn.classList.toggle('active', open); btn.setAttribute('aria-expanded', String(open)); if (!open) return;
   // Açılınca etkin kart (ve altındaki kopyala düğmesi) panelin görünen bölümüne kaydırılır
+  vakaMesaj = null; vakaSilinecek = null;
   const ciz = () => { renderVakaLib(box); const k = box.querySelector('.vakaKart.acik'); (k ? k.nextElementSibling || k : box).scrollIntoView({ block: 'nearest' }); };
   if (vakaListe) { ciz(); return; }
-  box.textContent = vakaDil('Yükleniyor…', 'Loading…');
-  vakaYukle().then(l => { vakaListe = l; ciz(); }).catch(() => { box.textContent = vakaDil('Vaka listesi yüklenemedi.', 'The case list could not be loaded.'); });
+  vakaListeHata = false; renderVakaLib(box);
+  vakaYukle().then(l => { vakaListe = l; ciz(); }).catch(() => { vakaListeHata = true; renderVakaLib(box); });   // liste gelmese de kendi vakalarım kullanılabilir
 }
-window.addEventListener('eqpreset', () => { if (vakaListe) renderVakaLib(document.getElementById('vakaLibBox')); vakaOlay(); });   // preset bırakılınca vurgu kalkar
+window.addEventListener('eqpreset', () => { const box = document.getElementById('vakaLibBox'); if (!box.classList.contains('hidden')) renderVakaLib(box); vakaOlay(); });   // preset bırakılınca vurgu kalkar
 document.addEventListener('DOMContentLoaded', () => { if (window.eqPreset.P) vakaGoster(window.eqPreset.ad, window.eqPreset.vaka); setTimeout(vakaOlay, 0); });
 /* VAKA-KUTUPHANESI-BITIR */
 // ══════════════════════════════════════════
@@ -7884,7 +8030,7 @@ async function exportPosterAGU(scale, evt, bicim) {
   if (INC.qr) {
   c.fillStyle = '#ffffff'; c.fillRect(X3, BT, W3, BH); c.strokeStyle = '#111'; c.lineWidth = 1.2; c.strokeRect(X3, BT, W3, BH);
   const QZ = BH - 6, qzx = X3 + W3 - 3 - QZ, qzy = BT + 3; let qrDrawn = false;
-  const qrUrl = window.eqPreset.adres() || location.href;   // 2026-12-22: etkin preset varsa kısa, kayıpsız adres
+  const qrUrl = window.eqPreset.adres() || window.eqPreset.acik();   // 2026-12-22: etkin preset varsa kısa, kayıpsız adres
   if (qrLib) { try { const q = qrLib(0, 'L'); q.addData(qrUrl); q.make(); const n = q.getModuleCount(), m = n + 8;
     // 1 px/modül ara tuval + en yakın komşu ölçekleme (keskin kenar); 4 modüllük sessiz bölge
     const qc = document.createElement('canvas'); qc.width = qc.height = m; const qx2 = qc.getContext('2d');
@@ -8083,7 +8229,7 @@ async function exportTimeMagPNG(theme, evt, layout) {
     c.textAlign = 'right'; c.fillText(`Üretim: ${new Date().toLocaleString('tr-TR')}`, PW - PP, PH - PP - 30); c.textAlign = 'left';
     // Yeniden üretim bağlantısı (tüm URL parametreleriyle), sığmazsa kısaltılır
     c.font = '11px Arial';
-    const uTam = window.eqPreset.adres() || location.href; let u = uTam; while (u.length > 20 && c.measureText(u).width > PW - 2 * PP) u = u.slice(0, -4);
+    const uTam = window.eqPreset.adres() || window.eqPreset.acik(); let u = uTam; while (u.length > 20 && c.measureText(u).width > PW - 2 * PP) u = u.slice(0, -4);
     c.fillText(u === uTam ? u : u + '…', PP, PH - PP - 12);
     cv.toBlob(blob => {
       const url = URL.createObjectURL(blob), a = document.createElement('a');
