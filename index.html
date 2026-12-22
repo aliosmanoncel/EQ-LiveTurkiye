@@ -17915,7 +17915,8 @@ const IZLE = (() => {
   const aktif = (() => { try { return new URLSearchParams(location.search).get('izle') === '1'; } catch (e) { return false; } })();
   const olaylar = new Map();
   const durum = { son: null, hata: null, sinirda: false, t0: null, t1: null, h: null, nKutu: null, yukleniyor: false };
-  let geoAnahtar = null, sorguNo = 0, katman = null, panel = null, acik = true;
+  let geoAnahtar = null, sorguNo = 0, katman = null, panel = null, acik = true, tekrar = null;
+  const TEKRAR_MS = 30e3;   // başarısız sorgudan sonra tek bir erken yeniden deneme (geçici ağ/EMSC hatası; 5 dk beklenmez)
 
   // ── Saf yardımcılar (scripts/test_izleme.js sınar) ──
   const iso = d => new Date(d).toISOString().slice(0, 19);
@@ -17989,6 +17990,7 @@ const IZLE = (() => {
     } catch (ex) {
       if (my !== sorguNo) return;
       durum.hata = String((ex && ex.name === 'AbortError') ? 'zaman aşımı' : (ex && ex.message) || ex);   // önceki olaylar korunur, eski olarak işaretlenir
+      if (!tekrar) { const k = geoAnahtar; tekrar = setTimeout(() => { tekrar = null; if (geoAnahtar === k && durum.hata) yenile(); }, TEKRAR_MS); }
     } finally { if (my === sorguNo) durum.yukleniyor = false; }
     ciz(); panelYaz();
   }
@@ -18026,6 +18028,7 @@ const IZLE = (() => {
   function panelYaz() {
     if (typeof document === 'undefined' || !document.createElement || typeof map === 'undefined' || !map.getContainer) return;
     if (!panel) {
+      acik = !(document.body && document.body.classList.contains('mobileDock'));   // mobilde küçük başlar (yalnız başlık ve N/Mc satırı)
       panel = document.createElement('div'); panel.id = 'izlePanel'; panel.className = 'leaflet-control'; panel.setAttribute('role', 'status'); panel.setAttribute('aria-live', 'polite');
       map.getContainer().appendChild(panel);
       if (window.L && L.DomEvent) { L.DomEvent.disableClickPropagation(panel); L.DomEvent.disableScrollPropagation(panel); }
@@ -18056,11 +18059,12 @@ const IZLE = (() => {
   function stilEkle() {
     if (typeof document === 'undefined' || !document.head || document.getElementById('izle-stil')) return;
     const st = document.createElement('style'); st.id = 'izle-stil';
-    st.textContent = '#izlePanel{position:absolute;left:10px;bottom:120px;z-index:900;width:260px;background:rgba(10,14,21,.92);color:#e2e8f0;padding:7px 9px;border-radius:8px;font:12px/1.45 system-ui,sans-serif;border:1px solid rgba(244,63,94,.45)}'
+    st.textContent = '#izlePanel{position:absolute;left:430px;bottom:110px;z-index:900;width:260px;max-height:calc(100% - 150px);overflow-y:auto;background:rgba(10,14,21,.92);color:#e2e8f0;padding:7px 9px;border-radius:8px;font:12px/1.45 system-ui,sans-serif;border:1px solid rgba(244,63,94,.45)}'
       + '#izlePanel .izle-bas{display:flex;align-items:center;gap:4px;margin-bottom:2px}#izlePanel .izle-bas b{flex:1 1 auto;color:#fda4af}'
       + '#izlePanel .izle-dug{background:none;border:1px solid #334;border-radius:4px;color:#cbd5e1;cursor:pointer;font:inherit;line-height:1;padding:2px 6px}'
       + '#izlePanel .izle-lejant{display:flex;gap:8px;margin-top:3px;font-size:11px;opacity:.85}#izlePanel .izle-lejant i{display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid #fff;margin-right:3px;vertical-align:-1px}'
-      + 'body.mobileDock #izlePanel{left:8px;right:8px;width:auto;bottom:160px}body.lpOpen #izlePanel{display:none !important}';
+      + '@media(max-width:1200px){#izlePanel{left:10px;bottom:120px}}'   // geniş ekranda açık Bölge Analizi menüsünün (x ≤ ~420 px) sağında ve son büyük deprem kartının üstünde; dar ekranda solda, Legend'ın üstünde (açık menü panelin üstünde kalır)
+      + 'body.mobileDock #izlePanel{left:8px;right:8px;width:auto;bottom:160px;max-height:40vh}body.lpOpen #izlePanel{display:none !important}';
     document.head.appendChild(st);
   }
 
@@ -18079,7 +18083,7 @@ const IZLE = (() => {
       document.querySelectorAll('.tbtn[data-h]').forEach(b => b.addEventListener('click', () => setTimeout(() => { if (geoAnahtar) yenile(); }, 0)));
     return true;
   }
-  return { aktif, MMIN, LIMIT, N_MC, YENILE_MS, sorguUrl, olay, icerde, mc, ozet, pencereAd, yenile, canli, kontrol, basla, durum, olaylar };
+  return { aktif, MMIN, LIMIT, N_MC, YENILE_MS, TEKRAR_MS, sorguUrl, olay, icerde, mc, ozet, pencereAd, yenile, canli, kontrol, basla, durum, olaylar };
 })();
 if (typeof window !== 'undefined') {
   window.eqIzle = IZLE;

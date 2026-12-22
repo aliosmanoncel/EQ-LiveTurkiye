@@ -11,7 +11,7 @@ const blok = src.slice(a, b);
 // Sahte ortam: bölge değişkenleri, nokta-içinde işlevleri (sitedekilerle aynı tanım), fetch, zamanlayıcılar
 function ortam(arama, bolge) {
   const zaman = [], ag = [];
-  const ctx = { console, URLSearchParams, Date, Math, Number, String, JSON, Map, Set, Object, Array, Promise, setTimeout: (f) => f(), clearTimeout() {},
+  const ctx = { console, URLSearchParams, Date, Math, Number, String, JSON, Map, Set, Object, Array, Promise, setTimeout: (f, ms) => { ctx.bekleyen.push([f, ms]); return ctx.bekleyen.length; }, clearTimeout() {}, bekleyen: [],
     setInterval: (f, ms) => { zaman.push(ms); return zaman.length; }, location: { search: arama },
     hours: 168, regionRect: null, regionIsCircle: false, regionIsPolygon: false, regionCircleCenter: null, regionCircleRadiusKm: null,
     regionPolys: () => bolge && bolge.polys, cevaplar: [], ag, zaman };
@@ -88,6 +88,13 @@ const cevap = feats => ({ ok: true, status: 200, json: async () => ({ type: 'Fea
   c.cevaplar.push(new Error('ağ yok'));
   await I.yenile();
   ok(I.durum.hata === 'ağ yok' && I.olaylar.size === 2, 'hata: önceki olaylar korunur, hata bildirilir');
+  ok(c.bekleyen.length === 1 && c.bekleyen[0][1] === 30000, 'hata: 30 sn sonra tek bir yeniden deneme zamanlanır', c.bekleyen.map(x => x[1]));
+  c.cevaplar.push(new Error('yine yok')); await I.yenile();
+  ok(c.bekleyen.length === 1, 'üst üste hatada ikinci yeniden deneme zamanlanmaz');
+  c.cevaplar.push(cevap([F('a', 38.97, 43.71, 5.3, simdi)])); const [f30] = c.bekleyen.shift(); f30(); await new Promise(r => setImmediate(r));
+  ok(I.durum.hata === null && I.olaylar.has('a') && I.olaylar.has('w'), 'yeniden deneme başarılı: hata kalkar, olaylar güncellenir');
+  c.cevaplar.push(new Error('ağ yok'));
+  await I.yenile(); c.bekleyen.length = 0;
   c.cevaplar.push({ ok: false, status: 204, json: async () => { throw new Error('gövde yok'); } });
   await I.yenile();
   ok(I.durum.hata === null && I.olaylar.size === 1 && I.olaylar.has('w'), '204 (veri yok) boş sonuç sayılır; canlı akış olayı korunur');
@@ -116,6 +123,10 @@ const cevap = feats => ({ ok: true, status: 200, json: async () => ({ type: 'Fea
   ok(/location\.assign\(klPresetUrl\(ad\) \+ \(window\.eqIzle && window\.eqIzle\.aktif \? '&izle=1' : ''\)\)/.test(src), 'Vaka Kütüphanesi kartı ?izle=1 parametresini korur');
   ok(!/\b(loadData|fetchRegionEvents|reapplyRegionQuery|syncRegionURL|regionEvents\s*=(?!=)|regionRect\s*=(?!=)|\bhours\s*=(?!=)|minMag\s*=(?!=))/.test(blok.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')),
     'IZLEME bloğu ana veri, bölge analizi ve zaman durumuna yazmaz / onları çağırmaz');
+  ok(/#izlePanel\{position:absolute;left:430px;bottom:110px/.test(blok) && /@media\(max-width:1200px\)\{#izlePanel\{left:10px;bottom:120px\}\}/.test(blok)
+    && /body\.mobileDock #izlePanel\{left:8px;right:8px;width:auto;bottom:160px;max-height:40vh\}/.test(blok) && /body\.lpOpen #izlePanel\{display:none !important\}/.test(blok),
+    'panel konumu: geniş ekranda açık Bölge Analizi menüsünün sağında, dar ekranda solda, mobilde tam genişlik; Yakınım paneli açıkken gizli');
+  ok(/acik = !\(document\.body && document\.body\.classList\.contains\('mobileDock'\)\)/.test(blok), 'mobilde panel küçük başlar');
   ok(b > src.indexOf('/* DD-ROZET-BITIR */') && b < src.indexOf('</script>', a), 'blok bölge değişkenleri tanımlandıktan sonra, aynı betikte');
 
   console.log(`\n${pass} geçti, ${fail} başarısız`); process.exit(fail ? 1 : 0);
