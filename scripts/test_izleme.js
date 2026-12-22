@@ -11,7 +11,7 @@ const blok = src.slice(a, b);
 // Sahte ortam: bölge değişkenleri, nokta-içinde işlevleri (sitedekilerle aynı tanım), fetch, zamanlayıcılar
 function ortam(arama, bolge) {
   const zaman = [], ag = [];
-  const ctx = { console, URLSearchParams, Date, Math, Number, String, JSON, Map, Set, Object, Array, Promise, setTimeout: (f, ms) => { ctx.bekleyen.push([f, ms]); return ctx.bekleyen.length; }, clearTimeout() {}, bekleyen: [],
+  const ctx = { console, URLSearchParams, Date, Math, Number, String, JSON, Map, Set, Object, Array, Promise, setTimeout: (f, ms) => { const id = ++ctx.zsayac; ctx.bekleyen.push([f, ms, id]); return id; }, clearTimeout: id => { ctx.bekleyen = ctx.bekleyen.filter(x => x[2] !== id); }, bekleyen: [], zsayac: 0,
     setInterval: (f, ms) => { zaman.push(ms); return zaman.length; }, location: { search: arama },
     hours: 168, regionRect: null, regionIsCircle: false, regionIsPolygon: false, regionCircleCenter: null, regionCircleRadiusKm: null,
     regionPolys: () => bolge && bolge.polys, cevaplar: [], ag, zaman };
@@ -85,16 +85,27 @@ const cevap = feats => ({ ok: true, status: 200, json: async () => ({ type: 'Fea
   c.cevaplar.push(cevap([F('a', 38.97, 43.71, 5.3, simdi)]));
   await I.yenile();
   ok(I.olaylar.size === 2 && I.olaylar.has('w'), 'sorguda henüz olmayan canlı akış olayı yenilemede korunur');
+  // Yeniden deneme: ilk hata → uyarısız 4 sn hızlı deneme; ikinci → uyarı + 30 sn; üçüncü → yalnız 5 dk döngüsü
+  const bekle = () => new Promise(r => setImmediate(r)), tetikle = async () => { const [f] = c.bekleyen.shift(); f(); await bekle(); await bekle(); };
   c.cevaplar.push(new Error('ağ yok'));
   await I.yenile();
-  ok(I.durum.hata === 'ağ yok' && I.olaylar.size === 2, 'hata: önceki olaylar korunur, hata bildirilir');
-  ok(c.bekleyen.length === 1 && c.bekleyen[0][1] === 30000, 'hata: 30 sn sonra tek bir yeniden deneme zamanlanır', c.bekleyen.map(x => x[1]));
-  c.cevaplar.push(new Error('yine yok')); await I.yenile();
-  ok(c.bekleyen.length === 1, 'üst üste hatada ikinci yeniden deneme zamanlanmaz');
-  c.cevaplar.push(cevap([F('a', 38.97, 43.71, 5.3, simdi)])); const [f30] = c.bekleyen.shift(); f30(); await new Promise(r => setImmediate(r));
-  ok(I.durum.hata === null && I.olaylar.has('a') && I.olaylar.has('w'), 'yeniden deneme başarılı: hata kalkar, olaylar güncellenir');
-  c.cevaplar.push(new Error('ağ yok'));
-  await I.yenile(); c.bekleyen.length = 0;
+  ok(I.durum.hata === null && I.durum.deneniyor === true && I.olaylar.size === 2, 'ilk hata: uyarı yok, "yeniden deneniyor" durumu, önceki olaylar korunur', I.durum);
+  ok(c.bekleyen.length === 1 && c.bekleyen[0][1] === 4000, 'ilk hata: 4 sn sonra tek hızlı deneme zamanlanır', c.bekleyen.map(x => x[1]));
+  c.cevaplar.push(new Error('yine yok')); await tetikle();
+  ok(I.durum.hata === 'yine yok' && I.durum.deneniyor === false && I.olaylar.size === 2, 'hızlı deneme de düşerse uyarı gösterilir, olaylar korunur');
+  ok(c.bekleyen.length === 1 && c.bekleyen[0][1] === 30000, 'ikinci hata: 30 sn sonra bir deneme daha (tek zamanlayıcı)', c.bekleyen.map(x => x[1]));
+  c.cevaplar.push(new Error('üçüncü')); await tetikle();
+  ok(c.bekleyen.length === 0 && I.durum.hata === 'üçüncü', 'üçüncü hata: ek deneme zamanlanmaz, 5 dk döngüsüne kalır (EMSC gereksiz yüklenmez)');
+  c.cevaplar.push(cevap([F('a', 38.97, 43.71, 5.3, simdi)])); await I.yenile();
+  ok(I.durum.hata === null && I.durum.deneniyor === false && I.olaylar.has('a') && I.olaylar.has('w'), 'başarılı sorgu: uyarı kalkar, sayaç sıfırlanır, olaylar güncellenir');
+  c.cevaplar.push(new Error('geçici')); await I.yenile();
+  c.cevaplar.push(cevap([F('a', 38.97, 43.71, 5.3, simdi)])); await tetikle();
+  ok(I.durum.hata === null && I.durum.deneniyor === false && c.bekleyen.length === 0, 'tipik açılış: ilk istek düşer, 4 sn sonraki deneme başarılı, uyarı hiç görünmez');
+  c.cevaplar.push(new Error('ağ yok')); await I.yenile();
+  ok(c.bekleyen.length === 1, 'hızlı deneme bekliyor');
+  c.cevaplar.push(cevap([F('a', 38.97, 43.71, 5.3, simdi)])); await I.yenile();
+  ok(c.bekleyen.length === 0, 'yeni sorgu (ör. zaman düğmesi) bekleyen denemeyi iptal eder');
+  c.cevaplar.push(new Error('ağ yok')); await I.yenile();
   c.cevaplar.push({ ok: false, status: 204, json: async () => { throw new Error('gövde yok'); } });
   await I.yenile();
   ok(I.durum.hata === null && I.olaylar.size === 1 && I.olaylar.has('w'), '204 (veri yok) boş sonuç sayılır; canlı akış olayı korunur');
@@ -113,8 +124,16 @@ const cevap = feats => ({ ok: true, status: 200, json: async () => ({ type: 'Fea
   c.regionRect = kutuYap(39, 39.3, 43.5, 44); c.regionIsCircle = false; c.regionIsPolygon = true;
   c.regionPolys = () => poly.polys; I.kontrol(); await new Promise(r => setImmediate(r));
   ok(I.olaylar.has('p') && I.olaylar.size === 1, 'bölge değişince yeniden sorgulanır (çokgen)', [n0, [...I.olaylar.keys()]]);
+  c.fetchTimeout = () => Promise.reject(new Error('ağ yok')); c.bekleyen.length = 0; await I.yenile();
+  ok(c.bekleyen.length === 1 && I.durum.deneniyor, 'bölge açıkken hızlı deneme beklemede');
   c.regionRect = null; I.kontrol();
   ok(I.olaylar.size === 0 && I.durum.t0 === null, 'bölge kaldırılınca canlı katman temizlenir');
+  ok(c.bekleyen.length === 0 && I.durum.deneniyor === false && I.durum.hata === null, 'bölge kaldırılınca bekleyen deneme iptal edilir, durum sıfırlanır');
+  c.regionRect = kutuYap(39, 39.3, 43.5, 44); I.kontrol(); await new Promise(r => setImmediate(r));
+  ok(c.bekleyen.length === 1 && c.bekleyen[0][1] === 4000, 'yeni bölgede sayaç sıfırdan başlar (ilk hata yine hızlı deneme)', c.bekleyen.map(x => x[1]));
+  c.regionRect = kutuYap(39.5, 39.8, 43.5, 44); c.fetchTimeout = () => new Promise(() => {}); I.kontrol();
+  ok(c.bekleyen.length === 0, 'bölge değişince eski bölgenin bekleyen denemesi iptal edilir');
+  c.regionRect = null; I.kontrol();
 
   // 6b) Aşama 2a: bölge dışı karartma maskesi
   c = ortam('?izle=1');
