@@ -2658,6 +2658,8 @@
     ["Pencere: 1 hafta", "Window: 1 week"],
     ["Pencere: 1 ay", "Window: 1 month"],
     ["Pencere: 1 yıl", "Window: 1 year"],
+    ["Pencere: 90 gün", "Window: 90 days"],
+    ["seçilen tarihler", "selected dates"],
     ["Pencere: {} sa (", "Window: $1 h ("],
     ["Pencere: ", "Window: "],
     ["— AFAD 1 yıl sağlamıyor", "— AFAD does not provide 1 year"],
@@ -10873,7 +10875,7 @@ function filterHistoricalWindow(cat, epicaCache, startYear, endYear, epicaOnlySr
       lat: e.lat, lon: e.lon, dep: depNum(e.dep), mag: e.mag || 0,   // PR-1: dep null korunur
       mw: e.mw || e.mag || 0, mtype: e.mtype || 'mw',
       place: e.place || '', province: '', district: '',
-      src: e.src || '', time: new Date(e.time), id: e.id || ''
+      src: e.src || '', time: utcZaman(e.time), id: e.id || ''
     }))
     .filter(e => e.time >= start && (!end || e.time <= end) && e.mag > 0);
 
@@ -11664,6 +11666,7 @@ let regionStart  = null;  // sürükleme başlangıç LatLng
 let regionEvents = [];      // ham EMSC olayları (Mc/b istatistiği için)
 let regionCapped  = false;  // son sorgu limite takıldı mı
 let regionOrderUsed = 'time';
+let regionPencereSecili = false;   // canlı sorgu elle girilen tarihle mi yapıldı (yalnız kutu etiketi)
 let regionWindowStart = null, regionWindowEnd = null;
 // 2026-12-19 C3 (PR #122 D3): canlı EMSC/USGS bölge sorgusu hata verir ya da iptal edilirse önceki sonuç ekranda
 // kalır; güncel sonuç gibi görünmemesi için işaretlenir. regionSonucEski = { neden, saglayici, zaman, onceki }
@@ -12362,16 +12365,17 @@ function renderRegionInfo() {
   const winLabel = historicalMode
     ? `Tarihsel Katalog (${regionWindowStart ? regionWindowStart.getUTCFullYear() : '—'}–${regionWindowEnd ? regionWindowEnd.getUTCFullYear() : '—'})`
     : regionSource === 'hk_local'
-    ? `HK Yerel Katalog (${regionWindowStart ? regionWindowStart.getFullYear() : '—'}–${regionWindowEnd ? regionWindowEnd.getFullYear() : '—'})`
+    ? `HK Yerel Katalog (${regionWindowStart ? regionWindowStart.getUTCFullYear() : '—'}–${regionWindowEnd ? regionWindowEnd.getUTCFullYear() : '—'})`
     : regionSource === 'hk_historical'
-    ? `HK Tarihsel Katalog (${regionWindowStart ? regionWindowStart.getFullYear() : '—'}–${regionWindowEnd ? regionWindowEnd.getFullYear() : '—'})`
+    ? `HK Tarihsel Katalog (${regionWindowStart ? regionWindowStart.getUTCFullYear() : '—'}–${regionWindowEnd ? regionWindowEnd.getUTCFullYear() : '—'})`
     : regionSource === 'scedc'
     ? `SCEDC SCSN (${regionWindowStart ? regionWindowStart.toISOString().slice(0, 10) : '—'} – ${regionWindowEnd ? regionWindowEnd.toISOString().slice(0, 10) : '—'})`
     : (regionSource === 'afad' && hours > 720) ? (HOURS_LABEL[720] + ' — AFAD 1 yıl sağlamıyor')
+    : (regionPencereSecili && (regionSource === 'emsc' || regionSource === 'usgs')) ? 'seçilen tarihler'   // elle girilen tarih; üst zaman düğmesi (hours) kullanılmaz
     : (HOURS_LABEL[hours] || `${hours} sa`);
   // C8 + C12: kaynak etiketi ekrandaki verinin kaydından (regionVeriDurumu), her kaynak için
   let line = `Kaynak: <b>${regionSourceLabel(regionVeriKaynagi())}</b>`;
-  line += `<br>Pencere: ${winLabel} (${dfmt(regionWindowStart)} – ${dfmt(regionWindowEnd)})`;
+  line += `<br>Pencere: ${winLabel} (${dfmt(regionWindowStart)} – ${dfmt(regionWindowEnd)} UTC)`;
   if (magMin || magMax) line += ` · ${regionSource === 'hk_local' ? 'ML' : regionSource === 'scedc' ? 'M (tercih edilen)' : 'Mw'} ${magMin||'0'}–${magMax||'∞'}`;
   if (regionSource === 'scedc' && !historicalMode && scedcLastMeta) {
     const mt = Object.entries(scedcLastMeta.magTypes).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ');
@@ -12380,7 +12384,7 @@ function renderRegionInfo() {
   if (depMin || depMax) line += ` · ${depMin||'0'}–${depMax||'∞'}km`;
   if (regionEvents.length) {
     const times = regionEvents.map(e => e.time.getTime());
-    line += `<br>Gösterilen: ${dfmt(new Date(Math.min(...times)))} – ${dfmt(new Date(Math.max(...times)))} (${regionEvents.length} deprem)`;
+    line += `<br>Gösterilen: ${dfmt(new Date(Math.min(...times)))} – ${dfmt(new Date(Math.max(...times)))} UTC (${regionEvents.length} deprem)`;
   }
   line += `<br>${regionBoundsLine()}`;
   syncRegionCtxRow();
@@ -12590,8 +12594,12 @@ async function regionMouseUp() {
 map.on('mousedown', regionMouseDown);
 map.on('mouseup', regionMouseUp);
 
-const HOURS_LABEL = { 1:'1 saat', 24:'24 saat', 168:'1 hafta', 720:'1 ay', 8760:'1 yıl' };
-const dfmt = d => d.toLocaleDateString('tr-TR',{day:'2-digit',month:'short',year:'numeric'}) + ' ' + d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+const HOURS_LABEL = { 1:'1 saat', 24:'24 saat', 168:'1 hafta', 720:'1 ay', 2160:'90 gün', 8760:'1 yıl' };
+// 2026-12-23: Bölge Analizi kutusu ve bölge olaylarının açılır pencereleri UTC gösterir (kataloglar, tarih kutuları ve vaka kutuları gibi); önceden
+// tarayıcının yerel saatiydi ve bu yazılmıyordu. Çağıran yer "UTC" ekini kendisi yazar.
+const dfmt = d => d.toLocaleDateString('tr-TR',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}) + ' ' + d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',timeZone:'UTC'});
+// Depodaki AFAD dosyalarında ve tarihsel kataloğun ISC kayıtlarında zaman UTC'dir ama 'Z' eki yoktur; eksiz dize tarayıcıda yerel saat sayılır (İstanbul'da 3 saat erken).
+const utcZaman = t => new Date(typeof t === 'string' && /T\d\d:\d\d/.test(t) && !/(Z|[+-]\d\d:?\d\d)$/i.test(t) ? t + 'Z' : t);
 
 /* Tarihsel Katalog modundayken bölge sorgusu YENİ bir EMSC isteği YAPMAZ —
    zaten bellekte olan tam kataloğu (events, rebuildHistoricalView'ın doldurduğu,
@@ -12634,7 +12642,7 @@ async function fetchRegionEventsFromHistorical(bounds) {
       `<b style="color:#38bdf8">Mw ${mVal.toFixed(1)}</b>` +
       `<br><span style="color:#aaa">${e.place||'—'}</span>` +
       `<br>Depth: ${e.dep==null ? 'bilinmiyor (pre-instrumental)' : e.dep.toFixed(0)+' km'}` + dkSatir(e) +
-      `<br><span style="color:#666">${dfmt(e.time)}</span>`
+      `<br><span style="color:#666">${dfmt(e.time)} UTC</span>`
     ).addTo(regionLayer);
   });
   regionLayer.addTo(map);
@@ -12723,7 +12731,7 @@ async function fetchRegionEventsFromHKLocal(bounds) {
         `<b style="color:#a855f7">ML ${e.mag.toFixed(1)}</b>` +
         `<br><span style="color:#aaa">${e.place}</span>` +
         `<br>Depth: ${e.dep==null ? 'bilinmiyor' : e.dep.toFixed(0)+' km'}` +
-        `<br><span style="color:#666">${dfmt(e.time)}</span>`
+        `<br><span style="color:#666">${dfmt(e.time)} UTC</span>`
       ).addTo(regionLayer);
     });
     regionLayer.addTo(map);
@@ -12788,7 +12796,7 @@ async function fetchRegionEventsFromHKHistorical(bounds) {
         `<b style="color:#f472b6">Mw ${e.mag.toFixed(1)}</b>` +
         `<br><span style="color:#aaa">${e.place}</span>` +
         `<br>Depth: ${e.dep==null ? 'bilinmiyor (pre-instrumental)' : e.dep.toFixed(0)+' km'}` + dkSatir(e) +
-        `<br><span style="color:#666">${dfmt(e.time)}</span>`
+        `<br><span style="color:#666">${dfmt(e.time)} UTC</span>`
       ).addTo(regionLayer);
     });
     regionLayer.addTo(map);
@@ -13141,7 +13149,7 @@ async function fetchRegionEventsFromScedc(bounds) {
         `<b style="color:#22c55e">${e.mtype} ${e.mag.toFixed(2)}</b>` +
         `<br><span style="color:#aaa">SCEDC SCSN · olay ${e.id}</span>` +
         `<br>Depth: ${depTxt(e.dep, 1)}` +
-        `<br><span style="color:#666">${dfmt(e.time)}</span>`).addTo(regionLayer);
+        `<br><span style="color:#666">${dfmt(e.time)} UTC</span>`).addTo(regionLayer);
     });
     regionLayer.addTo(map);
     regionCapped = false;
@@ -13386,7 +13394,7 @@ async function fetchRegionEventsLive(bounds, provider, sorguNo) {
         `<b style="color:${markerColor}">M ${e.mag.toFixed(1)}</b>` +
         `<br><span style="color:#aaa">${e.place||regionLabel}</span>` +
         `<br>Depth: ${depTxt(e.dep)}` +
-        `<br><span style="color:#666">${dfmt(e.time)}</span>` +
+        `<br><span style="color:#666">${dfmt(e.time)} UTC</span>` +
         pmsrLinkHtml(e, provider)
       ).addTo(regionLayer);
     });
@@ -13396,6 +13404,7 @@ async function fetchRegionEventsLive(bounds, provider, sorguNo) {
     regionOrderUsed = chunked ? 'chunked' : orderby;  // 'chunked': parçalı, time-asc; kesilme yeri başta değil parça içinde
     regionWindowStart = s;
     regionWindowEnd = endT;
+    regionPencereSecili = !!(dateFromVal || dateToVal);
     regionSonCanli = { saglayici: providerLabel, pencereRef: s };   // C3
     regionVeriDurumu = { saglayici: provider, canli: true, magMin,   // C7: nedenin kaydı (başarılı sorgu anında)
       neden: regionCapped ? (chunked ? (provider === 'emsc' ? 'emsc-eksik' : 'parca-siniri') : 'limit') : null };
@@ -13450,7 +13459,7 @@ async function fetchRegionEventsFromAfad(bounds) {
     const json = await res.json();
     let evs = (json.events || []).map(e => ({
       lat: e.lat, lon: e.lon, dep: depNum(e.dep), mag: e.mag || 0, mw: e.mw ?? e.mag,   // PR-1
-      mtype: e.mtype || '', place: e.place || '', time: new Date(e.time)
+      mtype: e.mtype || '', place: e.place || '', time: utcZaman(e.time)
     })).filter(e =>
       e.lat >= bounds.getSouth() && e.lat <= bounds.getNorth() &&
       e.lon >= bounds.getWest()  && e.lon <= bounds.getEast() &&
@@ -13478,7 +13487,7 @@ async function fetchRegionEventsFromAfad(bounds) {
         `<b style="color:#f59e0b">M ${e.mag.toFixed(1)}</b>` +
         `<br><span style="color:#aaa">${e.place||'AFAD'}</span>` +
         `<br>Depth: ${depTxt(e.dep)}` +
-        `<br><span style="color:#666">${dfmt(e.time)}</span>`
+        `<br><span style="color:#666">${dfmt(e.time)} UTC</span>`
       ).addTo(regionLayer);
     });
     regionLayer.addTo(map);
@@ -13518,7 +13527,7 @@ function redrawRegionMarkers() {
         `<b style="color:#38bdf8">Mw ${mVal.toFixed(1)}</b>` +
         `<br><span style="color:#aaa">${e.place||'—'}</span>` +
         `<br>Depth: ${e.dep==null ? 'bilinmiyor (pre-instrumental)' : e.dep.toFixed(0)+' km'}` + dkSatir(e) +
-        `<br><span style="color:#666">${dfmt(e.time)}</span>`
+        `<br><span style="color:#666">${dfmt(e.time)} UTC</span>`
       ).addTo(regionLayer);
     });
   } else if (regionSource === 'afad') {
@@ -13529,7 +13538,7 @@ function redrawRegionMarkers() {
         `<b style="color:#f59e0b">M ${e.mag.toFixed(1)}</b>` +
         `<br><span style="color:#aaa">${e.place||'AFAD'}</span>` +
         `<br>Depth: ${depTxt(e.dep)}` +
-        `<br><span style="color:#666">${dfmt(e.time)}</span>`
+        `<br><span style="color:#666">${dfmt(e.time)} UTC</span>`
       ).addTo(regionLayer);
     });
   } else {
@@ -13544,7 +13553,7 @@ function redrawRegionMarkers() {
         `<b style="color:${markerColor}">M ${e.mag.toFixed(1)}</b>` +
         `<br><span style="color:#aaa">${e.place||regionLabel}</span>` +
         `<br>Depth: ${depTxt(e.dep)}` +
-        `<br><span style="color:#666">${dfmt(e.time)}</span>` +
+        `<br><span style="color:#666">${dfmt(e.time)} UTC</span>` +
         pmsrLinkHtml(e, provider)
       ).addTo(regionLayer);
     });
