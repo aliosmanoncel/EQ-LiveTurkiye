@@ -116,6 +116,41 @@ const cevap = feats => ({ ok: true, status: 200, json: async () => ({ type: 'Fea
   c.regionRect = null; I.kontrol();
   ok(I.olaylar.size === 0 && I.durum.t0 === null, 'bölge kaldırılınca canlı katman temizlenir');
 
+  // 6b) Aşama 2a: bölge dışı karartma maskesi
+  c = ortam('?izle=1');
+  const hav = (a1, o1, a2, o2) => { const R = 6371.0088, r = x => x * Math.PI / 180; const d = Math.sin(r(a2 - a1) / 2) ** 2 + Math.cos(r(a1)) * Math.cos(r(a2)) * Math.sin(r(o2 - o1) / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(d)); };
+  const dh = c.IZLE.daireHalka(39.045, 43.737, 50);
+  const sap = Math.max(...dh.map(([la, lo]) => Math.abs(hav(39.045, 43.737, la, lo) - 50)));
+  ok(dh.length === 128 && sap < 0.01, 'daire halkası: 128 nokta, merkezden 50 km (en büyük sapma < 10 m)', sap);
+  const mh = c.IZLE.maskeHalkalari({ tur: 'daire', lat: 39.045, lon: 43.737, km: 50 });
+  ok(mh.length === 2 && mh[0].length === 4 && mh[0][0][0] === -85 && Math.abs(mh[0][0][1]) === 540 && mh[1].length === 128, 'daire maskesi: dünya dış halka + daire boşluk');
+  const iki = { tur: 'cokgen', polys: [poly.polys[0], [[{ lat: 37, lng: 28 }, { lat: 37.2, lng: 28 }, { lat: 37.2, lng: 28.3 }]]] };
+  const mc2 = c.IZLE.maskeHalkalari(iki);
+  ok(mc2.length === 3 && mc2[1].length === 4 && mc2[2][1][0] === 37.2 && mc2[2][1][1] === 28, 'çokgen maskesi: her parçanın dış halkası ayrı boşluk', mc2.map(r => r.length));
+  const mk = c.IZLE.maskeHalkalari({ tur: 'kutu', s: 38, n: 39, w: 43, e: 44 });
+  ok(mk.length === 2 && JSON.stringify(mk[1]) === '[[38,43],[39,43],[39,44],[38,44]]', 'kutu maskesi: dikdörtgen boşluk');
+  ok(c.IZLE.maskeHalkalari(null) === null, 'bölge yoksa maske yok');
+  // sahte Leaflet ile katman özellikleri, sıra, aç/kapat ve tercih
+  const panes = {}, katmanlar = [], depo = {};
+  c.map = { createPane: n => (panes[n] = { style: {} }), getPane: n => panes[n], removeLayer: l => { l.kaldirildi = true; } };
+  c.L = { polygon: (h, o) => ({ h, o, addTo(m) { katmanlar.push(this); return this; } }), layerGroup: () => ({ addTo() { return this; }, clearLayers() {} }) };
+  c.localStorage = { getItem: k => (k in depo ? depo[k] : null), setItem: (k, v) => { depo[k] = String(v); } };
+  c.fetchTimeout = () => Promise.resolve(cevap([]));
+  c.regionRect = kutuYap(38.5, 39.5, 43.1, 44.4); c.regionIsCircle = true; c.regionCircleCenter = { lat: 39.045, lon: 43.737 }; c.regionCircleRadiusKm = 50;
+  c.IZLE.kontrol(); await new Promise(r => setImmediate(r));
+  const m1 = katmanlar[0];
+  ok(m1 && m1.o.pane === 'izleMaskePane' && m1.o.interactive === false && m1.o.stroke === false && m1.o.fillRule === 'evenodd' && m1.h.length === 2 && m1.o.className === 'izle-maske',
+    'maske: tek çokgen, kendi bölmesinde, etkileşimsiz, kenarsız, evenodd, daire boşluklu', m1 && m1.o);
+  ok(panes.izleMaskePane.style.zIndex === 350 && panes.izleMaskePane.style.pointerEvents === 'none', 'maske bölmesi z 350 (altlığın üstü, Leaflet çizim 400 / işaret 600 / canlı olay 640 bölmelerinin altı), fare olayı almaz');
+  c.IZLE.maskeDegistir();
+  ok(m1.kaldirildi && katmanlar.length === 1 && c.IZLE.maskeAcik() === false && depo.eqliveIzleMaske === '0', 'kapat: maske kalkar, tercih saklanır');
+  c.IZLE.maskeDegistir();
+  ok(katmanlar.length === 2 && !katmanlar[1].kaldirildi && depo.eqliveIzleMaske === '1', 'aç: maske yeniden çizilir');
+  c.regionRect = null; c.IZLE.kontrol();
+  ok(katmanlar[1].kaldirildi === true, 'bölge kaldırılınca maske kalkar');
+  ok(/let maskeAcik = \(\(\) => \{ try \{ return localStorage\.getItem\(MASKE_ANAHTAR\) !== '0'; \}/.test(blok), 'tercih "0" ise maske kapalı başlar (varsayılan açık)');
+  ok(/\.izle-maske\{pointer-events:none !important\}/.test(blok) && /md\.setAttribute\('aria-pressed'/.test(blok), 'CSS de tıklamayı geçirir; panel düğmesi erişilebilir (aria-pressed)');
+
   // 7) Mevcut yollar: bağlama noktaları ve dokunulmazlık
   const ws = src.slice(src.indexOf('function connectWS()'), src.indexOf('ws.onerror'));
   ok(/if \(!d \|\| !d\.data\) return;\n\s*try \{ if \(window\.eqIzle && window\.eqIzle\.aktif\) window\.eqIzle\.canli\(d\); \} catch \(e\) \{\}/.test(ws) && ws.indexOf('eqIzle') < ws.indexOf('inTurkey(lat, lon)'),

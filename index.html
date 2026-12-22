@@ -18024,13 +18024,18 @@ if (typeof window !== 'undefined') {
    API eşiği burada kullanılmaz). Sorgu bölgenin kutusuyla yapılır, sonra poligon/daire içi süzülür. Yenileme: 300 s'de bir, zaman düğmesinde ve
    bölge değişince; EMSC canlı akışından gelen bölge içi olay da eklenir (EMSC unid ile tekil). loadData, preset, P30 ve bölge analizi yolları değişmez.
    Mc = MAXC + 0,2 (0,1 büyüklük kutusu, N ≥ 50); Mc altındaki olaylar ayrı sayılır, N < 50'de Mc hesaplanmaz. Kaynak notu: EMSC'nin Türkiye
-   kayıtlarının önemli bir kısmı AFAD çözümlerinin aktarımıdır (Aşama 0 ölçümü, 2026-12-22). */
+   kayıtlarının önemli bir kısmı AFAD çözümlerinin aktarımıdır (Aşama 0 ölçümü, 2026-12-22).
+   Aşama 2a (2026-12-22): bölge dışını karartan TEK vektör maske. Dış halka dünyayı kaplar, bölge (çokgen parçaları / 128 noktalı daire / kutu)
+   iç boşluktur (evenodd). Maske kendi bölmesinde (z 350): altlık haritanın üstünde, ısı haritası, bölge ve canlı olay simgeleri ile ana şok
+   yıldızının ALTINDA; tıklama/kaydırma almaz (interactive: false, pointer-events: none). Panelden açılıp kapatılır; tercih tarayıcıda saklanır. */
 const IZLE = (() => {
   const EMSC_Q = 'https://www.seismicportal.eu/fdsnws/event/1/query', MMIN = 1.0, YENILE_MS = 300e3, KONTROL_MS = 2000, LIMIT = 10000, N_MC = 50;
   const aktif = (() => { try { return new URLSearchParams(location.search).get('izle') === '1'; } catch (e) { return false; } })();
   const olaylar = new Map();
   const durum = { son: null, hata: null, sinirda: false, t0: null, t1: null, h: null, nKutu: null, yukleniyor: false };
-  let geoAnahtar = null, sorguNo = 0, katman = null, panel = null, acik = true, tekrar = null;
+  let geoAnahtar = null, sorguNo = 0, katman = null, panel = null, acik = true, tekrar = null, maske = null;
+  const MASKE_ANAHTAR = 'eqliveIzleMaske', MASKE_OPAK = 0.45, DAIRE_N = 128;
+  let maskeAcik = (() => { try { return localStorage.getItem(MASKE_ANAHTAR) !== '0'; } catch (e) { return true; } })();
   const TEKRAR_MS = 30e3;   // başarısız sorgudan sonra tek bir erken yeniden deneme (geçici ağ/EMSC hatası; 5 dk beklenmez)
 
   // ── Saf yardımcılar (scripts/test_izleme.js sınar) ──
@@ -18069,6 +18074,24 @@ const IZLE = (() => {
     const nUst = Mc == null ? null : list.filter(e => r(e.mag) >= Mc - 1e-9).length;
     const enB = list.reduce((a, e) => (!a || e.mag > a.mag ? e : a), null), son = list.reduce((a, e) => (!a || e.t > a.t ? e : a), null);
     return { N: list.length, Mc, nUst, nAlt: nUst == null ? null : list.length - nUst, enB, son };
+  }
+  // Jeodezik daire (küre, R = 6371,0088 km): merkezden km uzaklıkta n nokta → [[lat, lon], …]
+  function daireHalka(lat, lon, km, n = DAIRE_N) {
+    const R = 6371.0088, d = km / R, f1 = lat * Math.PI / 180, l1 = lon * Math.PI / 180, out = [];
+    for (let i = 0; i < n; i++) {
+      const b = 2 * Math.PI * i / n, f2 = Math.asin(Math.sin(f1) * Math.cos(d) + Math.cos(f1) * Math.sin(d) * Math.cos(b));
+      const l2 = l1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(f1), Math.cos(d) - Math.sin(f1) * Math.sin(f2));
+      out.push([f2 * 180 / Math.PI, l2 * 180 / Math.PI]);
+    }
+    return out;
+  }
+  // Maske halkaları: [dünya (dış), …bölge boşlukları]. Çokgende her parçanın dış halkası boşluk olur (parçanın kendi deliği karartılır).
+  const DUNYA = [[-85, -540], [85, -540], [85, 540], [-85, 540]];
+  function maskeHalkalari(geo) {
+    if (!geo) return null;
+    if (geo.tur === 'daire') return [DUNYA, daireHalka(geo.lat, geo.lon, geo.km)];
+    if (geo.tur === 'cokgen') return [DUNYA, ...geo.polys.map(rs => rs[0]).filter(r => r && r.length >= 3).map(r => r.map(p => Array.isArray(p) ? [p[0], p[1]] : [p.lat, p.lng]))];
+    return [DUNYA, [[geo.s, geo.w], [geo.n, geo.w], [geo.n, geo.e], [geo.s, geo.e]]];
   }
   const pencereAd = h => ({ 1: '1 saat', 24: '24 saat', 168: '7 gün', 720: '30 gün', 2160: '90 gün', 8760: '1 yıl' })[h] || `${h} saat`;
 
@@ -18134,7 +18157,15 @@ const IZLE = (() => {
         .bindPopup(pop).addTo(katman);
     });
   }
-  function temizle() { if (katman) katman.clearLayers(); olaylar.clear(); Object.assign(durum, { son: null, hata: null, t0: null }); if (panel) panel.style.display = 'none'; }
+  function maskeCiz(geo) {
+    if (typeof L === 'undefined' || typeof map === 'undefined' || !map.createPane) return;
+    if (!map.getPane('izleMaskePane')) { const p = map.createPane('izleMaskePane'); p.style.zIndex = 350; p.style.pointerEvents = 'none'; }
+    if (maske) { map.removeLayer(maske); maske = null; }
+    const h = maskeAcik && maskeHalkalari(geo); if (!h) return;
+    maske = L.polygon(h, { pane: 'izleMaskePane', interactive: false, bubblingMouseEvents: false, stroke: false, fill: true, fillColor: '#020617', fillOpacity: MASKE_OPAK, fillRule: 'evenodd', className: 'izle-maske' }).addTo(map);
+  }
+  function maskeDegistir() { maskeAcik = !maskeAcik; try { localStorage.setItem(MASKE_ANAHTAR, maskeAcik ? '1' : '0'); } catch (e) {} maskeCiz(geoAl()); panelYaz(); }
+  function temizle() { if (maske && typeof map !== 'undefined') { map.removeLayer(maske); maske = null; } if (katman) katman.clearLayers(); olaylar.clear(); Object.assign(durum, { son: null, hata: null, t0: null }); if (panel) panel.style.display = 'none'; }
 
   // ── Panel ──
   const sayi = x => x == null ? '—' : Number(x).toLocaleString('tr-TR');
@@ -18157,7 +18188,9 @@ const IZLE = (() => {
     const kd = document.createElement('button'); kd.type = 'button'; kd.className = 'izle-dug'; kd.textContent = acik ? '–' : '+'; kd.title = acik ? 'Küçült' : 'Genişlet'; kd.setAttribute('aria-label', kd.title);
     kd.onclick = () => { acik = !acik; panelYaz(); };
     const yd = document.createElement('button'); yd.type = 'button'; yd.className = 'izle-dug'; yd.textContent = '⟳'; yd.title = 'Şimdi yenile'; yd.setAttribute('aria-label', 'Şimdi yenile'); yd.onclick = () => yenile();
-    bas.append(yd, kd); panel.append(bas);
+    const md = document.createElement('button'); md.type = 'button'; md.className = 'izle-dug' + (maskeAcik ? ' on' : ''); md.textContent = '◐';
+    md.title = maskeAcik ? 'Bölge dışı karartmayı kapat' : 'Bölge dışını karart'; md.setAttribute('aria-label', md.title); md.setAttribute('aria-pressed', String(maskeAcik)); md.onclick = maskeDegistir;
+    bas.append(md, yd, kd); panel.append(bas);
     panel.append(satir(`N = ${sayi(o.N)}` + (o.Mc == null ? ` · Mc hesaplanmadı (N < ${N_MC})` : ` · Mc = ${ondalik(o.Mc)}: Mc ve üstü ${sayi(o.nUst)} · Mc altı ${sayi(o.nAlt)}`), 'font-weight:600'));
     if (!acik) return;
     panel.append(satir(`Pencere: son ${pencereAd(h)} · M ≥ ${ondalik(MMIN)} · bölge içi (kutuda ${sayi(durum.nKutu)})`));
@@ -18176,7 +18209,8 @@ const IZLE = (() => {
     const st = document.createElement('style'); st.id = 'izle-stil';
     st.textContent = '#izlePanel{position:absolute;left:430px;bottom:110px;z-index:900;width:260px;max-height:calc(100% - 150px);overflow-y:auto;background:rgba(10,14,21,.92);color:#e2e8f0;padding:7px 9px;border-radius:8px;font:12px/1.45 system-ui,sans-serif;border:1px solid rgba(244,63,94,.45)}'
       + '#izlePanel .izle-bas{display:flex;align-items:center;gap:4px;margin-bottom:2px}#izlePanel .izle-bas b{flex:1 1 auto;color:#fda4af}'
-      + '#izlePanel .izle-dug{background:none;border:1px solid #334;border-radius:4px;color:#cbd5e1;cursor:pointer;font:inherit;line-height:1;padding:2px 6px}'
+      + '#izlePanel .izle-dug{background:none;border:1px solid #334;border-radius:4px;color:#cbd5e1;cursor:pointer;font:inherit;line-height:1;padding:2px 6px}#izlePanel .izle-dug.on{border-color:#fda4af;color:#fda4af}'
+      + '.izle-maske{pointer-events:none !important}'
       + '#izlePanel .izle-lejant{display:flex;gap:8px;margin-top:3px;font-size:11px;opacity:.85}#izlePanel .izle-lejant i{display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid #fff;margin-right:3px;vertical-align:-1px}'
       + '@media(max-width:1200px){#izlePanel{left:10px;bottom:120px}}'   // geniş ekranda açık Bölge Analizi menüsünün (x ≤ ~420 px) sağında ve son büyük deprem kartının üstünde; dar ekranda solda, Legend'ın üstünde (açık menü panelin üstünde kalır)
       + 'body.mobileDock #izlePanel{left:8px;right:8px;width:auto;bottom:160px;max-height:40vh}body.lpOpen #izlePanel{display:none !important}';
@@ -18187,7 +18221,7 @@ const IZLE = (() => {
   function kontrol() {
     const geo = geoAl(), k = anahtar(geo);
     if (!k) { if (geoAnahtar) { geoAnahtar = null; sorguNo++; temizle(); } return; }
-    if (k !== geoAnahtar) { geoAnahtar = k; olaylar.clear(); yenile(); }
+    if (k !== geoAnahtar) { geoAnahtar = k; olaylar.clear(); maskeCiz(geo); yenile(); }
   }
   function basla() {
     if (!aktif) return false;
@@ -18198,7 +18232,7 @@ const IZLE = (() => {
       document.querySelectorAll('.tbtn[data-h]').forEach(b => b.addEventListener('click', () => setTimeout(() => { if (geoAnahtar) yenile(); }, 0)));
     return true;
   }
-  return { aktif, MMIN, LIMIT, N_MC, YENILE_MS, TEKRAR_MS, sorguUrl, olay, icerde, mc, ozet, pencereAd, yenile, canli, kontrol, basla, durum, olaylar };
+  return { aktif, MMIN, LIMIT, N_MC, YENILE_MS, TEKRAR_MS, MASKE_OPAK, daireHalka, maskeHalkalari, maskeDegistir, maskeAcik: () => maskeAcik, sorguUrl, olay, icerde, mc, ozet, pencereAd, yenile, canli, kontrol, basla, durum, olaylar };
 })();
 if (typeof window !== 'undefined') {
   window.eqIzle = IZLE;
