@@ -141,8 +141,8 @@ const TRK2 = /[çğıöşüÇĞİÖŞÜ]|\b(deprem|olay|katman|veri|bölge|yok|h
 const kalanK = [...new Set(KP)].filter(t => !KSKIP.has(t) && TRK2.test(OZ(KU(t)).replace(/bgrid=ham/g, ''))).map(t => [t, KU(t)]);
 ok(KP.length > 80 && kalanK.length === 0, 'sonuç kutusu: kaynak koddaki bütün metinler çevrilir (eksikse KUTU\'ya ekleyin)', kalanK);
 const KORNEK = [
-  ['Kaynak: <b>USGS (canlı sorgu)</b><br>Pencere: 2160 sa (01 Oca 1976 00:00 – 01 Ara 2026 23:59)<br>Gösterilen: 24 Kas 1976 12:22 – 21 Tem 2018 06:15 (27 deprem)<br>Bölge: 38.95,43.58 – 39.30,44.21 (poligon, 4 köşe — sınırlar kapsayan dikdörtgen)',
-   'Source: <b>USGS (live query)</b><br>Window: 2160 h (01 Jan 1976 00:00 – 01 Dec 2026 23:59)<br>Shown: 24 Nov 1976 12:22 – 21 Jul 2018 06:15 (27 earthquakes)<br>Region: 38.95,43.58 – 39.30,44.21 (polygon, 4 vertices — bounds are the enclosing rectangle)'],
+  ['Kaynak: <b>USGS (canlı sorgu)</b><br>Pencere: seçilen tarihler (01 Oca 1976 00:00 – 01 Ara 2026 23:59 UTC)<br>Gösterilen: 24 Kas 1976 12:22 – 21 Tem 2018 06:15 UTC (27 deprem)<br>Bölge: 38.95,43.58 – 39.30,44.21 (poligon, 4 köşe — sınırlar kapsayan dikdörtgen)',
+   'Source: <b>USGS (live query)</b><br>Window: selected dates (01 Jan 1976 00:00 – 01 Dec 2026 23:59 UTC)<br>Shown: 24 Nov 1976 12:22 – 21 Jul 2018 06:15 UTC (27 earthquakes)<br>Region: 38.95,43.58 – 39.30,44.21 (polygon, 4 vertices — bounds are the enclosing rectangle)'],
   ['📊 Analiz kataloğu: <b>GK74 bağımsız</b>, N = <b>1.372</b> (ham 5.838)', '📊 Analysis catalogue: <b>GK74 independent</b>, N = <b>1,372</b> (raw 5,838)'],
   ['Auto-Mc = <b>4.5</b> (Maximum Curvature) · b = <b>0.69 [0.36–1.15]</b> <span>(%95)</span> · N(M≥Mc) = 12 · Aktivite Yoğunluğu = <b>111.33</b>/10⁶km²/yıl [57.53–194.47, Poisson modeline dayalı %95 güven aralığı] · A = 2.117 km² <span>(WGS84 jeodezik (üyelik bölgesi))</span>',
    'Auto-Mc = <b>4.5</b> (Maximum Curvature) · b = <b>0.69 [0.36–1.15]</b> <span>(95%)</span> · N(M≥Mc) = 12 · Activity Density = <b>111.33</b>/10⁶ km²/yr [57.53–194.47, 95% confidence interval based on the Poisson model] · A = 2,117 km² <span>(WGS84 geodesic (membership region))</span>'],

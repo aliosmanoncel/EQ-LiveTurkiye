@@ -2,6 +2,7 @@
 
 ## Yayımlanmamış (v1.1.0 sonrası)
 
+- **2026-12-23 — Bölge Analizi saatleri UTC:** Sonuç kutusu ve bölge olaylarının açılır pencereleri UTC gösterir ve bunu yazar. Tarih elle seçildiğinde "2160 sa" yerine "seçilen tarihler" yazılır. AFAD bölge sorgusunun ve tarihsel katalogdaki ISC kayıtlarının (1900–1997) saatleri yerel saat sayıldığı için Türkiye'de 2–4 saat erken okunuyordu; düzeltildi (pencere olay sayıları değişmez).
 - **2026-12-23 — İngilizce arayüz, 3. dilim:** Bölge Analizi sonuç kutusu İngilizce kipte çevrilir; hesaplar, poster ve CSV metinleri değişmez.
 - **2026-12-22 — İngilizce arayüz, 2. dilim:** Alt durum satırı, "Haritada: N" başlığı ve son M4.5+ sayacı İngilizce kipte çevrilir; Türkçe kipte metinler değişmez.
 - **2026-12-22 — İngilizce arayüz, 1. dilim:** Üst çubuğa EN düğmesi ve `?lang=en` desteği eklendi; sabit arayüz metinleri ve canlı izleme kartı İngilizce gösterilebilir. Varsayılan dil Türkçedir. İpuçları, kodun ürettiği metinler, grafikler ve poster çıktıları şimdilik Türkçe kalır.
