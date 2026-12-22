@@ -24,5 +24,10 @@ let kaldi = 0; const ok = (k, m, ek) => { if (!k) kaldi++; console.log(k ? 'ok  
     ok(none.n === 0, `${w}px: Original → uyarı yok`); ok(md.n === 1 && /MD %\d+/.test(md.metin) && /ML %\d+/.test(md.metin) && /Ne yapmalı/.test(md.metin), `${w}px: Md zinciri → tek uyarı`, md.metin + ' || ' + md.ozet);
     ok(md.sigar, `${w}px: kutu panele sığıyor`); ok(elle.n === 0, `${w}px: elle Mc → uyarı yok`, elle.ozet); ok(tek.n === 0, `${w}px: tek bağıntı → uyarı yok`); ok(don.n === 1 && don.metin === md.metin, `${w}px: geri dönünce aynı uyarı`);
     await (await p.$('#mcKarisikUyari')).scrollIntoViewIfNeeded(); await p.screenshot({ path: `${SP}/karisik_${w}.png` });
+    // Gösterim: panelde kayan nokta artığı (ör. 3.2660000000000005) kalmamalı
+    if (w > 600) for (const m of ['none', 'scordilis2006', 'iscgem2015', 'lolli2014', 'civgin2019', 'combined_dispatch', 'combined_dispatch_md_eqml', 'combined_dispatch_md']) for (const mc of ['', '3.5']) { await sec(m, mc);
+      const r = await p.evaluate(() => { const o = new Set(), re = /\d[.,]\d{6,}/, tw = document.createTreeWalker(document.getElementById('tmPanel'), NodeFilter.SHOW_TEXT);
+        while (tw.nextNode()) { const t = tw.currentNode.textContent, k = t.search(re); if (k >= 0) o.add(t.slice(Math.max(0, k - 20), k + 25)); } return [...o]; });
+      ok(!r.length, `${m}, Mc ${mc || 'otomatik'}: uzun ondalık yok`, r.join(' | ')); }
     ok(!errs.length, `${w}px: sayfa hatası yok`, errs.join(' | ')); await ctx.close(); }
   await b.close(); console.log(kaldi ? `${kaldi} HATA` : 'hepsi geçti'); process.exit(kaldi ? 1 : 0); })();
