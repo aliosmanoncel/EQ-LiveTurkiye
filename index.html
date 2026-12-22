@@ -14,7 +14,9 @@
     const SINIR = ['rminlat', 'rmaxlat', 'rminlon', 'rmaxlon'], GEO = SINIR.concat('rcirc', 'rpoly'), GORUNUM = ['lat', 'lng', 'zoom'];
     // Uygulamanın URL'ye YAZMADIĞI varsayılanlar: preset'te bu değer varsa adreste bulunmaması fark sayılmaz
     const VARSAYILAN = { rsource: 'emsc', btn: '100', bclass: '1', banchor: 'mean', bci: 'chi2', rchunk: '0', rgk: '0', rrb: '0', rcat: 'gk74-ind' };
-    const E = window.eqPreset = { ad: null, P: null, hazir: false };
+    const E = window.eqPreset = { ad: null, P: null, vaka: null, hazir: false };
+    // Yalnız syncRegionURL'in yazdığı/sildiği anahtarlar: o çağrıda geometri de yazıldığından eksik olmaları "kaldırıldı" demektir
+    const BOLGE = ['rlimit', 'rorder', 'rsource', 'rmagmin', 'rmagmax', 'rdepmin', 'rdepmax', 'rchunk', 'rfrom', 'rto'];
     const halkalar = s => String(s || '').split('|').map(h => h.split(';').map(n => n.split(',').map(Number))
       .filter(a => a.length === 2 && a.every(isFinite) && Math.abs(a[0]) <= 90)).filter(h => h.length >= 3);
     // Geometrinin uygulamanın URL duyarlığındaki (3 ondalık; dairede 4/4/1) karşılaştırma metni; geometri yoksa null
@@ -54,18 +56,25 @@
       q.forEach((v, k) => { if (k !== 'preset') M[k] = v; });
       return M;
     };
-    // Adres çubuğuna yazılacak URL'yi preset ile uzlaştırır (yalnız preset etkinken çağrılır)
+    // Preset'le aynı olduğu için adresten çıkarılabilen ayar: görünüm, bölge sorgusu ya da uygulamanın zaten yazmadığı varsayılan.
+    // Ötekiler (ör. rgk, rcs) adreste kalır; yoksa kullanıcının kapattığı ayar fark edilemezdi.
+    const gizli = k => GORUNUM.includes(k) || BOLGE.includes(k) || E.P[k] === VARSAYILAN[k];
+    // Adresten çıkarılmış preset ayarlarını q'ya geri koyar (geometri hariç)
+    E.tamamla = q => { if (E.P) Object.keys(E.P).forEach(k => { if (!GEO.includes(k) && !q.has(k)) q.set(k, E.P[k]); }); return q; };
+    const birak = () => { E.P = E.ad = E.vaka = null; window.dispatchEvent(new Event('eqpreset')); };
+    // Adres çubuğuna yazılacak URL'yi preset ile uzlaştırır (yalnız preset etkinken çağrılır): değişmemiş preset'te adres ?preset=<ad> kalır
     E.uzlastir = function (u) {
       const q = u.searchParams, P = E.P; if (!P || !E.hazir) return u;
-      if (q.get('preset') !== E.ad) { E.P = E.ad = null; return u; }          // bölge temizlendi
-      const g = E.geometri(k => q.get(k)), gP = E.geometri(k => P[k]);
-      const kaldirilan = Object.keys(P).some(k => !GEO.includes(k) && !GORUNUM.includes(k) && !q.has(k) && P[k] !== VARSAYILAN[k]);
-      if ((g && g !== gP) || kaldirilan) {
-        q.delete('preset'); E.P = E.ad = null;
-        if (!g && gP) { SINIR.forEach(k => q.set(k, (+P[k]).toFixed(3))); if (!/^kutu/.test(gP)) q.set(/^daire/.test(gP) ? 'rcirc' : 'rpoly', gP.replace(/^\w+:/, '')); }
-        return u;
+      const g = E.geometri(k => q.get(k)), gP = E.geometri(k => P[k]), temiz = q.get('preset') !== E.ad;   // temiz: bölge kaldırıldı
+      const kaldirildi = k => !q.has(k) && P[k] !== VARSAYILAN[k] && !GORUNUM.includes(k) && (!BOLGE.includes(k) || !!g || temiz);
+      const eksik = Object.keys(P).filter(k => !GEO.includes(k) && kaldirildi(k));
+      if (temiz || (g && g !== gP) || eksik.length) {
+        q.delete('preset'); Object.keys(P).forEach(k => { if (!GEO.includes(k) && !q.has(k) && !eksik.includes(k)) q.set(k, P[k]); });
+        if (temiz) BOLGE.forEach(k => q.delete(k));
+        else if (!g && gP) { SINIR.forEach(k => q.set(k, (+P[k]).toFixed(3))); if (!/^kutu/.test(gP)) q.set(/^daire/.test(gP) ? 'rcirc' : 'rpoly', gP.replace(/^\w+:/, '')); }
+        birak(); return u;
       }
-      GEO.forEach(k => q.delete(k)); return u;
+      GEO.forEach(k => q.delete(k)); Object.keys(P).forEach(k => { if (gizli(k) && esit(P[k], q.get(k) ?? undefined)) q.delete(k); }); return u;
     };
     // Etkin preset'in paylaşım adresi: ?preset=<ad> + yalnız preset'ten farklı ayarlar. Preset etkin değilse null.
     E.adres = function () {
@@ -76,6 +85,9 @@
         u.searchParams.set(k, v); });
       return u.href;
     };
+
+    // Çözülmüş preset'i bir sonraki sayfa yüklemesine bırakır (2. geçiş okur); saklanamazsa false
+    E.sakla = function (s) { const m = JSON.stringify(Object.assign({ t: Date.now() }, s)); try { sessionStorage.setItem(KUTU, m); return sessionStorage.getItem(KUTU) === m; } catch (e) { return false; } };
 
     function uyar(ad, neden) {   // uygulama normal açılır; ileti kapatılabilir
       const goster = () => { const d = document.createElement('div'); d.id = 'presetUyari'; d.setAttribute('role', 'alert');
@@ -96,7 +108,7 @@
     let k = null; try { k = JSON.parse(sessionStorage.getItem(KUTU)); sessionStorage.removeItem(KUTU); } catch (e) {}
     if (k && k.ad === ad && Date.now() - k.t < 60000) {   // 2. geçiş
       if (k.hata) { history.replaceState(null, '', presetsiz()); uyar(ad, k.hata); return; }
-      E.ad = ad; E.P = k.P;
+      E.ad = ad; E.P = k.P; E.vaka = k.vaka || null;
       const M = E.birlestir(k.P, url.searchParams); Object.keys(M).forEach(a => url.searchParams.set(a, M[a]));
       history.replaceState(null, '', url);
       const asil = history.replaceState.bind(history);
@@ -112,11 +124,10 @@
     const kes = new AbortController(), sure = setTimeout(() => kes.abort(), 10000);
     fetch('./presets/' + ad + '.json', { cache: 'no-cache', signal: kes.signal })
       .then(r => { if (!r.ok) throw new Error(r.status === 404 ? 'presets/' + ad + '.json bulunamadı' : 'HTTP ' + r.status); return r.text(); })
-      .then(t => { let j; try { j = JSON.parse(t); } catch (e) { throw new Error('JSON biçimi bozuk'); } return { ad, P: E.coz(j) }; })
+      .then(t => { let j; try { j = JSON.parse(t); } catch (e) { throw new Error('JSON biçimi bozuk'); } return { ad, P: E.coz(j), vaka: j._vaka }; })
       .catch(e => ({ ad, hata: e.name === 'AbortError' ? 'zaman aşımı (10 sn)' : e.name === 'TypeError' ? 'ağ bağlantısı kurulamadı' : e.message }))
-      .then(s => { clearTimeout(sure); s.t = Date.now(); const m = JSON.stringify(s); let saklandi = false;
-        try { sessionStorage.setItem(KUTU, m); saklandi = sessionStorage.getItem(KUTU) === m; } catch (e) {}
-        if (saklandi) { location.reload(); return; }
+      .then(s => { clearTimeout(sure);
+        if (E.sakla(s)) { location.reload(); return; }
         // sessionStorage yok: yeniden yükleme döngüsüne girmeden tam (uzun) adresle aç
         const M = s.hata ? null : E.birlestir(s.P, url.searchParams); presetsiz(); if (M) Object.keys(M).forEach(a => url.searchParams.set(a, M[a]));
         if (s.hata) alert('Preset yüklenemedi: ' + s.hata);
@@ -201,6 +212,16 @@
     .panel-body .tbtn.active{color:#000 !important;border-color:#06b6d4 !important}
     /* Akademik poster paneli (2026-11-08): açılır-kapanır alt bölümler, dikey büyütülebilir metin kutuları */
     #posterPanel textarea{resize:vertical;min-height:1.6em}
+    .vakaKart{display:block;width:100%;text-align:left;background:rgba(255,255,255,.03);border:1px solid #334;border-radius:5px;color:#ccc;cursor:pointer;font:inherit;padding:4px 6px;margin:3px 0}
+    .vakaKart:hover:not(:disabled),.vakaKart:focus-visible{border-color:#06b6d4}
+    .vakaKart.acik{border-color:#06b6d4;background:rgba(6,182,212,.16);color:#e2e8f0}
+    .vakaKart:disabled{cursor:not-allowed;opacity:.65}
+    .vakaKart b,.vakaKart span{display:block} .vakaKart span{opacity:.75}
+    .leaflet-tooltip.vakaEtiket{background:rgba(10,14,21,.9);color:#fff;border:1px solid rgba(255,255,255,.25);font:600 12px/1.35 system-ui,sans-serif;padding:3px 7px;box-shadow:none}
+    .leaflet-tooltip-top.vakaEtiket:before{border-top-color:rgba(10,14,21,.9)} .leaflet-tooltip-bottom.vakaEtiket:before{border-bottom-color:rgba(10,14,21,.9)}
+    .leaflet-tooltip-left.vakaEtiket:before{border-left-color:rgba(10,14,21,.9)} .leaflet-tooltip-right.vakaEtiket:before{border-right-color:rgba(10,14,21,.9)}
+    #vakaInfo{position:absolute;right:172px;top:104px;z-index:900;width:250px;background:rgba(10,14,21,.92);color:#e2e8f0;padding:8px 10px;border-radius:8px;font:12px/1.45 system-ui,sans-serif;border:1px solid rgba(255,255,255,.15)}
+    @media(max-width:900px){#vakaInfo{right:auto;left:10px;top:135px;width:min(250px,60vw)}}
     #posterPanel .pdet{border:1px solid #2a2a3a;border-radius:5px;padding:2px 7px}
     #posterPanel .pdet > summary{cursor:pointer;color:#cbd5e1;padding:2px 0}
     #posterPanel .pdet-note{color:#666;font-size:.92em;margin-left:6px}
@@ -568,6 +589,8 @@
   <button class="tbtn active" id="btnLabels" onclick="toggleLayer('labels')" style="width:100%;text-align:left;padding:4px 8px;font-size:.72rem" title="Yer adı / şehir etiketleri katmanı">🏷️ Etiketler</button>
   <button class="tbtn"        id="btnEventLib" onclick="toggleEventLib()" style="width:100%;text-align:left;padding:4px 8px;font-size:.72rem" title="Olay Katmanları (KMZ Library) · seçili büyük depremlerin USGS ShakeMap şiddet (MMI) haritaları · data/shakemap/index.json">🗂️ Olay Katmanları</button>
   <div id="eventLibBox" class="hidden" style="border-top:1px solid #334;margin-top:2px;padding-top:5px;font-size:.68rem;color:#ccc;max-width:190px"></div>
+  <button class="tbtn"        id="btnVakaLib" onclick="toggleVakaLib()" aria-expanded="false" style="width:100%;text-align:left;padding:4px 8px;font-size:.72rem" title="Bölge / Vaka Kütüphanesi (Zone Library) · tarihsel depremler ve kayıtlı analiz bölgeleri · tıklayınca konum, katman, işaret ve kısa bağlantı birlikte açılır · presets/index.json">🧭 Vaka Kütüphanesi</button>
+  <div id="vakaLibBox" class="hidden" style="border-top:1px solid #334;margin-top:2px;padding-top:5px;font-size:.68rem;color:#ccc;max-width:190px"></div>
   <div id="stationYearCtrl" class="hidden" style="border-top:1px solid #334;margin-top:2px;padding-top:5px;font-size:.68rem;color:#aaa">
     <div style="display:flex;justify-content:space-between;margin-bottom:3px"><span>KOERI yılı</span><span id="stationYearVal">2026</span></div>
     <input type="range" id="stationYearSlider" min="1997" max="2026" value="2026" style="width:100%" oninput="updateStationYear(this.value)">
@@ -5729,7 +5752,7 @@ function klSigdir(polys, uzunluk, hedef) {
 }
 // O anki analizin parametreleri: adres çubuğu + bellekteki tam duyarlıklı bölge. { q, polys, hata }
 function klDurum() {
-  const q = new URL(location.href).searchParams, E = window.eqPreset; q.delete('preset');
+  const q = new URL(location.href).searchParams, E = window.eqPreset; q.delete('preset'); E.tamamla(q);
   q.set('btn', String(BT_WIN_N)); q.set('bclass', btClassOn ? '1' : '0');   // tarayıcıda hatırlanan ayarlar: alıcının kendi seçimi sonucu değiştirmesin
   if (!regionRect) return { q, polys: null };
   const eski = E.P ? E.geometri(k => E.P[k]) : E.geometri(k => q.get(k)), B = regionRect.getBounds(); let polys = null;
@@ -5796,6 +5819,7 @@ function klIndir(metin, tur, ad) { const url = URL.createObjectURL(new Blob([met
 function klPresetNesnesi() {
   const D = klDurum(); if (D.hata) return D;
   const j = { _aciklama: 'EQ-Live Türkiye preset: kayıpsız analiz parametreleri. "_" ile başlayan alanlar uygulanmaz.', _olusturma: new Date().toISOString() };
+  j._vaka = { baslik: (document.getElementById('posterRegion') || {}).value || '', yil: '', bilgi: '', isaretler: [] };   // kütüphane için elle doldurulur (presets/README.md)
   if (regionRect) j._olay_sayisi = regionEvents.length;   // açılınca aynı sayının gelip gelmediği denetlenebilir (canlı kataloglar sonradan değişebilir)
   if (D.polys) j._poligon_nokta = D.polys.reduce((s, h) => s + h.length, 0);
   D.q.forEach((v, k) => { j[k] = String(+v) === v ? +v : v; });
@@ -5831,6 +5855,65 @@ async function klQrIndir() {
   klYaz([`qr-${ad}.svg indirildi (${s.n}×${s.n} modül). Baskıda en az ${s.mm} × ${s.mm} mm kullanın.`, ...not]);
 }
 /* KISA-LINK-BITIR */
+/* VAKA-KUTUPHANESI-BASLA (2026-12-22): Bölge / Vaka Kütüphanesi (Zone Library). Liste ve sıra: presets/index.json; her vakanın TEK tanımı
+   presets/<ad>.json: analiz parametreleri + "_vaka" (başlık, yıl, bilgi, işaretler, katmanlar). İşaretler yalnız görseldir; hiçbir hesaba girmez.
+   ?preset=<ad> açılınca işaret, etiket ve katmanlar kendiliğinden gösterilir. Karta tıklamak ?preset=<ad> adresini açar (parametreler
+   betik ayrıştırılırken okunduğundan sayfa yenilenir; böylece karttan ve bağlantıdan açılış aynı sonucu verir). */
+const VAKA_KATMAN = { labels: 'btnLabels', topo: 'btnTopo', aerial: 'btnAerial', plates: 'btnPlates', gaf: 'btnGAF', stations: 'btnStations' };
+const vakaEl = (tag, metin, css) => { const e = document.createElement(tag); if (metin) e.textContent = metin; if (css) e.style.cssText = css; return e; };
+const vakaBaslik = (ad, v) => v && v.baslik ? v.baslik + (v.yil && !String(v.baslik).includes(v.yil) ? ' ' + v.yil : '') : ad;
+let vakaLayer = null, vakaListe = null;
+function vakaKaldir() { if (vakaLayer) { map.removeLayer(vakaLayer); vakaLayer = null; } const d = document.getElementById('vakaInfo'); if (d) d.remove(); }
+function vakaGoster(ad, v) {
+  vakaKaldir(); if (!v) return;
+  vakaLayer = L.layerGroup();
+  (Array.isArray(v.isaretler) ? v.isaretler : []).forEach(s => {
+    if (!s || !Number.isFinite(s.lat) || !Number.isFinite(s.lon) || !s.metin) return;
+    const merkez = s.tur === 'merkez', pop = vakaEl('div'); pop.append(vakaEl('b', s.metin)); [s.ayrinti, s.kaynak && 'Kaynak: ' + s.kaynak].filter(Boolean).forEach(t => pop.append(vakaEl('div', t)));
+    L.marker([s.lat, s.lon], { keyboard: true, title: s.metin, alt: s.metin, zIndexOffset: merkez ? 1000 : 900,
+      icon: L.divIcon({ className: '', iconSize: merkez ? [26, 26] : [10, 10], html: merkez
+        ? '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 1.5l3.1 6.9 7.4.8-5.5 5 1.5 7.3L12 17.8l-6.5 3.7L7 14.2l-5.5-5 7.4-.8z" fill="#e11d48" stroke="#fff" stroke-width="1.6"/></svg>'
+        : '<span style="display:block;width:10px;height:10px;border-radius:50%;background:#eab308;border:2px solid #fff"></span>' }) })
+      .bindPopup(pop).bindTooltip(vakaEl('span', s.metin), { permanent: true, interactive: true, className: 'vakaEtiket', direction: ['top', 'bottom', 'left', 'right'].includes(s.yon) ? s.yon : 'right', offset: [0, 0] }).addTo(vakaLayer);
+  });
+  vakaLayer.addTo(map);
+  (Array.isArray(v.katmanlar) ? v.katmanlar : []).forEach(k => { const b = document.getElementById(VAKA_KATMAN[k] || ''); if (b && !b.classList.contains('active')) toggleLayer(k); });
+  const d = vakaEl('div'); d.id = 'vakaInfo'; d.setAttribute('role', 'note');
+  const x = vakaEl('button', '×', 'float:right;background:none;border:0;color:inherit;cursor:pointer;opacity:.7;font-size:16px;line-height:1;margin-left:8px'); x.title = 'Kapat'; x.setAttribute('aria-label', 'Kapat'); x.onclick = () => d.remove();
+  d.append(x, vakaEl('strong', vakaBaslik(ad, v))); [v.bilgi, v.aciklama].filter(Boolean).forEach((t, i) => d.append(vakaEl('div', t, i ? 'opacity:.8;margin-top:3px' : '')));
+  if (v.kaynak) d.append(vakaEl('div', 'Kaynak: ' + v.kaynak, 'opacity:.65;margin-top:3px;font-size:11px'));
+  L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d); map.getContainer().appendChild(d);
+}
+function vakaAc(ad) {
+  const o = (vakaListe || []).find(x => x.ad === ad); if (!o || o.hata) return;
+  if (window.eqPreset.adres() === klPresetUrl(ad)) { map.setView([+o.P.lat, +o.P.lng], +o.P.zoom); vakaGoster(ad, o.vaka); return; }   // zaten açık: görünüme dön
+  window.eqPreset.sakla({ ad, P: o.P, vaka: o.vaka }); location.assign(klPresetUrl(ad));
+}
+function renderVakaLib(box) {
+  box.textContent = ''; const etkin = window.eqPreset.ad;
+  box.append(vakaEl('div', 'Bölge / Vaka Kütüphanesi', 'color:#9fb8d4;font-weight:700;margin-bottom:4px'));
+  vakaListe.forEach(o => { const acik = o.ad === etkin, b = vakaEl('button', '', ''); b.type = 'button'; b.className = 'vakaKart' + (acik ? ' acik' : ''); b.dataset.vaka = o.ad; b.disabled = !!o.hata; if (acik) b.setAttribute('aria-current', 'true');
+    b.append(vakaEl('b', (acik ? '✓ ' : '') + vakaBaslik(o.ad, o.vaka)), vakaEl('span', o.hata ? '⚠ ' + o.hata : (o.vaka && o.vaka.bilgi) || 'Kayıtlı analiz bölgesi'));
+    b.onclick = () => vakaAc(o.ad); box.append(b);
+    if (acik) { const k = vakaEl('button', '🔗 Bağlantıyı kopyala', 'background:none;border:0;color:#7ecbff;cursor:pointer;font:inherit;padding:0 2px 5px'); k.type = 'button';
+      k.onclick = async () => { const u = window.eqPreset.adres(); let ok = false; try { await navigator.clipboard.writeText(u); ok = true; } catch (e) {} k.textContent = ok ? 'Kopyalandı ✓' : u; }; box.append(k); } });
+  if (!vakaListe.length) box.append(vakaEl('div', 'Henüz kayıtlı vaka yok.'));
+}
+async function vakaYukle() {
+  const al = u => fetchTimeout(u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)));
+  const adlar = (await al('presets/index.json')).vakalar.filter(a => /^[a-zA-Z0-9_-]+$/.test(a));
+  return Promise.all(adlar.map(ad => al(`presets/${ad}.json`).then(j => ({ ad, P: window.eqPreset.coz(j), vaka: j._vaka })).catch(e => ({ ad, hata: 'yüklenemedi (' + e.message + ')' }))));   // bozuk bir dosya listeyi engellemez
+}
+function toggleVakaLib() {
+  const box = document.getElementById('vakaLibBox'), btn = document.getElementById('btnVakaLib'), open = box.classList.toggle('hidden') === false;
+  btn.classList.toggle('active', open); btn.setAttribute('aria-expanded', String(open)); if (!open) return;
+  if (vakaListe) { renderVakaLib(box); return; }
+  box.textContent = 'Yükleniyor…';
+  vakaYukle().then(l => { vakaListe = l; renderVakaLib(box); }).catch(() => { box.textContent = 'Vaka listesi yüklenemedi.'; });
+}
+window.addEventListener('eqpreset', () => { if (vakaListe) renderVakaLib(document.getElementById('vakaLibBox')); });   // preset bırakılınca vurgu kalkar
+document.addEventListener('DOMContentLoaded', () => { if (window.eqPreset.P) vakaGoster(window.eqPreset.ad, window.eqPreset.vaka); });
+/* VAKA-KUTUPHANESI-BITIR */
 // ══════════════════════════════════════════
 // DİNAMİK POSTER BAŞLIĞI (2026-11-29; kullanıcı kararı: önce A — başlık; zaman kapsamı figürü sonra). Kaynak: lab/zaman-kapsam/baslik.mjs
 // ve kapsam.mjs (arşiv dalı arsiv/zaman-kapsam-prototip). İlkeler: bölge adı UYDURULMAZ — sıra: kullanıcı ("Bölge adı") → seçili literatür

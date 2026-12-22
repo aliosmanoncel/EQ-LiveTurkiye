@@ -46,4 +46,10 @@ const M = E.birlestir(P, new URLSearchParams('preset=x&zoom=7&rpoly=1%2C2%3B3%2C
 ok(M.zoom === '7' && M.rpoly === '1,2;3,4;5,1' && !('preset' in M), 'URL parametresi preset üzerine yazar; rpoly bir kez çözülür');
 ok(!('rcirc' in E.birlestir({ rcirc: '1,2,3' }, new URLSearchParams('rpoly=1,2;3,4;5,1'))), 'URL rpoly, preset dairesinin yerini alır');
 ok(!('rpoly' in E.birlestir(P, new URLSearchParams('rcirc=39,43,50'))), 'URL rcirc, preset poligonunun yerini alır');
+// Vaka kütüphanesi verisi: listelenen her preset okunur, başlığı ve geçerli işaretleri vardır
+const PD = path.join(__dirname, '..', 'presets'), IX = JSON.parse(fs.readFileSync(path.join(PD, 'index.json'), 'utf8')).vakalar;
+ok(IX.length > 0 && new Set(IX).size === IX.length, 'index.json: vaka listesi dolu, yinelenen ad yok');
+IX.forEach(ad => { const j = JSON.parse(fs.readFileSync(path.join(PD, ad + '.json'), 'utf8')), Q = E.coz(j), v = j._vaka || {};
+  ok(/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(ad) && ['lat', 'lng', 'zoom'].every(k => isFinite(Q[k])) && v.baslik && v.yil && v.bilgi, `vaka ${ad}: ad, görünüm, başlık, yıl, bilgi`);
+  ok((v.isaretler || []).length > 0 && v.isaretler.every(s => s.metin && s.kaynak && s.lat >= +Q.rminlat && s.lat <= +Q.rmaxlat && s.lon >= +Q.rminlon && s.lon <= +Q.rmaxlon), `vaka ${ad}: işaretler bölge içinde, kaynaklı`); });
 console.log(`\n${pass} geçti, ${fail} kaldı`); process.exit(fail ? 1 : 0);

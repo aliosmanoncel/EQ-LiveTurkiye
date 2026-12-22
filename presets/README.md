@@ -10,12 +10,33 @@ Makale ve posterler için kısa, kayıpsız bağlantı: `https://aliosmanoncel.g
 4. `…/?preset=<ad>` adresini açın; yüklenen olay sayısını dosyadaki `_olay_sayisi` ile karşılaştırın.
 5. Posteri **bu adresten açılmış sayfada** dışa aktarın: posterdeki QR kendiliğinden preset adresini taşır. Ayrı QR için **▦ SVG QR İndir**.
 
+## Bölge / Vaka Kütüphanesine ekleme
+
+Sağ panel → **🧭 Vaka Kütüphanesi**. Liste `index.json`'dan, her vakanın bilgisi kendi dosyasındaki `_vaka` alanından okunur; kod değişikliği gerekmez.
+
+1. `<ad>.json` içindeki `_vaka` alanını doldurun (*Preset JSON İndir* boş taslağı yazar).
+2. Dosya adını (uzantısız) `index.json` → `vakalar` listesine ekleyin.
+3. `node scripts/test_kisa_link.js` ile denetleyin.
+
+```json
+"_vaka": {
+  "baslik": "Çaldıran 1976", "yil": 1976, "bilgi": "Ms 7.3 · Mw 7.0 — yüzey kırığı",
+  "aciklama": "…", "kaynak": "…", "katmanlar": ["labels"],
+  "isaretler": [{ "tur": "merkez", "lat": 39.0792, "lon": 43.9785, "yon": "bottom", "metin": "…", "ayrinti": "…", "kaynak": "ISC 706299" }]
+}
+```
+
+- `tur`: `merkez` (yıldız) ya da `etiket` (nokta). `yon`: etiketin yönü (`top`, `bottom`, `left`, `right`).
+- `katmanlar`: `labels`, `topo`, `aerial`, `plates`, `gaf`, `stations`. MTA fay katmanı her zaman açıktır.
+- ShakeMap için `_vaka` dışında `"shakemap": "<id>"` yazın.
+- Büyüklük türünü belirtin (Ms, Mw, mb) ve kaynağını yazın.
+
 ## Kurallar
 
 - Ad: yalnız `a–z A–Z 0–9 - _`. Büyük/küçük harf ayrımı vardır. `_` ile başlatmayın (GitHub Pages böyle dosyaları yayımlamayabilir).
 - Yayımlanmış bir preseti **değiştirmeyin**; yeni ad kullanın (ör. `kuril-2026-v2`). Basılı QR'lar eski dosyayı okur.
 - Adresteki ek parametre preset'in üzerine yazar: `?preset=caldiran-1976&zoom=7`. Adreste `rpoly` ya da `rcirc` varsa preset'in bölge biçiminin yerini alır.
-- `_` ile başlayan alanlar açıklamadır, uygulanmaz.
+- `_` ile başlayan alanlar analiz parametresi değildir (`_vaka` yalnız kart ve işaretleri tanımlar).
 - Preset, adres çubuğuna yazılan ayarları taşır. Büyüklük dönüşümü, elle seçilen Mc ve poster metinleri dahil değildir; yöntem bölümünde belirtin.
 - Preset katalogu değil sorguyu saklar: veri sağlayıcı geçmiş olayları sonradan düzeltirse sonuç değişebilir.
 
