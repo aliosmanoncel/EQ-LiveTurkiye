@@ -89,4 +89,43 @@ const disi = kart.replace(/dil\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, '').re
 ok(!disi, 'izleme kartında dil() dışında Türkçe metin yok', disi);
 ok(/addEventListener\('eqdil', \(\) => \{ if \(panel\) panelYaz\(\); \}\)/.test(izle), 'dil değişince izleme kartı yeniden yazılır');
 ok(/window\.eqDil \? window\.eqDil\.ek\(\) : ''/.test(s), 'Vaka Kütüphanesi bağlantısı ?lang= parametresini korur');
+
+// 7) Durum satırı (2. dilim): setStatus çağrılarındaki BÜTÜN metin parçaları çevrilir
+o = ac('?lang=en'); const DU = o.D.durum;
+function parcalar(kod) {   // koddaki dize sabitleri; ${…} → 7, içindeki dizeler ayrıca
+  const l = []; let i = 0;
+  const kod2 = son => { let d = 0; for (; i < kod.length; i++) { const c = kod[i];
+    if (c === '/' && kod[i + 1] === '/') { while (i < kod.length && kod[i] !== '\n') i++; continue; }
+    if (c === "'" || c === '"') { let t = ''; for (i++; kod[i] !== c; i++) { if (kod[i] === '\\') i++; t += kod[i]; } l.push(t); }
+    else if (c === '`') { let t = ''; for (i++; kod[i] !== '`'; i++) { if (kod[i] === '\\') { i++; t += kod[i]; } else if (kod[i] === '$' && kod[i + 1] === '{') { i += 2; kod2('}'); t += '7'; } else t += kod[i]; } l.push(t); }
+    else if ('({['.includes(c)) d++; else if (')}]'.includes(c)) { if (!d && c === son) return; d--; } } };
+  const re = /(?<!function )\bsetStatus\(/g; let m, n = 0; while ((m = re.exec(kod))) { i = m.index + m[0].length; kod2(')'); n++; }
+  return { l, n };
+}
+const { l: DP, n: DN } = parcalar(s), TRK = /[çğıöşüÇĞİÖŞÜ]|\b(nokta|deprem|olay|katman|veri|parça|bölge|önce|yok|hata)\b/;
+const OZ = t => t.replace(/Öncel|Zürich|Türkiye|"Yeniden dene"/g, ''), 
+  // Değişkenle kurulan iletiler tek başına sınanamaz; tam hâlleri aşağıdaki ORNEK listesindedir
+  AYRIK = new Set(['hatası', 'genis', 'dar', 'başarısız oldu', 'yeniden üretilen ', ', 7 olay', 'Bölge sorgusu 7 (7)7', 'Bölgede 7 deprem (7, canlı) — bbox ilk 7 (7) gösteriliyor 77',
+    'Daha önce başlatılan bir bölge sorgusu (7) 7; ekrandaki sonuç daha yeni bir sorguya ait, etkilenmedi.']);
+const kalanD = [...new Set(DP)].filter(t => !AYRIK.has(t) && TRK.test(OZ(DU(t)))).map(t => [t, DU(t)]);
+ok(DN > 150 && kalanD.length === 0, `durum satırı: ${DN} çağrının bütün metinleri çevrilir (eksikse DURUM'a ekleyin)`, kalanD);
+const ORNEK = [
+  ['216 deprem · GitHub/EMSC · 90g · Güncellendi: 18:31 UTC', '216 earthquakes · GitHub/EMSC · 90 d · Updated: 18:31 UTC'],
+  ['419 deprem · EMSC (doğrudan) · 1g', '419 earthquakes · EMSC (direct) · 1 d'], ['40 deprem · GitHub/AFAD · 1 hafta', '40 earthquakes · GitHub/AFAD · 1 week'], ['9 deprem · USGS (doğrudan) · 1s', '9 earthquakes · USGS (direct) · 1 h'],
+  ['Bölgede poligon (27/27 bbox içinde) deprem gösteriliyor (USGS, canlı)', 'Showing region earthquakes: in the polygon (27/27 in the bbox) (USGS, live)'],
+  ['Bölgede daire (500/900 bbox içinde) deprem (EMSC, canlı) — bbox ilk 500 (en yeni) gösteriliyor · limiti artırabilirsiniz', 'Region earthquakes: in the circle (500/900 in the bbox) (EMSC, live) — showing the first 500 in the bbox (newest) · you can raise the limit'],
+  ['GK74 uygulandı: 12.345 → 6.789 ana şok (45% artçı ayıklandı, 12 ms)', 'GK74 applied: 12,345 → 6,789 mainshocks (45% aftershocks removed, 12 ms)'],
+  ['Fay izinden araştırma poligonu: L_birleşik = 55,3 km, W = 10 km, A = 1.234 km² (WGS84)', 'Research polygon from the fault trace: L_combined = 55.3 km, W = 10 km, A = 1,234 km² (WGS84)'],
+  ['Bölge sorgusu hatası (EMSC): EMSC HTTP 503 — sorgu başarısız, boş katalog kabul edilmedi — ekrandaki sayılar ve Mc/b önceki sorguya ait (USGS, 2026-01-01 → 2026-02-01); güncel değil.', 'Region query error (EMSC): EMSC HTTP 503 — query failed; an empty catalogue was not accepted — the counts and Mc/b on screen belong to the previous query (USGS, 2026-01-01 → 2026-02-01); not up to date.'],
+  ['Bölge sorgusu iptal edildi (USGS)', 'Region query cancelled (USGS)'],
+  ['Daha önce başlatılan bir bölge sorgusu (EMSC) başarısız oldu; ekrandaki sonuç daha yeni bir sorguya ait, etkilenmedi.', 'An earlier region query (EMSC) failed; the result on screen belongs to a newer query and is not affected.'],
+  ['Bölgede 90 deprem — USGS parçalı sorgu: 2 parça, 90 benzersiz olay, katalog 2020-01-01 → 2021-01-01 — 🔴 EKSİK İNDİRME (HTTP 500, 7 olay)', 'Region earthquakes: 90 — USGS chunked query: 2 chunks, 90 unique events, catalogue 2020-01-01 → 2021-01-01 — 🔴 INCOMPLETE DOWNLOAD (HTTP 500, 7 events)'],
+  ['D5 yüklendi: kayıttaki iz ve parametrelerden yeniden üretildi; alan kayıt 1.234,567 km² · yeniden üretilen 1.234,5 km² (fark 0,067 km²)', 'D5 loaded: rebuilt from the recorded trace and parameters; area recorded 1,234.567 km² · rebuilt 1,234.5 km² (difference 0.067 km²)'],
+  ['Araştırma Bölgesi: Öncel & Wyss (2000) — Zone 4 çizildi', 'Research Region: Öncel & Wyss (2000) — Zone 4 drawn'],
+  ['a-Üretkenlik yüklenemedi: HTTP 404', 'a-Productivity could not be loaded: HTTP 404'], ['Auto zoom → Micro (R=10 km)', 'Auto zoom → Micro (R=10 km)'] ];
+const yanlis = ORNEK.filter(([a, b]) => DU(a) !== b).map(([a, b]) => [DU(a), b]); ok(yanlis.length === 0, 'durum satırı: tam iletiler (değişkenler, sayı biçimi, ekler)', yanlis);
+o.D.sec('tr'); ok(ORNEK.every(([a]) => DU(a) === a), 'Türkçe kipte ileti aynen kalır');
+const ago = vm.runInNewContext(s.slice(s.indexOf('function agoDuration('), s.indexOf('// Kart: en büyük 5 deprem')) + ';agoDuration');
+ok(ago(97200e3) === '1 gün 3 sa' && ago(97200e3, true) === '1 d 3 h' && ago(28680e3, true) === '7 h 58 min' && ago(65e3, true) === '1 min 5 s', 'son M4.5+ sayacı');
+ok(/addEventListener\('eqdil', \(\) => \{ updateEqList\(\); updateLastCard\(\); if \(sonDurum\) setStatus\(\.\.\.sonDurum\); \}\)/.test(s), 'dil değişince başlık, sayaç ve durum satırı yenilenir');
 console.log(`\n${pass} geçti, ${fail} başarısız`); process.exit(fail ? 1 : 0);
