@@ -162,6 +162,41 @@ const cevap = feats => ({ ok: true, status: 200, json: async () => ({ type: 'Fea
   ok(c.ag.length === 3 && /minlat=38\.566&maxlat=39\.914/.test(c.ag[2]), 'merkez değişince yeni sorgu (Sındırgı)', c.ag[2]);
   c.regionRect = null; c.IZLE.kontrol();
 
+  // 6e) Aşama 2b: katman anahtarı ve katman başına aç/kapat (sahte harita; regionLayer'a yazılmaz, görünürlük oturum içi)
+  c = ortam('?izle=1');
+  const harita = { katmanlar: new Set(), dinle: {}, hasLayer(l) { return this.katmanlar.has(l); }, addLayer(l) { this.katmanlar.add(l); this.fire('layeradd', { layer: l }); return this; },
+    removeLayer(l) { this.katmanlar.delete(l); return this; }, on(ev, f) { (this.dinle[ev] = this.dinle[ev] || []).push(f); return this; }, fire(ev, e) { (this.dinle[ev] || []).forEach(f => f(e)); },
+    createPane() { return { style: {} }; }, getPane() { return { style: {} }; } };
+  const grup = () => { const g = { clearLayers() {}, addTo(m) { m.addLayer(g); return g; } }; return g; };
+  c.map = harita; c.L = { layerGroup: grup, circleMarker: () => ({ bindPopup() { return this; }, addTo() { return this; } }), polygon: () => grup() };
+  c.document.createElement = () => ({ append() {}, style: {}, setAttribute() {} });
+  c.regionLayer = grup(); harita.addLayer(c.regionLayer); c.regionEvents = new Array(216).fill({}); c.regionSource = 'afad';
+  c.regionRect = kutuYap(38.5, 39.5, 43.1, 44.4); c.regionIsCircle = true; c.regionCircleCenter = { lat: 39.045, lon: 43.737 }; c.regionCircleRadiusKm = 50;
+  c.cevaplar.push(cevap([F('k1', 39.0, 43.7, 2.1, new Date().toISOString()), F('k2', 39.05, 43.75, 1.4, new Date().toISOString())]));
+  const K = c.IZLE; K.kontrol(); await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
+  let sat = K.anahtarSatirlari();
+  ok(sat.length === 2 && sat[0].tur === 'ref' && sat[0].metin === 'Referans — Bölge Analizi · AFAD · 216 olay' && sat[1].metin === 'Canlı — EMSC · M ≥ 1,0 · 2 olay',
+    'anahtar: Referans (Bölge Analizi, kendi kaynağı, regionEvents sayısı) ve Canlı (EMSC, M ≥ 1,0, olay sayısı)', sat.map(x => x.metin));
+  c.eqDil = { d: 'en' }; sat = K.anahtarSatirlari(); c.eqDil = undefined;
+  ok(sat[0].metin === 'Reference — Region Analysis · AFAD · 216 events' && sat[1].metin === 'Live — EMSC · M ≥ 1.0 · 2 events', 'anahtar İngilizce', sat.map(x => x.metin));
+  const canliG = [...harita.katmanlar].filter(l => l !== c.regionLayer).pop();   // sıra: referans, maske, canlı
+  ok(canliG && harita.hasLayer(c.regionLayer) && sat.every(x => x.gorunur), 'başlangıçta iki katman da haritada ve görünür');
+  ok(K.katmanDegistir('canli') === false && !harita.hasLayer(canliG) && harita.hasLayer(c.regionLayer), 'Canlı gizlenince yalnız canlı katman haritadan çıkar');
+  c.cevaplar.push(cevap([F('k3', 39.0, 43.7, 2.5, new Date().toISOString())])); await K.yenile();
+  ok(!harita.hasLayer(canliG) && K.olaylar.has('k3'), 'canlı gizliyken yenileme veriyi günceller ama katmanı haritaya geri koymaz');
+  ok(K.katmanDegistir('canli') === true && harita.hasLayer(canliG), 'Canlı yeniden gösterilir');
+  const ref0 = c.regionLayer;
+  ok(K.katmanDegistir('ref') === false && !harita.hasLayer(ref0) && harita.hasLayer(canliG) && c.regionLayer === ref0, 'Referans gizlenince regionLayer haritadan çıkar; değişken aynı nesne kalır');
+  c.regionLayer = grup(); c.regionLayer.addTo(harita);   // Bölge Analizi katmanı yeniden kurar (yeni sorgu/kaynak)
+  ok(!harita.hasLayer(c.regionLayer), 'Referans gizliyken Bölge Analizi katmanı yeniden kursa da (layeradd) gizli kalır');
+  ok(K.anahtarSatirlari()[0].gorunur === false && K.gorunur().ref === false, 'anahtar gizli durumu gösterir');
+  ok(K.katmanDegistir('ref') === true && harita.hasLayer(c.regionLayer), 'Referans yeniden gösterilince güncel regionLayer haritaya döner');
+  ok(K.katmanDegistir('yok') === false, 'bilinmeyen katman adı yok sayılır');
+  K.katmanDegistir('ref'); K.katmanDegistir('canli');
+  c.regionRect = null; K.kontrol();
+  ok(K.gorunur().ref === true && K.gorunur().canli === true && harita.hasLayer(c.regionLayer), 'izleme bölgesi kalkınca iki katman da görünür duruma döner');
+  ok(!/\bregionLayer\s*=(?!=)|\bregionEvents\s*=(?!=)|\bregionSource\s*=(?!=)/.test(blok.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')), 'IZLEME bloğu regionLayer/regionEvents/regionSource değişkenlerine yazmaz');
+
   // 6b) Aşama 2a: bölge dışı karartma maskesi
   c = ortam('?izle=1');
   const hav = (a1, o1, a2, o2) => { const R = 6371.0088, r = x => x * Math.PI / 180; const d = Math.sin(r(a2 - a1) / 2) ** 2 + Math.cos(r(a1)) * Math.cos(r(a2)) * Math.sin(r(o2 - o1) / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(d)); };
@@ -223,7 +258,7 @@ const cevap = feats => ({ ok: true, status: 200, json: async () => ({ type: 'Fea
   ok(/location\.assign\(klPresetUrl\(ad\) \+ \(window\.eqIzle && window\.eqIzle\.aktif \? '&izle=1' : ''\)/.test(src), 'Vaka Kütüphanesi kartı ?izle=1 parametresini korur');
   ok(!/\b(loadData|fetchRegionEvents|reapplyRegionQuery|syncRegionURL|regionEvents\s*=(?!=)|regionRect\s*=(?!=)|\bhours\s*=(?!=)|minMag\s*=(?!=))/.test(blok.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')),
     'IZLEME bloğu ana veri, bölge analizi ve zaman durumuna yazmaz / onları çağırmaz');
-  ok(/#izlePanel\{position:absolute;left:430px;bottom:110px/.test(blok) && /@media\(max-width:1200px\)\{#izlePanel\{left:10px;bottom:120px\}\}/.test(blok)
+  ok(/#izlePanel\{position:absolute;left:430px;bottom:110px/.test(blok) && /@media\(max-width:1200px\)\{#izlePanel\{left:10px;bottom:120px;max-height:calc\(100% - 305px\)\}\}/.test(blok)
     && /body\.mobileDock #izlePanel\{left:8px;right:8px;width:auto;bottom:160px;max-height:40vh\}/.test(blok) && /body\.lpOpen #izlePanel\{display:none !important\}/.test(blok),
     'panel konumu: geniş ekranda açık Bölge Analizi menüsünün sağında, dar ekranda solda, mobilde tam genişlik; Yakınım paneli açıkken gizli');
   ok(/acik = !\(document\.body && document\.body\.classList\.contains\('mobileDock'\)\)/.test(blok), 'mobilde panel küçük başlar');
