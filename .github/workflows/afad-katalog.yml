@@ -9,6 +9,8 @@ on:
     paths:
       - 'scripts/eq_fetch_turkey.py'
       - 'scripts/test_afad_parcali.py'
+      - 'scripts/test_fdsn_yeniden_deneme.py'
+      - '.github/workflows/eq-update.yml'
       - 'scripts/afad_gecmis_tani.py'
       - '.github/workflows/afad-katalog.yml'
   workflow_dispatch:
@@ -26,6 +28,8 @@ jobs:
           python-version: '3.12'
       - name: Parçalı çekim birim testi
         run: python scripts/test_afad_parcali.py
+      - name: FDSN (EMSC/USGS) yeniden deneme birim testi
+        run: python scripts/test_fdsn_yeniden_deneme.py
 
   canli:
     runs-on: ubuntu-latest

@@ -78,6 +78,26 @@ def to_mw(mag, mag_type, dep=None):
         return round(mag, 2)
     return None
 
+# 2026-12-23: FDSN sorgusunda geçici hatalar yeniden denenir. Önceden EMSC'nin tek bir HTTP 500 yanıtı bütün saatlik güncellemeyi durduruyordu
+# (20–22 Aralık'ta üç koşu). Yalnız geçici hatalar (HTTP 429/5xx, bağlantı, zaman aşımı) denenir; 4xx istek hatası hemen yükseltilir.
+# Son deneme de başarısızsa hata yine yükseltilir: eksik ya da boş veri yazılmaz.
+FDSN_BEKLE_S = (10, 30, 60)   # ilk istekten sonra en çok 3 yeniden deneme; aralarındaki bekleme (sn)
+
+def _fdsn_al(req, source, bekle=None, uyu=None):
+    import time, http.client
+    bekle = FDSN_BEKLE_S if bekle is None else bekle
+    uyu = uyu or time.sleep
+    for deneme in range(len(bekle) + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as yanit:
+                return yanit.read()
+        except (OSError, http.client.HTTPException) as ex:   # HTTPError ve URLError da OSError'dur
+            kod = getattr(ex, 'code', None)
+            if (kod is not None and kod != 429 and kod < 500) or deneme == len(bekle):
+                raise
+            log(f'{source.upper()} geçici hata (deneme {deneme + 1}/{len(bekle) + 1}): {ex} — {bekle[deneme]} sn sonra yeniden')
+            uyu(bekle[deneme])
+
 def fetch_fdsn_text(source, hours, minmag):
     base = SOURCES[source]
     if source == 'usgs':
@@ -99,7 +119,7 @@ def fetch_fdsn_text(source, hours, minmag):
     url = base + params
     log(f'{source.upper()} sorgusu: {url[:100]}…')
     req  = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-    resp = urllib.request.urlopen(req, timeout=30).read().decode('utf-8')
+    resp = _fdsn_al(req, source).decode('utf-8')
     lines = [l for l in resp.splitlines() if l.strip() and '|' in l and not l.startswith('#')]
     log(f'{source.upper()}: {len(lines)} satır')
     return lines
