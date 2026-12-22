@@ -116,9 +116,30 @@ const cevap = feats => ({ ok: true, status: 200, json: async () => ({ type: 'Fea
   c.regionRect = null; I.kontrol();
   ok(I.olaylar.size === 0 && I.durum.t0 === null, 'bölge kaldırılınca canlı katman temizlenir');
 
+  // 6b) Revizyonla dışarı çıkan olay (gerçek EMSC biçimi: { action, data: Feature })
+  c = ortam('?izle=1'); const J = c.IZLE, T = k => new Date(Date.now() - 3600e3 + k * 1000).toISOString();
+  c.regionRect = kutuYap(38.5, 39.5, 43.1, 44.4); c.regionIsCircle = true; c.regionCircleCenter = { lat: 39.045, lon: 43.737 }; c.regionCircleRadiusKm = 50;
+  const M = (id, mag, k, lat = 39.0, action = 'update') => ({ action, data: F(id, lat, 43.75, mag, simdi, { lastupdate: T(k) }) });
+  c.cevaplar.push(cevap([M('q', 2.0, 0).data])); await J.yenile();
+  J.canli(M('r', 3.0, 1, 39.0, 'create'));
+  ok(J.olaylar.size === 2 && J.canli(M('r', 0.8, 2)) === true && !J.olaylar.has('r'), 'canlı akış olayı M 0,8\'e revize edilince silinir');
+  c.cevaplar.push(cevap([M('q', 2.0, 0).data, M('r', 3.0, 1).data])); await J.yenile();
+  ok(!J.olaylar.has('r') && J.olaylar.has('q'), 'silinen olay, eski sorgu yanıtıyla geri gelmez');
+  ok(J.canli(M('r', 3.0, 1)) === false && !J.olaylar.has('r'), 'geç gelen eski revizyon silinen olayı geri getirmez');
+  ok(J.canli(M('q', 0.9, 3)) === true && J.olaylar.size === 0, 'sorgudan gelen olay da revizyonla silinir');
+  J.canli(M('s', 2.5, 4, 39.0, 'create'));
+  ok(J.canli(M('s', 2.5, 5, 38.51)) === true && !J.olaylar.has('s'), 'bölgenin kutusu içinde ama daire dışına taşınan olay silinir');
+  ok(J.canli(M('s', 2.6, 6)) === true && J.olaylar.get('s').mag === 2.6, 'yeniden bölgeye giren olay geri alınır');
+  ok(J.canli(M('yok', 0.5, 7)) === false && J.olaylar.size === 1, 'bilinmeyen ve uygun olmayan güncelleme etkisiz');
+  J.canli(M('u', 3.0, 8, 39.0, 'create')); const uz = M('u', 0.5, 9); delete uz.data.properties.lastupdate;
+  ok(J.canli(uz) === true && !J.olaylar.has('u') && J.canli(M('u', 3.0, 7)) === false, 'lastupdate\'siz revizyon işlenir; sıra korumasını sıfırlamaz');
+  J.olaylar.get('s').alindi -= 16 * 60e3; c.cevaplar.push(cevap([])); await J.yenile();
+  ok(!J.olaylar.has('s'), '15 dk sonra sorguda hâlâ yoksa canlı akış olayı kaldırılır (kaçırılmış revizyon)');
+  ok(!/localStorage|sessionStorage|indexedDB/.test(blok), 'IZLEME bloğu tarayıcı deposu kullanmaz');
+
   // 7) Mevcut yollar: bağlama noktaları ve dokunulmazlık
   const ws = src.slice(src.indexOf('function connectWS()'), src.indexOf('ws.onerror'));
-  ok(/if \(!d \|\| !d\.data\) return;\n\s*try \{ if \(window\.eqIzle && window\.eqIzle\.aktif\) window\.eqIzle\.canli\(d\); \} catch \(e\) \{\}/.test(ws) && ws.indexOf('eqIzle') < ws.indexOf('inTurkey(lat, lon)'),
+  ok(/if \(!d \|\| !d\.data\) return;\n\s*try \{ if \(window\.eqIzle && window\.eqIzle\.aktif\) window\.eqIzle\.canli\(d\); \} catch \(e\) \{\}/.test(ws) && ws.indexOf('eqIzle') < Math.max(ws.indexOf('inTurkey(lat, lon)'), ws.indexOf('canliIsle(d)')),
     'canlı akış bağlantısı: yalnız izle=1, hata yutulur, Türkiye süzgecinden önce');
   ok(/location\.assign\(klPresetUrl\(ad\) \+ \(window\.eqIzle && window\.eqIzle\.aktif \? '&izle=1' : ''\)\)/.test(src), 'Vaka Kütüphanesi kartı ?izle=1 parametresini korur');
   ok(!/\b(loadData|fetchRegionEvents|reapplyRegionQuery|syncRegionURL|regionEvents\s*=(?!=)|regionRect\s*=(?!=)|\bhours\s*=(?!=)|minMag\s*=(?!=))/.test(blok.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')),
