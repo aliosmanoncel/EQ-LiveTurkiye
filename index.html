@@ -582,6 +582,7 @@
     <button id="btnScopeTR"     class="tbtn active" onclick="setScope('tr')"     style="padding:4px 10px" title="Türkiye + çevresi · Kaynak: EMSC">🇹🇷 Türkiye</button>
     <button id="btnScopeEmsc"   class="tbtn"        onclick="setScope('emsc')"   style="padding:4px 10px" title="Dünya çapında · Kaynak: EMSC">🌐 EMSC</button>
     <button id="btnScopeGlobal" class="tbtn"        onclick="setScope('global')" style="padding:4px 10px" title="Dünya çapında · Kaynak: USGS">🌍 Global</button>
+    <button id="btnDil" type="button" class="tbtn" lang="en" style="padding:4px 10px" title="Show the interface in English" aria-label="Show the interface in English">EN</button>
   </div>
   <div id="scopeNote" style="font-size:.68rem;color:#888;background:rgba(20,20,20,.85);padding:2px 8px;border-radius:5px;display:none">
     Global/EMSC modunda b-değeri ve katalog analizleri Türkiye bölgesel verisi gerektirir; tehlike, risk ve VS30 katmanları kendi coğrafi kapsamlarında görünür.
@@ -1888,13 +1889,14 @@
   if (!dlg || !link) return;
   const APA = 'Öncel, A. O. (2026). EQ-LiveTürkiye: canlı sismisite haritası ve AFAD–EMSC ham katalog arşivi [EQ-LiveTürkiye: Live seismicity map and archive of raw AFAD–EMSC earthquake catalogues] (Version 1.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25442380';
   const LINK = { tr: '📑 Atıf · DOI · Lisans', en: '📑 Cite · DOI · License' };
-  const dil = d => {
+  const dil = (d, kaydet = true) => {
     dlg.setAttribute('lang', d);
     dlg.querySelectorAll('[data-l]').forEach(e => { e.hidden = e.dataset.l !== d; });
     dlg.querySelectorAll('.citeLang').forEach(b => { const on = b.dataset.lang === d; b.classList.toggle('ikincil', !on); b.setAttribute('aria-pressed', String(on)); });
     link.textContent = LINK[d];
-    try { localStorage.setItem('eqliveCiteLang', d); } catch (_) {}
+    if (kaydet) try { localStorage.setItem('eqliveCiteLang', d); } catch (_) {}
   };
+  window.eqAtifDil = d => dil(d, false);   // arayüz dili düğmesi (DIL bloğu); pencerenin kendi tercihi değişmez
   let ilk = null; try { ilk = localStorage.getItem('eqliveCiteLang'); } catch (_) {}
   dil(ilk === 'en' || ilk === 'tr' ? ilk : (/^tr/i.test(navigator.language || 'tr') ? 'tr' : 'en'));
   dlg.querySelectorAll('.citeLang').forEach(b => b.addEventListener('click', () => dil(b.dataset.lang)));
@@ -1916,6 +1918,546 @@
   const hashAc = () => { if (location.hash === '#atif') { dil('tr'); ac(); } else if (location.hash === '#cite') { dil('en'); ac(); } };
   hashAc(); window.addEventListener('hashchange', hashAc);
 })();
+</script>
+<script>
+/* DIL-BASLA (2026-12-22): arayüz dili TR/EN, 1. dilim: sayfadaki SABİT metinler ve canlı izleme kartı.
+   Varsayılan Türkçe; tarayıcı diline bakılmaz. Öncelik: ?lang=tr|en → kayıtlı tercih (localStorage eqliveDil) → tr. ?lang= tercihi değiştirmez; yalnız düğme kaydeder.
+   Kapsam dışı (Türkçe kalır): ipuçları (title, placeholder, aria-label), kodun ürettiği metinler, grafikler, poster ve dosya çıktıları.
+   Çeviri TAM metin eşleşmesiyledir. Bu blok ana betikten ÖNCE durur: o anda sayfada yalnız sabit metin vardır. Kod sabit bir düğmenin metnini sonradan
+   sözlükteki başka bir sabit metinle değiştirirse yalnız o öğe yeniden çevrilir; sözlükte olmayan metne dokunulmaz. Yeni sabit metin eklenince sözlüğe de ekleyin
+   (scripts/test_dil.js eksikleri listeler). */
+(function () {
+  const SOZLUK = {
+    "1 Hafta": "1 Week",
+    "1 Ay": "1 Month",
+    "90 Gün": "90 Days",
+    "1 Yıl": "1 Year",
+    "Global/EMSC modunda b-değeri ve katalog analizleri Türkiye bölgesel verisi gerektirir; tehlike, risk ve VS30 katmanları kendi coğrafi kapsamlarında görünür.": "In Global/EMSC mode, b-value and catalogue analyses need the regional Türkiye data; the hazard, risk and VS30 layers appear within their own geographic coverage.",
+    "🗺️ Topografya": "🗺️ Topography",
+    "🛰️ Uydu Görüntüsü": "🛰️ Satellite Imagery",
+    "🌐 Levha Sınırları": "🌐 Plate Boundaries",
+    "🌍 Dünya Diri Fayları": "🌍 World Active Faults",
+    "🧱 VS30 Tabanlı Zemin Özellikleri Haritası": "🧱 VS30-based Site Conditions Map",
+    "📡 İstasyon Ağı": "📡 Station Network",
+    "🏙️ Şehir Tabanlı İzleme": "🏙️ City-based Monitoring",
+    "🏷️ Etiketler": "🏷️ Labels",
+    "🗂️ Olay Katmanları": "🗂️ Event Layers",
+    "🧭 Vaka Kütüphanesi": "🧭 Case Library",
+    "KOERI yılı": "KOERI year",
+    "AFAD: statik (tarih verisi güvenilir değil)": "AFAD: static (date data unreliable)",
+    "🔍 Bölge Analizi": "🔍 Region Analysis",
+    "🔲 Bölge Seç": "🔲 Select Region",
+    "🔷 Poligon Seç": "🔷 Select Polygon",
+    "🗺️ Bu Görünümde Sorgula": "🗺️ Query This View",
+    "↩ Geri Al": "↩ Undo",
+    "✓ Bitir": "✓ Finish",
+    "✕ İptal": "✕ Cancel",
+    "✕ Bölgeyi Kaldır": "✕ Remove Region",
+    "Kaynak": "Source",
+    "EMSC (canlı)": "EMSC (live)",
+    "USGS (canlı)": "USGS (live)",
+    "AFAD (statik)": "AFAD (static)",
+    "HK Yerel Katalog (statik)": "HK Local Catalogue (static)",
+    "HK Tarihsel Katalog (statik)": "HK Historical Catalogue (static)",
+    "SCEDC SCSN (Statik, 2008–2026)": "SCEDC SCSN (static, 2008–2026)",
+    "20000 (üst sınır)": "20000 (upper limit)",
+    "Sırala": "Sort",
+    "En yeni": "Newest",
+    "En büyük": "Largest",
+    "⚠ Tarihsel Katalog modunda Limit/Sırala geçersizdir — aralıktaki TÜM depremler gösterilir.": "⚠ Limit/Sort do not apply in Historical Catalogue mode — ALL earthquakes in the range are shown.",
+    "⚠ AFAD: GitHub Action ile saatlik güncellenen önceden çekilmiş katalog — canlı API sorgusu değildir (AFAD sunucusu tarayıcıdan gelen isteği reddediyor), poligon filtresi tarayıcıda uygulanır. \"1 Yıl\" penceresinde AFAD verisi yok → en geniş pencere olan \"1 Ay\" kullanılır.": "⚠ AFAD: catalogue pre-fetched hourly by a GitHub Action — not a live API query (the AFAD server rejects browser requests); the polygon filter is applied in the browser. No AFAD data for the \"1 Year\" window → the widest available window, \"1 Month\", is used.",
+    "⚠ HK Yerel Katalog: GEO Pub. 1/2012 Appendix D, statik — 1970-2011, 150km yarıçap, ML (Mw dönüşümü YOK). Bu aralık/alan dışındaki bölge seçimlerinde boş sonuç döner. Zaman/Limit/Sırala geçersizdir, TÜM eşleşen olaylar gösterilir.": "⚠ HK Local Catalogue: GEO Pub. 1/2012 Appendix D, static — 1970–2011, 150 km radius, ML (NO Mw conversion). Regions outside this period/area return no results. Time/Limit/Sort do not apply; ALL matching events are shown.",
+    "⚠ HK Tarihsel Katalog: GEO Pub. 1/2012 Appendix C, statik — 1067-2005, 500km yarıçap, gerçek Mw (Ms/mb'den dönüştürülmüş). Mw≥5.0 ile KESİLMİŞTİR — Gutenberg-Richter/b-value analizi için UYGUN DEĞİLDİR (b-value için HK Yerel Katalog'u kullanın). Zaman/Limit/Sırala geçersizdir, TÜM eşleşen olaylar gösterilir.": "⚠ HK Historical Catalogue: GEO Pub. 1/2012 Appendix C, static — 1067–2005, 500 km radius, true Mw (converted from Ms/mb). TRUNCATED at Mw≥5.0 — NOT SUITABLE for Gutenberg–Richter/b-value analysis (use the HK Local Catalogue for b-values). Time/Limit/Sort do not apply; ALL matching events are shown.",
+    "SCEDC SCSN: Güney Kaliforniya Sismik Ağı kataloğu, statik ve sürümlü arşiv (data/scedc, 2008–2026, doi:10.7909/C3WD3XH1). Kapsam 32–37° K, 122–114° B; dışında 0 olay döner. Tarih alanları kullanılır (boşsa son 365 gün); yalnız gereken yıllık dosyalar yüklenir ve SHA-256 ile doğrulanır. Büyüklük = SCEDC tercih edilen (ML/Mw/… karışık, dönüşüm yok). Yalnız deprem olayları (qb patlamaları hariç). Limit/Sırala geçersiz; tüm olaylar gösterilir. 2026 kısmi.": "SCEDC SCSN: Southern California Seismic Network catalogue, static versioned archive (data/scedc, 2008–2026, doi:10.7909/C3WD3XH1). Coverage 32–37° N, 122–114° W; 0 events are returned outside it. The date fields are used (last 365 days if empty); only the yearly files needed are loaded and verified with SHA-256. Magnitude = SCEDC preferred (mixed ML/Mw/…, no conversion). Earthquakes only (qb blasts excluded). Limit/Sort do not apply; all events are shown. 2026 is partial.",
+    "Tarih (canlı)": "Date (live)",
+    "Parçalı": "Chunked",
+    "20.000 sınırını aş (USGS/EMSC)": "Exceed the 20,000 limit (USGS/EMSC)",
+    "Yalnızca EMSC/USGS canlı sorgusunda geçerlidir — Tarihsel Katalog ve AFAD kendi tarih aralığını kullanır.": "Applies only to live EMSC/USGS queries — the Historical Catalogue and AFAD use their own date ranges.",
+    "Derinlik(km)": "Depth (km)",
+    "Mc (elle)": "Mc (manual)",
+    "Otomatik": "Automatic",
+    "🔄 Yenile": "🔄 Refresh",
+    "⬇ CSV İndir": "⬇ Download CSV",
+    "📚 Araştırma Bölgesi": "📚 Research Region",
+    "Şekil": "Shape",
+    "Poligon (Literatür Çalışma Alanları)": "Polygon (Study Areas from the Literature)",
+    "Kullanıcı Tanımlı Poligon": "User-defined Polygon",
+    "Fay İzinden Araştırma Poligonu": "Research Polygon from a Fault Trace",
+    "Çalışma": "Study",
+    "Merkez Enlemi": "Centre Latitude",
+    "Merkez Boylamı": "Centre Longitude",
+    "Yarıçap (km)": "Radius (km)",
+    "📍 Haritadan Merkez Seç": "📍 Pick Centre on Map",
+    "⭕ Daireyi Çiz": "⭕ Draw Circle",
+    "Haritaya tıklayarak köşeleri ekleyin. Bitirmek için": "Click the map to add vertices. To finish, use",
+    "ya da ilk köşeye tıklayın ·": "or click the first vertex ·",
+    "Geri": "Backspace",
+    "son köşeyi siler ·": "removes the last vertex ·",
+    "iptal.": "cancels.",
+    "✏️ Poligon Çizmeye Başla": "✏️ Start Drawing Polygon",
+    "↶ Geri": "↶ Back",
+    "Fay üzerinde": "On the fault, click the",
+    "başlangıç": "start",
+    "noktasına, fay boyunca": "point, then along the fault the",
+    "ara noktalara": "intermediate points",
+    "ve": "and finally the",
+    "bitiş": "end",
+    "noktasına tıklayın. Tıklar en yakın MTA diri fay izine yapışır; aynı fay parçası (ya da uç uca bağlı parçalar) üzerindeki iki tık arasında iz fay geometrisini izler.": "point. Clicks snap to the nearest MTA active fault trace; between two clicks on the same fault segment (or on segments joined end to end) the trace follows the fault geometry.",
+    "/✓ izi bitirir ·": "/✓ finishes the trace ·",
+    "son noktayı siler ·": "removes the last point ·",
+    "iptal ·": "cancels ·",
+    "＋ Yeni iz": "＋ New trace",
+    "ayrı bir parça başlatır.": "starts a separate segment.",
+    "MTA fay izine yapıştır": "Snap to MTA fault trace",
+    "Zon": "Zone",
+    "Ana fay zonu": "Main fault zone",
+    "Tali fay zonu": "Secondary fault zone",
+    "Artçı kümesi ekseni (sismisiteden çizim)": "Aftershock cluster axis (drawn from seismicity)",
+    "Diğer": "Other",
+    "Faylanma mekanizması": "Faulting mechanism",
+    "Belirtilmedi": "Not specified",
+    "Normal fay (Normal) — açılma": "Normal fault — extension",
+    "Ters fay (Reverse) — sıkışma": "Reverse fault — compression",
+    "Bindirme fayı (Thrust) — düşük eğimli ters": "Thrust fault — low-angle reverse",
+    "Sağ yanal doğrultu atımlı (Right-lateral strike-slip)": "Right-lateral strike-slip",
+    "Sol yanal doğrultu atımlı (Left-lateral strike-slip)": "Left-lateral strike-slip",
+    "Eğik atımlı (Oblique-slip)": "Oblique-slip",
+    "Kaynak · güvenilirlik": "Source · reliability",
+    "Fokal mekanizma": "Focal mechanism",
+    "Literatür": "Literature",
+    "Araştırmacı yorumu": "Researcher's interpretation",
+    "Yüksek": "High",
+    "Orta": "Medium",
+    "Düşük": "Low",
+    "Atıf / not": "Citation / note",
+    "Fay düzlemi bağımsız kanıtla seçildi": "Fault plane chosen from independent evidence",
+    "MTA'dan öner": "Suggest from MTA",
+    "Mekanizma k ve W'yi değiştirmez. Ampirik kırılma genişliği (ör. Wells & Coppersmith 1994) yeraltındaki kırılma boyutudur; haritadaki araştırma koridoru W ile aynı büyüklük değildir.": "The mechanism does not change k or W. Empirical rupture width (e.g. Wells & Coppersmith 1994) is the size of the rupture at depth; it is not the same quantity as the research corridor width W on the map.",
+    "✏️ İzi Çizmeye Başla": "✏️ Start Drawing Trace",
+    "✓ İzi Bitir": "✓ Finish Trace",
+    "⟲ İzleri temizle": "⟲ Clear traces",
+    "Zon biçimi": "Zone shape",
+    "Koridor — eşit genişlik W": "Corridor — constant width W",
+    "Elips — eksenler L ve W": "Ellipse — axes L and W",
+    "Genişlik": "Width",
+    "Sabit toplam W (araştırmacı seçer)": "Fixed total W (chosen by the researcher)",
+    "Orantılı toplam W = k·L (sınırlı)": "Proportional total W = k·L (bounded)",
+    "W toplam (km)": "Total W (km)",
+    "Üst pay p (%)": "End margin p (%)",
+    "Uçlar": "Ends",
+    "Yuvarlak — uçta W/2 yarıçaplı yarım daire": "Round — semicircle of radius W/2 at each end",
+    "Düz — iz ucunda dik kesim": "Flat — perpendicular cut at the trace end",
+    "⚙ Poligonu Oluştur": "⚙ Build Polygon",
+    "✋ Sınırları Elle Düzenle": "✋ Edit Boundary by Hand",
+    "⇄ Diğer kuralla oluştur": "⇄ Build with the other rule",
+    "⬆ D5 yükle": "⬆ Load D5",
+    "⬇ D5 kaydı (JSON)": "⬇ D5 record (JSON)",
+    "Bu özellik araştırma penceresi oluşturur; fayın fiziksel kırılma genişliğini veya sismojenik zon sınırını belirlemez.": "This tool creates a research window; it does not determine the physical rupture width of the fault or the boundary of the seismogenic zone.",
+    "✕ Araştırma Bölgesini Kaldır": "✕ Remove Research Region",
+    "Sadece bu bölgeyi göster": "Show this region only",
+    "▶ Bu bölgede sorgula": "▶ Query in this region",
+    "🔻 GK74 artçı ayıklama: KAPALI": "🔻 GK74 declustering: OFF",
+    "🧪 Reasenberg (dinamik): KAPALI": "🧪 Reasenberg (dynamic): OFF",
+    "📊 Analiz kataloğu": "📊 Analysis catalogue",
+    "(N, Mc, b, G–R, Zaman–M, yoğunluk)": "(N, Mc, b, G–R, Time–M, density)",
+    "Ham": "Raw",
+    "Bağımsız": "Independent",
+    "Bağımlı": "Dependent",
+    "Yöntem": "Method",
+    "Katalog": "Catalogue",
+    "Daire dışı ana şokları dahil et (bağlamlı GK74)": "Include mainshocks outside the circle (context-aware GK74)",
+    "Büyük depremlerde otoriter Mw (Faz 2a)": "Authoritative Mw for large earthquakes (Phase 2a)",
+    "M4.5+ sonrası": "since last M4.5+",
+    "Yeni→Eski": "New→Old",
+    "Büyük→Küçük": "Large→Small",
+    "Küçük→Büyük": "Small→Large",
+    "Derinlik (EMSC referans)": "Depth (EMSC reference)",
+    "Panelde \"Seismicity Renk → Derinlik\" seçilince aktif": "Active when \"Seismicity Colour → Depth\" is selected in the panel",
+    "seismicportal.eu · EMSC Depth haritası referans · nokta boyutu yine Mw'ye göre": "seismicportal.eu · EMSC Depth map as reference · point size still follows Mw",
+    "VS30 Tabanlı Zemin Özellikleri Haritası": "VS30-based Site Conditions Map",
+    "📍 Yaşadığınız bölgenin zemin özelliklerini öğrenin": "📍 Find out the site conditions where you live",
+    "Kapsam: Türkiye ve çevresi (örnek uygulama). Deprem verileri küreseldir; VS30 bölgeleri ihtiyaca göre eklenecek.": "Coverage: Türkiye and surroundings (case study). The earthquake data are global; VS30 regions will be added as needed.",
+    "Haritada bulunduğunuz noktaya tıklayarak (ya da 📍 düğmesiyle):": "Click your location on the map (or use the 📍 button) to see:",
+    "• yaklaşık zemin sınıfınızı": "• your approximate site class",
+    "• VS30 değerini": "• the VS30 value",
+    "• zemin sınıfının açıklamasını öğrenebilirsiniz. 🔗 ile paylaşabilirsiniz.": "• a description of the site class. You can share it with 🔗.",
+    "Renkli alanlar yaklaşık bölgesel zemin göstergeleridir; bina bazında zemin etüdü veya deprem performans analizi değildir. USGS VS30 verilerinden türetilen yaklaşık zemin göstergesi. Saha ölçümü ve mühendislik amaçlı zemin etüdü yerine geçmez.": "Coloured areas are approximate regional site indicators, not a building-specific site investigation or seismic performance assessment. Approximate indicator derived from USGS VS30 data. It does not replace field measurements or a geotechnical investigation for engineering purposes.",
+    "Sağlam, sert kayalar · bu bölgede yok": "Sound, hard rock · not present in this region",
+    "Az ayrışmış, orta sağlam kayalar": "Slightly weathered, moderately strong rock",
+    "Çok sıkı kum, çakıl, sert kil / zayıf kaya": "Very dense sand, gravel, hard clay / weak rock",
+    "Orta sıkı-sıkı kum, çakıl, çok katı kil": "Medium dense to dense sand, gravel, very stiff clay",
+    "ZE adayı — yalnız VS30 ile atanamaz": "ZE candidate — cannot be assigned from VS30 alone",
+    "Güven etiketi": "Confidence label",
+    "(tıklama penceresinde):": "(in the click popup):",
+    "VS30 tabanlı yaklaşık sınıf ·": "Approximate class based on VS30 ·",
+    "ZE adayı ·": "ZE candidate ·",
+    "Su alanı / veri dışı (haritada renksiz)": "Water / no data (uncoloured on the map)",
+    "ZA/ZB değerlendirmesi için temel tabanı ile kaya üstü arasındaki zemin kalınlığı ayrıca incelenmelidir.": "To assess ZA/ZB, the soil thickness between the foundation base and the top of rock must also be examined.",
+    "Birbirinin yerine geçmez:": "These do not replace one another:",
+    "Bölgesel VS30": "Regional VS30",
+    "(bu katman): bölgenin yaklaşık zemin özelliği": "(this layer): approximate site conditions of the area",
+    "Yerel zemin etüdü": "Local site investigation",
+    ": binanın parselindeki zemin koşulları": ": ground conditions on the building's own parcel",
+    "Bina deprem performansı": "Building seismic performance",
+    ": taşıyıcı sistemin deprem davranışı": ": how the structural system behaves in an earthquake",
+    "Bir bölgede ZC görünmesi, oradaki binaların güvenli olduğu anlamına gelmez.": "An area shown as ZC does not mean that the buildings there are safe.",
+    "Mühendislik amaçlı zemin etüdü değildir. TBDY 2018 sınıflaması değildir: Tablo 16.1 ayrıca (N60)30, (cu)30 ister": "Not a geotechnical investigation for engineering purposes. Not a TBDY 2018 classification: Table 16.1 also requires (N60)30 and (cu)30",
+    "ZF (sahaya özel araştırma gerektiren zeminler: sıvılaşabilir, hassas kil, turba vb.) bu gösterimin kapsamı dışındadır": "ZF (soils requiring site-specific investigation: liquefiable soils, sensitive clay, peat, etc.) is outside the scope of this display",
+    "USGS eğim tabanlı vekil (Wald & Allen 2007) · saha ölçümü değil · su alanları şeffaf": "USGS slope-based proxy (Wald & Allen 2007) · not a field measurement · water areas are transparent",
+    "AFAD tehlike haritasına (Hazard, PGA) bağlı değil": "Not linked to the AFAD hazard map (Hazard, PGA)",
+    "— o haritanın referans zemin koşulu için resmî kaynağa bakınız": "— see the official source for that map's reference site condition",
+    "AFAD Türkiye Deprem Tehlike Haritası · PGA · yer hareketinin 50 yılda %10 aşılma olasılığı (ortalama dönüş periyodu ≈ 475 yıl) · TBDY 2018 DD-2": "AFAD Earthquake Hazard Map of Türkiye · PGA · 10% probability of exceedance of the ground motion in 50 years (mean return period ≈ 475 years) · TBDY 2018 DD-2",
+    "Renkler AFAD servisinin kendi ölçeğidir. Bir noktanın değeri için resmî kaynak:": "Colours follow the AFAD service's own scale. Official source for the value at a point:",
+    "Sunulan düzey: yalnız 50 yılda %10 (≈ 475 yıl). Referans zemin koşulu ve diğer düzeyler için resmî kaynak: tdth.afad.gov.tr": "Level provided: 10% in 50 years only (≈ 475 years). For the reference site condition and other levels, see the official source: tdth.afad.gov.tr",
+    "Resmî AFAD/ÇŞB TUCBS WMS servisi (katman TSTH_PGA_475) · EQ-Live hesaplaması değildir": "Official AFAD/ÇŞB TUCBS WMS service (layer TSTH_PGA_475) · not an EQ-Live calculation",
+    "Tehlike haritasıdır, risk haritası değildir · “deprem bölgesi derecesi” kullanılmaz (1996 haritası 2019'da yürürlükten kalktı)": "This is a hazard map, not a risk map · “earthquake zone degree” is not used (the 1996 map was superseded in 2019)",
+    "EQ-Live'ın EMSC/USGS katalog analizleri (b-değeri vb.) bu haritadan ayrıdır": "EQ-Live's EMSC/USGS catalogue analyses (b-value etc.) are separate from this map",
+    "Zemin (VS30) katmanı bu haritaya bağlı değildir": "The site-conditions (VS30) layer is not linked to this map",
+    "Av. Sismik Tehlike (ESHM20)": "European Seismic Hazard (ESHM20)",
+    "PGA · yer hareketinin 50 yılda %10 aşılma olasılığı (ortalama dönüş periyodu ≈ 475 yıl) · Avrupa + Türkiye": "PGA · 10% probability of exceedance of the ground motion in 50 years (mean return period ≈ 475 years) · Europe + Türkiye",
+    "Düşük PGA": "Low PGA",
+    "Yüksek PGA": "High PGA",
+    "Kapsam: Avrupa + Türkiye + K.Afrika · sunulan düzey: 50 yılda %10": "Coverage: Europe + Türkiye + N. Africa · level provided: 10% in 50 years",
+    "Resmî EFEHR/ESHM20 haritasıdır · EQ-Live hesaplaması değildir": "Official EFEHR/ESHM20 map · not an EQ-Live calculation",
+    "Sismik Risk (ESRM20)": "Seismic Risk (ESRM20)",
+    "Ortalama Yıllık Kayıp Endeksi · EFEHR/GEM": "Average Annual Loss Index · EFEHR/GEM",
+    "Kaynak: ESRM20 · Crowley et al. (2021)": "Source: ESRM20 · Crowley et al. (2021)",
+    "Kapsam: Avrupa + Türkiye": "Coverage: Europe + Türkiye",
+    "Tarihsel Depremler": "Historical Earthquakes",
+    "Mw · 1003–1899 · Batı (EPICA) + Doğu (SHARE-CET)": "Mw · 1003–1899 · West (EPICA) + East (SHARE-CET)",
+    "+ SHARE-CET (Doğu/Orta Anadolu) · Sesetyan ve ark. (2011)": "+ SHARE-CET (Eastern/Central Anatolia) · Sesetyan et al. (2011)",
+    "emidius.eu/SHEEC · 1900-öncesi Mw farklı dönüşümle (Kalafat 2007, Zare 2012)": "emidius.eu/SHEEC · pre-1900 Mw from different conversions (Kalafat 2007, Zare 2012)",
+    "3718 deprem · Enstrümantal öncesi dönem": "3718 earthquakes · pre-instrumental period",
+    "🇭🇰 Hong Kong Tarihsel": "🇭🇰 Hong Kong Historical",
+    "Mw · 1067–2005 · Hong Kong'un 500km çevresi (": "Mw · 1067–2005 · within 500 km of Hong Kong (",
+    "deprem)": "earthquakes)",
+    "Pappin ve ark. (Arup) + EAGP · Mw≥5.0 · HKO'dan (Tsim Sha Tsui) 500km": "Pappin et al. (Arup) + EAGP · Mw≥5.0 · 500 km from HKO (Tsim Sha Tsui)",
+    "Mw, EAGP'nin makrosismik (I1/I2/N) veya aletsel (M) verisinden dönüştürülmüş": "Mw converted from EAGP macroseismic (I1/I2/N) or instrumental (M) data",
+    "Bu proje taraf bağımsız doğrulama yapmadı (kaynak: Appendix B metodoloji)": "This project has not verified the data independently (source: Appendix B methodology)",
+    "Marmara Tarihsel · Ambraseys 2002": "Marmara Historical · Ambraseys 2002",
+    "Ms ≥ 6.8 · 32–1999 · yalnızca Marmara Denizi bölgesi": "Ms ≥ 6.8 · 32–1999 · Sea of Marmara region only",
+    "55 olay · büyüklük Ms olarak korunmuştur (Mw'ye çevrilmedi)": "55 events · magnitudes kept as Ms (not converted to Mw)",
+    "9 olay (1912–1999) mevcut ISC+EMSC kataloğuyla (eq_historical.json) çapraz kontrol edildi —": "9 events (1912–1999) were cross-checked against the current ISC+EMSC catalogue (eq_historical.json) —",
+    "8'i eşleşti (bkz. popup), 1912 Eylül Ganos'ta eşleşme YOK (kataloğun gerçek bir boşluğu)": "8 matched (see popup); NO match for September 1912 Ganos (a genuine gap in the catalogue)",
+    "1999 İzmit/Düzce popup'larında büyüklük-kaynağı uyarısı gösterilir": "The 1999 İzmit/Düzce popups show a magnitude-source warning",
+    "1900-öncesi 46 olay EPICA/SHARE-CET ile çapraz kontrol edilmedi (ayrı, yapılmamış bir iş)": "The 46 pre-1900 events were not cross-checked against EPICA/SHARE-CET (a separate task, not done)",
+    "b≤0.7 (yüksek stres)": "b≤0.7 (high stress)",
+    "b=1.0 (nötr)": "b=1.0 (neutral)",
+    "b≥1.3 (genişlemeli)": "b≥1.3 (extensional)",
+    "b-Adaptif · Öncel (2026)": "b-Adaptive · Öncel (2026)",
+    "Değişken R · Sismisite yoğunluğu bazlı zonlama": "Variable R · zoning based on seismicity density",
+    "b≤0.7 stres": "b≤0.7 stress",
+    "b≥1.4 sakin": "b≥1.4 quiet",
+    "🔴 Kırmızı zon · R=20 km · Asperite odağı": "🔴 Red zone · R=20 km · Asperity focus",
+    "🟠 Turuncu zon · R=50 km · Geçiş": "🟠 Orange zone · R=50 km · Transition",
+    "🟡 Sarı zon · R=100 km · Moment deficit": "🟡 Yellow zone · R=100 km · Moment deficit",
+    "Gaussian yumuşatma σ=0.5×R · 4151 nokta": "Gaussian smoothing σ=0.5×R · 4151 points",
+    "🔴 tıkla → R/zon/yoğunluk/b bilgisi ·": "🔴 click → R/zone/density/b information ·",
+    "Tanıklıklar": "Felt reports",
+    "EMSC \"Did You Feel It\" · tanıklık sayısı (log ölçek, sürekli)": "EMSC \"Did You Feel It\" · number of felt reports (log scale, continuous)",
+    "kesikli çerçeve = Tanıklıklar (Seismicity'nin dolu çizgili dairelerinden ayırt eder)": "dashed outline = Felt reports (distinguishes them from the solid Seismicity circles)",
+    "· Bossu et al. (2016) · panelde Min/Max filtresi · her tanıklık noktasının popup'ında orijinal EMSC sayfasına link var": "· Bossu et al. (2016) · Min/Max filter in the panel · each felt-report popup links to the original EMSC page",
+    "Diri Faylar — Türkiye (MTA TDFH-2026)": "Active Faults — Türkiye (MTA TDFH-2026)",
+    "Kırılma yaşına göre": "By age of rupture",
+    "Deprem Yüzey Kırığı (1900–Günümüz)": "Earthquake Surface Rupture (1900–present)",
+    "Holosen Fayı (11.700 yıl)": "Holocene Fault (11,700 years)",
+    "Kuvaterner Fayı (2.588.000 yıl)": "Quaternary Fault (2,588,000 years)",
+    "Olası Kuvaterner Fayı": "Probable Quaternary Fault",
+    "Elmacı ve ark. (2026), MTA Özel Yayın Serisi-60": "Elmacı et al. (2026), MTA Special Publication Series-60",
+    "🌍 Dünya Diri Fayları (GAF-DB)": "🌍 World Active Faults (GAF-DB)",
+    "Fay mekanizmasına göre": "By fault mechanism",
+    "AFAD (statik,": "AFAD (static,",
+    "istasyon)": "stations)",
+    ", seçili yıla kadar)": ", up to the selected year)",
+    "Keşif/diagnostic katmanı · Mc hesabına bağlı değildir · deprem.afad.gov.tr + koeri.boun.edu.tr": "Exploratory/diagnostic layer · not linked to the Mc calculation · deprem.afad.gov.tr + koeri.boun.edu.tr",
+    "Konumlar yaklaşık (OSM/Wikipedia yer adı) · HKO kesin istasyon koordinatı yayınlamıyor · hko.gov.hk": "Positions approximate (OSM/Wikipedia place names) · HKO does not publish exact station coordinates · hko.gov.hk",
+    "Eşik: 1s/24s M≥1.0 · 1Hafta M≥1.5 · 1Ay M≥2.5 · 1Yıl M≥4.5": "Threshold: 1h/24h M≥1.0 · 1 Week M≥1.5 · 1 Month M≥2.5 · 1 Year M≥4.5",
+    "Tarihsel (çoklu seçim):": "Historical (multiple selection):",
+    "Tarihsel (küresel):": "Historical (global):",
+    "(deneysel)": "(experimental)",
+    "ISC-GEM v12.1 Mw katmanı": "ISC-GEM v12.1 Mw layer",
+    "(deneysel · varsayılan kapalı)": "(experimental · off by default)",
+    "Derinlik (km)": "Depth (km)",
+    "Zaman": "Time",
+    "Filtrele": "Filter",
+    "EGE": "AEG",
+    "DAF": "EAF",
+    "KAF": "NAF",
+    "Ara": "Search",
+    "🗺️ Harita görünümü": "🗺️ Map view",
+    "🗣️ Tanıklıklar": "🗣️ Felt reports",
+    "Seismicity Renk": "Seismicity Colour",
+    "Derinlik": "Depth",
+    "🗣️ Tanıklık Sayısı": "🗣️ Number of felt reports",
+    "Uygula": "Apply",
+    "⏱️ Zaman analizi": "⏱️ Time analysis",
+    "📈 Time-Mag (ince)": "📈 Time-Mag (thin)",
+    "📈 Time-Mag (artçı)": "📈 Time-Mag (aftershocks)",
+    "⚠️ Tehlike ve risk": "⚠️ Hazard and risk",
+    "Av.Hazard": "Eur. Hazard",
+    "📜 Tarihsel kataloglar": "📜 Historical catalogues",
+    "Tarihsel": "Historical",
+    "🇭🇰 HK Tarihsel": "🇭🇰 HK Historical",
+    "⚫ Fay düzlemi çözümleri (GCMT)": "⚫ Fault plane solutions (GCMT)",
+    "📊 Mc İstatistik": "📊 Mc Statistics",
+    "🧪 Gelişmiş analiz araçları": "🧪 Advanced analysis tools",
+    "b-değeri, fraktal, gerinim · tarihi şiddet (MMI) · araştırma kayıtları · b-tabanlı araştırma": "b-value, fractal, strain · historical intensity (MMI) · research records · b-based research",
+    "📈 b-değeri, fraktal ve gerinim": "📈 b-value, fractal and strain",
+    "b-Adaptif": "b-Adaptive",
+    "Fraktal D_c": "Fractal D_c",
+    "🟪 Tarihi şiddet (MMI)": "🟪 Historical intensity (MMI)",
+    "1923 Kanto": "1923 Kanto",
+    "1960 Şili": "1960 Chile",
+    "📐 Araştırma kayıtları": "📐 Research records",
+    "⏳ Tekrarlanma Süresi": "⏳ Recurrence Time",
+    "🔬 b-tabanlı araştırma (Türkiye / Marmara)": "🔬 b-based research (Türkiye / Marmara)",
+    "a-Üretkenlik": "a-Productivity",
+    "🔴 Asperite (T_L)": "🔴 Asperity (T_L)",
+    "🛡 Veri Güveni": "🛡 Data Confidence",
+    "✅ Validasyon": "✅ Validation",
+    "🔴 Katalog Kalite (Δb)": "🔴 Catalogue Quality (Δb)",
+    "📈 Zaman–Magnitude Dağılımı": "📈 Time–Magnitude Distribution",
+    "(Time–Magnitude Distribution)": "(M–t)",
+    "🎓 posterde": "🎓 in poster",
+    "📄 PNG — Rapor": "📄 PNG — Report",
+    "🖼 Özet 16:9": "🖼 Summary 16:9",
+    "🖼 Özet 16:9 (açık)": "🖼 Summary 16:9 (light)",
+    "🎓 Akademik poster": "🎓 Academic poster",
+    "⛶ Tam ekran": "⛶ Full screen",
+    "ISC-GEM, Di Giacomo vd. (2015) EXP — mb/Ms → Mw (mb < 5 sıkışır)": "ISC-GEM, Di Giacomo et al. (2015) EXP — mb/Ms → Mw (mb < 5 compressed)",
+    "Birleşik: Scordilis(2006) mb/Ms + Çıvgın(2019) ML": "Combined: Scordilis (2006) mb/Ms + Çıvgın (2019) ML",
+    "Birleşik (M≥6.0 hariç — duyarlılık testi)": "Combined (excluding M≥6.0 — sensitivity test)",
+    "Birleşik + MD: MD = ML (Md < 4) → Çıvgın 2019": "Combined + MD: MD = ML (Md < 4) → Çıvgın 2019",
+    "Birleşik + MD: KOERI Md zinciri (Cambaz 2019 → Çıvgın 2019)": "Combined + MD: KOERI Md chain (Cambaz 2019 → Çıvgın 2019)",
+    "MD dahil": "include MD",
+    "dönüştürülmemiş ML<1,7 dahil": "include unconverted ML<1.7",
+    "🎓 Akademik poster / ders slaydı (AGU poster örneğinden esinlenen düzen; resmî AGU şablonu değildir)": "🎓 Academic poster / lecture slide (layout inspired by an AGU poster example; not an official AGU template)",
+    "Bölge adı": "Region name",
+    "Başlık": "Title",
+    "Alt satır": "Subtitle",
+    "Ana şok": "Mainshock",
+    "— seçilmedi: bölgesel, betimleyici —": "— none selected: regional, descriptive —",
+    "Yazar": "Author",
+    "Unvan / kurum": "Title / affiliation",
+    "📝 İçerik ve metinler": "📝 Content and texts",
+    "Sonuçlar, giriş, şekil altyazıları, teşekkür, iletişim, ana mesaj · boş alanlar otomatik doldurulur": "Conclusions, introduction, figure captions, acknowledgements, contact, key message · empty fields are filled in automatically",
+    "Sonuçlar": "Conclusions",
+    "Giriş / amaç": "Introduction / aim",
+    "Şekil 1 altyazısı": "Figure 1 caption",
+    "Şekil 2 altyazısı": "Figure 2 caption",
+    "Şekil 3 altyazısı": "Figure 3 caption",
+    "Şekil 4 altyazısı": "Figure 4 caption",
+    "Teşekkür": "Acknowledgements",
+    "İletişim": "Contact",
+    "Ana mesaj": "Key message",
+    "fotoğraf": "photo",
+    "📷 seç": "📷 choose",
+    "harita": "map",
+    "Uydu + yer adları": "Satellite + place names",
+    "Topoğrafya": "Topography",
+    "Altlık yok": "No basemap",
+    "kısa altyazı": "short captions",
+    "tema": "theme",
+    "Doğa ve Deprem (yeşil–lacivert)": "Nature and Earthquakes (green–navy)",
+    "Kum (AGU örneğinden esinli)": "Sand (inspired by the AGU example)",
+    "Sade (açık gri–lacivert, desensiz; renk körlüğüne duyarlı)": "Plain (light grey–navy, no pattern; colour-blind friendly)",
+    "dil": "language",
+    "Her ikisi (TR + EN)": "Both (TR + EN)",
+    "yorum sınırı": "interpretation limits",
+    "🏷 seç": "🏷 choose",
+    "kimliği temizle": "clear identity",
+    "dışa aktar:": "export:",
+    "🎓 Slayt 16:9": "🎓 Slide 16:9",
+    "🖨 Baskı 8K": "🖨 Print 8K",
+    "📄 Baskı PDF": "📄 Print PDF",
+    "Grafikler ve metinler o anki analizden alınır; hesaplamayı değiştirmez.": "Charts and texts are taken from the current analysis; the calculation is not changed.",
+    "🖨 baskı ölçüsü": "🖨 print size",
+    "yalnız piksel (ölçü yazılmaz)": "pixels only (no size written)",
+    "SSA — pano 231,1 × 113,7 cm (91″ × 44,75″)": "SSA — board 231.1 × 113.7 cm (91″ × 44.75″)",
+    "AGU — en çok 180 × 120 cm (6′ × 4′)": "AGU — at most 180 × 120 cm (6′ × 4′)",
+    "kendi ölçüm (cm)": "my own size (cm)",
+    "☑ Postere girecek kutular": "☑ Boxes to include in the poster",
+    "sütunlar, alt şerit ve hazır seçimler": "columns, bottom strip and presets",
+    "Tümünü seç": "Select all",
+    "Tümünü kaldır": "Clear all",
+    "hazır seçim": "preset",
+    "Akademik (AMR hariç tümü)": "Academic (all except AMR)",
+    "Standart (Şekil 2 yok)": "Standard (without Figure 2)",
+    "Sade sunum (harita, b(t), G-R, sonuçlar)": "Simple presentation (map, b(t), G-R, conclusions)",
+    "Deprem vakası (tüm şekiller + sonuçlar; Yöntem, Kaynaklar, Daha Fazla Bilgi yok)": "Earthquake case (all figures + conclusions; no Method, References, More Information)",
+    "Özel": "Custom",
+    "1. sütun": "Column 1",
+    "Giriş": "Introduction",
+    "Çalışma Alanı (harita)": "Study Area (map)",
+    "Zaman–Büyüklük Dağılımı": "Time–Magnitude Distribution",
+    "Veri ve Yöntem": "Data and Method",
+    "2. sütun (Şekil 3, alt alta hizalı)": "Column 2 (Figure 3, stacked and aligned)",
+    "b(t) — b-değerinin zamanla değişimi": "b(t) — change of the b-value over time",
+    "Benioff gerinimi": "Benioff strain",
+    "AMR (deneysel)": "AMR (experimental)",
+    "3. sütun": "Column 3",
+    "Gutenberg–Richter Dağılımı": "Gutenberg–Richter Distribution",
+    "Bölge karşılaştırması (G–R yerine)": "Region comparison (instead of G–R)",
+    "Alt şerit": "Bottom strip",
+    "Kaynaklar (+ teşekkür)": "References (+ acknowledgements)",
+    "Daha Fazla Bilgi (QR)": "More Information (QR)",
+    "🔗 Kısa Link / Preset": "🔗 Short Link / Preset",
+    "QR koda ve PDF'e sığan bağlantı": "A link that fits in a QR code and a PDF",
+    "📋 Kısa Link Kopyala": "📋 Copy Short Link",
+    "makale / poster:": "paper / poster:",
+    "kısa ad": "short name",
+    "💾 Preset JSON İndir": "💾 Download Preset JSON",
+    "preset bağlantısı": "preset link",
+    "kısa link": "short link",
+    "▦ SVG QR İndir": "▦ Download SVG QR",
+    "Bağlantı ve preset yalnız adres çubuğuna yazılan ayarları taşır; büyüklük dönüşümü, elle seçilen Mc ve poster metinleri dahil değildir.": "The link and preset carry only the settings written to the address bar; magnitude conversion, manually chosen Mc and poster texts are not included.",
+    "🔬 Bilimsel yorum (ayrıntılı)": "🔬 Scientific interpretation (detailed)",
+    "Kimlik kuralı: yazar, kurum, fotoğraf ve logo kullanıcıya aittir ve yalnızca bu tarayıcıda saklanır; kodda kimse adına varsayılan kimlik yoktur. Başkasının adı, fotoğrafı veya kurumsal aidiyeti, o kişinin yazarı olmadığı bir posterde kullanılmamalıdır.": "Identity rule: author, affiliation, photo and logo belong to the user and are stored only in this browser; the code contains no default identity for anyone. Another person's name, photo or institutional affiliation must not be used on a poster that the person did not author.",
+    "🧩 Tamlık basamakları": "🧩 Completeness steps",
+    "(zamana bağlı Mc · alt kataloglar)": "(time-dependent Mc · sub-catalogues)",
+    "＋ Basamak": "＋ Step",
+    "Aday merdiven": "Candidate ladder",
+    "⚙ Otomatik öner (yıllık Mc)": "⚙ Auto-suggest (annual Mc)",
+    "Sabit Mc karşılaştırması": "Fixed-Mc comparison",
+    "💡 Bir noktaya tıklayın veya üzerine gelin → tarihi burada görün": "💡 Click or hover over a point → see its date here",
+    "🕳️ Derinlik–zaman": "🕳️ Depth–time",
+    "(Konstantinou 2022, Şekil 2 tarzı)": "(Konstantinou 2022, Figure 2 style)",
+    "📊 b-Değerinin Zaman İçindeki Değişimi": "📊 Change of the b-Value over Time",
+    "kayan pencere, adım=": "sliding window, step=",
+    "olay)": "events)",
+    "🚦 b sınıfı": "🚦 b class",
+    "b(t) zaman damgası": "b(t) time stamp",
+    "pencere ortalama zamanı (Öncel & Wilson 2007)": "mean time of the window (Öncel & Wilson 2007)",
+    "pencere ortancası": "window median",
+    "pencere sonu (nedensel)": "window end (causal)",
+    "pencere N": "window N",
+    "20 (keşif)": "20 (exploratory)",
+    "100 (varsayılan)": "100 (default)",
+    "ham b(t) çizgisi": "raw b(t) line",
+    "Aktivite paneli": "Activity panel",
+    "Olay sayısı (sütun)": "Event count (bars)",
+    "Büyüklük–zaman (sap)": "Magnitude–time (stems)",
+    "Aralık: otomatik": "Interval: automatic",
+    "Günlük": "Daily",
+    "Haftalık": "Weekly",
+    "Aylık": "Monthly",
+    "M ≥ Mc (b ile aynı)": "M ≥ Mc (same as b)",
+    "Tüm olaylar": "All events",
+    "📈 a(t): Pencere Olay Hızı log₁₀(n/T)": "📈 a(t): Window Event Rate log₁₀(n/T)",
+    "(Öncel & Wilson 2007, Eş. 3: N = n/T = 10": "(Öncel & Wilson 2007, Eq. 3: N = n/T = 10",
+    "— b(t) ile aynı pencereler ve zaman damgası)": "— same windows and time stamp as b(t))",
+    "⚡ Kümülatif Benioff Gerinim Ölçüsü Σ√E": "⚡ Cumulative Benioff Strain Measure Σ√E",
+    "(log E = 11,8 + 1,5M, erg; Gutenberg & Richter 1956 — sabit eşik)": "(log E = 11.8 + 1.5M, erg; Gutenberg & Richter 1956 — fixed threshold)",
+    "dönem ayrımı": "period split",
+    "🧪 AMR geriye dönük testi": "🧪 AMR retrospective test",
+    "DENEYSEL": "EXPERIMENTAL",
+    "(hızlanan moment salımı · sıfır hipotezine karşı · öncül göstergesi değildir)": "(accelerating moment release · against the null hypothesis · not a precursor indicator)",
+    "Ana şok tarihi": "Mainshock date",
+    "Benioff/AMR eşiği M ≥": "Benioff/AMR threshold M ≥",
+    "Protokol": "Protocol",
+    "JW05 yeniden üretim (R ≤ 1500 km, ≤ 30 yıl; sicile girmez)": "JW05 reproduction (R ≤ 1500 km, ≤ 30 years; not entered in the register)",
+    "Sentetik katalog": "Synthetic catalogue",
+    "Sicil ölçütü": "Register criterion",
+    "▶ Testi çalıştır": "▶ Run test",
+    "Test henüz çalıştırılmadı.": "The test has not been run yet.",
+    "🧪 Mc-eşik duyarlılık tablosu": "🧪 Mc-threshold sensitivity table",
+    "(sabit Mc × dönem · Aki MLE · %95 aralık)": "(fixed Mc × period · Aki MLE · 95% interval)",
+    "Mc düzeyleri": "Mc levels",
+    "Dönem sınırları": "Period boundaries",
+    "Yıllık dilimler": "Annual slices",
+    "📉 Gutenberg-Richter Frekans-Büyüklük Dağılımı": "📉 Gutenberg–Richter Frequency–Magnitude Distribution",
+    "(aynı olay kümesi · Mc çizgisi yalnızca aktif eşiği gösterir, otomatik seçmez)": "(same event set · the Mc line only shows the active threshold; it does not select one automatically)",
+    "Oran": "Rate",
+    "Yoğunluk": "Density",
+    "ΔMx alt": "ΔMx lower",
+    "üst": "upper",
+    "(Weichert/tamlık basamakları etkinken)": "(when Weichert/completeness steps are active)",
+    "Oluşma olasılığı (M ≥ m):": "Probability of occurrence (M ≥ m):",
+    "yıl": "years",
+    "⚙ Oto öner": "⚙ Auto-suggest",
+    "(b, D/sd, R profili ve b(t) için ortak)": "(shared by b, D/sd, the R profile and b(t))",
+    "📌 Bölge karşılaştırması": "📌 Region comparison",
+    "＋ Karşılaştırmaya ekle": "＋ Add to comparison",
+    "birim": "unit",
+    "yıl · 10⁴ km²": "year · 10⁴ km²",
+    "yıl · kare derece": "year · square degree",
+    "yıl (alan yok)": "year (no area)",
+    "seçilen M ≥": "selected M ≥",
+    "temizle": "clear",
+    "Moment oranı:": "Moment rate:",
+    "📈 Zaman–Magnitude — artçı dizileri": "📈 Time–Magnitude — aftershock sequences",
+    "(p: Omori–Utsu, Ogata 1983 MLE · b: Aki 1965 · tablodaki satıra tıklayın → TM-02 dizi analizi)": "(p: Omori–Utsu, Ogata 1983 MLE · b: Aki 1965 · click a table row → TM-02 sequence analysis)",
+    "🔁 Artçı Dizisi Başına p ve b Değerleri": "🔁 p and b Values per Aftershock Sequence",
+    "(Omori–Utsu, Ogata 1983 MLE · Aki 1965 b · GK74 dizileri; gösterim Ávila-Barrientos vd. 2015)": "(Omori–Utsu, Ogata 1983 MLE · Aki 1965 b · GK74 sequences; display after Ávila-Barrientos et al. 2015)",
+    "Katalog:": "Catalogue:",
+    "Maks:": "Max:",
+    "Güncelleme:": "Updated:",
+    "EMSC Canlı": "EMSC Live",
+    "yeni": "new",
+    "Yenileme:": "Refresh:",
+    "Yükleniyor…": "Loading…",
+    "Kaynak:": "Source:",
+    "1s": "1h",
+    "24s": "24h",
+    "EMSC Canlı ●": "EMSC Live ●",
+    "Yeniden bağlanıyor…": "Reconnecting…",
+    "⛶ Tam ekrandan çık": "⛶ Exit full screen",
+    "✏️ İzi Yeniden Çiz": "✏️ Redraw Trace",
+    "✓ Düzenlemeyi Bitir": "✓ Finish Editing",
+    "📲 Yükle": "📲 Install",
+    "☰ Paneller ▲": "☰ Panels ▲",
+    "☰ Paneller ▼": "☰ Panels ▼",
+    "⏱ Zaman ve kaynak": "⏱ Time and source",
+    "🗺️ Harita katmanları": "🗺️ Map layers"
+  };
+  const ANAHTAR = 'eqliveDil', DILLER = ['tr', 'en'], duz = s => s.replace(/\s+/g, ' ').trim();
+  const ATLA = 'script,style,svg,#map,#citeDlg,#litRegionGroupSel,#citeLink';
+  const HARITA = new Map(Object.entries(SOZLUK)), kayit = [], sahip = new WeakSet();   // kayit: { n: metin düğümü, tr, en }
+  const urlDil = () => { try { const v = new URLSearchParams(location.search).get('lang'); return DILLER.includes(v) ? v : null; } catch (e) { return null; } };
+  const saklanan = () => { try { const v = localStorage.getItem(ANAHTAR); return DILLER.includes(v) ? v : null; } catch (e) { return null; } };
+  const E = window.eqDil = { d: urlDil() || saklanan() || 'tr', SOZLUK };
+  E.ek = () => urlDil() ? '&lang=' + urlDil() : '';   // sayfa içi vaka bağlantılarında dil korunur
+
+  function ekle(n) {
+    const en = HARITA.get(duz(n.data)); if (en === undefined) return null;
+    const [, on, , son] = n.data.match(/^(\s*)([\s\S]*?)(\s*)$/), k = { n, tr: n.data, en: on + en + son };
+    kayit.push(k); if (n.parentElement) sahip.add(n.parentElement); return k;
+  }
+  function tara(kok) {
+    const w = document.createTreeWalker(kok, NodeFilter.SHOW_TEXT), yeni = []; let n;
+    while ((n = w.nextNode())) if (n.parentElement && !n.parentElement.closest(ATLA)) { const k = ekle(n); if (k) yeni.push(k); }
+    return yeni;
+  }
+  const yaz = (k, d) => { const eski = d === 'en' ? k.tr : k.en; if (k.n.data === eski) k.n.data = d === 'en' ? k.en : k.tr; };   // kod metni değiştirdiyse dokunma
+  function dugme() {
+    const b = document.getElementById('btnDil'); if (!b) return; const en = E.d === 'en';
+    b.textContent = en ? 'Türkçe' : 'EN'; b.lang = en ? 'tr' : 'en'; b.title = en ? 'Arayüzü Türkçe göster' : 'Show the interface in English'; b.setAttribute('aria-label', b.title);
+  }
+  function uygula(d) {
+    E.d = d; document.documentElement.lang = d;
+    for (let i = kayit.length - 1; i >= 0; i--) if (!kayit[i].n.isConnected) kayit.splice(i, 1);
+    kayit.forEach(k => yaz(k, d)); dugme();
+    window.dispatchEvent(new Event('eqdil'));
+  }
+  E.sec = d => {   // kullanıcı seçimi: hatırlanır; adres paylaşılabilir kalır (TR varsayılan olduğundan parametresiz)
+    if (!DILLER.includes(d)) return;
+    try { localStorage.setItem(ANAHTAR, d); } catch (e) { /* özel kip vb.: yalnız bu oturum */ }
+    try { const u = new URL(location.href); if (d === 'en') u.searchParams.set('lang', 'en'); else u.searchParams.delete('lang'); history.replaceState(null, '', u); } catch (e) {}
+    uygula(d); if (window.eqAtifDil) window.eqAtifDil(d);
+  };
+  tara(document.body);
+  const gozcu = new MutationObserver(ms => ms.forEach(m => {
+    if (m.target === document.body) { m.addedNodes.forEach(x => { if (x.id === 'mDock') { const y = tara(x); if (E.d === 'en') y.forEach(k => yaz(k, 'en')); izle(x); } }); return; }
+    if (!sahip.has(m.target)) return;
+    m.addedNodes.forEach(x => { if (x.nodeType === 3 && !kayit.some(k => k.n === x)) { const k = ekle(x); if (k && E.d === 'en') yaz(k, 'en'); } });
+  }));
+  const izle = x => gozcu.observe(x, { childList: true, subtree: true });
+  gozcu.observe(document.body, { childList: true });
+  [...document.body.children].forEach(x => { if (!x.matches('script,style,#map,#citeDlg')) izle(x); });
+  const b = document.getElementById('btnDil'); if (b) b.addEventListener('click', () => E.sec(E.d === 'en' ? 'tr' : 'en'));
+  if (E.d === 'en') { uygula('en'); if (window.eqAtifDil && !/^#(atif|cite)$/.test(location.hash)) window.eqAtifDil('en'); } else dugme();
+})();
+/* DIL-BITIR */
 </script>
 
 <script>
@@ -5961,8 +6503,8 @@ function vakaOlay() {
 }
 function vakaAc(ad) {
   const o = (vakaListe || []).find(x => x.ad === ad); if (!o || o.hata) return;
-  if (window.eqPreset.adres() === klPresetUrl(ad)) { map.setView([+o.P.lat, +o.P.lng], +o.P.zoom); vakaGoster(ad, o.vaka); return; }   // zaten açık: görünüme dön
-  window.eqPreset.sakla({ ad, P: o.P, vaka: o.vaka, olay: o.olay }); location.assign(klPresetUrl(ad) + (window.eqIzle && window.eqIzle.aktif ? '&izle=1' : ''));   // IZLEME: ?izle=1 korunur
+  if ((window.eqPreset.adres() || '').replace(/&(lang|izle)=[^&#]*/g, '') === klPresetUrl(ad)) { map.setView([+o.P.lat, +o.P.lng], +o.P.zoom); vakaGoster(ad, o.vaka); return; }   // zaten açık: görünüme dön
+  window.eqPreset.sakla({ ad, P: o.P, vaka: o.vaka, olay: o.olay }); location.assign(klPresetUrl(ad) + (window.eqIzle && window.eqIzle.aktif ? '&izle=1' : '') + (window.eqDil ? window.eqDil.ek() : ''));   // IZLEME: ?izle=1, DIL: ?lang= korunur
 }
 function renderVakaLib(box) {
   box.textContent = ''; const etkin = window.eqPreset.ad;
@@ -18245,8 +18787,10 @@ const IZLE = (() => {
   function temizle() { if (maske && typeof map !== 'undefined') { map.removeLayer(maske); maske = null; } if (katman) katman.clearLayers(); olaylar.clear(); akisSon.clear(); Object.assign(durum, { son: null, hata: null, t0: null }); if (panel) panel.style.display = 'none'; }
 
   // ── Panel ──
-  const sayi = x => x == null ? '—' : Number(x).toLocaleString('tr-TR');
-  const ondalik = x => x == null ? '—' : x.toFixed(1).replace('.', ',');
+  const ing = () => !!(window.eqDil && window.eqDil.d === 'en'), dil = (tr, en) => ing() ? en : tr;   // DIL: yalnız bu kart; harita pencereleri Türkçe
+  const sayi = x => x == null ? '—' : Number(x).toLocaleString(dil('tr-TR', 'en-US'));
+  const ondalik = x => x == null ? '—' : ing() ? x.toFixed(1) : x.toFixed(1).replace('.', ',');
+  const pencereAdEn = h => ({ 1: 'hour', 24: '24 hours', 168: '7 days', 720: '30 days', 2160: '90 days', 8760: 'year' })[h] || `${h} hours`;
   const saat = t => new Date(t).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
   function panelYaz() {
     if (typeof document === 'undefined' || !document.createElement || typeof map === 'undefined' || !map.getContainer) return;
@@ -18261,25 +18805,30 @@ const IZLE = (() => {
     const satir = (t, css) => { const d = document.createElement('div'); d.textContent = t; if (css) d.style.cssText = css; return d; };
     panel.textContent = '';
     const bas = document.createElement('div'); bas.className = 'izle-bas';
-    const tb = document.createElement('b'); tb.textContent = '🛰 Canlı izleme · EMSC'; bas.append(tb);
-    const kd = document.createElement('button'); kd.type = 'button'; kd.className = 'izle-dug'; kd.textContent = acik ? '–' : '+'; kd.title = acik ? 'Küçült' : 'Genişlet'; kd.setAttribute('aria-label', kd.title);
+    const tb = document.createElement('b'); tb.textContent = dil('🛰 Canlı izleme · EMSC', '🛰 Live monitoring · EMSC'); bas.append(tb);
+    const kd = document.createElement('button'); kd.type = 'button'; kd.className = 'izle-dug'; kd.textContent = acik ? '–' : '+'; kd.title = acik ? dil('Küçült', 'Collapse') : dil('Genişlet', 'Expand'); kd.setAttribute('aria-label', kd.title);
     kd.onclick = () => { acik = !acik; panelYaz(); };
-    const yd = document.createElement('button'); yd.type = 'button'; yd.className = 'izle-dug'; yd.textContent = '⟳'; yd.title = 'Şimdi yenile'; yd.setAttribute('aria-label', 'Şimdi yenile'); yd.onclick = () => yenile();
+    const yd = document.createElement('button'); yd.type = 'button'; yd.className = 'izle-dug'; yd.textContent = '⟳'; yd.title = dil('Şimdi yenile', 'Refresh now'); yd.setAttribute('aria-label', yd.title); yd.onclick = () => yenile();
     const md = document.createElement('button'); md.type = 'button'; md.className = 'izle-dug' + (maskeAcik ? ' on' : ''); md.textContent = '◐';
-    md.title = maskeAcik ? 'Bölge dışı karartmayı kapat' : 'Bölge dışını karart'; md.setAttribute('aria-label', md.title); md.setAttribute('aria-pressed', String(maskeAcik)); md.onclick = maskeDegistir;
+    md.title = maskeAcik ? dil('Bölge dışı karartmayı kapat', 'Turn off dimming outside the region') : dil('Bölge dışını karart', 'Dim outside the region'); md.setAttribute('aria-label', md.title); md.setAttribute('aria-pressed', String(maskeAcik)); md.onclick = maskeDegistir;
     bas.append(md, yd, kd); panel.append(bas);
-    panel.append(satir(`N = ${sayi(o.N)}` + (o.Mc == null ? ` · Mc hesaplanmadı (N < ${N_MC})` : ` · Mc = ${ondalik(o.Mc)}: Mc ve üstü ${sayi(o.nUst)} · Mc altı ${sayi(o.nAlt)}`), 'font-weight:600'));
+    panel.append(satir(`N = ${sayi(o.N)}` + (o.Mc == null ? dil(` · Mc hesaplanmadı (N < ${N_MC})`, ` · Mc not calculated (N < ${N_MC})`)
+      : dil(` · Mc = ${ondalik(o.Mc)}: Mc ve üstü ${sayi(o.nUst)} · Mc altı ${sayi(o.nAlt)}`, ` · Mc = ${ondalik(o.Mc)}: at or above Mc ${sayi(o.nUst)} · below Mc ${sayi(o.nAlt)}`)), 'font-weight:600'));
     if (!acik) return;
-    panel.append(satir(`Pencere: son ${pencereAd(h)} · M ≥ ${ondalik(MMIN)} · bölge içi (kutuda ${sayi(durum.nKutu)})`));
-    if (o.enB) panel.append(satir(`En büyük: M ${ondalik(o.enB.mag)} · ${saat(o.enB.t)}`));
-    if (o.son) panel.append(satir(`Son olay: M ${ondalik(o.son.mag)} · ${saat(o.son.t)}`));
-    panel.append(satir(durum.yukleniyor ? 'Yenileniyor…' : durum.son ? `Son yenileme: ${saat(durum.son)} · 5 dk'da bir` : 'Henüz yenilenmedi', 'opacity:.8'));
-    if (durum.hata) panel.append(satir(`⚠ EMSC'ye ulaşılamadı (${durum.hata}); gösterilen olaylar son başarılı yenilemedendir.`, 'color:#fbbf24'));
-    if (durum.sinirda) panel.append(satir(`⚠ Sorgu ${sayi(LIMIT)} olay sınırına ulaştı; liste eksik olabilir. Daha kısa pencere seçin.`, 'color:#fbbf24'));
+    panel.append(satir(dil(`Pencere: son ${pencereAd(h)} · M ≥ ${ondalik(MMIN)} · bölge içi (kutuda ${sayi(durum.nKutu)})`,
+      `Window: last ${pencereAdEn(h)} · M ≥ ${ondalik(MMIN)} · inside the region (${sayi(durum.nKutu)} in the box)`)));
+    if (o.enB) panel.append(satir(`${dil('En büyük', 'Largest')}: M ${ondalik(o.enB.mag)} · ${saat(o.enB.t)}`));
+    if (o.son) panel.append(satir(`${dil('Son olay', 'Latest event')}: M ${ondalik(o.son.mag)} · ${saat(o.son.t)}`));
+    panel.append(satir(durum.yukleniyor ? dil('Yenileniyor…', 'Refreshing…') : durum.son ? dil(`Son yenileme: ${saat(durum.son)} · 5 dk'da bir`, `Last refresh: ${saat(durum.son)} · every 5 min`) : dil('Henüz yenilenmedi', 'Not refreshed yet'), 'opacity:.8'));
+    if (durum.hata) panel.append(satir(dil(`⚠ EMSC'ye ulaşılamadı (${durum.hata}); gösterilen olaylar son başarılı yenilemedendir.`,
+      `⚠ EMSC could not be reached (${durum.hata === 'zaman aşımı' ? 'timeout' : durum.hata}); the events shown are from the last successful refresh.`), 'color:#fbbf24'));
+    if (durum.sinirda) panel.append(satir(dil(`⚠ Sorgu ${sayi(LIMIT)} olay sınırına ulaştı; liste eksik olabilir. Daha kısa pencere seçin.`,
+      `⚠ The query reached the ${sayi(LIMIT)}-event limit; the list may be incomplete. Choose a shorter window.`), 'color:#fbbf24'));
     const lj = document.createElement('div'); lj.className = 'izle-lejant';
-    [['#f43f5e', '< 24 sa'], ['#fb923c', '< 7 gün'], ['#facc15', 'daha eski']].forEach(([c, t]) => { const s = document.createElement('span'); const i = document.createElement('i'); i.style.background = c; s.append(i, document.createTextNode(t)); lj.append(s); });
+    [['#f43f5e', dil('< 24 sa', '< 24 h')], ['#fb923c', dil('< 7 gün', '< 7 days')], ['#facc15', dil('daha eski', 'older')]].forEach(([c, t]) => { const s = document.createElement('span'); const i = document.createElement('i'); i.style.background = c; s.append(i, document.createTextNode(t)); lj.append(s); });
     panel.append(lj);
-    panel.append(satir('Referans katman (Bölge Analizi) bu pencereden etkilenmez. EMSC\'nin Türkiye kayıtlarının önemli bir kısmı AFAD aktarımıdır.', 'opacity:.65;font-size:11px;margin-top:3px'));
+    panel.append(satir(dil('Referans katman (Bölge Analizi) bu pencereden etkilenmez. EMSC\'nin Türkiye kayıtlarının önemli bir kısmı AFAD aktarımıdır.',
+      'This window does not affect the reference layer (Region Analysis). A substantial part of EMSC\'s records for Türkiye is relayed from AFAD.'), 'opacity:.65;font-size:11px;margin-top:3px'));
   }
   function stilEkle() {
     if (typeof document === 'undefined' || !document.head || document.getElementById('izle-stil')) return;
@@ -18304,6 +18853,7 @@ const IZLE = (() => {
     if (!aktif) return false;
     stilEkle();
     setInterval(kontrol, KONTROL_MS);
+    if (window.addEventListener) window.addEventListener('eqdil', () => { if (panel) panelYaz(); });
     setInterval(() => { if (geoAnahtar) yenile(); }, YENILE_MS);
     if (typeof document !== 'undefined' && document.querySelectorAll)   // üst zaman çubuğu: mevcut dinleyiciden SONRA çalışır (hours güncellenmiş olur)
       document.querySelectorAll('.tbtn[data-h]').forEach(b => b.addEventListener('click', () => setTimeout(() => { if (geoAnahtar) yenile(); }, 0)));

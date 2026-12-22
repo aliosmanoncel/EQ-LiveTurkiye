@@ -174,7 +174,7 @@ const cevap = feats => ({ ok: true, status: 200, json: async () => ({ type: 'Fea
   const ws = src.slice(src.indexOf('function connectWS()'), src.indexOf('ws.onerror'));
   ok(/if \(!d \|\| !d\.data\) return;\n\s*try \{ if \(window\.eqIzle && window\.eqIzle\.aktif\) window\.eqIzle\.canli\(d\); \} catch \(e\) \{\}/.test(ws) && ws.indexOf('eqIzle') < Math.max(ws.indexOf('inTurkey(lat, lon)'), ws.indexOf('canliIsle(d)')),
     'canlı akış bağlantısı: yalnız izle=1, hata yutulur, Türkiye süzgecinden önce');
-  ok(/location\.assign\(klPresetUrl\(ad\) \+ \(window\.eqIzle && window\.eqIzle\.aktif \? '&izle=1' : ''\)\)/.test(src), 'Vaka Kütüphanesi kartı ?izle=1 parametresini korur');
+  ok(/location\.assign\(klPresetUrl\(ad\) \+ \(window\.eqIzle && window\.eqIzle\.aktif \? '&izle=1' : ''\)/.test(src), 'Vaka Kütüphanesi kartı ?izle=1 parametresini korur');
   ok(!/\b(loadData|fetchRegionEvents|reapplyRegionQuery|syncRegionURL|regionEvents\s*=(?!=)|regionRect\s*=(?!=)|\bhours\s*=(?!=)|minMag\s*=(?!=))/.test(blok.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')),
     'IZLEME bloğu ana veri, bölge analizi ve zaman durumuna yazmaz / onları çağırmaz');
   ok(/#izlePanel\{position:absolute;left:430px;bottom:110px/.test(blok) && /@media\(max-width:1200px\)\{#izlePanel\{left:10px;bottom:120px\}\}/.test(blok)
