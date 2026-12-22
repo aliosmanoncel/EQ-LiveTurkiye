@@ -18721,10 +18721,18 @@ const IZLE = (() => {
     if (regionIsPolygon) { const p = regionPolys(); if (p && p.length) return { tur: 'cokgen', polys: p }; }
     const b = regionRect.getBounds(); return { tur: 'kutu', s: b.getSouth(), n: b.getNorth(), w: b.getWest(), e: b.getEast() };
   }
-  function kutu() { const b = regionRect.getBounds(); return { s: b.getSouth(), n: b.getNorth(), w: b.getWest(), e: b.getEast() }; }
+  // #208: dairede kutu ve anahtar merkez + yarıçaptan analitik hesaplanır. L.Circle.getBounds() piksel izdüşümüne bağlıdır;
+  // yakınlaştırma animasyonu sırasında (ör. z4 → z9) çok küçük, yanlış bir kutu döner → yanlış kutulu ilk sorgu + 2 sn sonra ikinci sorgu.
+  const KM_DERECE = 111.195;
+  function kutu(geo) {
+    if (geo && geo.tur === 'daire') { const dLa = geo.km / KM_DERECE, dLo = geo.km / (KM_DERECE * Math.max(0.05, Math.cos(geo.lat * Math.PI / 180))); return { s: geo.lat - dLa, n: geo.lat + dLa, w: geo.lon - dLo, e: geo.lon + dLo }; }
+    const b = regionRect.getBounds(); return { s: b.getSouth(), n: b.getNorth(), w: b.getWest(), e: b.getEast() };
+  }
   function anahtar(geo) {
-    if (!geo) return null; const b = kutu(), k = [b.s, b.n, b.w, b.e].map(x => x.toFixed(4)).join(',');
-    return geo.tur + ':' + k + (geo.tur === 'daire' ? ':' + geo.km : geo.tur === 'cokgen' ? ':' + geo.polys.flat(2).length : '');
+    if (!geo) return null;
+    if (geo.tur === 'daire') return 'daire:' + [geo.lat, geo.lon].map(x => x.toFixed(4)).join(',') + ':' + geo.km;
+    const b = kutu(geo), k = [b.s, b.n, b.w, b.e].map(x => x.toFixed(4)).join(',');
+    return geo.tur + ':' + k + (geo.tur === 'cokgen' ? ':' + geo.polys.flat(2).length : '');
   }
 
   // ── Sorgu ──
@@ -18733,7 +18741,7 @@ const IZLE = (() => {
     const my = ++sorguNo, t1 = Date.now(), h = typeof hours === 'number' && hours > 0 ? hours : 2160, t0 = t1 - h * 3600e3;
     denemeIptal(); durum.yukleniyor = true; panelYaz();
     try {
-      const r = await fetchTimeout(sorguUrl(kutu(), t0, t1), {}, 30000);
+      const r = await fetchTimeout(sorguUrl(kutu(geo), t0, t1), {}, 30000);
       if (my !== sorguNo) return;
       let feats = [];
       if (r.status === 204) feats = [];
@@ -18868,7 +18876,7 @@ const IZLE = (() => {
       document.querySelectorAll('.tbtn[data-h]').forEach(b => b.addEventListener('click', () => setTimeout(() => { if (geoAnahtar) yenile(); }, 0)));
     return true;
   }
-  return { aktif, MMIN, LIMIT, N_MC, YENILE_MS, HIZLI_MS, TEKRAR_MS, MASKE_OPAK, daireHalka, maskeHalkalari, maskeDegistir, maskeAcik: () => maskeAcik, sorguUrl, olay, icerde, mc, ozet, pencereAd, yenile, canli, kontrol, basla, durum, olaylar };
+  return { aktif, MMIN, LIMIT, N_MC, YENILE_MS, HIZLI_MS, TEKRAR_MS, kutu, anahtar, MASKE_OPAK, daireHalka, maskeHalkalari, maskeDegistir, maskeAcik: () => maskeAcik, sorguUrl, olay, icerde, mc, ozet, pencereAd, yenile, canli, kontrol, basla, durum, olaylar };
 })();
 if (typeof window !== 'undefined') {
   window.eqIzle = IZLE;
