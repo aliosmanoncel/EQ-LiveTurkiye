@@ -3,4 +3,5 @@
 ## Yayımlanmamış (v1.1.0 sonrası)
 
 - **2026-12-22 — İngilizce arayüz, 1. dilim:** Üst çubuğa EN düğmesi ve `?lang=en` desteği eklendi; sabit arayüz metinleri ve canlı izleme kartı İngilizce gösterilebilir. Varsayılan dil Türkçedir. İpuçları, kodun ürettiği metinler, grafikler ve poster çıktıları şimdilik Türkçe kalır.
+- **2026-12-22 — Karışık büyüklük ölçeği uyarısı ([#197](https://github.com/aliosmanoncel/EQ-LiveTurkiye/issues/197)):** Time-Mag panelinde büyüklük dönüşümü seçiliyken Mc çevresindeki olaylarda ikinci bağıntının payı %10 ve üzerindeyse uyarı gösterilir; hiçbir hesap değişmez.
 - **2026-12-22 — Mc eşitlik kuralı ([#195](https://github.com/aliosmanoncel/EQ-LiveTurkiye/pull/195)):** Maksimum eğrilikte en dolu kutu birden fazlaysa artık en düşük büyüklük seçilir ve sonuç olay sırasına bağlı değildir; EMSC kataloğuyla sınanan 2251 hücrenin eşitlik görülen 347'sinden 190'ında Mc düştü (eşitliksiz 1904 hücrede değişiklik yok), bu nedenle az olaylı bölgelerde önceki Mc, b ve N çıktılarıyla fark görülebilir.
