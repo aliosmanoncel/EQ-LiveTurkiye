@@ -70,5 +70,35 @@ for (const cap of ['duz','yuvarlak']) { const r=K.korZone([st],{W:20,cap},PC,g);
     for (const sd of [90,-90]) { const a=g.Direct(q.lat2,q.lon2,az+sd,9000), b=g.Direct(q.lat2,q.lon2,az+sd,11000); n++;
       if (ctx.pointInPolys(a.lat2,a.lon2,PL)) inn++; if (!ctx.pointInPolys(b.lat2,b.lon2,PL)) outn++; } }
   ok('7_sorgu_uyelik_cevrimdisi', inn===n&&outn===n, {n, ic_9km_icinde:inn, dis_11km_disinda:outn, A:+A(r).toFixed(2), not:'Canlı EMSC/USGS/AFAD ve VS30 uyumu tarayıcı testinde (PR raporu)'}); }
+// ── v2 (2026-12-22): yarım daire uç, yuvarlak birleşim, iç boşluk dolgusu (korZone temiz: true). 1–7 v1 geometrisini korur ──
+{ const km=(x,y)=>{const r=g.Direct(39,43,Math.atan2(x,y)*180/Math.PI,Math.hypot(x,y)*1000);return [r.lat2,r.lon2];}, xy=p=>{const r=g.Inverse(39,43,p[0],p[1]);return [r.s12/1000*Math.sin(r.azi1*Math.PI/180),r.s12/1000*Math.cos(r.azi1*Math.PI/180)];};
+  const iz=a=>a.map(p=>km(...p)), Z=(l,o)=>K.korZone(l.map(iz),{W:10,temiz:true,...o},PC,g), delik=r=>r.polys.reduce((t,p)=>t+p.length-1,0);
+  const seg=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy,t=L2?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);};
+  // dış sınır noktalarının ize uzaklığı [min, maks] (km) ve en büyük DIŞBÜKEY dönüş (°): 90° = keskin köşe, 64 köşeli yayda 5,6°
+  const uz=(r,l)=>{const d=r.polys.flatMap(p=>p[0]).map(q=>{const p=xy(q);return Math.min(...l.flatMap(a=>a.slice(1).map((b,i)=>seg(p,a[i],b))));});return [Math.min(...d),Math.max(...d)];};
+  const donus=r=>{let m=0;for(const p of r.polys){let R=p[0].map(xy).filter((q,i,a)=>!i||Math.hypot(q[0]-a[i-1][0],q[1]-a[i-1][1])>0.01);if(Math.hypot(R[0][0]-R[R.length-1][0],R[0][1]-R[R.length-1][1])<0.01)R.pop();
+    const n=R.length,al=R.reduce((s,q,i)=>{const w=R[(i+1)%n];return s+q[0]*w[1]-w[0]*q[1];},0),yon=Math.sign(al);
+    for(let i=0;i<n;i++){const a=R[i],b=R[(i+1)%n],c=R[(i+2)%n],t=Math.atan2((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]),(b[0]-a[0])*(c[0]-b[0])+(b[1]-a[1])*(c[1]-b[1]))*180/Math.PI*yon;if(t>m)m=t;}}return m;};
+  const y3=v=>v.map(q=>+q.toFixed(3));
+  const duz=[[0,0],[30,0]], r8=Z([duz],{cap:'yuvarlak'}), u8=uz(r8,[duz]), a8=300+25*Math.PI;
+  ok('8_uc_kavisi_yarim_daire', Math.abs(A(r8)-a8)/a8<0.002&&u8[0]>4.98&&u8[1]<5.01&&donus(r8)<7, {A:+A(r8).toFixed(2),beklenen_WL_arti_piW2_4:+a8.toFixed(2),sinir_uzaklik:y3(u8),enBuyukDisbukeyDonus:+donus(r8).toFixed(1)});
+  { const k=Z([duz],{cap:'duz'}); ok('8b_duz_uc_secenegi_korunur', Math.abs(A(k)-300)<0.5&&donus(k)>85, {A:+A(k).toFixed(2),donus:+donus(k).toFixed(1)}); }
+  { const l=[[[0,0],[40,0]]], r=Z(l,{cap:'yuvarlak',p:0.75}), v1=K.korZone(l.map(iz),{W:10,cap:'yuvarlak',p:0.75},PC,g), b=400+25*Math.PI;
+    ok('8c_asimetrik_ucta_basamak_yok', donus(r)<7&&donus(v1)>60&&Math.abs(A(r)-b)/b<0.002, {donus_v2:+donus(r).toFixed(1),donus_v1:+donus(v1).toFixed(1),A:+A(r).toFixed(2),beklenen:+b.toFixed(2)}); }
+  const S={ uc_uca:[[[0,0],[20,0]],[[20,0],[35,-12]]], keskin_V:[[[0,0],[20,0]],[[20,0],[5,12]]], Y:[[[0,0],[20,0]],[[20,0],[35,12]],[[20,0],[35,-12]]], bosluk_2km:[[[0,0],[20,0]],[[22,1],[40,-5]]], T:[[[0,0],[40,0]],[[20,0],[20,18]]] };
+  for (const ad in S) { const l=S[ad], r=Z(l,{cap:'yuvarlak'}), u=uz(r,l), ters=Z(l.slice().reverse().map(a=>a.slice().reverse()),{cap:'yuvarlak'});
+    ok('9_birlesim_'+ad, r.polys.length===1&&delik(r)===0&&donus(r)<9&&u[0]>4.94&&u[1]<5.03&&Math.abs(A(r)-A(ters))<0.02, {parca:r.polys.length,delik:delik(r),sinir_uzaklik:y3(u),donus:+donus(r).toFixed(1),A:+A(r).toFixed(2),A_ters_sira:+A(ters).toFixed(2)}); }
+  { const l=S.bosluk_2km, r=Z(l,{cap:'duz'}), v1=K.korZone(l.map(iz),{W:10,cap:'duz'},PC,g); ok('9b_duz_ucta_ek_yeri_birlesir', v1.polys.length===2&&r.polys.length===1&&donus(r)>85, {parca_v1:v1.polys.length,parca_v2:r.polys.length}); }
+  { const l=[[[0,0],[30,0]],[[0,5],[30,5]]], b=30*15, r=Z(l,{cap:'duz'}); ok('9c_paralel_izlerde_serbest_duz_uc', Math.abs(A(r)-b)<1, {A:+A(r).toFixed(2),beklenen:b}); }
+  { const l=[[[0,0],[40,0]],[[0,0],[2,11],[38,11],[40,0]]], r=Z(l,{cap:'yuvarlak'}), v1=K.korZone(l.map(iz),{W:10,cap:'yuvarlak'},PC,g);
+    ok('10_dar_ic_bosluk_doldurulur', delik(v1)===1&&delik(r)===0&&r.dolgu.sayi===1&&Math.abs(A(r)-A(v1)-r.dolgu.alan_km2)<0.05, {delik_v1:delik(v1),dolgu:r.dolgu,fark:+(A(r)-A(v1)).toFixed(3)}); }
+  { const h=[[[0,0],[40,0],[40,40],[0,40],[0,0]]], r=Z(h,{cap:'duz'}); ok('10b_genis_halka_ici_doldurulmaz_kose_yuvarlak', delik(r)===1&&r.dolgu.sayi===0&&donus(r)<9, {delik:delik(r),donus:+donus(r).toFixed(1)}); }
+  { const l=[[[0,0],[20,0]],[[35,0],[50,0]]], r=Z(l,{cap:'yuvarlak'}); ok('10c_uzak_izler_uydurma_kopruyle_baglanmaz', r.polys.length===2, {parca:r.polys.length}); }
+  // Referans: Çaldıran 1976 koridoru. Aynı MTA izinden v2, yayımlanmış preset'teki poligonu verir; preset dosyası değişmemiştir
+  { const F=JSON.parse(fs.readFileSync(path.join(__dirname,'caldiran_1976_iz.json'),'utf8')), P=JSON.parse(fs.readFileSync(path.join(ROOT,'presets','caldiran-1976-koridor.json'),'utf8')).rpoly.split(';').map(q=>q.split(',').map(Number));
+    const r=K.korZone([F.iz],{W:10,cap:'yuvarlak',temiz:true},PC,g), R=r.polys[0][0], ap=s.areaKm2({type:'MultiPolygon',polys:[[P]]}), kenar=a=>a.map(xy), yak=(a,b)=>{const B=kenar(b);return Math.max(...kenar(a).map(p=>Math.min(...B.map((q,i)=>seg(p,q,B[(i+1)%B.length])))))*1000;};
+    // 64 köşeli dairede kiriş payı 5000·(1−cos(π/64)) = 6,02 m: aynı dairenin farklı örneklenmesi bundan çok fark vermez
+    const h=Math.max(yak(P,R),yak(R,P)), sha=require('crypto').createHash('sha256').update(P.map(q=>q.join(',')).join(';')).digest('hex');
+    ok('11_caldiran_preset_yeniden_uretimi', r.polys.length===1&&delik(r)===0&&h<6.1&&Math.abs(A(r)-ap)/ap<1e-4&&sha===F.preset_rpoly_sha256, {enBuyukSinirFarki_m:+h.toFixed(2),kirisPayi_m:6.02,A_yeni:+A(r).toFixed(3),A_preset:+ap.toFixed(3),kose:[R.length,P.length]}); } }
 const oi = process.argv.indexOf('--out'); if (oi > 0) fs.writeFileSync(process.argv[oi + 1], JSON.stringify(out, null, 1));
 const np=Object.values(out).filter(x=>x.gecti).length, nt=Object.keys(out).length; console.log('Toplam', np+'/'+nt); if (np!==nt) process.exit(1);
