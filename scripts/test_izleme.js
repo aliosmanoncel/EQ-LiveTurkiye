@@ -77,7 +77,7 @@ const cevap = feats => ({ ok: true, status: 200, json: async () => ({ type: 'Fea
   c.cevaplar.push(cevap([F('a', 38.97, 43.71, 5.3, simdi), F('b', 39.49, 44.39, 2.0, simdi), F('c', 39.0, 43.7, 0.8, simdi), F('a', 38.97, 43.71, 5.3, simdi)]));
   await I.yenile();
   ok(I.olaylar.size === 1 && I.olaylar.has('a') && I.durum.nKutu === 4 && I.durum.hata === null && I.durum.h === 168, 'daire dışı ve M < 1,0 elenir; kimlikle tekil', [...I.olaylar.keys()]);
-  ok(/minlat=38\.500&maxlat=39\.500&minlon=43\.100&maxlon=44\.400/.test(c.ag[0]) && /minmag=1&/.test(c.ag[0]), 'sorgu bölge kutusu ve M ≥ 1,0 ile yapılır');
+  ok(/minlat=38\.595&maxlat=39\.495&minlon=43\.158&maxlon=44\.316/.test(c.ag[0]) && /minmag=1&/.test(c.ag[0]), 'daire sorgusu merkez + yarıçaptan hesaplanan kutu (Bölge Analizi kutusuyla aynı) ve M ≥ 1,0 ile yapılır', c.ag[0]);
   ok(I.canli({ action: 'create', data: F('w', 39.0, 43.75, 2.2, simdi) }) === true && I.olaylar.has('w') && I.olaylar.get('w').akis, 'bölge içi canlı akış olayı eklenir');
   ok(I.canli({ data: F('d', 40.5, 43.75, 3.0, simdi) }) === false && !I.olaylar.has('d'), 'bölge dışı canlı akış olayı eklenmez');
   ok(I.canli({ data: F('e', 39.0, 43.75, 3.0, '2020-01-01T00:00:00Z') }) === false, 'pencereden eski canlı akış olayı eklenmez');
@@ -134,6 +134,33 @@ const cevap = feats => ({ ok: true, status: 200, json: async () => ({ type: 'Fea
   c.regionRect = kutuYap(39.5, 39.8, 43.5, 44); c.fetchTimeout = () => new Promise(() => {}); I.kontrol();
   ok(c.bekleyen.length === 0, 'bölge değişince eski bölgenin bekleyen denemesi iptal edilir');
   c.regionRect = null; I.kontrol();
+
+  // 6a) #208: daire kutusu ve anahtarı harita/piksel durumundan bağımsız (yakınlaştırma animasyonu z4 → z9)
+  c = ortam('?izle=1');
+  let animasyon = false;   // L.Circle.getBounds() animasyon sırasında çok küçük, yanlış kutu döner (canlıda ölçülen: 0,073° × 0,094°)
+  const daireKatman = { getBounds: () => animasyon ? kutuYap(39.06, 39.133, 44.34, 44.434).getBounds() : kutuYap(38.5, 39.5, 43.1, 44.4).getBounds() };
+  c.regionRect = daireKatman; c.regionIsCircle = true; c.regionCircleCenter = { lat: 39.045, lon: 43.737 }; c.regionCircleRadiusKm = 50;
+  const g0 = { tur: 'daire', lat: 39.045, lon: 43.737, km: 50 }, kb = c.IZLE.kutu(g0), dLo = 50 / (111.195 * Math.cos(39.045 * Math.PI / 180));
+  ok(Math.abs(kb.s - (39.045 - 50 / 111.195)) < 1e-12 && Math.abs(kb.n - (39.045 + 50 / 111.195)) < 1e-12 && Math.abs(kb.w - (43.737 - dLo)) < 1e-12 && Math.abs(kb.e - (43.737 + dLo)) < 1e-12,
+    'daire kutusu: enlem ± km/111,195, boylam ± km/(111,195·cos φ) (φ radyana çevrilir)', kb);
+  ok((kb.n - kb.s).toFixed(3) === '0.899' && (kb.e - kb.w).toFixed(3) === '1.158', 'Muradiye 50 km: 0,899° × 1,158° (canlıdaki doğru sorgu kutusu)', [kb.n - kb.s, kb.e - kb.w]);
+  const kAnim = (animasyon = true, c.IZLE.anahtar(g0)), kSon = (animasyon = false, c.IZLE.anahtar(g0));
+  ok(kAnim === kSon && kSon === 'daire:39.0450,43.7370:50', 'daire anahtarı animasyon sırasında ve sonrasında aynı (getBounds kullanılmaz)', [kAnim, kSon]);
+  const tutucu = { getBounds: () => { throw new Error('getBounds çağrıldı'); } };
+  c.regionRect = tutucu; let hataYok = true; try { c.IZLE.kutu(g0); c.IZLE.anahtar(g0); } catch (e) { hataYok = false; }
+  ok(hataYok, 'daire için kutu() ve anahtar() L.Circle.getBounds() çağırmaz');
+  c.regionRect = daireKatman;
+  for (let i = 0; i < 4; i++) c.cevaplar.push(cevap([]));
+  animasyon = true; c.IZLE.kontrol(); await new Promise(r => setImmediate(r));          // ilk denetim animasyonun ortasına denk gelir
+  animasyon = false; c.IZLE.kontrol(); await new Promise(r => setImmediate(r));         // 2 sn sonra animasyon bitmiş
+  animasyon = true; c.IZLE.kontrol(); animasyon = false; c.IZLE.kontrol(); await new Promise(r => setImmediate(r));
+  ok(c.ag.length === 1, 'z4 → z9 animasyonu: bölge kurulumunda tek sorgu (önceden 2)', c.ag.length);
+  ok(/minlat=38\.595&maxlat=39\.495&minlon=43\.158&maxlon=44\.316/.test(c.ag[0]), 'animasyon sırasında giden tek sorgu doğru kutuyla gider', c.ag[0]);
+  c.regionCircleRadiusKm = 75; c.IZLE.kontrol(); await new Promise(r => setImmediate(r));
+  ok(c.ag.length === 2 && /minlat=38\.371&maxlat=39\.719/.test(c.ag[1]), 'yarıçap değişince yeni sorgu (75 km kutusu)', c.ag[1]);
+  c.regionCircleCenter = { lat: 39.24, lon: 28.178 }; c.IZLE.kontrol(); await new Promise(r => setImmediate(r));
+  ok(c.ag.length === 3 && /minlat=38\.566&maxlat=39\.914/.test(c.ag[2]), 'merkez değişince yeni sorgu (Sındırgı)', c.ag[2]);
+  c.regionRect = null; c.IZLE.kontrol();
 
   // 6b) Aşama 2a: bölge dışı karartma maskesi
   c = ortam('?izle=1');

@@ -92,13 +92,14 @@ ok(/window\.eqDil \? window\.eqDil\.ek\(\) : ''/.test(s), 'Vaka Kütüphanesi ba
 
 // 7) Durum satırı (2. dilim): setStatus çağrılarındaki BÜTÜN metin parçaları çevrilir
 o = ac('?lang=en'); const DU = o.D.durum;
-function parcalar(kod) {   // koddaki dize sabitleri; ${…} → 7, içindeki dizeler ayrıca
+function parcalar(kod, hepsi) {   // koddaki dize sabitleri; ${…} → 7, içindeki dizeler ayrıca
   const l = []; let i = 0;
   const kod2 = son => { let d = 0; for (; i < kod.length; i++) { const c = kod[i];
     if (c === '/' && kod[i + 1] === '/') { while (i < kod.length && kod[i] !== '\n') i++; continue; }
     if (c === "'" || c === '"') { let t = ''; for (i++; kod[i] !== c; i++) { if (kod[i] === '\\') i++; t += kod[i]; } l.push(t); }
     else if (c === '`') { let t = ''; for (i++; kod[i] !== '`'; i++) { if (kod[i] === '\\') { i++; t += kod[i]; } else if (kod[i] === '$' && kod[i + 1] === '{') { i += 2; kod2('}'); t += '7'; } else t += kod[i]; } l.push(t); }
     else if ('({['.includes(c)) d++; else if (')}]'.includes(c)) { if (!d && c === son) return; d--; } } };
+  if (hepsi) { kod2(); return { l, n: 1 }; }
   const re = /(?<!function )\bsetStatus\(/g; let m, n = 0; while ((m = re.exec(kod))) { i = m.index + m[0].length; kod2(')'); n++; }
   return { l, n };
 }
@@ -127,5 +128,31 @@ const yanlis = ORNEK.filter(([a, b]) => DU(a) !== b).map(([a, b]) => [DU(a), b])
 o.D.sec('tr'); ok(ORNEK.every(([a]) => DU(a) === a), 'Türkçe kipte ileti aynen kalır');
 const ago = vm.runInNewContext(s.slice(s.indexOf('function agoDuration('), s.indexOf('// Kart: en büyük 5 deprem')) + ';agoDuration');
 ok(ago(97200e3) === '1 gün 3 sa' && ago(97200e3, true) === '1 d 3 h' && ago(28680e3, true) === '7 h 58 min' && ago(65e3, true) === '1 min 5 s', 'son M4.5+ sayacı');
-ok(/addEventListener\('eqdil', \(\) => \{ updateEqList\(\); updateLastCard\(\); if \(sonDurum\) setStatus\(\.\.\.sonDurum\); \}\)/.test(s), 'dil değişince başlık, sayaç ve durum satırı yenilenir');
+ok(/addEventListener\('eqdil', \(\) => \{ updateEqList\(\); updateLastCard\(\); if \(sonDurum\) setStatus\(\.\.\.sonDurum\); const ri = [^;]+; if \(ri && ri\.innerHTML\) kutuYaz\(\); \}\)/.test(s), 'dil değişince başlık, sayaç ve durum satırı yenilenir');
+
+// 8) Bölge Analizi sonuç kutusu (3. dilim)
+o = ac('?lang=en'); const KU = o.D.kutu;
+const govdeAl = ad => { const i = s.indexOf('\nfunction ' + ad + '(') + 1; if (!i) throw new Error(ad + ' yok'); const satir = s.slice(i, s.indexOf('\n', i)); return satir.endsWith('}') ? satir : s.slice(i, s.indexOf('\n}', i) + 2); };
+const sabit = ad => { const i = s.indexOf('const ' + ad + ' ='); return s.slice(i, s.indexOf(';\n', i) + 1); };
+const kutuKod = ['renderRegionInfo', 'computeRegionStatsLine', 'usgsKaynakQcSatiri', 'regionBoundsLine', 'regionSourceLabel', 'dkKesmeMetni', 'qcKapsamNotu', 'regionPolyDesc', 'regionCatalog'].map(govdeAl)
+  .concat(s.slice(s.indexOf('function dkOzetSatiri('), s.indexOf('function parseEMSCText(')), ['QC_KAPSAM_NOTU', 'POIS_CI_AD', 'AREA_METHOD_AD'].map(sabit)).join('\n').replace(/^.*const esc = .*$/m, '');
+const KP = parcalar(kutuKod, true).l, KSKIP = new Set(['hatası', 'genis', 'dar', 'belirlenemez', 'eksik', 'olasi_sabit', 'sifir_belirsiz', 'dusuk_kalite', 'olcum', 'tarihsel', '; tablo ']);
+const TRK2 = /[çğıöşüÇĞİÖŞÜ]|\b(deprem|olay|katman|veri|bölge|yok|ham|elle|poligon|daire|pencere|kaynak|statik)\b/i;
+const kalanK = [...new Set(KP)].filter(t => !KSKIP.has(t) && TRK2.test(OZ(KU(t)).replace(/bgrid=ham/g, ''))).map(t => [t, KU(t)]);
+ok(KP.length > 80 && kalanK.length === 0, 'sonuç kutusu: kaynak koddaki bütün metinler çevrilir (eksikse KUTU\'ya ekleyin)', kalanK);
+const KORNEK = [
+  ['Kaynak: <b>USGS (canlı sorgu)</b><br>Pencere: 2160 sa (01 Oca 1976 00:00 – 01 Ara 2026 23:59)<br>Gösterilen: 24 Kas 1976 12:22 – 21 Tem 2018 06:15 (27 deprem)<br>Bölge: 38.95,43.58 – 39.30,44.21 (poligon, 4 köşe — sınırlar kapsayan dikdörtgen)',
+   'Source: <b>USGS (live query)</b><br>Window: 2160 h (01 Jan 1976 00:00 – 01 Dec 2026 23:59)<br>Shown: 24 Nov 1976 12:22 – 21 Jul 2018 06:15 (27 earthquakes)<br>Region: 38.95,43.58 – 39.30,44.21 (polygon, 4 vertices — bounds are the enclosing rectangle)'],
+  ['📊 Analiz kataloğu: <b>GK74 bağımsız</b>, N = <b>1.372</b> (ham 5.838)', '📊 Analysis catalogue: <b>GK74 independent</b>, N = <b>1,372</b> (raw 5,838)'],
+  ['Auto-Mc = <b>4.5</b> (Maximum Curvature) · b = <b>0.69 [0.36–1.15]</b> <span>(%95)</span> · N(M≥Mc) = 12 · Aktivite Yoğunluğu = <b>111.33</b>/10⁶km²/yıl [57.53–194.47, Poisson modeline dayalı %95 güven aralığı] · A = 2.117 km² <span>(WGS84 jeodezik (üyelik bölgesi))</span>',
+   'Auto-Mc = <b>4.5</b> (Maximum Curvature) · b = <b>0.69 [0.36–1.15]</b> <span>(95%)</span> · N(M≥Mc) = 12 · Activity Density = <b>111.33</b>/10⁶ km²/yr [57.53–194.47, 95% confidence interval based on the Poisson model] · A = 2,117 km² <span>(WGS84 geodesic (membership region))</span>'],
+  ['USGS kaynak ağ: us %100 · tr %0.5 · olay türü: tümü earthquake', 'USGS source network: us 100% · tr 0.5% · event type: all earthquake'],
+  ['Katalog M 2,0 değerinde kesilmiş görünüyor: histogram tepesinin (40/120 olay) altında keskin basamak — kaynak veri tabanı bu değerin altını (neredeyse) vermiyor. Altında yalnız 2 olay (%1,7) var.', 'The catalogue appears truncated at M 2.0: a sharp step below the histogram peak (40/120 events) — the source database returns (almost) nothing below this value. Only 2 events (1.7%) lie below it.'],
+  ['🔴 Son sorgu tamamlanamadı (EMSC: hata — EMSC HTTP 503 — sorgu başarısız, boş katalog kabul edilmedi; 21:05 UTC). Aşağıdaki sayılar ve Mc/b önceki sorguya aittir (USGS, pencere 2026-01-01 → 2026-02-01) — güncel değil.', '🔴 The last query could not be completed (EMSC: error — EMSC HTTP 503 — query failed; an empty catalogue was not accepted; 21:05 UTC). The counts and Mc/b below belong to the previous query (USGS, window 2026-01-01 → 2026-02-01) — not up to date.'] ];
+const kYanlis = KORNEK.filter(([a, b]) => KU(a) !== b).map(([a, b]) => [KU(a), b]); ok(kYanlis.length === 0, 'sonuç kutusu: tam satırlar (tarih, sayı, yüzde biçimi)', kYanlis);
+const yalnizSayi = x => (x.replace(/<[^>]*>/g, '').match(/\d+/g) || []).join(' ');
+ok(KORNEK.every(([a]) => yalnizSayi(KU(a)) === yalnizSayi(a)), 'sonuç kutusu: çeviri hiçbir sayıyı değiştirmez, sırasını bozmaz');
+const etiket = x => (x.match(/<[^>]*>/g) || []).join(''); ok(KORNEK.every(([a]) => etiket(KU(a)) === etiket(a)), 'sonuç kutusu: HTML etiketleri korunur');
+o.D.sec('tr'); ok(KORNEK.every(([a]) => KU(a) === a), 'sonuç kutusu: Türkçe kipte aynen kalır');
+ok((s.match(/eqDil\.kutu\(/g) || []).length === 1 && /function kutuYaz\(\)/.test(s), 'çeviri yalnız gösterim noktasında (poster ve CSV metinleri etkilenmez)');
 console.log(`\n${pass} geçti, ${fail} başarısız`); process.exit(fail ? 1 : 0);
