@@ -18025,7 +18025,7 @@ if (typeof window !== 'undefined') {
    bölge değişince; EMSC canlı akışından gelen bölge içi olay da eklenir (EMSC unid ile tekil). loadData, preset, P30 ve bölge analizi yolları değişmez.
    Mc = MAXC + 0,2 (0,1 büyüklük kutusu, N ≥ 50); Mc altındaki olaylar ayrı sayılır, N < 50'de Mc hesaplanmaz. Kaynak notu: EMSC'nin Türkiye
    kayıtlarının önemli bir kısmı AFAD çözümlerinin aktarımıdır (Aşama 0 ölçümü, 2026-12-22).
-   Aşama 2a (2026-12-22): bölge dışını karartan TEK vektör maske. Dış halka dünyayı kaplar, bölge (çokgen parçaları / 128 noktalı daire / kutu)
+   Aşama 2a (2026-12-22): bölge dışını karartan TEK vektör maske. Dış halka dünyayı kaplar, bölge (çokgen parçaları / 256 noktalı daire / kutu)
    iç boşluktur (evenodd). Maske kendi bölmesinde (z 350): altlık haritanın üstünde, ısı haritası, bölge ve canlı olay simgeleri ile ana şok
    yıldızının ALTINDA; tıklama/kaydırma almaz (interactive: false, pointer-events: none). Panelden açılıp kapatılır; tercih tarayıcıda saklanır. */
 const IZLE = (() => {
@@ -18034,7 +18034,7 @@ const IZLE = (() => {
   const olaylar = new Map();
   const durum = { son: null, hata: null, sinirda: false, t0: null, t1: null, h: null, nKutu: null, yukleniyor: false };
   let geoAnahtar = null, sorguNo = 0, katman = null, panel = null, acik = true, tekrar = null, maske = null;
-  const MASKE_ANAHTAR = 'eqliveIzleMaske', MASKE_OPAK = 0.45, DAIRE_N = 128;
+  const MASKE_ANAHTAR = 'eqliveIzleMaske', MASKE_OPAK = 0.45, DAIRE_N = 256;   // 256 nokta: 50 km dairede kiriş sapması ≈ 3,8 m (z15'te ≈ 1 px)
   let maskeAcik = (() => { try { return localStorage.getItem(MASKE_ANAHTAR) !== '0'; } catch (e) { return true; } })();
   const TEKRAR_MS = 30e3;   // başarısız sorgudan sonra tek bir erken yeniden deneme (geçici ağ/EMSC hatası; 5 dk beklenmez)
 

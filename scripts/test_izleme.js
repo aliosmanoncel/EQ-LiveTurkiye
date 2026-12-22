@@ -121,9 +121,9 @@ const cevap = feats => ({ ok: true, status: 200, json: async () => ({ type: 'Fea
   const hav = (a1, o1, a2, o2) => { const R = 6371.0088, r = x => x * Math.PI / 180; const d = Math.sin(r(a2 - a1) / 2) ** 2 + Math.cos(r(a1)) * Math.cos(r(a2)) * Math.sin(r(o2 - o1) / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(d)); };
   const dh = c.IZLE.daireHalka(39.045, 43.737, 50);
   const sap = Math.max(...dh.map(([la, lo]) => Math.abs(hav(39.045, 43.737, la, lo) - 50)));
-  ok(dh.length === 128 && sap < 0.01, 'daire halkası: 128 nokta, merkezden 50 km (en büyük sapma < 10 m)', sap);
+  ok(dh.length === 256 && sap < 0.01, 'daire halkası: 256 nokta, merkezden 50 km (en büyük sapma < 10 m)', sap);
   const mh = c.IZLE.maskeHalkalari({ tur: 'daire', lat: 39.045, lon: 43.737, km: 50 });
-  ok(mh.length === 2 && mh[0].length === 4 && mh[0][0][0] === -85 && Math.abs(mh[0][0][1]) === 540 && mh[1].length === 128, 'daire maskesi: dünya dış halka + daire boşluk');
+  ok(mh.length === 2 && mh[0].length === 4 && mh[0][0][0] === -85 && Math.abs(mh[0][0][1]) === 540 && mh[1].length === 256, 'daire maskesi: dünya dış halka + daire boşluk');
   const iki = { tur: 'cokgen', polys: [poly.polys[0], [[{ lat: 37, lng: 28 }, { lat: 37.2, lng: 28 }, { lat: 37.2, lng: 28.3 }]]] };
   const mc2 = c.IZLE.maskeHalkalari(iki);
   ok(mc2.length === 3 && mc2[1].length === 4 && mc2[2][1][0] === 37.2 && mc2[2][1][1] === 28, 'çokgen maskesi: her parçanın dış halkası ayrı boşluk', mc2.map(r => r.length));
