@@ -5,7 +5,7 @@
     "baslik": "Muradiye 2026 — Erciş Fayı koridoru",
     "yil": 2026,
     "bilgi": "W = 20 km, ≈ 1.834 km² · izleme bölgesi (?izle=1)",
-    "aciklama": "MTA fay izi boyunca her yana 10 km (L_birleşik ≈ 66,8 km). Araştırma penceresidir; kırılma genişliği ya da sismojenik zon sınırı değildir. Referans: EMSC, sabit 1 yıl; Türkiye kayıtlarının çoğu AFAD aktarımıdır (Muradiye dizisinde AFAD'a göre %14 eksik, Mc 1,8; AFAD 1,5).",
+    "aciklama": "MTA fay izi boyunca her yana 10 km (L_birleşik ≈ 66,8 km). Araştırma penceresidir; kırılma genişliği ya da sismojenik zon sınırı değildir. Olaylar fay izinin kuzeyinde yoğunlaşıyor (medyan +3,1 km; AFAD, 17 gün); koridor simetriktir. Referans: EMSC, sabit 1 yıl; Türkiye kayıtlarının çoğu AFAD aktarımıdır (Muradiye dizisinde AFAD'a göre %14 eksik, Mc 1,8; AFAD 1,5).",
     "kaynak": "fay: MTA TDFH-2026 · katalog: EMSC FDSN · ana şok: AFAD",
     "katmanlar": [
       "labels"
@@ -49,6 +49,7 @@
       "ERCİŞ FAYI"
     ],
     "gerekce": "Fay seçimi ve W, 2026-12-05 – 2026-12-22 AFAD ham arşivinde olayların aday faylara uzaklığına göre verildi (analysis/2026-12-23_asama2d_fay_uzakligi). Uzaklık ölçümünde (AFAD, M ≥ 1,0, N = 491) olayların %97,8'i Erciş Fayı'na ≤ 10 km; Çaldıran Fayı'na medyan uzaklık 24,5 km.",
+    "asimetri": "İşaretli dik uzaklık ve küme ekseni: analysis/2026-12-23_asama2d_fay_uzakligi/asama2d_isaretli_uzaklik.csv, asama2d_kume_ekseni.csv",
     "secim": "adı listede olan ve en az bir köşesi merkeze ≤ 50 km olan MTA parçalarının tamamı",
     "merkez": [
       39.045,

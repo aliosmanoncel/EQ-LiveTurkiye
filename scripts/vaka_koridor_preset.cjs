@@ -33,6 +33,7 @@ const VAKALAR = [
   { ad: 'muradiye-ercis-koridor', merkez: [39.045, 43.737], faylar: ['ERCİŞ FAYI'], W: 20,
     tarayici: { sha9: 'c8bef54ac8ae3e15b05f185eb3906ea9c58e36afbc576c5d3b8807e8d6f2fb63', n: 267, olay: 520, lat: 38.9896, lng: 43.6621, zoom: 10, olusturma: '2026-12-22T22:59:52.252Z' },
     vaka: { baslik: 'Muradiye 2026 — Erciş Fayı koridoru', yil: 2026,
+      not: 'Olaylar fay izinin kuzeyinde yoğunlaşıyor (medyan +3,1 km; AFAD, 17 gün); koridor simetriktir.',
       kapsama: 'Uzaklık ölçümünde (AFAD, M ≥ 1,0, N = 491) olayların %97,8\'i Erciş Fayı\'na ≤ 10 km; Çaldıran Fayı\'na medyan uzaklık 24,5 km.',
       isaretler: [{ tur: 'merkez', lat: 38.93717, lon: 43.75567, yon: 'left', metin: '19.12.2026 · Mw 5.7', ayrinti: 'Merkez üssü 38.937°K, 43.756°D; derinlik 10,2 km; Mw 5.7', kaynak: 'AFAD olay 737783 (data/arsiv/afad/ham)' }] } },
   { ad: 'sindirgi-simav-koridor', merkez: [39.240, 28.178], faylar: ['SİMAV FAY ZONU', 'DÜVERTEPE FAY ZONU', 'GELENBE FAY ZONU'], W: 20,
@@ -42,6 +43,7 @@ const VAKALAR = [
   { ad: 'malatya-dafz-koridor', merkez: [38.355, 38.309], faylar: ['DOĞU ANADOLU FAY ZONU', 'KALE FAYI'], W: 20,
     tarayici: { sha9: '99a19587040e5b76bbe990202d1b8425202834a25c53b8bd04689eea4f8ed1f5', n: 544, olay: 2564, lat: 38.1838, lng: 38.3416, zoom: 10, olusturma: '2026-12-22T23:00:07.698Z' },
     vaka: { baslik: 'Malatya — Doğu Anadolu Fay Zonu ve Kale Fayı koridoru', yil: '',
+      not: 'Olaylar fay izinin kuzeyinde yoğunlaşıyor (medyan +4,2 km; AFAD, 17 gün); koridor simetriktir.',
       kapsama: 'Uzaklık ölçümünde (AFAD, M ≥ 1,0, N = 133) olayların %68,4\'ü DAFZ\'a ≤ 10 km; Kale Fayı tek başına %15,8. Malatya Fayı koridora alınmadı (medyan 53,3 km).', isaretler: [] } },
   { ad: 'mugla-gokova-koridor', merkez: [37.215, 28.363], faylar: ['GÖKOVA FAY ZONU'], W: 30,
     tarayici: { sha9: '9119f18a8a6d24ebfa08e580986961746df44fc0a2a4abb36891468c1ee3c414', n: 312, olay: 786, lat: 37.0601, lng: 28.1551, zoom: 11, olusturma: '2026-12-22T23:00:11.332Z' },
@@ -66,7 +68,7 @@ for (const v of VAKALAR) {
     _aciklama: 'EQ-Live Türkiye preset: kayıpsız analiz parametreleri. "_" ile başlayan alanlar uygulanmaz.',
     _olusturma: v.tarayici.olusturma,
     _vaka: { baslik: v.vaka.baslik, yil: v.vaka.yil, bilgi: `W = ${v.W} km, ≈ ${Math.round(alan).toLocaleString('tr-TR')} km² · izleme bölgesi (?izle=1)`,
-      aciklama: `MTA fay izi boyunca her yana ${v.W / 2} km (L_birleşik ≈ ${Luni.toFixed(1).replace('.', ',')} km). ${ORTAK} ${EMSC_NOT}`,
+      aciklama: `MTA fay izi boyunca her yana ${v.W / 2} km (L_birleşik ≈ ${Luni.toFixed(1).replace('.', ',')} km). ${ORTAK}${v.vaka.not ? ' ' + v.vaka.not : ''} ${EMSC_NOT}`,
       kaynak: 'fay: MTA TDFH-2026 · katalog: EMSC FDSN' + (v.vaka.isaretler.length ? ' · ana şok: AFAD' : ''),
       katmanlar: ['labels'], isaretler: v.vaka.isaretler },
     _olay_sayisi: v.tarayici.olay, _poligon_nokta: ring.length,
@@ -75,6 +77,7 @@ for (const v of VAKALAR) {
     rlimit: 20000, rorder: 'time', rfrom: PENCERE.rfrom, rto: PENCERE.rto, btn: 100, bclass: 1, rpoly,
     _koridor: { W_km: v.W, ust_pay: 0.5, uc: 'yuvarlak', L_birlesik_km: +Luni.toFixed(3), alan_km2: +alan.toFixed(1), mta_parca: lines.length, fay_adlari: v.faylar,
       gerekce: `${SECIM} ${v.vaka.kapsama}`,
+      ...(v.vaka.not ? { asimetri: 'İşaretli dik uzaklık ve küme ekseni: analysis/2026-12-23_asama2d_fay_uzakligi/asama2d_isaretli_uzaklik.csv, asama2d_kume_ekseni.csv' } : {}),
       secim: 'adı listede olan ve en az bir köşesi merkeze ≤ 50 km olan MTA parçalarının tamamı', merkez: v.merkez, arac: 'fault-trace-zonation-v2 (2026-12-22) · scripts/vaka_koridor_preset.cjs', rpoly_sha256: sha },
   };
   if (yaz) fs.writeFileSync(path.join(ROOT, 'presets', v.ad + '.json'), JSON.stringify(j, null, 2) + '\n');
