@@ -32,8 +32,9 @@ function computeMcSrc(evList) {
     bins[b] = (bins[b] || 0) + 1;
   });
   let maxCount = -1, maxBin = null;
-  for (const b in bins) {
-    if (bins[b] > maxCount) { maxCount = bins[b]; maxBin = parseFloat(b); }
+  for (const b in bins) {   // eşitlikte en düşük kutu (2026-12-22): sonuç olay sırasına bağlı değildir
+    const v = parseFloat(b);
+    if (bins[b] > maxCount || (bins[b] === maxCount && v < maxBin)) { maxCount = bins[b]; maxBin = v; }
   }
   return maxBin !== null ? +(maxBin + 0.2).toFixed(1) : null;
 }
