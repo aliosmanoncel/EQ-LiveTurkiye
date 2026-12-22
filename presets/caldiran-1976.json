@@ -1,0 +1,48 @@
+{
+  "_aciklama": "24 Kasım 1976 Çaldıran depremi çevresi. '_' ile başlayan alanlar analiz parametresi değildir; '_vaka' kütüphane kartını ve harita işaretlerini tanımlar.",
+  "_not": "Kaynak USGS: EMSC canlı kataloğu 1998'de başlar, 1976 depremini içermez. Tarih aralığı tekrarlanabilirlik için geçmişte sabitlendi.",
+  "_vaka": {
+    "baslik": "Çaldıran 1976",
+    "yil": 1976,
+    "bilgi": "Ms 7.3 · Mw 7.0 — yüzey kırığı",
+    "aciklama": "24 Kasım 1976, 12:22 UTC. Sağ yanal doğrultu atımlı Çaldıran Fayı'nda yüzey kırığı (haritada sarı çizgi).",
+    "kaynak": "Ms: Toksöz vd. (1977), Nature 270, 423–425 · Mw ve merkez üssü: ISC 706299 · fay: MTA TDFH-2026",
+    "katmanlar": [
+      "labels"
+    ],
+    "isaretler": [
+      {
+        "tur": "merkez",
+        "lat": 39.0792,
+        "lon": 43.9785,
+        "yon": "bottom",
+        "metin": "24.11.1976 · Ms 7.3 · Mw 7.0",
+        "ayrinti": "Merkez üssü 39.079°K, 43.979°D; Mw 7.01",
+        "kaynak": "ISC 706299 (data/eq_historical.json)"
+      },
+      {
+        "tur": "etiket",
+        "lat": 39.194,
+        "lon": 43.7,
+        "yon": "top",
+        "metin": "Çaldıran Fayı — 1976 yüzey kırığı",
+        "ayrinti": "Fay uzunluğu 52 km, sağ yanal, genel doğrultu K60B",
+        "kaynak": "MTA TDFH-2026"
+      }
+    ]
+  },
+  "lat": 39.12,
+  "lng": 43.9,
+  "zoom": 9,
+  "btn": 100,
+  "rminlat": 38.95,
+  "rmaxlat": 39.3,
+  "rminlon": 43.58,
+  "rmaxlon": 44.21,
+  "rlimit": 20000,
+  "rorder": "time",
+  "rsource": "usgs",
+  "rfrom": "1976-01-01",
+  "rto": "2026-12-01",
+  "rpoly": "38.950,43.580;39.300,43.580;39.300,44.210;38.950,44.210"
+}
