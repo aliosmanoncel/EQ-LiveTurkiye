@@ -805,6 +805,9 @@
       <button class="tbtn" id="btnKorReset" onclick="korReset()" style="width:auto;display:none">⟲ İzleri temizle</button>
     </div>
     <div id="korLenInfo" style="display:none;background:rgba(20,20,20,.9);border-radius:6px;padding:5px 7px;line-height:1.5"></div>
+    <div class="rowbox" style="margin-top:3px"><label>Zon biçimi</label>
+      <select id="korSekil" class="src-sel" onchange="korOnSekilChange()"><option value="koridor">Koridor — eşit genişlik W</option><option value="elips">Elips — eksenler L ve W</option></select></div>
+    <div id="korSekilNot" style="color:#888;line-height:1.45;margin:2px 0"></div>
     <div class="rowbox" style="margin-top:3px"><label>Genişlik</label>
       <select id="korWMode" class="src-sel" onchange="korUpdateLenInfo()">
         <option value="sabit">Sabit toplam W (araştırmacı seçer)</option><option value="oranli">Orantılı toplam W = k·L (sınırlı)</option>
@@ -817,7 +820,7 @@
     <div class="rowbox" title="Üst sınır faydan W·p, alt sınır W·(1−p) uzaklıktadır; simetrik zon p = %50 (her yana W/2). Üst taraf: D–B doğrultulu izde KUZEY, K–G doğrultulu izde BATI (haritada etiketlenir)."><label>Üst pay p (%)</label>
       <input type="number" id="korP" value="50" min="0" max="100" step="5" style="width:52px" oninput="korUpdateLenInfo()">
       <button class="tbtn" onclick="korSwapSides()" style="width:auto;padding:3px 7px" title="Üst ve alt uzaklıkları yer değiştirir (p → 100 − p)">↕</button></div>
-    <div class="rowbox"><label>Uçlar</label>
+    <div class="rowbox" id="korCapRow"><label>Uçlar</label>
       <select id="korCap" class="src-sel"><option value="yuvarlak">Yuvarlak — uçta W/2 yarıçaplı yarım daire</option><option value="duz">Düz — iz ucunda dik kesim</option></select></div>
     <div id="korWarn" style="display:none;color:#f59e0b;line-height:1.45;margin:3px 0"></div>
     <div style="display:flex;gap:4px;flex-wrap:wrap;margin:3px 0">
@@ -4535,7 +4538,7 @@ function regionShapeText() {
   if (!regionRect) return 'bölge yok';
   if (regionIsCircle && regionCircleCenter) return `daire ${regionCircleCenter.lat.toFixed(2)}, ${regionCircleCenter.lon.toFixed(2)}, R = ${regionCircleRadiusKm} km`;
   const B = regionRect.getBounds(), bx = `${B.getSouth().toFixed(2)}–${B.getNorth().toFixed(2)}° K, ${B.getWest().toFixed(2)}–${B.getEast().toFixed(2)}° D`;
-  const kz = regionIsPolygon && regionRect._eqKor ? (m => `fay izi zonu [${m.zon_etiketi}${m.fay_adlari.length ? ': ' + m.fay_adlari.join(', ') : ''}${m.mekanizma && m.mekanizma.tur ? '; ' + m.mekanizma.ad : ''}; W = ${(+m.genislik.W_toplam_km.toFixed(2)).toLocaleString('tr-TR')} km ${m.genislik.kip}, üst/alt ${(+m.genislik.ust_km.toFixed(2)).toLocaleString('tr-TR')}/${(+m.genislik.alt_km.toFixed(2)).toLocaleString('tr-TR')} km, uç ${m.uc}; L_birleşik = ${(+m.uzunluk.L_birlesik_km.toFixed(1)).toLocaleString('tr-TR')} km${m.elle_duzenleme.yapildi ? '; elle düzenlendi' : ''}] `)(regionRect._eqKor) : '';
+  const kz = regionIsPolygon && regionRect._eqKor ? (m => `fay izi zonu${m.elips ? ' (elips)' : ''} [${m.zon_etiketi}${m.fay_adlari.length ? ': ' + m.fay_adlari.join(', ') : ''}${m.mekanizma && m.mekanizma.tur ? '; ' + m.mekanizma.ad : ''}; W = ${(+m.genislik.W_toplam_km.toFixed(2)).toLocaleString('tr-TR')} km ${m.genislik.kip}, üst/alt ${(+m.genislik.ust_km.toFixed(2)).toLocaleString('tr-TR')}/${(+m.genislik.alt_km.toFixed(2)).toLocaleString('tr-TR')} km, uç ${m.uc}; L_birleşik = ${(+m.uzunluk.L_birlesik_km.toFixed(1)).toLocaleString('tr-TR')} km${m.elle_duzenleme.yapildi ? '; elle düzenlendi' : ''}] `)(regionRect._eqKor) : '';
   return regionIsPolygon ? `${kz}çokgen (${regionPolyDesc()}; ${bx})` : `dikdörtgen ${bx}`;
 }
 function cmpAdd() {
@@ -13125,6 +13128,36 @@ function korZone(lines, opt, PC, geod) {
   return { polys, Lsum, Luni, W, WU, WA, p, sym, cap, nParts: parts.length, dropped, dolgu, temiz, nChains: chains.length, branchNodes, maxScale, tol, seg, q: 1e-6, step,
     center: [pr.lat0, pr.lon0], labels };
 }
+// Eliptik zon (2026-12-22): uzun eksen izin genel doğrultusunda, uzunluğu izin bu doğrultudaki izdüşümü (L); kısa eksen W.
+// Doğrultu ve merkez iz boyunca uzunluk ağırlıklıdır (ikinci momentlerin asal ekseni), köşe sıklığından etkilenmez. Üst pay p ≠ 0,5 ise
+// elips koridordaki gibi üst yana W·(p − 0,5) kayar. Birden çok iz tek elips verir. Dönen nesne korZone ile aynı alanları taşır.
+function korEllipse(lines, opt, PC, geod) {
+  const W = opt.W, p = opt.p == null ? 0.5 : opt.p, n = opt.n || 128;
+  const clean = (lines || []).map(l => l.filter(q => q && isFinite(q[0]) && isFinite(q[1]))).filter(l => l.length >= 2);
+  if (!(W > 0) || !(p >= 0 && p <= 1) || !clean.length) return null;
+  const all = clean.flat(), la = all.map(q => q[0]), lo = all.map(q => q[1]);
+  const pr = korAeqd((Math.min(...la) + Math.max(...la)) / 2, (Math.min(...lo) + Math.max(...lo)) / 2, geod);
+  const { chains, branchNodes } = korMergeLines(clean), X = chains.map(ch => ch.map(([a, b]) => pr.fwd(a, b)));
+  const S = X.flatMap(P => P.slice(1).map((b, i) => [P[i], b, Math.hypot(b[0] - P[i][0], b[1] - P[i][1])])).filter(k => k[2] > 0), T = S.reduce((t, k) => t + k[2], 0);
+  if (!(T > 0)) return null;
+  const mx = S.reduce((t, [a, b, w]) => t + w * (a[0] + b[0]) / 2, 0) / T, my = S.reduce((t, [a, b, w]) => t + w * (a[1] + b[1]) / 2, 0) / T;
+  let xx = 0, yy = 0, xy = 0;   // parça boyunca tam integral: L·(aa + ab + bb)/3
+  S.forEach(([a, b, w]) => { const ax = a[0] - mx, ay = a[1] - my, bx = b[0] - mx, by = b[1] - my;
+    xx += w * (ax * ax + ax * bx + bx * bx) / 3; yy += w * (ay * ay + ay * by + by * by) / 3; xy += w * (2 * ax * ay + ax * by + bx * ay + 2 * bx * by) / 6; });
+  const th = Math.atan2(2 * xy, xx - yy) / 2; let u = [Math.cos(th), Math.sin(th)];
+  if (Math.abs(u[0]) >= Math.abs(u[1]) ? u[0] < 0 : u[1] < 0) u = [-u[0], -u[1]];   // batı→doğu / güney→kuzey: üst = sol (korOrient ile aynı)
+  const v = [-u[1], u[0]], t = X.flat().map(q => (q[0] - mx) * u[0] + (q[1] - my) * u[1]), t0 = t.reduce((m, x) => Math.min(m, x), Infinity), t1 = t.reduce((m, x) => Math.max(m, x), -Infinity);
+  const Lx = t1 - t0, WU = W * p, WA = W * (1 - p), a = Lx / 2, b = W / 2, k = (WU - WA) / 2, tm = (t0 + t1) / 2, c = [mx + u[0] * tm + v[0] * k, my + u[1] * tm + v[1] * k];
+  const nokta = (x, y) => [c[0] + u[0] * x + v[0] * y, c[1] + u[1] * x + v[1] * y], ring = [];
+  for (let i = 0; i < n; i++) { const f = 2 * Math.PI * i / n; ring.push(nokta(a * Math.cos(f), b * Math.sin(f))); }
+  let ic = 0; S.forEach(([A, B, w]) => { const m = Math.max(1, Math.ceil(w / 0.05)); for (let i = 0; i < m; i++) { const f = (i + 0.5) / m, dx = A[0] + (B[0] - A[0]) * f - c[0], dy = A[1] + (B[1] - A[1]) * f - c[1];
+    if (((dx * u[0] + dy * u[1]) / a) ** 2 + ((dx * v[0] + dy * v[1]) / b) ** 2 <= 1) ic += w / m; } });
+  const { Lsum, Luni } = korLengths(clean, geod), inv = q => pr.inv(q[0], q[1]), maxScale = ring.reduce((m, q) => Math.max(m, pr.scale(q[0], q[1])), 1);
+  return { polys: [[ring.map(inv)]], Lsum, Luni, W, WU, WA, p, sym: Math.abs(WU - WA) < 1e-9, cap: null, nParts: 1, dropped: 0, dolgu: { sayi: 0, alan_km2: 0 }, temiz: true, nChains: chains.length, branchNodes, maxScale, tol: 0, seg: n, q: 0, step: 0,
+    center: [pr.lat0, pr.lon0], labels: { ust: inv(nokta(0, b)), alt: inv(nokta(0, -b)) },
+    elips: { merkez: inv(c), dogrultu: ((Math.atan2(u[0], u[1]) * 180 / Math.PI) % 180 + 180) % 180, L_eksen_km: Lx, W_eksen_km: W, iz_ic_pay: ic / T } };
+}
+const korGeometri = (lines, opt, PC, geod) => opt.sekil === 'elips' ? korEllipse(lines, opt, PC, geod) : korZone(lines, opt, PC, geod);
 // Uzunluklar (WGS84 jeodezik, özgün iz koordinatları): L_toplam = tüm seçili parçalar; L_birleşik = aynı kenar bir kez (yön bağımsız)
 function korLengths(lines, geod) {
   const glen = (a, b) => geod ? geod.Inverse(a[0], a[1], b[0], b[1]).s12 / 1000 : 2 * KOR_R * Math.asin(Math.sqrt(Math.sin((b[0] - a[0]) * Math.PI / 360) ** 2 + Math.cos(a[0] * Math.PI / 180) * Math.cos(b[0] * Math.PI / 180) * Math.sin((b[1] - a[1]) * Math.PI / 360) ** 2));
@@ -13140,7 +13173,7 @@ function korWidth(rule, L) {
   return { W: rule.W, raw: null, clamped: null };
 }
 // ── Fay İzinden Araştırma Poligonu: iz çizimi (MTA izine yapışma), L/W bilgisi, poligon üretimi, elle düzenleme, D5 kaydı ──
-const KOR_VERSION = 'fault-trace-zonation-v2 (2026-12-22)', KOR_VERSION_V1 = 'fault-trace-zonation-v1 (2026-11-23)';   // v2: yarım daire uç, yuvarlak birleşim, dar iç boşluk dolgusu (korZone temiz)
+const KOR_VERSION = 'fault-trace-zonation-v2 (2026-12-22)', KOR_VERSION_V1 = 'fault-trace-zonation-v1 (2026-11-23)', KOR_VERSION_ELIPS = 'fault-trace-zonation-v3 (2026-12-22, elips)';   // v2: yarım daire uç, yuvarlak birleşim, dar iç boşluk dolgusu (korZone temiz)
 const KOR_SNAP_PX = 12;
 let korTraces = [];          // tamamlanan izler: { clicks:[{ll:[lat,lon], snap}], line:[[lat,lon]…], bridges, routed }
 let korCur = null;           // çizilmekte olan iz
@@ -13316,8 +13349,19 @@ function korOnLabelChange() {   // karar 2026-11-23: fay zonlarında sabit W; ar
 function korSwapSides() { const e = document.getElementById('korP'); e.value = 100 - (+e.value || 50); korUpdateLenInfo(); }
 function korParams() {
   const num = id => parseFloat(document.getElementById(id).value);
-  return { mode: document.getElementById('korWMode').value, W: num('korW'), k: num('korK'), Wmin: num('korWmin'), Wmax: num('korWmax'), p: num('korP') / 100, cap: document.getElementById('korCap').value };
+  return { mode: document.getElementById('korWMode').value, W: num('korW'), k: num('korK'), Wmin: num('korWmin'), Wmax: num('korWmax'), p: num('korP') / 100, cap: document.getElementById('korCap').value, sekil: document.getElementById('korSekil').value };
 }
+// Kısa rehber notları. Kaynakça: Wells & Coppersmith (1994) BSSA 84(4), 974–1002 · Kagan (2002) BSSA 92(2), 641–655, doi:10.1785/0120010172
+const KOR_SEKIL_NOT = {
+  koridor: 'Haritalanmış iz boyunca eşit genişlik; yuvarlak uçta W/2 yarıçaplı yarım daire. Kırığa uzaklık esas alınacaksa uygundur.',
+  elips: 'Uzun eksen: izin genel doğrultusundaki boyu; kısa eksen: W. Artçı dağılımını elipsle yaklaşıklama için bkz. Kagan (2002). Buradaki elips artçılara uydurulmaz; izden ve W\'den kurulur, uçlara doğru daralır. ' +
+    'Büyüklük–kırılma boyu bağıntıları: Wells & Coppersmith (1994); oradaki genişlik haritadaki W değildir.' };
+function korOnSekilChange() {
+  const v = document.getElementById('korSekil').value; document.getElementById('korCapRow').style.display = v === 'elips' ? 'none' : '';
+  document.getElementById('korSekilNot').textContent = KOR_SEKIL_NOT[v]; korUpdateLenInfo();
+  if (korMeta && !korMeta.elle_duzenleme.yapildi && korTraces.length && !korDrawing) korBuild();   // aynı izle öteki biçimi hemen göster (elle düzenleme silinmez)
+}
+try { document.getElementById('korSekilNot').textContent = KOR_SEKIL_NOT.koridor; } catch (e) {}
 function korResolveWidth(prm, Luni) {
   if (prm.mode === 'oranli') { if (!(prm.k > 0 && prm.Wmin > 0 && prm.Wmax >= prm.Wmin)) return { err: 'Orantılı kipte k > 0 ve 0 < W_min ≤ W_max zorunludur' }; return korWidth({ mode: 'oranli', k: prm.k, Wmin: prm.Wmin, Wmax: prm.Wmax }, Luni); }
   if (!(prm.W > 0)) return { err: 'Geçerli bir toplam genişlik W (km) girin' };
@@ -13395,7 +13439,8 @@ function korBuild(opts) {
   if (!(prm.p >= 0 && prm.p <= 1)) { setStatus('Üst pay p %0–100 arasında olmalı', true); return false; }
   let r; const t0 = performance.now();
   const temiz = !opts.v1;   // v1 D5 kaydı kendi geometrisiyle yeniden üretilir
-  try { r = korZone(lines, { W: w.W, p: prm.p, cap: prm.cap, temiz }, polygonClipping, geod); } catch (e) { setStatus('Poligon üretilemedi: ' + e.message, true); return; }
+  const sekil = opts.v1 ? 'koridor' : prm.sekil;
+  try { r = korGeometri(lines, { W: w.W, p: prm.p, cap: prm.cap, temiz, sekil }, polygonClipping, geod); } catch (e) { setStatus('Poligon üretilemedi: ' + e.message, true); return; }
   if (!r || !r.polys.length) { setStatus('Poligon üretilemedi (boş geometri)', true); return; }
   korClearPolygon();
   const LL = r.polys.map(poly => poly.map(ring => ring.map(([a, b]) => L.latLng(a, b))));
@@ -13405,7 +13450,7 @@ function korBuild(opts) {
   korTraces.forEach(t => t.clicks.forEach(c => { if (c.snap) { const P = idx.F[c.snap.k]; segs.set(c.snap.k, { mta_ozellik: P.fi, parca: P.pi, fay_adi: P.name, faytipi: P.tip, kayma_turu: P.kayma }); } }));
   const label = document.getElementById('korLabel').value, snapped = korTraces.some(t => t.clicks.some(c => c.snap));
   korMeta = {
-    ozellik: 'Fay İzinden Sismik Araştırma Poligonu (Fault-Trace-Based Zonation)', surum: temiz ? KOR_VERSION : KOR_VERSION_V1, olusturma: new Date().toISOString(),
+    ozellik: 'Fay İzinden Sismik Araştırma Poligonu (Fault-Trace-Based Zonation)', surum: r.elips ? KOR_VERSION_ELIPS : temiz ? KOR_VERSION : KOR_VERSION_V1, olusturma: new Date().toISOString(),
     zon_etiketi: KOR_LABEL_AD[label], zon_kodu: label, mekanizma: korMechMeta(), etiket_notu: 'MTA 2026 katmanında ana/tali alanı yoktur; etiket araştırmacı tarafından atanmıştır.',
     kaynak: snapped ? { tur: 'MTA TDFH-2026 diri fay izi', dosya: FAY_URL, yapisma_px: KOR_SNAP_PX } : { tur: 'araştırmacı çizimli eksen', not: 'Eksen haritalanmış bir fay DEĞİLDİR (ör. artçı kümesinden çizim).' },
     fay_adlari: [...new Set([...segs.values()].map(s => s.fay_adi))], mta_parcalari: [...segs.values()],
@@ -13416,12 +13461,14 @@ function korBuild(opts) {
     genislik: { kip: prm.mode, W_toplam_km: w.W, W_kL_ham_km: w.raw, sinir: w.clamped, k: prm.mode === 'oranli' ? prm.k : null, W_min_km: prm.mode === 'oranli' ? prm.Wmin : null, W_max_km: prm.mode === 'oranli' ? prm.Wmax : null,
       oneri: { k: prm.k, W_min_km: prm.Wmin, W_max_km: prm.Wmax, W_kL_km: (s => s ? s.W : null)(prm.k > 0 && prm.Wmin > 0 && prm.Wmax >= prm.Wmin ? korWidth({ mode: 'oranli', k: prm.k, Wmin: prm.Wmin, Wmax: prm.Wmax }, Luni) : null) },
       L_kullanilan: prm.mode === 'oranli' ? 'L_birleşik' : null, ust_pay_p: prm.p, ust_km: r.WU, alt_km: r.WA, ust_taraf_tanimi: 'İz uç-uca vektörü batı→doğu (|Δx| ≥ |Δy|) ya da güney→kuzey yönlendirilir; üst = sol (D–B izde kuzey, K–G izde batı).' },
-    uc: prm.cap,
+    zon_bicimi: sekil, uc: r.elips ? null : prm.cap,
+    ...(r.elips ? { elips: { merkez: r.elips.merkez.map(v => +v.toFixed(6)), dogrultu_derece: +r.elips.dogrultu.toFixed(2), L_eksen_km: +r.elips.L_eksen_km.toFixed(3), W_eksen_km: w.W, iz_ic_yuzde: +(100 * r.elips.iz_ic_pay).toFixed(1), kose: r.seg,
+      tanim: 'Uzun eksen: izin uzunluk ağırlıklı asal ekseni üzerindeki izdüşüm boyu; kısa eksen: W. Artçılara uydurulmamıştır.' } } : {}),
     uzunluk: { L_toplam_km: +Lsum.toFixed(3), L_birlesik_km: +Luni.toFixed(3), yontem: 'WGS84 jeodezik (GeographicLib Inverse), iz köşeleri arası; L_birleşik: aynı kenar (5 ondalık, yön bağımsız) bir kez' },
     yontem: { projeksiyon: 'elipsoidal eşit uzaklıklı azimutal (GeographicLib; WGS84), kapsama kutusu merkezli', merkez: r.center.map(v => +v.toFixed(6)),
       en_buyuk_enine_olcek: +r.maxScale.toFixed(6), sadelestirme_tol_km: r.tol, yay_kose: r.seg, izgara_q_km: r.q, sinir_sikilastirma_km: r.step,
-      birlesim: 'polygon-clipping 0.15.7 (yalnız birleşim)', atilan_yozlasmis_halka: r.dropped, zincir: r.nChains, dallanma_dugumu: r.branchNodes, parca_sayisi: r.nParts,
-      ...(temiz ? { uc_birlesim: 'yarım daire uç (W/2) ve yuvarlak birleşim', doldurulan_ic_bosluk: { sayi: r.dolgu.sayi, alan_km2: +r.dolgu.alan_km2.toFixed(3), kural: 'boşluk alanı ≤ W²' } } : {}), sure_ms: Math.round(performance.now() - t0) },
+      birlesim: r.elips ? null : 'polygon-clipping 0.15.7 (yalnız birleşim)', atilan_yozlasmis_halka: r.dropped, zincir: r.nChains, dallanma_dugumu: r.branchNodes, parca_sayisi: r.nParts,
+      ...(temiz && !r.elips ? { uc_birlesim: 'yarım daire uç (W/2) ve yuvarlak birleşim', doldurulan_ic_bosluk: { sayi: r.dolgu.sayi, alan_km2: +r.dolgu.alan_km2.toFixed(3), kural: 'boşluk alanı ≤ W²' } } : {}), sure_ms: Math.round(performance.now() - t0) },
     alan: null, alan_yontemi: AREA_METHOD, elle_duzenleme: { yapildi: false },
     ifade: 'Bu özellik araştırma penceresi oluşturur; fayın fiziksel kırılma genişliğini veya sismojenik zon sınırını belirlemez.'
   };
@@ -13430,7 +13477,7 @@ function korBuild(opts) {
     const altW = prm.mode === 'oranli' ? (prm.W > 0 ? { W: prm.W, kural: 'sabit' } : null)
       : (prm.k > 0 && prm.Wmin > 0 && prm.Wmax >= prm.Wmin ? { W: korWidth({ mode: 'oranli', k: prm.k, Wmin: prm.Wmin, Wmax: prm.Wmax }, Luni).W, kural: 'oranli' } : null);
     if (altW && Math.abs(altW.W - w.W) > 1e-9) {
-      const ra = korZone(lines, { W: altW.W, p: prm.p, cap: prm.cap, temiz }, polygonClipping, geod);
+      const ra = korGeometri(lines, { W: altW.W, p: prm.p, cap: prm.cap, temiz, sekil }, polygonClipping, geod);
       const Aa = ra ? areaKm2({ type: 'MultiPolygon', polys: ra.polys }) : null;
       korMeta.karsilastirma = { kural: altW.kural, W_toplam_km: +altW.W.toFixed(4), alan_km2: Aa != null ? +Aa.toFixed(3) : null,
         not: 'Aynı iz, p ve uç biçimiyle diğer genişlik kuralı. Olay sayısı, alternatif zon mevcut zonun içindeyse (daha dar W) aynı sorgudan sayılır; daha genişse "⇄" ile ayrı sorgu gerekir.' };
@@ -13465,7 +13512,8 @@ function korRenderInfo() {
       `<br>Kaynak: ${m.kaynak.tur}${m.kaynak.not ? ` <span style="color:#f59e0b">(${m.kaynak.not})</span>` : ''}` +
       `<br>Faylanma mekanizması: <b>${m.mekanizma.ad}</b>${m.mekanizma.tur ? ` <span style="color:#888">(${m.mekanizma.ad_en}; kaynak: ${m.mekanizma.kaynak}${m.mekanizma.guvenilirlik ? ', güvenilirlik: ' + m.mekanizma.guvenilirlik : ''}${m.mekanizma.nodal_duzlem_bagimsiz_kanitla_secildi === false ? ', <span style="color:#f59e0b">fay düzlemi bağımsız kanıtla seçilmedi</span>' : ''})</span>` : ''}` +
       `<br>L<sub>toplam</sub> = ${f1(m.uzunluk.L_toplam_km)} km · L<sub>birleşik</sub> = ${f1(m.uzunluk.L_birlesik_km)} km` +
-      `<br>W<sub>toplam</sub> = <b>${f1(g.W_toplam_km)} km</b> (${g.kip === 'oranli' ? `orantılı: k = ${g.k} × L<sub>birleşik</sub>${g.sinir ? `, ${g.sinir === 'min' ? 'W_min' : 'W_max'} sınırında` : ''}` : 'sabit, araştırmacı seçimi'}) · üst ${f1(g.ust_km)} km / alt ${f1(g.alt_km)} km · uç: ${m.uc === 'duz' ? 'düz' : 'yuvarlak'}` +
+      `<br>W<sub>toplam</sub> = <b>${f1(g.W_toplam_km)} km</b> (${g.kip === 'oranli' ? `orantılı: k = ${g.k} × L<sub>birleşik</sub>${g.sinir ? `, ${g.sinir === 'min' ? 'W_min' : 'W_max'} sınırında` : ''}` : 'sabit, araştırmacı seçimi'}) · üst ${f1(g.ust_km)} km / alt ${f1(g.alt_km)} km · ${m.elips ? 'biçim: <b>elips</b>' : `uç: ${m.uc === 'duz' ? 'düz' : 'yuvarlak'}`}` +
+      (e => e ? `<br>Uzun eksen <b>${f1(e.L_eksen_km)} km</b> · doğrultu ${f1(e.dogrultu_derece)}° · izin %${f1(e.iz_ic_yuzde)}'i elipsin içinde${e.W_eksen_km > e.L_eksen_km ? '<br><span style="color:#f59e0b">W, izin boyundan büyük: elipsin uzun ekseni faya dik kalır. W\'yi küçültün.</span>' : e.iz_ic_yuzde < 90 ? '<br><span style="color:#f59e0b">İzin bir bölümü elipsin dışında; W\'yi artırın ya da Koridor biçimini kullanın.</span>' : ''}` : '')(m.elips) +
       `<br>Alan: <b>${A ? Math.round(A).toLocaleString('tr-TR') + ' km²</b> <span style="color:#888">(WGS84 jeodezik; üyelik bölgesi)</span>' : '—</b>'}` +
       (m.karsilastirma && m.karsilastirma.alan_km2 && A ? `<br><span style="color:#a5b4fc">⇄ Diğer kural (${m.karsilastirma.kural === 'sabit' ? 'sabit' : 'orantılı kL'}, W = ${f1(m.karsilastirma.W_toplam_km)} km): A = ${Math.round(m.karsilastirma.alan_km2).toLocaleString('tr-TR')} km² (×${(m.karsilastirma.alan_km2 / A).toFixed(2).replace('.', ',')})</span>` : '') +
       `<br>${polys.length > 1 ? polys.length + ' parça, ' : ''}${nV} köşe${nH ? `, ${nH} delik` : ''}${m.elle_duzenleme.yapildi ? ' · <span style="color:#fdba74">elle düzenlendi</span>' : ''}` +
@@ -13549,13 +13597,13 @@ function korD5FileChosen(inp) {
   f.text().then(t => { let o; try { o = JSON.parse(t); } catch (e) { setStatus('D5 dosyası okunamadı (JSON değil): ' + e.message, true); return; } korD5Load(o, f.name); });
 }
 function korD5Load(o, dosya) {
-  if (!o || typeof o !== 'object' || !/Fault-Trace-Based Zonation/.test(o.ozellik || '') || !/^fault-trace-zonation-v[12]\b/.test(o.surum || '') || !Array.isArray(o.izler) || !o.genislik) {
-    setStatus('Bu dosya bir "Fay İzinden Araştırma Poligonu" D5 kaydı (v1/v2) değil', true); return null; }
+  if (!o || typeof o !== 'object' || !/Fault-Trace-Based Zonation/.test(o.ozellik || '') || !/^fault-trace-zonation-v[123]\b/.test(o.surum || '') || !Array.isArray(o.izler) || !o.genislik) {
+    setStatus('Bu dosya bir "Fay İzinden Araştırma Poligonu" D5 kaydı (v1–v3) değil', true); return null; }
   if (litRegionMode !== 'kor') setLitRegionMode('kor');
   korReset(true);
   const idx = korBuildSnapIndex(), g = o.genislik, set = (id, v) => { if (v != null && document.getElementById(id)) document.getElementById(id).value = v; };
   set('korLabel', o.zon_kodu); set('korWMode', g.kip); if (g.kip !== 'oranli') set('korW', g.W_toplam_km);   // orantılıda sabit W alanı değiştirilmez
-  set('korP', +(g.ust_pay_p * 100).toFixed(6)); set('korCap', o.uc);
+  set('korP', +(g.ust_pay_p * 100).toFixed(6)); set('korCap', o.uc); set('korSekil', o.zon_bicimi === 'elips' ? 'elips' : 'koridor'); korOnSekilChange();
   const on = g.oneri || {}; set('korK', g.k ?? on.k); set('korWmin', g.W_min_km ?? on.W_min_km); set('korWmax', g.W_max_km ?? on.W_max_km);
   document.getElementById('korSnap').checked = /MTA/.test((o.kaynak || {}).tur || '');
   const mk = o.mekanizma || {}, srcKey = Object.keys(KOR_MECH_SRC).find(k => KOR_MECH_SRC[k] === mk.kaynak) || 'mta';
