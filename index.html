@@ -1923,6 +1923,8 @@
 /* DIL-BASLA (2026-12-22): arayüz dili TR/EN, 1. dilim: sayfadaki SABİT metinler ve canlı izleme kartı.
    Varsayılan Türkçe; tarayıcı diline bakılmaz. Öncelik: ?lang=tr|en → kayıtlı tercih (localStorage eqliveDil) → tr. ?lang= tercihi değiştirmez; yalnız düğme kaydeder.
    2. dilim (2026-12-22): alt durum satırı (setStatus; aşağıda DURUM kalıpları), "Haritada: N" başlığı ve son M4.5+ sayacı.
+   3. dilim (2026-12-23): Bölge Analizi sonuç kutusu (#regionInfo; KUTU kalıpları). Yalnız gösterimde çevrilir; poster, CSV ve grafiklerin ortak kullandığı
+   metin işlevleri (regionBoundsLine, catLabel, computeRegionStatsLine …) Türkçe üretmeye devam eder.
    Kapsam dışı (Türkçe kalır): ipuçları (title, placeholder, aria-label), kodun ürettiği öteki metinler, grafikler, poster ve dosya çıktıları.
    Çeviri TAM metin eşleşmesiyledir. Bu blok ana betikten ÖNCE durur: o anda sayfada yalnız sabit metin vardır. Kod sabit bir düğmenin metnini sonradan
    sözlükteki başka bir sabit metinle değiştirirse yalnız o öğe yeniden çevrilir; sözlükte olmayan metne dokunulmaz. Yeni sabit metin eklenince sözlüğe de ekleyin
@@ -2507,6 +2509,7 @@
     ["— 🔴 EKSİK İNDİRME", "— 🔴 INCOMPLETE DOWNLOAD"],
     ["— 🔴 bir parça 20.000 sınırına ulaştı (Bölge Analizi Mc/b hesaplanmaz)", "— 🔴 a chunk reached the 20,000 limit (Region Analysis Mc/b not calculated)"],
     ["Bölgede {} deprem (AFAD, önceden çekilmiş — saatlik güncellenir)", "Region earthquakes: $1 (AFAD, pre-fetched — updated hourly)"],
+    ["· ⚠ AFAD'da 1 yıllık veri yok, 1 ay penceresi gösteriliyor", "· ⚠ AFAD has no 1-year data; showing the 1-month window"],
     ["· ⚠ AFAD'da 1 yıllık veri yok, {} penceresi gösteriliyor", "· ⚠ AFAD has no 1-year data; showing the longest available window"],
     ["GK74 uygulandı: {#} → {#} ana şok ({}% artçı ayıklandı, {} ms)", "GK74 applied: $1 → $2 mainshocks ($3% aftershocks removed, $4 ms)"],
     ["GK74 kapalı — ham veri", "GK74 off — raw data"],
@@ -2640,6 +2643,113 @@
     ["kayıttaki elle düzenlenmiş son geometri", "final hand-edited geometry from the record"],
     ["kayıttaki iz ve parametrelerden yeniden üretildi", "rebuilt from the recorded trace and parameters"]
   ];
+  // Bölge Analizi sonuç kutusu (HTML): kurallar DURUM ile aynı
+  const KUTU = [
+    ["Kaynak: <b>", "Source: <b>"],
+    ["Tarihsel Katalog (ISC+EMSC, statik)", "Historical Catalogue (ISC+EMSC, static)"],
+    ["(canlı sorgu)", "(live query)"],
+    ["AFAD (önceden çekilmiş katalog, statik)", "AFAD (pre-fetched catalogue, static)"],
+    ["HK Yerel Katalog (GEO Pub. 1/2012 Appendix D, ML, statik)", "HK Local Catalogue (GEO Pub. 1/2012 Appendix D, ML, static)"],
+    ["HK Tarihsel Katalog (GEO Pub. 1/2012 Appendix C, Mw≥5.0, statik)", "HK Historical Catalogue (GEO Pub. 1/2012 Appendix C, Mw≥5.0, static)"],
+    ["SCEDC SCSN (statik arşiv", "SCEDC SCSN (static archive"],
+    [", anlık görüntü ", ", snapshot "],
+    ["Pencere: 1 saat", "Window: 1 hour"],
+    ["Pencere: 24 saat", "Window: 24 hours"],
+    ["Pencere: 1 hafta", "Window: 1 week"],
+    ["Pencere: 1 ay", "Window: 1 month"],
+    ["Pencere: 1 yıl", "Window: 1 year"],
+    ["Pencere: {} sa (", "Window: $1 h ("],
+    ["Pencere: ", "Window: "],
+    ["— AFAD 1 yıl sağlamıyor", "— AFAD does not provide 1 year"],
+    ["M (tercih edilen)", "M (preferred)"],
+    ["SCEDC: büyüklük türleri {} (dönüşüm yok) · deprem dışı olay hariç: ", "SCEDC: magnitude types $1 (no conversion) · non-earthquake events excluded: "],
+    [" kısmi yıl", " partial year"],
+    ["Gösterilen: {} ({} deprem)", "Shown: $1 ($2 earthquakes)"],
+    ["Bölge: ", "Region: "],
+    [" (poligon, {} — sınırlar kapsayan dikdörtgen)", " (polygon, $1 — bounds are the enclosing rectangle)"],
+    [" (daire, merkez {} — sınırlar kapsayan dikdörtgen)", " (circle, centre $1 — bounds are the enclosing rectangle)"],
+    ["{} parça, ", "$1 parts, "],
+    [" köşe", " vertices"],
+    [" delik", " holes"],
+    [" — bağlamlı", " — context-aware"],
+    [": N={} (ham) → N={} ana şok · {} artçı ayıklandı", ": N=$1 (raw) → N=$2 mainshocks · $3 aftershocks removed"],
+    [" (daire içi olaylarca {}, bağlamca {})", " ($1 by events inside the circle, $2 by context)"],
+    ["Bağlam: {} olay — dar halka {} (R+30 km, M ≥ {}), geniş halka ", "Context: $1 events — inner ring $2 (R+30 km, M ≥ $3), outer ring "],
+    [" · en büyük katkı: {} → {} olay", " · largest contribution: $1 → $2 events"],
+    ["Tüm katalog üzerinde uygulanan GK74 ile aynı sonucu verir; M ≥ 7 bir kırığın uç bölgesinde artçılar eksik ayıklanabilir.", "Gives the same result as GK74 applied to the whole catalogue; near the ends of an M ≥ 7 rupture, aftershocks may be under-removed."],
+    ["🔴 Bağlam sorgusu 20.000 sınırına ulaştı — sonuç eksik olabilir.", "🔴 The context query reached the 20,000 limit — the result may be incomplete."],
+    ["Bağlam alınamadı ({}) — bağlamsız GK74.", "The context could not be obtained ($1) — GK74 without context."],
+    ["Bağlam yükleniyor… (şimdilik bağlamsız GK74)", "Loading the context… (GK74 without context for now)"],
+    ["Bağlamlı GK74 yalnız Daire modunda ve EMSC/USGS/Tarihsel kaynakta kullanılabilir — bağlamsız GK74.", "Context-aware GK74 is available only in Circle mode with an EMSC/USGS/Historical source — GK74 without context."],
+    ["Otoriter Mw ({}; tablo {}): ", "Authoritative Mw ($1; table $2): "],
+    ["bu veride eşleşen deprem yok", "no matching earthquake in these data"],
+    ["Otoriter Mw tablosu yüklenemedi — katalog büyüklükleri.", "The authoritative Mw table could not be loaded — catalogue magnitudes."],
+    ["Otoriter Mw tablosu yükleniyor…", "Loading the authoritative Mw table…"],
+    ["📊 Analiz kataloğu: <b>{}</b>, N = <b>{#}</b> (ham {#})", "📊 Analysis catalogue: <b>$1</b>, N = <b>$2</b> (raw $3)"],
+    ["📊 Analiz kataloğu: <b>{}</b>, N = <b>{#}</b>", "📊 Analysis catalogue: <b>$1</b>, N = <b>$2</b>"],
+    ["Reasenberg sonucu hazır değil (kapalı, hesaplanıyor, uygunluk kapısı ya da bütünlük hatası) — analizler HAM katalogla", "The Reasenberg result is not ready (off, computing, eligibility gate or integrity error) — analyses use the RAW catalogue"],
+    [" (ham {#})", " (raw $1)"],
+    ["Ham katalog", "Raw catalogue"],
+    ["GK74 bağımsız", "GK74 independent"],
+    ["GK74 bağımlı", "GK74 dependent events"],
+    ["Reasenberg bağımsız (S+R)", "Reasenberg independent (S+R)"],
+    ["Reasenberg bağımlı / kümelenmiş (D)", "Reasenberg dependent / clustered events (D)"],
+    ["Derinlik kalite sınıfı ({}): derinlik değerinin katalog kaynaklı bir yığılmaya (sabitlenmiş derinlik) ait olma olasılığını belirtir; fiziksel yorum değildir. Hiçbir hesap bu sınıfları kullanmaz.", "Depth quality class ($1): indicates how likely the depth value belongs to a catalogue artefact (fixed depth); it is not a physical interpretation. No calculation uses these classes."],
+    ["🧭 Derinlik kalitesi (2.0.0-aday): ", "🧭 Depth quality (2.0.0-candidate): "],
+    ["⚠ ISC 1900–1997: 10 km derinlikli {#} olayın sınıfı geçicidir — veri üretiminde eksik derinlikler 10 km'ye çevrilmiş olabilir; düzeltme bekleniyor.", "⚠ ISC 1900–1997: the class of $1 events at 10 km depth is provisional — missing depths may have been converted to 10 km during data production; a correction is pending."],
+    ["olası sabit derinlik {#}", "possible fixed depth $1"],
+    ["ölçüm {#}", "measured $1"],
+    ["belirlenemez {#}", "undetermined $1"],
+    ["derinlik yok {#}", "no depth $1"],
+    ["0 km (belirsiz) {#}", "0 km (uncertain) $1"],
+    ["düşük kaliteli çözüm {#}", "low-quality solution $1"],
+    ["USGS GeoJSON 'net' (olayı yayınlayan ağ) ve 'type' alanları; olaylar süzülmedi", "USGS GeoJSON 'net' (publishing network) and 'type' fields; events were not filtered"],
+    ["USGS kaynak ağ: ", "USGS source network: "],
+    [" · olay türü: ", " · event type: "],
+    ["tümü earthquake", "all earthquake"],
+    ["{} deprem dışı</b>", "$1 non-earthquake</b>"],
+    [" — süzülmedi", " — not filtered"],
+    ["Mc/b: hesaplanmadı — \"En büyük\" sıralamasında örneklem yanlı (Mc'yi elle girmek bunu düzeltmez; \"En yeni\" sıralamasına geçin)", "Mc/b: not calculated — the sample is biased when sorted by \"Largest\" (entering Mc manually does not fix this; switch to \"Newest\")"],
+    ["Parçalı USGS sorgusunda bir parça 20.000 kayıt sınırına ulaştı ve bölünemedi; kesilmiş örneklemde Mc ve b yanlıdır. Aralığı daraltın ya da sorguyu yenileyin.", "A chunk of the chunked USGS query reached the 20,000-record limit and could not be split; Mc and b are biased in a truncated sample. Narrow the range or refresh the query."],
+    ["Parçalı EMSC sorgusunda bazı parçalar indirilemedi; eksik örneklemde Mc ve b yanlıdır. Parça günlüğündeki \"Yeniden dene\" ile eksik parçaları indirin.", "Some chunks of the chunked EMSC query could not be downloaded; Mc and b are biased in an incomplete sample. Download the missing chunks with \"Yeniden dene\" (retry) in the chunk log."],
+    ["Kesilmiş örneklemde Mc ve b yanlıdır; aralığı daraltın ya da sorguyu yenileyin.", "Mc and b are biased in a truncated sample; narrow the range or refresh the query."],
+    ["Tek sorgu limite takıldı; kesilmiş örneklemde Mc ve b yanlıdır. \"Parçalı\" sorguyu açın ya da aralığı daraltın.", "The single query hit the limit; Mc and b are biased in a truncated sample. Turn on the \"Chunked\" query or narrow the range."],
+    ["Mc/b: <b>hesaplanmadı</b>", "Mc/b: <b>not calculated</b>"],
+    ["— katalog eksik/kesilmiş. ", "— catalogue incomplete/truncated. "],
+    ["(min. 10 olay gerekir)", "(at least 10 events needed)"],
+    ["Mc/b: <b>belirlenemez</b>", "Mc/b: <b>cannot be determined</b>"],
+    ["Bu durumda bulunacak Mc ağın tamlık eşiği değil kesme eşiğidir. b için Mc'yi kesmenin üstünde elle girebilirsiniz.", "The Mc found in this case would be the cut-off, not the network's completeness threshold. For b, you can enter an Mc above the cut-off manually."],
+    ["Mc/b: hesaplanamadı", "Mc/b: could not be calculated"],
+    ["Katalog M {#} değerinde kesilmiş görünüyor: sorgudaki \"Min M\" süzgeci (histogram tepesi {} olay bu sınıfta, altında keskin basamak).", "The catalogue appears truncated at M $1: the \"Min M\" filter in the query (histogram peak of $2 events in this bin, with a sharp step below)."],
+    ["Katalog M {#} değerinde kesilmiş görünüyor: histogram tepesinin ({} olay) altında keskin basamak — kaynak veri tabanı bu değerin altını (neredeyse) vermiyor.", "The catalogue appears truncated at M $1: a sharp step below the histogram peak ($2 events) — the source database returns (almost) nothing below this value."],
+    [" Altında yalnız {} olay (%{#}) var.", " Only $1 events ($2%) lie below it."],
+    [" Elle girilen Mc ({#}) kesmenin üstünde.", " The manually entered Mc ($1) is above the cut-off."],
+    [" Elle girilen Mc kesmenin üstünde olmalı.", " The manually entered Mc must be above the cut-off."],
+    ["Bu kontrol yalnızca Bölge Analizi satırında uygulanır; Zaman–Büyüklük/G–R, Poisson, katalog karşılaştırması, bölge karşılaştırması, CSV ve poster bu kontrolü henüz uygulamaz.", "This check applies only to the Region Analysis line; Time–Magnitude/G–R, Poisson, catalogue comparison, region comparison, CSV and poster do not apply it yet."],
+    ["</b> (elle)", "</b> (manual)"],
+    ["{} büyüklük 0,1 ızgarası dışında; b hesabından önce sınıf merkezlerine yuvarlandı (RAPOR §16; ?bgrid=ham ile eski hesap)", "$1 magnitudes off the 0.1 grid; rounded to bin centres before the b calculation (RAPOR §16; old calculation with ?bgrid=ham)"],
+    [" · Aktivite Yoğunluğu = ", " · Activity Density = "],
+    ["/10⁶km²/yıl", "/10⁶ km²/yr"],
+    ["Poisson modeline dayalı %95 güven aralığı", "95% confidence interval based on the Poisson model"],
+    ["; artçı kümelenmesi ve zamansal bağımlılık dahil değildir", "; does not include aftershock clustering or temporal dependence"],
+    ["A = {#} km²", "A = $1 km²"],
+    ["WGS84 jeodezik (üyelik bölgesi)", "WGS84 geodesic (membership region)"],
+    ["eski (küresel, ilk halka)", "legacy (spherical, first ring)"],
+    ["🔴 Son sorgu tamamlanamadı (", "🔴 The last query could not be completed ("],
+    [": iptal edildi; ", ": cancelled; "],
+    [": hata — ", ": error — "],
+    [" HTTP {} — sorgu başarısız, boş katalog kabul edilmedi", " HTTP $1 — query failed; an empty catalogue was not accepted"],
+    ["Aşağıdaki sayılar ve Mc/b önceki sorguya aittir ({}) — güncel değil.", "The counts and Mc/b below belong to the previous query ($1) — not up to date."],
+    ["HK Yerel, ", "HK Local, "],
+    ["HK Tarihsel, ", "HK Historical, "],
+    ["Tarihsel Katalog, ", "Historical Catalogue, "],
+    ["pencere ", "window "],
+    ["[önceki sorgu — güncel değil]", "[previous query — not up to date]"],
+    ["HK Yerel Katalog", "HK Local Catalogue"],
+    ["HK Tarihsel Katalog", "HK Historical Catalogue"],
+    ["Tarihsel Katalog", "Historical Catalogue"]
+  ];
+  const AYLAR = { Oca: 'Jan', Şub: 'Feb', Mar: 'Mar', Nis: 'Apr', May: 'May', Haz: 'Jun', Tem: 'Jul', Ağu: 'Aug', Eyl: 'Sep', Eki: 'Oct', Kas: 'Nov', Ara: 'Dec' };
   const ANAHTAR = 'eqliveDil', DILLER = ['tr', 'en'], duz = s => s.replace(/\s+/g, ' ').trim();
   const ATLA = 'script,style,svg,#map,#citeDlg,#litRegionGroupSel,#citeLink';
   const HARITA = new Map(Object.entries(SOZLUK)), kayit = [], sahip = new WeakSet();   // kayit: { n: metin düğümü, tr, en }
@@ -2658,6 +2768,15 @@
     if (E.d !== 'en' || !msg) return msg;
     if (!kaliplar) kaliplar = DURUM.map(derle);
     return kaliplar.reduce((m, f) => f(m), String(msg)).replace(/ · 1 hafta(?= ·|$)/, ' · 1 week').replace(/ · (\d+)([gs])(?= ·|$)/, (_, n, b) => ` · ${n} ${b === 'g' ? 'd' : 'h'}`);
+  };
+
+  let kutuKaliplar = null;
+  E.kutu = html => {
+    if (E.d !== 'en' || !html) return html;
+    if (!kutuKaliplar) kutuKaliplar = KUTU.map(derle);
+    return kutuKaliplar.reduce((m, f) => f(m), String(html))
+      .replace(/(\d{2}) (Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara) (\d{4})/g, (_, g, a, y) => `${g} ${AYLAR[a]} ${y}`)
+      .replace(/%(\d+(?:\.\d+)?)/g, '$1%');
   };
 
   function ekle(n) {
@@ -11479,7 +11598,7 @@ function onEqlSortChange() {
 }
 
 // Dil değişince: başlık, son M4.5+ sayacı ve durum satırı (öteki dinamik metinler Türkçe kalır)
-window.addEventListener('eqdil', () => { updateEqList(); updateLastCard(); if (sonDurum) setStatus(...sonDurum); });
+window.addEventListener('eqdil', () => { updateEqList(); updateLastCard(); if (sonDurum) setStatus(...sonDurum); const ri = document.getElementById('regionInfo'); if (ri && ri.innerHTML) kutuYaz(); });
 function updateEqList() {
   const body  = document.getElementById('eqlBody');
   const title = document.getElementById('eqlTitle');
@@ -12215,6 +12334,8 @@ function regionBoundsLine() {
   return line;
 }
 
+let sonKutu = '';   // Türkçe HTML; dil değişince yeniden hesaplamadan yalnız gösterim çevrilir (DIL)
+function kutuYaz() { const info = document.getElementById('regionInfo'); if (info) info.innerHTML = window.eqDil ? window.eqDil.kutu(sonKutu) : sonKutu; }
 function renderRegionInfo() {
   const info = document.getElementById('regionInfo');
   if (!info || !regionRect) return;
@@ -12296,7 +12417,7 @@ function renderRegionInfo() {
       `Aşağıdaki sayılar ve Mc/b önceki sorguya aittir (${o.saglayici ? o.saglayici + ', ' : ''}pencere ${d(o.t0)} → ${d(o.t1)}) — güncel değil.</div>` + line +
       `<br><div class="region-eski-mcb" style="filter:grayscale(1);opacity:.55"><span style="color:#9ca3af">[önceki sorgu — güncel değil]</span> ${statsLine}</div>`;
   } else line += `<br>${statsLine}`;
-  info.innerHTML = line;
+  sonKutu = line; kutuYaz();
   syncDeclusterBtn();
   syncCatRow();
 }
