@@ -2,10 +2,10 @@
   "_aciklama": "24 Kasım 1976 Çaldıran depremi çevresi. '_' ile başlayan alanlar analiz parametresi değildir; '_vaka' kütüphane kartını ve harita işaretlerini tanımlar.",
   "_not": "Kaynak USGS: EMSC canlı kataloğu 1998'de başlar, 1976 depremini içermez. Tarih aralığı tekrarlanabilirlik için geçmişte sabitlendi.",
   "_vaka": {
-    "baslik": "Çaldıran 1976",
+    "baslik": "Çaldıran 1976 — geniş bölge",
     "yil": 1976,
-    "bilgi": "Ms 7.3 · Mw 7.0 — yüzey kırığı",
-    "aciklama": "24 Kasım 1976, 12:22 UTC. Sağ yanal doğrultu atımlı Çaldıran Fayı'nda yüzey kırığı (haritada sarı çizgi).",
+    "bilgi": "Ms 7.3 · Mw 7.0 — dikdörtgen, ≈ 2.117 km²",
+    "aciklama": "24 Kasım 1976, 12:22 UTC. Sağ yanal doğrultu atımlı Çaldıran Fayı'nda yüzey kırığı (haritada sarı çizgi). Katalogda toplam 27 olay var; b-değeri hesabına yalnız 12'si girer (M ≥ 4,5, otomatik Mc). Güvenilir b-değeri için yetersizdir.",
     "kaynak": "Ms: Toksöz vd. (1977), Nature 270, 423–425 · Mw ve merkez üssü: ISC 706299 · fay: MTA TDFH-2026",
     "katmanlar": [
       "labels"
@@ -15,7 +15,7 @@
         "tur": "merkez",
         "lat": 39.0792,
         "lon": 43.9785,
-        "yon": "bottom",
+        "yon": "left",
         "metin": "24.11.1976 · Ms 7.3 · Mw 7.0",
         "ayrinti": "Merkez üssü 39.079°K, 43.979°D; Mw 7.01",
         "kaynak": "ISC 706299 (data/eq_historical.json)"
@@ -31,6 +31,7 @@
       }
     ]
   },
+  "_olay_sayisi": 27,
   "lat": 39.12,
   "lng": 43.9,
   "zoom": 9,

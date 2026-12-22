@@ -14,6 +14,12 @@ ok(/border-radius:999px/.test(kural) && /white-space:nowrap/.test(kural), 'tek s
 ok(/body\.mobileDock #lastCard\{top:auto;bottom:118px;left:8px;right:8px;max-width:none/.test(src), 'mobilde alt bara yakın tam genişlik şerit');
 ok(/body\.lpOpen #lastCard,body\.lpOpen #lcRestore\{display:none !important\}/.test(src), 'Yakınımdaki depremler paneli açıkken kart ve ⏱ gizli');
 ok(/#lastCard\.lc-kucuk \.lc-place/.test(css), 'küçük durumda yer adı gizli');
+// ⏱ geri aç: harita üstünde sabit konumlu değil, alttaki durum çubuğunun ilk öğesi (şehir etiketleriyle çakışmaz)
+const rbKural = css.match(/#lcRestore\{[^}]*\}/)[0];
+ok(!/position:fixed|right:|bottom:/.test(rbKural), '⏱ harita üstünde sabit konumlu değil');
+ok(!/body\.mobileDock #lcRestore/.test(src), 'mobilde ⏱ için ayrı harita konumu yok');
+ok(/<div class="sbar sbar-stats">\s*<button type="button" id="lcRestore"/.test(src), '⏱ durum çubuğunun ilk öğesi');
+ok((src.match(/id="lcRestore"/g) || []).length === 1, '⏱ tek kez tanımlı');
 
 // 2) HTML: küçült, kapat ve geri aç düğmeleri
 for (const id of ['lcMin', 'lcClose', 'lcRestore', 'lcPrev', 'lcNext', 'lcBody', 'lcTimer']) ok(src.includes(`id="${id}"`), `#${id} var`);
@@ -38,7 +44,7 @@ el.lastCard.dataset.veri = '1'; A.lcUygula();
 ok(el.lastCard._cls.has('lc-acik') && A.lcDurum() === 'acik', 'varsayılan: açık hap');
 A.lcDurumYaz('kucuk'); ok(el.lastCard._cls.has('lc-kucuk') && !el.lastCard._cls.has('lc-acik') && el.lcMin.textContent === '+' && el.lcMin.title === 'Genişlet', 'küçült: yalnız Mw ve süre, düğme "+"');
 A.lcDurumYaz('acik'); ok(el.lastCard._cls.has('lc-acik') && el.lcMin.textContent === '–', 'genişlet: tekrar açık');
-A.lcDurumYaz('kapali'); ok(!el.lastCard._cls.has('lc-acik') && !el.lastCard._cls.has('lc-kucuk') && el.lcRestore.style.display === 'block', 'kapat: kart gizli, sağ altta ⏱');
+A.lcDurumYaz('kapali'); ok(!el.lastCard._cls.has('lc-acik') && !el.lastCard._cls.has('lc-kucuk') && el.lcRestore.style.display === 'block', 'kapat: kart gizli, durum çubuğunda ⏱');
 ok(bellek.eqliveLastCard === 'kapali', 'durum tarayıcıda saklanır');
 ({ ctx, el } = kur(ls)); el.lastCard.dataset.veri = '1'; ctx.API.lcUygula(); ok(el.lcRestore.style.display === 'block', 'sayfa yenilenince kapalı kalır');
 ctx.API.lcDurumYaz('acik'); ok(el.lastCard._cls.has('lc-acik') && el.lcRestore.style.display === 'none', '⏱ ile geri açılır');
