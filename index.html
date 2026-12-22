@@ -18021,6 +18021,10 @@ const IZLE = (() => {
   const EMSC_Q = 'https://www.seismicportal.eu/fdsnws/event/1/query', MMIN = 1.0, YENILE_MS = 300e3, KONTROL_MS = 2000, LIMIT = 10000, N_MC = 50;
   const aktif = (() => { try { return new URLSearchParams(location.search).get('izle') === '1'; } catch (e) { return false; } })();
   const olaylar = new Map();
+  // Canlı akışın son sözü: unid → lastupdate (ms). Yalnız bellekte; bu katman tarayıcı deposuna hiçbir şey yazmaz.
+  const akisSon = new Map(), AKIS_BEKLE_MS = 15 * 60e3;   // sorguda görünmeyen canlı akış olayı en çok bu kadar korunur
+  // lastupdate'i olmayan (lu = 0) revizyon sıralanamaz: geliş sırasıyla işlenir, bilinen son zamanı sıfırlamaz
+  const akisIsle = e => akisSon.set(e.id, Math.max(e.lu, akisSon.get(e.id) || 0));
   const durum = { son: null, hata: null, sinirda: false, t0: null, t1: null, h: null, nKutu: null, yukleniyor: false };
   let geoAnahtar = null, sorguNo = 0, katman = null, panel = null, acik = true, tekrar = null;
   const TEKRAR_MS = 30e3;   // başarısız sorgudan sonra tek bir erken yeniden deneme (geçici ağ/EMSC hatası; 5 dk beklenmez)
@@ -18039,7 +18043,7 @@ const IZLE = (() => {
     const id = String(p.unid || f.id || '');
     if (!id || ![lat, lon, mag, t].every(Number.isFinite) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
     const dep = Number.isFinite(+p.depth) ? Math.abs(+p.depth) : null;
-    return { id, lat, lon, mag, t, dep, mt: String(p.magtype || '').toUpperCase(), yer: String(p.flynn_region || p.region || ''), auth: String(p.auth || '') };
+    return { id, lat, lon, mag, t, dep, mt: String(p.magtype || '').toUpperCase(), yer: String(p.flynn_region || p.region || ''), auth: String(p.auth || ''), lu: Date.parse(p.lastupdate) || 0 };
   }
   // geo: { tur: 'daire', lat, lon, km } | { tur: 'cokgen', polys } | { tur: 'kutu', s, n, w, e }
   function icerde(e, geo) {
@@ -18090,8 +18094,11 @@ const IZLE = (() => {
       else if (!r.ok) throw new Error('HTTP ' + r.status);
       else { const j = await r.json(); feats = (j && j.features) || []; }
       if (my !== sorguNo) return;
-      const evs = feats.map(olay).filter(e => e && e.mag >= MMIN && icerde(e, geo));
-      const akis = [...olaylar.values()].filter(e => e.akis && e.t >= t0 && icerde(e, geo));   // canlı akıştan gelip sorguda henüz olmayanlar
+      // Sorgu yanıtı, canlı akışla gelen daha yeni bir revizyondan eskiyse kullanılmaz (silinen olay geri gelmez, güncel değer ezilmez)
+      const evs = feats.map(olay).filter(e => e && e.mag >= MMIN && icerde(e, geo) && !(e.lu && akisSon.get(e.id) > e.lu));
+      // Canlı akıştan gelip sorguda henüz olmayanlar kısa süre korunur; süre dolunca EMSC sorgusu esas alınır (kaçırılmış revizyon ya da silme)
+      const sinirli = feats.length >= LIMIT;
+      const akis = [...olaylar.values()].filter(e => e.akis && e.t >= t0 && icerde(e, geo) && (sinirli || t1 - e.alindi < AKIS_BEKLE_MS));
       olaylar.clear(); evs.forEach(e => olaylar.set(e.id, e)); akis.forEach(e => { if (!olaylar.has(e.id)) olaylar.set(e.id, e); });
       Object.assign(durum, { son: t1, hata: null, sinirda: feats.length >= LIMIT, t0, t1, h, nKutu: feats.length });
     } catch (ex) {
@@ -18106,8 +18113,12 @@ const IZLE = (() => {
     if (!aktif) return false;
     const geo = geoAl(); if (!geo || durum.t0 == null) return false;
     const e = olay(d && d.data ? d.data : d);
-    if (!e || e.mag < MMIN || e.t < durum.t0 || !icerde(e, geo)) return false;
-    e.akis = true; olaylar.set(e.id, Object.assign(olaylar.get(e.id) || {}, e)); ciz(); panelYaz(); return true;
+    if (!e || (e.lu && akisSon.get(e.id) > e.lu)) return false;   // geç gelen eski revizyon yok sayılır
+    if (e.mag < MMIN || e.t < durum.t0 || !icerde(e, geo)) {      // revizyonla M ≥ 1,0, pencere ya da bölge (daire/çokgen/kutu) dışına çıktı
+      if (!olaylar.delete(e.id)) return false;
+      akisIsle(e); ciz(); panelYaz(); return true;
+    }
+    e.akis = true; e.alindi = Date.now(); akisIsle(e); olaylar.set(e.id, Object.assign(olaylar.get(e.id) || {}, e)); ciz(); panelYaz(); return true;
   }
 
   // ── Çizim (referans katmandan ayrı bölme; dolu, beyaz kenarlı daireler; renk yaşa göre) ──
@@ -18126,7 +18137,7 @@ const IZLE = (() => {
         .bindPopup(pop).addTo(katman);
     });
   }
-  function temizle() { if (katman) katman.clearLayers(); olaylar.clear(); Object.assign(durum, { son: null, hata: null, t0: null }); if (panel) panel.style.display = 'none'; }
+  function temizle() { if (katman) katman.clearLayers(); olaylar.clear(); akisSon.clear(); Object.assign(durum, { son: null, hata: null, t0: null }); if (panel) panel.style.display = 'none'; }
 
   // ── Panel ──
   const sayi = x => x == null ? '—' : Number(x).toLocaleString('tr-TR');
@@ -18179,7 +18190,7 @@ const IZLE = (() => {
   function kontrol() {
     const geo = geoAl(), k = anahtar(geo);
     if (!k) { if (geoAnahtar) { geoAnahtar = null; sorguNo++; temizle(); } return; }
-    if (k !== geoAnahtar) { geoAnahtar = k; olaylar.clear(); yenile(); }
+    if (k !== geoAnahtar) { geoAnahtar = k; olaylar.clear(); akisSon.clear(); yenile(); }
   }
   function basla() {
     if (!aktif) return false;
