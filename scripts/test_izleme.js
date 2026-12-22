@@ -1,0 +1,133 @@
+// Takip bölgesi canlı izleme katmanı (Aşama 1, 2026-12-22): IZLEME bloğunun saf işlevleri, sorgu/süzme/tekilleştirme akışı ve
+// mevcut yollara dokunmadığı. Ağ gerekmez (fetch sahte). Kullanım (depo kökünde): node scripts/test_izleme.js [index.html]
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const src = fs.readFileSync(process.argv[2] || path.join(__dirname, '..', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
+let pass = 0, fail = 0; const ok = (c, m, a) => { if (c) { pass++; console.log('ok  ', m); } else { fail++; console.log('FAIL', m, a !== undefined ? JSON.stringify(a) : ''); } };
+const a = src.indexOf('/* IZLEME-BASLA'), b = src.indexOf('/* IZLEME-BITIR */');
+ok(a > 0 && b > a, 'IZLEME bloğu var');
+const blok = src.slice(a, b);
+
+// Sahte ortam: bölge değişkenleri, nokta-içinde işlevleri (sitedekilerle aynı tanım), fetch, zamanlayıcılar
+function ortam(arama, bolge) {
+  const zaman = [], ag = [];
+  const ctx = { console, URLSearchParams, Date, Math, Number, String, JSON, Map, Set, Object, Array, Promise, setTimeout: (f, ms) => { ctx.bekleyen.push([f, ms]); return ctx.bekleyen.length; }, clearTimeout() {}, bekleyen: [],
+    setInterval: (f, ms) => { zaman.push(ms); return zaman.length; }, location: { search: arama },
+    hours: 168, regionRect: null, regionIsCircle: false, regionIsPolygon: false, regionCircleCenter: null, regionCircleRadiusKm: null,
+    regionPolys: () => bolge && bolge.polys, cevaplar: [], ag, zaman };
+  ctx.window = ctx;
+  ctx.document = { readyState: 'complete', querySelectorAll: () => [], head: null, createElement: null };
+  ctx.fetchTimeout = (u) => { ag.push(u); const c = ctx.cevaplar.shift(); if (c instanceof Error) return Promise.reject(c); return Promise.resolve(c); };
+  vm.createContext(ctx);
+  vm.runInContext(`
+    function haversineKm(a1,o1,a2,o2){const R=6371.0088,r=x=>x*Math.PI/180;const d=Math.sin(r(a2-a1)/2)**2+Math.cos(r(a1))*Math.cos(r(a2))*Math.sin(r(o2-o1)/2)**2;return 2*R*Math.asin(Math.sqrt(d));}
+    function pointInCircle(lat,lon,cl,co,km){return haversineKm(cl,co,lat,lon)<=km;}
+    function pointInPolygon(lat,lon,ring){let i=false;for(let j=0,k=ring.length-1;j<ring.length;k=j++){const yi=ring[j].lat,xi=ring[j].lng,yj=ring[k].lat,xj=ring[k].lng;if(((yi>lat)!==(yj>lat))&&(lon<(xj-xi)*(lat-yi)/(yj-yi)+xi))i=!i;}return i;}
+    function pointInPolys(lat,lon,polys){for(const rings of polys){if(!rings[0]||!pointInPolygon(lat,lon,rings[0]))continue;let h=false;for(let q=1;q<rings.length;q++)if(pointInPolygon(lat,lon,rings[q])){h=true;break;}if(!h)return true;}return false;}
+  ` + blok + '\nthis.IZLE = IZLE;', ctx);
+  return ctx;
+}
+const kutuYap = (s, n, w, e) => ({ getBounds: () => ({ getSouth: () => s, getNorth: () => n, getWest: () => w, getEast: () => e }) });
+const F = (id, lat, lon, mag, iso, ek = {}) => ({ type: 'Feature', id, geometry: { type: 'Point', coordinates: [lon, lat, -7] },
+  properties: Object.assign({ unid: id, lat, lon, mag, time: iso, magtype: 'ml', flynn_region: 'EASTERN TURKEY', auth: 'AFAD', depth: 7 }, ek) });
+const cevap = feats => ({ ok: true, status: 200, json: async () => ({ type: 'FeatureCollection', features: feats }) });
+
+(async () => {
+  // 1) ?izle=1 yoksa hiçbir şey yapmaz
+  let c = ortam('?preset=caldiran-1976-koridor');
+  ok(c.IZLE.aktif === false && c.IZLE.basla() === false && c.zaman.length === 0, 'izle=1 yoksa etkin değil, zamanlayıcı kurulmaz');
+  ok(c.IZLE.canli({ data: F('x', 39, 43.7, 3, new Date().toISOString()) }) === false, 'izle=1 yoksa canlı akış olayı alınmaz');
+  c = ortam('?preset=x&izle=1');
+  ok(c.IZLE.aktif === true && c.IZLE.basla() === true && c.zaman.includes(2000) && c.zaman.includes(300000), 'izle=1: 2 sn bölge denetimi ve 300 sn yenileme kurulur');
+
+  // 2) Sorgu adresi
+  const u = c.IZLE.sorguUrl({ s: 38.5, n: 39.5, w: 43.2, e: 44.3 }, Date.parse('2026-12-15T10:00:00Z'), Date.parse('2026-12-22T10:00:00Z'));
+  ok(/^https:\/\/www\.seismicportal\.eu\/fdsnws\/event\/1\/query\?format=json/.test(u) && /starttime=2026-12-15T10:00:00&endtime=2026-12-22T10:00:00/.test(u)
+    && /minlat=38\.500&maxlat=39\.500&minlon=43\.200&maxlon=44\.300/.test(u) && /minmag=1&/.test(u) && /limit=10000/.test(u), 'EMSC FDSN adresi: kutu, pencere, M ≥ 1,0, limit', u);
+
+  // 3) Olay ayrıştırma: FDSN Feature ve canlı akış biçimleri; eksik alanlar reddedilir
+  const t = '2026-12-21T12:40:36.5Z';
+  const o1 = c.IZLE.olay(F('20261221_0000223', 38.9708, 43.7077, 5.3, t, { magtype: 'mb' }));
+  ok(o1 && o1.id === '20261221_0000223' && o1.mag === 5.3 && o1.mt === 'MB' && o1.t === Date.parse(t) && o1.dep === 7, 'FDSN Feature ayrıştırılır', o1);
+  const o2 = c.IZLE.olay({ unid: 'w1', lat: 39, lon: 43.7, mag: 2.1, time: t, flynn_region: 'EASTERN TURKEY' });
+  ok(o2 && o2.id === 'w1' && o2.lat === 39, 'canlı akışın düz verisi ayrıştırılır');
+  ok(c.IZLE.olay({ lat: 39, lon: 43, mag: 2, time: t }) === null && c.IZLE.olay(F('k', 39, 43, NaN, t)) === null && c.IZLE.olay(F('k', 39, 43, 2, 'tarih yok')) === null,
+    'kimliksiz, büyüklüksüz ya da zamansız olay reddedilir');
+
+  // 4) İçerde: daire, çokgen, kutu
+  const daire = { tur: 'daire', lat: 39.045, lon: 43.737, km: 50 };
+  ok(c.IZLE.icerde({ lat: 38.97, lon: 43.71 }, daire) && !c.IZLE.icerde({ lat: 39.6, lon: 43.74 }, daire), 'daire içi / dışı (50 km)');
+  const poly = { tur: 'cokgen', polys: [[[{ lat: 39, lng: 43.5 }, { lat: 39.3, lng: 43.5 }, { lat: 39.3, lng: 44 }, { lat: 39, lng: 44 }]]] };
+  ok(c.IZLE.icerde({ lat: 39.1, lon: 43.8 }, poly) && !c.IZLE.icerde({ lat: 39.1, lon: 44.1 }, poly), 'çokgen içi / dışı');
+
+  // 5) Mc ve özet
+  ok(c.IZLE.mc(Array(49).fill(1.5)) === null, 'N < 50: Mc hesaplanmaz');
+  const m = [...Array(30).fill(1.2), ...Array(40).fill(1.4), ...Array(25).fill(1.6), ...Array(5).fill(2.5)];
+  ok(Math.abs(c.IZLE.mc(m) - 1.6) < 1e-9, 'Mc = MAXC + 0,2 (tepe 1,4 → 1,6)', c.IZLE.mc(m));
+  ok(Math.abs(c.IZLE.mc([...Array(30).fill(1.1), ...Array(30).fill(1.3)]) - 1.3) < 1e-9, 'eşit tepede küçük kutu seçilir (1,1 → 1,3)');
+  const oz = c.IZLE.ozet(m.map((x, i) => ({ id: 'e' + i, mag: x, t: i })));
+  ok(oz.N === 100 && oz.Mc === 1.6 && oz.nUst === 30 && oz.nAlt === 70 && oz.enB.mag === 2.5 && oz.son.t === 99, 'özet: Mc ve üstü 30, Mc altı 70 (toplam N)', oz);
+  const oz2 = c.IZLE.ozet([{ mag: 2, t: 1 }]);
+  ok(oz2.N === 1 && oz2.Mc === null && oz2.nUst === null && oz2.nAlt === null, 'N < 50: Mc üstü/altı ayrımı yapılmaz');
+
+  // 6) Yenileme akışı: süzme, alt sınır, sınırda bayrağı, hata, eski yanıt
+  c = ortam('?izle=1'); const I = c.IZLE;
+  c.regionRect = kutuYap(38.5, 39.5, 43.1, 44.4); c.regionIsCircle = true; c.regionCircleCenter = { lat: 39.045, lon: 43.737 }; c.regionCircleRadiusKm = 50;
+  const simdi = new Date().toISOString();
+  c.cevaplar.push(cevap([F('a', 38.97, 43.71, 5.3, simdi), F('b', 39.49, 44.39, 2.0, simdi), F('c', 39.0, 43.7, 0.8, simdi), F('a', 38.97, 43.71, 5.3, simdi)]));
+  await I.yenile();
+  ok(I.olaylar.size === 1 && I.olaylar.has('a') && I.durum.nKutu === 4 && I.durum.hata === null && I.durum.h === 168, 'daire dışı ve M < 1,0 elenir; kimlikle tekil', [...I.olaylar.keys()]);
+  ok(/minlat=38\.500&maxlat=39\.500&minlon=43\.100&maxlon=44\.400/.test(c.ag[0]) && /minmag=1&/.test(c.ag[0]), 'sorgu bölge kutusu ve M ≥ 1,0 ile yapılır');
+  ok(I.canli({ action: 'create', data: F('w', 39.0, 43.75, 2.2, simdi) }) === true && I.olaylar.has('w') && I.olaylar.get('w').akis, 'bölge içi canlı akış olayı eklenir');
+  ok(I.canli({ data: F('d', 40.5, 43.75, 3.0, simdi) }) === false && !I.olaylar.has('d'), 'bölge dışı canlı akış olayı eklenmez');
+  ok(I.canli({ data: F('e', 39.0, 43.75, 3.0, '2020-01-01T00:00:00Z') }) === false, 'pencereden eski canlı akış olayı eklenmez');
+  ok(I.canli({ action: 'update', data: F('w', 39.0, 43.75, 2.4, simdi) }) === true && I.olaylar.size === 2 && I.olaylar.get('w').mag === 2.4, 'aynı kimlikte güncelleme tekrar eklemez, değeri yeniler');
+  c.cevaplar.push(cevap([F('a', 38.97, 43.71, 5.3, simdi)]));
+  await I.yenile();
+  ok(I.olaylar.size === 2 && I.olaylar.has('w'), 'sorguda henüz olmayan canlı akış olayı yenilemede korunur');
+  c.cevaplar.push(new Error('ağ yok'));
+  await I.yenile();
+  ok(I.durum.hata === 'ağ yok' && I.olaylar.size === 2, 'hata: önceki olaylar korunur, hata bildirilir');
+  ok(c.bekleyen.length === 1 && c.bekleyen[0][1] === 30000, 'hata: 30 sn sonra tek bir yeniden deneme zamanlanır', c.bekleyen.map(x => x[1]));
+  c.cevaplar.push(new Error('yine yok')); await I.yenile();
+  ok(c.bekleyen.length === 1, 'üst üste hatada ikinci yeniden deneme zamanlanmaz');
+  c.cevaplar.push(cevap([F('a', 38.97, 43.71, 5.3, simdi)])); const [f30] = c.bekleyen.shift(); f30(); await new Promise(r => setImmediate(r));
+  ok(I.durum.hata === null && I.olaylar.has('a') && I.olaylar.has('w'), 'yeniden deneme başarılı: hata kalkar, olaylar güncellenir');
+  c.cevaplar.push(new Error('ağ yok'));
+  await I.yenile(); c.bekleyen.length = 0;
+  c.cevaplar.push({ ok: false, status: 204, json: async () => { throw new Error('gövde yok'); } });
+  await I.yenile();
+  ok(I.durum.hata === null && I.olaylar.size === 1 && I.olaylar.has('w'), '204 (veri yok) boş sonuç sayılır; canlı akış olayı korunur');
+  c.cevaplar.push(cevap(Array.from({ length: 10000 }, (_, i) => F('s' + i, 39.0, 43.7, 1.5, simdi))));
+  await I.yenile();
+  ok(I.durum.sinirda === true && I.olaylar.size === 10001, '10 000 sınırında "sınırda" bayrağı');
+  // eski yanıt yeni sonucu ezmez
+  let coz; c.fetchTimeout = () => new Promise(r => { coz = r; });
+  const p1 = I.yenile();
+  c.fetchTimeout = () => Promise.resolve(cevap([F('yeni', 39.0, 43.7, 2.0, simdi)]));
+  await I.yenile(); coz(cevap([F('eski', 39.0, 43.7, 2.0, simdi)])); await p1;
+  ok(I.olaylar.has('yeni') && !I.olaylar.has('eski'), 'geç gelen eski yanıt yeni sonucu ezmez');
+  // bölge kalkınca temizlenir; bölge değişince yeniden sorgulanır
+  c.fetchTimeout = () => Promise.resolve(cevap([F('p', 39.1, 43.8, 2.0, simdi)]));
+  I.kontrol(); const n0 = I.olaylar.size;
+  c.regionRect = kutuYap(39, 39.3, 43.5, 44); c.regionIsCircle = false; c.regionIsPolygon = true;
+  c.regionPolys = () => poly.polys; I.kontrol(); await new Promise(r => setImmediate(r));
+  ok(I.olaylar.has('p') && I.olaylar.size === 1, 'bölge değişince yeniden sorgulanır (çokgen)', [n0, [...I.olaylar.keys()]]);
+  c.regionRect = null; I.kontrol();
+  ok(I.olaylar.size === 0 && I.durum.t0 === null, 'bölge kaldırılınca canlı katman temizlenir');
+
+  // 7) Mevcut yollar: bağlama noktaları ve dokunulmazlık
+  const ws = src.slice(src.indexOf('function connectWS()'), src.indexOf('ws.onerror'));
+  ok(/if \(!d \|\| !d\.data\) return;\n\s*try \{ if \(window\.eqIzle && window\.eqIzle\.aktif\) window\.eqIzle\.canli\(d\); \} catch \(e\) \{\}/.test(ws) && ws.indexOf('eqIzle') < ws.indexOf('inTurkey(lat, lon)'),
+    'canlı akış bağlantısı: yalnız izle=1, hata yutulur, Türkiye süzgecinden önce');
+  ok(/location\.assign\(klPresetUrl\(ad\) \+ \(window\.eqIzle && window\.eqIzle\.aktif \? '&izle=1' : ''\)\)/.test(src), 'Vaka Kütüphanesi kartı ?izle=1 parametresini korur');
+  ok(!/\b(loadData|fetchRegionEvents|reapplyRegionQuery|syncRegionURL|regionEvents\s*=(?!=)|regionRect\s*=(?!=)|\bhours\s*=(?!=)|minMag\s*=(?!=))/.test(blok.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')),
+    'IZLEME bloğu ana veri, bölge analizi ve zaman durumuna yazmaz / onları çağırmaz');
+  ok(/#izlePanel\{position:absolute;left:430px;bottom:110px/.test(blok) && /@media\(max-width:1200px\)\{#izlePanel\{left:10px;bottom:120px\}\}/.test(blok)
+    && /body\.mobileDock #izlePanel\{left:8px;right:8px;width:auto;bottom:160px;max-height:40vh\}/.test(blok) && /body\.lpOpen #izlePanel\{display:none !important\}/.test(blok),
+    'panel konumu: geniş ekranda açık Bölge Analizi menüsünün sağında, dar ekranda solda, mobilde tam genişlik; Yakınım paneli açıkken gizli');
+  ok(/acik = !\(document\.body && document\.body\.classList\.contains\('mobileDock'\)\)/.test(blok), 'mobilde panel küçük başlar');
+  ok(b > src.indexOf('/* DD-ROZET-BITIR */') && b < src.indexOf('</script>', a), 'blok bölge değişkenleri tanımlandıktan sonra, aynı betikte');
+
+  console.log(`\n${pass} geçti, ${fail} başarısız`); process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
