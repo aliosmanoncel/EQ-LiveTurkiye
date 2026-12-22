@@ -2,7 +2,7 @@ name: Turkey Earthquake Data Update
 
 on:
   schedule:
-    - cron: '0 * * * *'   # Her saat başı (UTC)
+    - cron: '17 * * * *'  # Her saat 17. dakikada (UTC); saat başı GitHub'ın en yoğun anıdır, koşular gecikir ya da atlanır (2026-12-23)
   workflow_dispatch:        # Manuel tetikleme (GitHub UI'dan)
 
 permissions:
