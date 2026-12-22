@@ -2427,6 +2427,10 @@
     ["Çevrimdışı — bağlantı gelince otomatik yenilenecek ({}sn)", "Offline — will refresh automatically when the connection returns ($1 s)"],
     ["Deprem kataloğu kaynakları yanıt vermedi — {} sn sonra tekrar denenecek.", "The earthquake catalogue sources did not respond — retrying in $1 s."],
     ["AFAD yerine EMSC verisi gösterilmez; EMSC için Kaynak: EMSC seçin.", "EMSC data are not shown in place of AFAD; for EMSC choose Source: EMSC."],
+    ["AFAD dosyası en son {} UTC'de güncellendi; seçili pencereyi (1s) kapsamıyor.", "The AFAD file was last updated at $1 UTC; it does not cover the selected window (1 h)."],
+    ["AFAD dosyası en son {} UTC'de güncellendi; seçili pencereyi ({}) kapsamıyor.", "The AFAD file was last updated at $1 UTC; it does not cover the selected window ($2)."],
+    ["AFAD kataloğunda bu pencerede ({}) kayıt yok.", "The AFAD catalogue has no records in this window ($1)."],
+    ["AFAD kataloğu şu anda alınamadı ({}).", "The AFAD catalogue could not be fetched right now ($1)."],
     ["AFAD kataloğu yalnız Türkiye modunda sunulur.", "The AFAD catalogue is available only in Türkiye mode."],
     ["AFAD kataloğu 1 hafta penceresi için sunulmuyor", "The AFAD catalogue is not available for the 1-week window"],
     ["AFAD kataloğu {}g penceresi için sunulmuyor", "The AFAD catalogue is not available for the $1-day window"],
@@ -3326,7 +3330,7 @@ function parseEMSCText(text) {
       const dep = depNum(c[4]);   // PR-1: boş derinlik null (önceden 0)
       const mag = parseFloat(c[10]);
       if (isNaN(lat)||isNaN(lon)||isNaN(mag)) return null;
-      return { eid: (c[0]||'').trim() || null, lat, lon, dep, mag, mtype: (c[9]||'').trim(), place: (c[12]||'').trim(), time: new Date(c[1].trim()) };   // eid: EMSC EventID (2026-11-28, parçalı sorguda tekilleştirme)
+      return { eid: (c[0]||'').trim() || null, lat, lon, dep, mag, mtype: (c[9]||'').trim(), place: (c[12]||'').trim(), time: utcZaman(c[1].trim()) };   // eid: EMSC EventID (2026-11-28, parçalı sorguda tekilleştirme)
     }).filter(Boolean);
 }
 
@@ -10666,17 +10670,19 @@ async function loadData(sourceName, h) {
       place   : e.place    || '',
       province: e.province || '',
       district: e.district || '',
-      time    : new Date(e.time),
+      time    : utcZaman(e.time),   // USGS ve AFAD dosyalarında zaman UTC'dir ama 'Z' eki yoktur
       unid    : e.id || null   // EMSC unid: canlı akış revizyonlarıyla eşleştirme
     })).filter(e => e.time >= cutoff && e.mag > 0);
 
+    if (all.length === 0 && isAfad && Date.parse(json.generated) < +cutoff) {   // dosya pencereden eski: "kayıt yok" demek yanıltıcı olur
+      afadBos(`AFAD dosyası en son ${json.generated.slice(0, 16).replace('T', ' ')} UTC'de güncellendi; seçili pencereyi (${tag}) kapsamıyor.`); retryCount = 0; return;
+    }
     if (all.length === 0) throw new Error('Seçili zaman penceresinde veri yok');
     canliRevizyonUygula(all, Date.parse(json.generated));   // depo dosyasından yeni revizyonlar korunur
 
     events = all;
-    // Artçı paneli (Omori–Utsu) için gözlem penceresi sonu: olay zamanlarıyla aynı saat dilimi yorumu (işaretsizse yerel)
-    { const t0s = String((json.events && json.events[0] && json.events[0].time) || ''); const naive = !/(Z|[+-]\d\d:?\d\d)$/.test(t0s);
-      window.__eqGenerated = json.generated ? new Date(naive ? String(json.generated).replace(/Z$/, '') : json.generated) : null; window.__eqGeneratedFor = events; }
+    // Artçı paneli (Omori–Utsu) için gözlem penceresi sonu (UTC; olay zamanları da UTC okunur)
+    window.__eqGenerated = json.generated ? new Date(json.generated) : null; window.__eqGeneratedFor = events;
     // Zaman penceresine göre R otomatik seç
     const autoR = h <= 24 ? 10 : h <= 168 ? 20 : 100;
     if (autoR !== activeR) setHeatRadius(autoR, true);
@@ -12598,7 +12604,7 @@ const HOURS_LABEL = { 1:'1 saat', 24:'24 saat', 168:'1 hafta', 720:'1 ay', 2160:
 // 2026-12-23: Bölge Analizi kutusu ve bölge olaylarının açılır pencereleri UTC gösterir (kataloglar, tarih kutuları ve vaka kutuları gibi); önceden
 // tarayıcının yerel saatiydi ve bu yazılmıyordu. Çağıran yer "UTC" ekini kendisi yazar.
 const dfmt = d => d.toLocaleDateString('tr-TR',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}) + ' ' + d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',timeZone:'UTC'});
-// Depodaki AFAD dosyalarında ve tarihsel kataloğun ISC kayıtlarında zaman UTC'dir ama 'Z' eki yoktur; eksiz dize tarayıcıda yerel saat sayılır (İstanbul'da 3 saat erken).
+// Depodaki AFAD ve USGS dosyalarında ve tarihsel kataloğun ISC kayıtlarında zaman UTC'dir ama 'Z' eki yoktur; eksiz dize tarayıcıda yerel saat sayılır (İstanbul'da 3 saat erken).
 const utcZaman = t => new Date(typeof t === 'string' && /T\d\d:\d\d/.test(t) && !/(Z|[+-]\d\d:?\d\d)$/i.test(t) ? t + 'Z' : t);
 
 /* Tarihsel Katalog modundayken bölge sorgusu YENİ bir EMSC isteği YAPMAZ —
