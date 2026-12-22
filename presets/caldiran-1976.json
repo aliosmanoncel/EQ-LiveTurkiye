@@ -3,10 +3,14 @@
   "_not": "Kaynak USGS: EMSC canlı kataloğu 1998'de başlar, 1976 depremini içermez. Tarih aralığı tekrarlanabilirlik için geçmişte sabitlendi.",
   "_vaka": {
     "baslik": "Çaldıran 1976 — geniş bölge",
+    "baslik_en": "Çaldıran 1976 — wider region",
     "yil": 1976,
     "bilgi": "Ms 7.3 · Mw 7.0 — dikdörtgen, ≈ 2.117 km²",
+    "bilgi_en": "Ms 7.3 · Mw 7.0 — rectangle, ≈ 2,117 km²",
     "aciklama": "24 Kasım 1976, 12:22 UTC. Sağ yanal doğrultu atımlı Çaldıran Fayı'nda yüzey kırığı (haritada sarı çizgi). Katalogda toplam 27 olay var; b-değeri hesabına yalnız 12'si girer (M ≥ 4,5, otomatik Mc). Güvenilir b-değeri için yetersizdir.",
+    "aciklama_en": "24 November 1976, 12:22 UTC. Surface rupture on the right-lateral strike-slip Çaldıran Fault (yellow line on the map). The catalogue contains 27 events in total; only 12 of them enter the b-value calculation (M ≥ 4.5, automatic Mc). This is insufficient for a reliable b-value.",
     "kaynak": "Ms: Toksöz vd. (1977), Nature 270, 423–425 · Mw ve merkez üssü: ISC 706299 · fay: MTA TDFH-2026",
+    "kaynak_en": "Ms: Toksöz et al. (1977), Nature 270, 423–425 · Mw and epicentre: ISC 706299 · fault: MTA TDFH-2026",
     "katmanlar": [
       "labels"
     ],
@@ -17,7 +21,9 @@
         "lon": 43.9785,
         "yon": "left",
         "metin": "24.11.1976 · Ms 7.3 · Mw 7.0",
+        "metin_en": "24 Nov 1976 · Ms 7.3 · Mw 7.0",
         "ayrinti": "Merkez üssü 39.079°K, 43.979°D; Mw 7.01",
+        "ayrinti_en": "Epicentre 39.079°N, 43.979°E; Mw 7.01",
         "kaynak": "ISC 706299 (data/eq_historical.json)"
       },
       {
@@ -26,7 +32,9 @@
         "lon": 43.7,
         "yon": "top",
         "metin": "Çaldıran Fayı — 1976 yüzey kırığı",
+        "metin_en": "Çaldıran Fault — 1976 surface rupture",
         "ayrinti": "Fay uzunluğu 52 km, sağ yanal, genel doğrultu K60B",
+        "ayrinti_en": "Fault length 52 km, right-lateral, general strike N60W",
         "kaynak": "MTA TDFH-2026"
       }
     ]

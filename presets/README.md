@@ -26,6 +26,7 @@ Sağ panel → **🧭 Vaka Kütüphanesi**. Liste `index.json`'dan, her vakanın
 }
 ```
 
+- **İngilizce metin (isteğe bağlı):** `baslik`, `bilgi`, `aciklama`, `kaynak` ve işaretlerdeki `metin`, `ayrinti`, `kaynak` için aynı adın sonuna `_en` ekleyin (ör. `"baslik_en"`). İngilizce kipte (`?lang=en`) bu alan, yoksa Türkçesi gösterilir. Birini çevirdiyseniz hepsini çevirin; sayılar aynı kalmalı (`node scripts/test_dil.js` denetler).
 - `tur`: `merkez` (yıldız) ya da `etiket` (nokta). `yon`: etiketin yönü (`top`, `bottom`, `left`, `right`).
 - `katmanlar`: `labels`, `topo`, `aerial`, `plates`, `gaf`, `stations`. MTA fay katmanı her zaman açıktır.
 - ShakeMap için `_vaka` dışında `"shakemap": "<id>"` yazın.
@@ -34,7 +35,7 @@ Sağ panel → **🧭 Vaka Kütüphanesi**. Liste `index.json`'dan, her vakanın
 ## Kurallar
 
 - Ad: yalnız `a–z A–Z 0–9 - _`. Büyük/küçük harf ayrımı vardır. `_` ile başlatmayın (GitHub Pages böyle dosyaları yayımlamayabilir).
-- Yayımlanmış bir preseti **değiştirmeyin**; yeni ad kullanın (ör. `kuril-2026-v2`). Basılı QR'lar eski dosyayı okur.
+- Yayımlanmış bir preseti **değiştirmeyin**; yeni ad kullanın (ör. `kuril-2026-v2`). Basılı QR'lar eski dosyayı okur. İstisna: `_vaka` metinleri (çeviri, yazım) analizi etkilemediği için düzeltilebilir.
 - Adresteki ek parametre preset'in üzerine yazar: `?preset=caldiran-1976&zoom=7`. Adreste `rpoly` ya da `rcirc` varsa preset'in bölge biçiminin yerini alır.
 - `_` ile başlayan alanlar analiz parametresi değildir (`_vaka` yalnız kart ve işaretleri tanımlar).
 - Preset, adres çubuğuna yazılan ayarları taşır. Büyüklük dönüşümü, elle seçilen Mc ve poster metinleri dahil değildir; yöntem bölümünde belirtin.
