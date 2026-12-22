@@ -6503,7 +6503,7 @@ function vakaOlay() {
 }
 function vakaAc(ad) {
   const o = (vakaListe || []).find(x => x.ad === ad); if (!o || o.hata) return;
-  if ((window.eqPreset.adres() || '').replace(/&lang=(tr|en)\b/, '') === klPresetUrl(ad)) { map.setView([+o.P.lat, +o.P.lng], +o.P.zoom); vakaGoster(ad, o.vaka); return; }   // zaten açık: görünüme dön
+  if ((window.eqPreset.adres() || '').replace(/&(lang|izle)=[^&#]*/g, '') === klPresetUrl(ad)) { map.setView([+o.P.lat, +o.P.lng], +o.P.zoom); vakaGoster(ad, o.vaka); return; }   // zaten açık: görünüme dön
   window.eqPreset.sakla({ ad, P: o.P, vaka: o.vaka, olay: o.olay }); location.assign(klPresetUrl(ad) + (window.eqIzle && window.eqIzle.aktif ? '&izle=1' : '') + (window.eqDil ? window.eqDil.ek() : ''));   // IZLEME: ?izle=1, DIL: ?lang= korunur
 }
 function renderVakaLib(box) {
