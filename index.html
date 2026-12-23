@@ -8829,6 +8829,9 @@ function poissonDeviance(ns, mus) {
 // p_boot gösterimi (Patch 2): hiçbir bootstrap tekrarı gözlenen D'ye ulaşmadıysa p_boot = 1/(B_ok + 1)
 // bootstrap çözünürlüğünün alt sınırıdır ve "≤ 0.001" (B = 999) olarak yazılır; aksi hâlde "= değer".
 function fmtPboot(g) { const lo = 1 / (g.Bok + 1); return g.pBoot <= lo + 1e-12 ? `≤ ${lo.toFixed(3)}` : `= ${g.pBoot.toFixed(3)}`; }
+// p_boot α'ya bootstrap örnekleme hatası kadar yakınsa { fark, tol } döner, değilse null. tol = 1,96·√(α(1 − α)/(B_ok + 1)); B büyüdükçe daralır (#263).
+// Yalnız metin içindir; hüküm (g.reject) değişmez. Bandın dışında olmak katalog değişimine dayanıklılık göstermez.
+function grSinirda(g) { const fark = Math.abs(g.pBoot - g.alpha), tol = 1.96 * Math.sqrt(g.alpha * (1 - g.alpha) / (g.Bok + 1)); return fark <= tol ? { fark, tol } : null; }
 // Poster "Sonuçlar" kutusu için kısa, yapılandırılmış kalite kontrol özeti (Patch 2, seçenek A).
 // Girdi: lastGrFit.consistency (q) ve cs.qc (cq) — hiçbir değer yeniden hesaplanmaz, uyarı metinleri kazınmaz.
 // Tam metinler G-R panelinde ve tamlık tanı listesinde (csDiag) aynen kalır.
@@ -9342,7 +9345,7 @@ function csRenderGrDiag() {
   const el = document.getElementById('csDiagGR'); if (!el) return;
   const q = lastGrFit && lastGrFit.consistency; if (!q) { el.innerHTML = ''; return; }
   const L = [], g = q.gof, p = q.profile;
-  if (g && g.ok) L.push({ col: g.reject ? '#f87171' : '#22c55e', t: `${g.reject ? '🔴' : '✓'} Model–gözlem (1) uyum testi: D/sd = ${g.D.toFixed(1)}/${g.df} = ${g.dPerDf.toFixed(2)}, p_boot ${fmtPboot(g)} (B = ${g.B}, tohum ${g.seed})${g.reject ? ' — G-R modeli sınıf sayımlarıyla uyumlu değil.' : ' — uyumsuzluk saptanmadı.'}` });
+  if (g && g.ok) L.push({ col: g.reject ? '#f87171' : '#22c55e', t: `${g.reject ? '🔴' : '✓'} Model–gözlem (1) uyum testi: D/sd = ${g.D.toFixed(1)}/${g.df} = ${g.dPerDf.toFixed(2)}, p_boot ${fmtPboot(g)} (B = ${g.B}, tohum ${g.seed})${g.reject ? ' — G-R modeli sınıf sayımlarıyla uyumlu değil.' : ' — uyumsuzluk saptanmadı.'}${grSinirda(g) ? ` Sınırda (α = ${g.alpha}): hüküm tohuma ve kataloğa duyarlı.` : ''}` });
   if (p && p.ok) L.push({ col: '#94a3b8', t: `Model–gözlem (2) tanı: Δb = ${p.deltaB.toFixed(2)} ± ${p.se.toFixed(2)} (M ${p.mFrom.toFixed(1)}–${p.mTo.toFixed(1)}); hüküm üretmez.` });
   if (q.level === 'ok' || q.level === 'warn' || q.level === 'red')
     L.push({ col: { ok: '#22c55e', warn: '#f59e0b', red: '#f87171' }[q.level], t: `${{ ok: '✓', warn: '⚠️', red: '🔴' }[q.level]} Model–gözlem (3) R(M≥${String(+q.mCmp.toFixed(2)).replace('.', ',')}) = ${q.R.toPrecision(3)} [${q.rLo.toPrecision(3)}–${isFinite(q.rHi) ? q.rHi.toPrecision(3) : '∞'}] — gösterge, test değil.` });
@@ -9482,6 +9485,7 @@ function renderGutenbergRichterCS(cs) {
   let fitOn = fr.on, clsFit = fitOn ? classesTo(Mx, fr) : null, wfFit = fitOn ? weichertFit(clsFit) : null;
   if (fitOn && !wfFit) { fitNote = `⚠ Fit aralığı M ${fr.lo ?? '—'}–${fr.hi ?? '—'}: Weichert kurulamadı (en az 10 olay ve 2 sınıf gerekir); fit aralığı UYGULANMADI, tüm sınıflar gösteriliyor.`; fitOn = false; }
   const clsBest = fitOn ? clsFit : clsAll;
+  if (mxNote) mxNote += fitOn && fr.hi !== null ? ` Hesabın üst sınırı M_max = ${fr.hi}.` : ' Hesap Mx boşmuş gibi, üst sınırsız (M_max olmadan) sürdürüldü.';
   const wf = weichertFit(clsBest);
   const m0 = fitOn ? Math.min(...clsFit.map(c => c.lo)) : m0All;   // en küçük (fitlenen) sınıfın alt sınırı
   const clsTop = cls => cls[0].w ? Math.max(...cls.map(c => c.lo + c.w)) : +(Math.max(...cls.map(c => c.lo)) + DM).toFixed(2);
@@ -9651,9 +9655,11 @@ function renderGutenbergRichterCS(cs) {
       const g = qc.gof;
       if (g.ok) {
         const pc = g.pChi2 < 1e-4 ? g.pChi2.toExponential(1) : g.pChi2.toFixed(4);
+        const sn = grSinirda(g);
         qcLines.push({ col: g.reject ? '#ef4444' : '#22c55e', txt: `${g.reject ? '🔴' : '✓'} (1) Uyum testi — Poisson sapması D = ${g.D.toFixed(1)}, sd = ${g.df} (K = ${g.K} sınıf), D/sd = ${g.dPerDf.toFixed(2)}; p_boot ${fmtPboot(g)} (B = ${g.B}, tohum ${g.seed}; PRNG ${g.rng}; Poisson: ${g.poisson})` +
           (g.reject ? ` < α = ${g.alpha}: G-R modeli bu sınıf sayımlarıyla uyumlu değil.` : ` ≥ α = ${g.alpha}: uyumsuzluk saptanmadı (modelin doğru olduğu anlamına gelmez).`) +
-          ` Karşılaştırma: asimptotik p_χ² = ${pc}; μ < 1 olan sınıf sayısı ${g.nMuLt1}.${g.ustSabit ? ` Bootstrap'ta sınıflar M ${g.ustSabit}'a dek sabit, üstü açık.` : ''}` +
+          (sn ? ` ⚠ Sınırda: |p − α| = ${sn.fark.toFixed(4)}, bootstrap belirsizliği ±${sn.tol.toFixed(4)} (%95, B = ${g.B}); başka tohum ya da birkaç olaylık katalog farkı hükmü değiştirebilir, kesin hüküm olarak okunmamalı.` : '') +
+          ` Karşılaştırma: asimptotik p_χ² = ${pc}; μ < 1 olan sınıf sayısı ${g.nMuLt1}.${g.ustSabit ? ` Bootstrap'ta sınıflar M ${g.ustSabit}'a dek sabit, üstü açık; bu sınır yalnız Mx ve M_max boşken (ya da uygulanmadığında) kullanılır, Mmax varsayımı değildir.` : ''}` +
           (g.failFrac > 0.01 ? ` ⚠ Uyum kurulamayan tekrar oranı %${(100 * g.failFrac).toFixed(1)} (> %1).` : g.nFail ? ` Uyum kurulamayan tekrar: ${g.nFail}.` : '') });
       } else qcLines.push({ col: '#94a3b8', txt: `ⓘ (1) Uyum testi yapılamadı: sınıf sayısı K = ${g.K} (serbestlik derecesi K − 2 ≥ 1 gerekir).` });
       // (2) Tanı: log10 R(M) profili ve Δb — hüküm üretmez
