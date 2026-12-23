@@ -32,4 +32,9 @@ const Y = X.Y, per = (mc, dm, a, b) => ({ mc, dm, t0: a * Y, t1: b * Y });
     const A = V.ac(C, 0.1, () => 15), U = V.ac(C, 0.1, () => 15, V.ust), a = V.fit(A), t = V.fit(U), p = V.gof(U, a, { B: 99, seed: i, fit: A }), d = V.gof(A, a, { B: 9, seed: i });
     if (!ya(a.b, t.b) || !(Math.abs(a.sigma / t.sigma - 1) < 0.03) || !ya(a.rate0, t.rate0, 1e-7) || !ya(p.D, d.D, 1e-7) || p.K !== A.length || p.df !== d.df || p.nMuLt1 !== d.nMuLt1) fark++; B.push(a.b); if (p.pBoot < 0.05) ret++; }
   const m = B.reduce((x, y) => x + y, 0) / TEK; ok(fark === 0, 'kapalı boş sınıflar b, σ, λ, D ve sd\'yi değiştirmez (σ farkı ortalama ~0,4/N; tek katalogda < 3/N)', fark); ok(Math.abs(m * 99 / 100 - 1) < 0.015, 'N = 100: b ≈ N/(N−1)', m); ok(ret / TEK < 0.08, 'doğru model haksız ret < %8', ret / TEK); console.log('N = 100 ort. b', m.toFixed(4), 'haksız ret', (ret / TEK).toFixed(3)); }
+// 7. Sınır notu (#263): bant B_ok'a bağlıdır, iki yönde simetriktir; hükmü değiştirmez.
+{ const v = {}; vm.createContext(v); vm.runInContext(fn('grSinirda') + ';globalThis.S = grSinirda;', v); const S = (p, B) => v.S({ pBoot: p, alpha: 0.05, Bok: B });
+  ok([0.037, 0.040, 0.050, 0.052, 0.063].every(p => S(p, 999)) && [0.001, 0.036, 0.064, 0.143].every(p => S(p, 999) === null), 'B = 999: 0,037–0,063 sınırda');
+  ok(S(0.052, 19999) && S(0.040, 19999) === null && S(0.054, 19999) === null, 'B = 19.999: bant daralır'); ok(S(0.075, 99) && S(0.075, 999) === null, 'B = 99: bant genişler');
+  ok(ya(S(0.05, 999).tol, 1.96 * Math.sqrt(0.0475 / 1000)) && ya(S(0.05, 999).tol / S(0.05, 3999).tol, 2), 'tol ∝ 1/√(B + 1)'); }
 console.log(`${k ? 'FAIL' : 'PASS'}: ${g} geçti, ${k} kaldı`); process.exit(k ? 1 : 0);

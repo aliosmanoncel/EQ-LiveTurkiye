@@ -16,7 +16,7 @@
     const SINIR = ['rminlat', 'rmaxlat', 'rminlon', 'rmaxlon'], GEO = SINIR.concat('rcirc', 'rpoly'), GORUNUM = ['lat', 'lng', 'zoom'];
     // Uygulamanın URL'ye YAZMADIĞI varsayılanlar: preset'te bu değer varsa adreste bulunmaması fark sayılmaz
     const VARSAYILAN = { rsource: 'emsc', btn: '100', bclass: '1', banchor: 'mean', bci: 'chi2', rchunk: '0', rgk: '0', rrb: '0', rcat: 'gk74-ind' };
-    const E = window.eqPreset = { ad: null, P: null, vaka: null, olay: null, referans: null, hazir: false };   // olay: preset'in _olay_sayisi değeri (beklenen olay sayısı); referans: _referans (İzleme 4a, dondurulmuş EMSC dosyası)
+    const E = window.eqPreset = { ad: null, P: null, vaka: null, olay: null, referans: null, tarih: null, hazir: false };   // tarih: preset'in kendi rfrom/rto değerleri (bölge değişince yalnız bunlar silinir) · olay: preset'in _olay_sayisi değeri (beklenen olay sayısı); referans: _referans (İzleme 4a, dondurulmuş EMSC dosyası)
     // Yalnız syncRegionURL'in yazdığı/sildiği anahtarlar: o çağrıda geometri de yazıldığından eksik olmaları "kaldırıldı" demektir
     const BOLGE = ['rlimit', 'rorder', 'rsource', 'rmagmin', 'rmagmax', 'rdepmin', 'rdepmax', 'rchunk', 'rfrom', 'rto'];
     const halkalar = s => String(s || '').split('|').map(h => h.split(';').map(n => n.split(',').map(Number))
@@ -32,6 +32,11 @@
       return SINIR.every(k => al(k) != null && al(k) !== '' && isFinite(al(k))) ? 'kutu:' + SINIR.map(k => (+al(k)).toFixed(3)).join(',') : null;
     };
     const esit = (a, b) => a === b || (a !== undefined && b !== undefined && a !== '' && b !== '' && +a === +b);
+    // Canlı inceleme (?kip=canli): yayımlanmış dosya değişmez; yalnız bellekteki kopyadan tarih penceresi, beklenen sayı ve donmuş referans
+    // çıkarılır. Yalnız canlı sorgulanan kaynaklarda (EMSC, USGS) geçerlidir; öteki kaynaklarda kip yok sayılır.
+    E.canliOlur = P => ['emsc', 'usgs'].includes(P.rsource || 'emsc');
+    E.canliP = P => { const Y = Object.assign({}, P); delete Y.rfrom; delete Y.rto; return Y; };
+    const canliMi = (P, q) => q.get('kip') === 'canli' && E.canliOlur(P);
     E.taban = () => location.origin + location.pathname.replace(/index\.html$/, '');
 
     // JSON → { anahtar: metin }. '_' ile başlayan alanlar açıklamadır, uygulanmaz.
@@ -71,7 +76,7 @@
       const kaldirildi = k => !q.has(k) && P[k] !== VARSAYILAN[k] && !GORUNUM.includes(k) && (!BOLGE.includes(k) || !!g || temiz);
       const eksik = Object.keys(P).filter(k => !GEO.includes(k) && kaldirildi(k));
       if (temiz || (g && g !== gP) || eksik.length) {
-        q.delete('preset'); Object.keys(P).forEach(k => { if (!GEO.includes(k) && !q.has(k) && !eksik.includes(k)) q.set(k, P[k]); });
+        q.delete('preset'); q.delete('kip'); Object.keys(P).forEach(k => { if (!GEO.includes(k) && !q.has(k) && !eksik.includes(k)) q.set(k, P[k]); });
         if (temiz) BOLGE.forEach(k => q.delete(k));
         else if (!g && gP) { SINIR.forEach(k => q.set(k, (+P[k]).toFixed(3))); if (!/^kutu/.test(gP)) q.set(/^daire/.test(gP) ? 'rcirc' : 'rpoly', gP.replace(/^\w+:/, '')); }
         birak(); return u;
@@ -90,7 +95,7 @@
     // Başka tarayıcıda da çalışan adres: kendi vakamda preset adı yerine bütün ayarlar (geometri 3 ondalık); öteki durumlarda adres çubuğu
     E.acik = function () {
       const u = new URL(location.href), q = u.searchParams; if (!E.P || !E.kendiMi(E.ad)) return u.href;
-      const g = E.geometri(k => E.P[k]); q.delete('preset'); E.tamamla(q);
+      const g = E.geometri(k => E.P[k]); q.delete('preset'); q.delete('kip'); E.tamamla(q);
       if (g) { SINIR.forEach(k => q.set(k, (+E.P[k]).toFixed(3))); if (!/^kutu/.test(g)) q.set(/^daire/.test(g) ? 'rcirc' : 'rpoly', g.replace(/^\w+:/, '')); }
       return u.href;
     };
@@ -98,10 +103,10 @@
 
     // Etkin preset'in paylaşım adresi: ?preset=<ad> + yalnız preset'ten farklı ayarlar. Preset etkin değilse (ya da paylaşılamayan kendi vakamsa) null.
     E.adres = () => E.kendiMi(E.ad) ? null : E.kisaAdres();
-    E.kisaAdres = function () {   // kendi vakam dahil; yalnız bu tarayıcıdaki karşılaştırmalar için
+    E.kisaAdres = function (arama) {   // kendi vakam dahil; yalnız bu tarayıcıdaki karşılaştırmalar için. arama: henüz adrese yazılmamış sorgu metni
       if (!E.P) return null;
       const u = new URL(E.taban()); u.searchParams.set('preset', E.ad);
-      new URLSearchParams(location.search).forEach((v, k) => {
+      new URLSearchParams(arama === undefined ? location.search : arama).forEach((v, k) => {
         if (k === 'preset' || GEO.includes(k) || (GORUNUM.includes(k) && k in E.P) || esit(k in E.P ? E.P[k] : VARSAYILAN[k], v)) return;
         u.searchParams.set(k, v); });
       return u.href;
@@ -136,6 +141,8 @@
       if (k.hata) { history.replaceState(null, '', presetsiz()); uyar(ad, k.hata); return; }
       E.ad = ad; E.P = k.P; E.vaka = k.vaka || null; E.olay = Number.isInteger(k.olay) ? k.olay : null;
       E.referans = typeof k.referans === 'string' && /^data\/izleme\/referans\/[a-z0-9-]+\.json$/.test(k.referans) ? k.referans : null;   // İzleme 4a: yalnız depo içi bu klasör
+      if (canliMi(k.P, url.searchParams)) { E.P = k.P = E.canliP(k.P); E.olay = null; E.referans = null; } else url.searchParams.delete('kip');
+      E.tarih = { rfrom: k.P.rfrom || '', rto: k.P.rto || '' };
       const M = E.birlestir(k.P, url.searchParams); Object.keys(M).forEach(a => url.searchParams.set(a, M[a]));
       history.replaceState(null, '', url);
       const asil = history.replaceState.bind(history);
@@ -156,7 +163,7 @@
       .then(s => { clearTimeout(sure);
         if (E.sakla(s)) { location.reload(); return; }
         // sessionStorage yok: yeniden yükleme döngüsüne girmeden tam (uzun) adresle aç
-        const M = s.hata ? null : E.birlestir(s.P, url.searchParams); presetsiz(); if (M) Object.keys(M).forEach(a => url.searchParams.set(a, M[a]));
+        const M = s.hata ? null : E.birlestir(canliMi(s.P, url.searchParams) ? E.canliP(s.P) : s.P, url.searchParams); presetsiz(); url.searchParams.delete('kip'); if (M) delete M.kip; if (M) Object.keys(M).forEach(a => url.searchParams.set(a, M[a]));
         if (s.hata) alert('Preset yüklenemedi: ' + s.hata);
         location.replace(url.href); });
   })();
@@ -699,10 +706,11 @@
   <div id="regionScedcNote" style="display:none;font-size:.7rem;color:#22c55e;line-height:1.4;width:210px">SCEDC SCSN: Güney Kaliforniya Sismik Ağı kataloğu, statik ve sürümlü arşiv (data/scedc, 2008–2026, doi:10.7909/C3WD3XH1). Kapsam 32–37° K, 122–114° B; dışında 0 olay döner. Tarih alanları kullanılır (boşsa son 365 gün); yalnız gereken yıllık dosyalar yüklenir ve SHA-256 ile doğrulanır. Büyüklük = SCEDC tercih edilen (ML/Mw/… karışık, dönüşüm yok). Yalnız deprem olayları (qb patlamaları hariç). Limit/Sırala geçersiz; tüm olaylar gösterilir. 2026 kısmi.</div>
   <div class="rowbox" id="regionDateRangeRow">
     <label>Tarih (canlı)</label>
-    <input id="regionDateFrom" type="date" style="width:118px" title="EMSC/USGS canlı sorgusu için başlangıç tarihi. Boş bırakılırsa üstteki zaman penceresi (1s..1Yıl) kullanılır. Uzun aralıklar (ör. 1971-2026) yalnızca burada seçilebilir — üstteki butonlar en fazla 1 yılla sınırlıdır." onchange="reapplyRegionQuery()">
+    <input id="regionDateFrom" type="date" oninput="bolgeTarihNotu()" style="width:118px" title="EMSC/USGS canlı sorgusu için başlangıç tarihi. Boş bırakılırsa üstteki zaman penceresi (1s..1Yıl) kullanılır. Uzun aralıklar (ör. 1971-2026) yalnızca burada seçilebilir — üstteki butonlar en fazla 1 yılla sınırlıdır." onchange="reapplyRegionQuery()">
     <span style="color:#555">–</span>
-    <input id="regionDateTo" type="date" style="width:118px" title="Bitiş tarihi. Boş bırakılırsa şimdiki zaman kullanılır." onchange="reapplyRegionQuery()">
+    <input id="regionDateTo" type="date" oninput="bolgeTarihNotu()" style="width:118px" title="Bitiş tarihi. Boş bırakılırsa şimdiki zaman kullanılır." onchange="reapplyRegionQuery()">
   </div>
+  <div id="regionTarihNot" role="status" style="display:none;font-size:.7rem;color:#fbbf24;line-height:1.4;width:210px"></div>
   <div class="rowbox" id="regionChunkRow" title="USGS tek sorguda en fazla 20.000 olay döndürür. Bu seçenek açıkken EQ-Live önce USGS count servisiyle toplam olay sayısını öğrenir, tarih aralığını her parçada ≤18.000 olay kalacak biçimde dinamik olarak ikiye böler (her parçanın sayısı ayrıca doğrulanır), parçaları sırayla indirir ve olay kimliğine (eventid) göre tekilleştirerek birleştirir. Yalnızca USGS kaynağında geçerlidir; Limit ve Sırala bu modda kullanılmaz. EMSC (2026-11-28): aynı seçenek EMSC için de çalışır — EMSC count servisi (XML), bitişik yarı açık [başlangıç, bitiş) parçalar (EMSC bitiş anını hariç tutar; USGS düzeni sınırdaki olayları kaybettirir), her parçada beklenen/alınan sayı denetimi, EventID ile tekilleştirme; bir parça başarısız kalırsa katalog EKSİK sayılır ve analiz çalışmaz (Yeniden dene).">
     <label>Parçalı</label>
     <label style="cursor:pointer;color:#cbd5e1;font-size:.75rem;"><input type="checkbox" id="regionChunked" onchange="reapplyRegionQuery()" style="vertical-align:middle;"> 20.000 sınırını aş (USGS/EMSC)</label>
@@ -879,6 +887,7 @@
   <button class="tbtn" id="btnLitRegionQuery" onclick="litRegionCommitToQuery()" style="display:none;background:#3b0764;border-color:#a855f7" title="Bu araştırma bölgesinin geometrisini aktif sorgu alanına (regionRect) kopyalar ve seçili Kaynak (EMSC/USGS/AFAD) ile canlı sorgular — otomatik değildir, sadece bu butona basınca çalışır">▶ Bu bölgede sorgula</button>
   <button class="tbtn" id="btnRegionDecluster" onclick="toggleRegionDecluster()" style="display:none" title="GK74 (Gardner &amp; Knopoff 1974) declustering — seçili bölge verisi (EMSC/USGS/AFAD/Tarihsel) üzerinde tarayıcıda hesaplanır: her olayın T(M) gün / D(M) km penceresindeki daha küçük sonraki olaylar artçı sayılıp çıkarılır. Temel sorgu değişmez; info kutusu, harita, Time-Mag/G-R/Weichert ve poster filtrelenmiş küme ile çalışır. Tekrar basınca ham veriye döner." aria-pressed="false">🔻 GK74 artçı ayıklama: KAPALI</button>
   <div id="gkReport" role="status" aria-live="polite" style="display:none;font-size:.72rem;color:#e2e8f0;background:rgba(20,20,20,.92);border:1px solid #334;border-radius:6px;padding:6px 8px;width:260px;line-height:1.45"></div>
+  <div id="gkPencereNot" role="status" style="display:none;font-size:.7rem;color:#fbbf24;line-height:1.4;width:260px"></div>
   <!-- 2026-11-08: dinamik Reasenberg (Pyodide, dondurulmuş modül, Web Worker); varsayılan KAPALI; 90 günlük geri tampon; yalnız rapor üretir (lab/reasenberg-pyodide/site_rb.mjs) -->
   <button class="tbtn" id="btnRegionRb" style="display:none" aria-pressed="false" title="Reasenberg (1985) — dinamik. Seçili bölgenin güncel kataloğunda, dondurulmuş Python modülü (v0.3.0) tarayıcıda (Pyodide, arka planda) çalışır. Önce öz-sınama ve uygunluk kapıları (sorgu sınırı, tek kaynak, Mc, olay sayısı, sınır, zaman penceresi) denetlenir; koşul sağlanmazsa hesap yapılmaz. Canlı EMSC/USGS sorgusunda pencere başından önceki 90 gün aynı bölge ve süzgeçlerle ek olarak çekilir (geri tampon; yalnız girdi, raporda sayılmaz). Parametreler sabit: zmap kuralı, τ 1–10 gün, p 0,95, x_k 0,5, r_fact 10; xmeff = sitenin Mc tahmini (elle değiştirilebilir). Sonuç yalnız raporlanır; harita ve diğer analizler değişmez. Statik GK74/Reasenberg katmanından ayrıdır.">🧪 Reasenberg (dinamik): KAPALI</button>
   <!-- 2026-11-28 (Aşama 3): analiz kataloğu seçimi — yöntem × tür; görünürlük denetimleri bundan ayrıdır (catView) -->
@@ -2521,6 +2530,7 @@
     ["SCEDC SCSN statik arşivi yükleniyor…", "Loading the SCEDC SCSN static archive…"],
     ["SCEDC SCSN {} yükleniyor ve doğrulanıyor…", "Loading and verifying SCEDC SCSN $1…"],
     ["Daha önce başlatılan bir bölge sorgusu ({}) başarısız oldu; ekrandaki sonuç daha yeni bir sorguya ait, etkilenmedi.", "An earlier region query ($1) failed; the result on screen belongs to a newer query and is not affected."],
+    ["Daha önce başlatılan bölge sorgusu ({}) bitti; sonucu kullanılmadı.", "An earlier region query ($1) finished; its result was not used."],
     ["Daha önce başlatılan bir bölge sorgusu ({}) iptal edildi; ekrandaki sonuç daha yeni bir sorguya ait, etkilenmedi.", "An earlier region query ($1) was cancelled; the result on screen belongs to a newer query and is not affected."],
     ["Bölge sorgusu hatası ({})", "Region query error ($1)"],
     ["Bölge sorgusu iptal edildi ({})", "Region query cancelled ($1)"],
@@ -6940,7 +6950,7 @@ function klSigdir(polys, uzunluk, hedef) {
 }
 // O anki analizin parametreleri: adres çubuğu + bellekteki tam duyarlıklı bölge. { q, polys, hata }
 function klDurum() {
-  const q = new URL(location.href).searchParams, E = window.eqPreset; q.delete('preset'); E.tamamla(q);
+  const q = new URL(location.href).searchParams, E = window.eqPreset; q.delete('preset'); q.delete('kip'); E.tamamla(q);
   q.set('btn', String(BT_WIN_N)); q.set('bclass', btClassOn ? '1' : '0');   // tarayıcıda hatırlanan ayarlar: alıcının kendi seçimi sonucu değiştirmesin
   if (!regionRect) return { q, polys: null };
   const eski = E.P ? E.geometri(k => E.P[k]) : E.geometri(k => q.get(k)), B = regionRect.getBounds(); let polys = null;
@@ -7093,12 +7103,58 @@ function vakaKutu(ad, v, ayrintiAcik) {
     const a = vakaEl('details'); a.open = ayrintiAcik; a.append(vakaEl('summary', vakaDil('Ayrıntı ve uyarılar', 'Details and caveats')));
     if (v.aciklama) a.append(vakaEl('div', vakaMetin(v, 'aciklama'), 'opacity:.8;margin-top:3px')); if (v.kaynak) a.append(vakaEl('div', vakaDil('Kaynak: ', 'Source: ') + vakaMetin(v, 'kaynak'), 'opacity:.65;margin-top:3px;font-size:11px')); d.append(a); }
   const o = vakaEl('div', '', 'margin-top:4px;padding-top:4px;border-top:1px solid rgba(255,255,255,.12)'); o.id = 'vakaOlay'; o.setAttribute('role', 'status'); d.append(o);
+  const w = vakaEl('div', '', 'margin-top:3px;font-size:11px;opacity:.85'); w.id = 'vakaPencere'; d.append(w);
   L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d); map.getContainer().appendChild(d); vakaOlay();
 }
 // Vaka kutusunda bölge sorgusunun olay sayısı. "beklenen" yalnız sorgu ayarları presetteki gibiyken yazılır (tarih, büyüklük vb. değişince
 // karşılaştırma anlamsızdır); bölge değişip preset bırakılınca satır kalkar.
 const VAKA_SORGU = ['rlimit', 'rorder', 'rsource', 'rmagmin', 'rmagmax', 'rdepmin', 'rdepmax', 'rchunk', 'rfrom', 'rto', 'rcirc', 'rpoly'];
+// Zaman penceresinin açıklaması (saf). from/to: tarih kutuları; t0/t1: sorgunun gerçek penceresi; vaka: tarihler vakanınkiyle aynı.
+// Zaman düğmeleri yalnız başlangıcı belirler (şimdi − T): başlangıç doluysa sorguyu değiştirmezler; yalnız bitiş doluysa başlangıcı değiştirirler.
+function pencereMetni(from, to, t0, t1, vaka) {
+  const g = t => t.toISOString().slice(0, 10), s = t1.toISOString().slice(11, 16), a = g(t0), b = g(t1);
+  const etkisiz = vakaDil('Üstteki zaman düğmeleri bu katmanı değiştirmez.', 'The time buttons above do not change this layer.');
+  if (!from && !to) return vakaDil(`Canlı pencere: ${a} – ${b} (UTC), sorgu ${s} UTC. Üstteki zaman düğmeleriyle değişir.`, `Live window: ${a} – ${b} (UTC), queried ${s} UTC. Set by the time buttons above.`);
+  if (from && to) return (vaka ? vakaDil(`Vakanın sabit penceresi: ${a} – ${b} (UTC). `, `Fixed case window: ${a} – ${b} (UTC). `) : vakaDil(`Özel tarih aralığı aktif: ${a} – ${b} (UTC). `, `Custom date range active: ${a} – ${b} (UTC). `)) + etkisiz;
+  if (from) return (vaka ? vakaDil('Vakanın bitişi açık penceresi: ', 'Open-ended case window: ') : vakaDil('Özel başlangıç tarihi aktif: ', 'Custom start date active: ')) + vakaDil(`${a} – sorgu anı (${b} ${s} UTC). `, `${a} – query time (${b} ${s} UTC). `) + etkisiz;
+  return (vaka ? vakaDil('Vakanın bitişi sabit penceresi: ', 'Case window with a fixed end: ') : vakaDil('Özel bitiş tarihi aktif: ', 'Custom end date active: ')) + vakaDil(`${a} – ${b} (UTC). Üstteki zaman düğmeleri yalnız başlangıcı değiştirir.`, `${a} – ${b} (UTC). The time buttons above change only the start.`);
+}
+// GK74 pencere kenarı uyarısı (saf): ana şok kısa pencereden önceyse artçıları "bağımsız" görünür (Muradiye, EMSC: 1/2/3 günde 9/6/6 "bağımsız", tam
+// katalogda aynı olaylardan 0). 3 gün pratik bir sınırdır; daha uzun pencerede de ana şok dışarıda kalabilir. Uyarı gerekmiyorsa ''.
+const GK_KISA_GUN = 3;
+function kisaPencereMetni(t0, t1) {
+  if (!t0 || !t1 || !(t1 - t0 > 0) || t1 - t0 > GK_KISA_GUN * 864e5) return '';
+  return vakaDil(`⚠ Kısa pencere (≤ ${GK_KISA_GUN} gün): ana şok pencereden önceyse artçıları GK74'te "bağımsız" sayılabilir. Bağımsız olay sayısını yorumlamadan önce pencereyi ana şoku içerecek biçimde uzatın.`,
+    `⚠ Short window (≤ ${GK_KISA_GUN} days): if the mainshock precedes the window, GK74 may count its aftershocks as "independent". Extend the window to include the mainshock before interpreting the number of independent events.`);
+}
+// GK74 açıkken sonuç raporunun altında; bağlamlı GK74 pencereden önceki ana şokları da kullandığı için orada gösterilmez
+function gkPencereNotu() {
+  const o = document.getElementById('gkPencereNot'); if (!o) return;
+  const t = regionDeclusterOn && regionRect && !regionLoading && !regionCtxReady(regionEvents) ? kisaPencereMetni(regionWindowStart, regionWindowEnd) : '';
+  o.textContent = t; o.style.display = t ? 'block' : 'none';
+}
+window.addEventListener('eqdil', gkPencereNotu);
+const canliKaynak = k => ['emsc', 'usgs'].includes(k || 'emsc');   // tarih kutuları ve zaman düğmeleri yalnız canlı sorgulanan kaynaklarda geçerlidir
+// Bölge Analizi'nin ekrandaki sonucu üst zaman düğmelerinin penceresiyle mi alındı (tarih kutuları boş, canlı kaynak)? İzleme paneli okur.
+const bolgeCanliPencere = () => !historicalMode && canliKaynak(regionSource) && !!regionPencereTarih && !regionPencereTarih.from && !regionPencereTarih.to;
+// Vaka kutusundaki satır: ekrandaki sonucun penceresi. Yükleme ya da hata sırasında boştur.
+function vakaPencere() {
+  const o = document.getElementById('vakaPencere'), P = window.eqPreset.P, t = regionPencereTarih; if (!o) return;
+  o.textContent = !P || !regionRect || regionLoading || regionSonucEski || !t || !regionWindowStart || !regionWindowEnd || historicalMode || !canliKaynak(regionSource) ? ''
+    : pencereMetni(t.from, t.to, regionWindowStart, regionWindowEnd, t.from === (P.rfrom || '') && t.to === (P.rto || ''));
+}
+// Bölge Analizi panelinde, tarih kutularının altındaki uyarı: vaka kutusundan bağımsızdır, bölge kaldırıldıktan sonra da kalan tarihi söyler
+function bolgeTarihNotu() {
+  const o = document.getElementById('regionTarihNot'); if (!o) return;
+  const al = id => (document.getElementById(id) || {}).value || '', from = al('regionDateFrom'), to = al('regionDateTo'), P = window.eqPreset.P;
+  const goster = (from || to) && !historicalMode && canliKaynak(regionSource); o.style.display = goster ? 'block' : 'none'; if (!goster) { o.textContent = ''; return; }
+  const t1 = to ? new Date(to + 'T23:59:59Z') : new Date(), t0 = from ? new Date(from + 'T00:00:00Z') : new Date(Date.now() - hours * 3600000);
+  o.textContent = t0 > t1 ? vakaDil('⚠ Başlangıç bitişten sonra: sorgu olay döndürmez. ', '⚠ The start is after the end: the query returns no events. ') + (from ? '' : vakaDil('Başlangıç boş olduğu için üstteki zaman düğmesinden alınıyor; başlangıç tarihi girin.', 'The start is empty, so it is taken from the time button above; enter a start date.'))
+    : pencereMetni(from, to, t0, t1, !!P && from === (P.rfrom || '') && to === (P.rto || ''));
+}
+window.addEventListener('eqdil', bolgeTarihNotu);
 function vakaOlay() {
+  vakaPencere(); bolgeTarihNotu();
   const o = document.getElementById('vakaOlay'), E = window.eqPreset; if (!o) return;
   o.style.display = E.P && regionRect ? '' : 'none'; if (!E.P || !regionRect) return;
   const f = n => n.toLocaleString(vakaDil('tr-TR', 'en-US')), yaz = (t, renk) => { o.textContent = t; o.style.color = renk || ''; };
@@ -7121,6 +7177,13 @@ function vakaAc(ad) {
   if (!kendi) E.sakla({ ad, P: o.P, vaka: o.vaka, olay: o.olay, referans: o.referans });
   location.assign(klPresetUrl(ad) + (window.eqIzle && window.eqIzle.aktif ? '&izle=1' : '') + (window.eqDil ? window.eqDil.ek() : ''));   // IZLEME: ?izle=1, DIL: ?lang= korunur
 }
+// Vakayı canlı pencereyle açar: geometri vakadan, zaman üst düğmelerden; kayıt ve preset dosyası değişmez
+function vakaCanliAc(o) {
+  const E = window.eqPreset; if (!E.kendiMi(o.ad)) E.sakla({ ad: o.ad, P: o.P, vaka: o.vaka, olay: o.olay, referans: o.referans });
+  location.assign(klPresetUrl(o.ad) + '&kip=canli&izle=1' + (window.eqDil ? window.eqDil.ek() : ''));
+}
+// Canlı sorgulanamayan kaynakta (AFAD, SCEDC …) düğme yoktur: null
+const vakaCanliDugme = o => o.hata || !window.eqPreset.canliOlur(o.P) ? null : vakaDugme(vakaDil('🛰 Canlı aç', '🛰 Open live'), () => vakaCanliAc(o));
 function vakaKart(o) {
   const acik = o.ad === window.eqPreset.ad, b = vakaEl('button'); b.type = 'button'; b.className = 'vakaKart' + (acik ? ' acik' : ''); b.dataset.vaka = o.ad; b.disabled = !!o.hata; if (acik) b.setAttribute('aria-current', 'true');
   b.append(vakaEl('b', (acik ? '✓ ' : '') + vakaBaslik(o.ad, o.vaka)), vakaEl('span', o.hata ? '⚠ ' + vakaDil('yüklenemedi (', 'could not be loaded (') + o.hata + ')' : (o.vaka && vakaMetin(o.vaka, 'bilgi')) || vakaDil('Kayıtlı analiz bölgesi', 'Saved analysis region')));
@@ -7135,13 +7198,13 @@ function renderVakaLib(box) {
   box.append(vakaEl('div', vakaDil('Bölge / Vaka Kütüphanesi', 'Region / Case Library'), 'color:#9fb8d4;font-weight:700;margin-bottom:4px'));
   if (!vakaListe) box.append(vakaEl('div', vakaListeHata ? vakaDil('Vaka listesi yüklenemedi.', 'The case list could not be loaded.') : vakaDil('Yükleniyor…', 'Loading…')));
   else if (!vakaListe.length) box.append(vakaEl('div', vakaDil('Henüz kayıtlı vaka yok.', 'No saved cases yet.')));
-  else vakaListe.forEach(o => { box.append(vakaKart(o)); if (o.ad === window.eqPreset.ad) box.append(vakaKopyala(() => window.eqPreset.adres())); });
+  else vakaListe.forEach(o => { box.append(vakaKart(o)); const c = vakaCanliDugme(o); if (c) box.append(c); if (o.ad === window.eqPreset.ad) box.append(vakaKopyala(() => window.eqPreset.adres())); });
   vakaKendiCiz(box);
 }
 /* KENDI-VAKAM-BASLA (2026-12-23): "Kendi vakalarım". Kayıtlar yalnız bu tarayıcıda durur (localStorage eqliveVakalar); biçim presets/<ad>.json ile aynıdır,
    indirilen dosya presets/ klasörüne konabilir. Yüklenen dosya denetlenir: yalnız bilinen biçimde alanlar alınır, metinler HTML olarak yorumlanmaz. Yeni kayıt
    mevcut bir kaydın üzerine yazmaz (aynı adda -2, -3 … eklenir; birebir aynı kayıt atlanır). Kütüphanedeki yayımlanmış vakalar buradan silinemez. */
-const KV_SINIR = { baslik: 80, not: 600, dosya: 2e6 }, KV_ATLA = ['preset', 'lang', 'izle', 'mobil', 'vs30'];   // dil, izleme kipi, VS30 noktası: vakaya ait değil
+const KV_SINIR = { baslik: 80, not: 600, dosya: 2e6 }, KV_ATLA = ['preset', 'lang', 'izle', 'kip', 'mobil', 'vs30'];   // dil, izleme kipi, VS30 noktası: vakaya ait değil
 let vakaForm = null, vakaMesaj = null, vakaSilinecek = null;   // vakaForm: { baslik, not }; dil değişince yazılan metin kaybolmaz
 function vakaKendi() { const E = window.eqPreset;
   try { return E.kendiOku().map(x => { const o = { ad: x.ad, j: x.j, vaka: x.j._vaka, olay: x.j._olay_sayisi }; try { o.P = E.coz(x.j); } catch (e) { o.hata = e.message; } return o; }); } catch (e) { return []; } }
@@ -7229,7 +7292,7 @@ function vakaKendiCiz(box) {
     vakaEl('div', vakaDil('Yalnız bu tarayıcıda saklanır. Yedek için JSON indirin.', 'Stored only in this browser. Download JSON as a backup.'), 'opacity:.7;margin-bottom:3px'));
   let bozuk = false; try { window.eqPreset.kendiOku(); } catch (e) { bozuk = true; }
   if (bozuk) box.append(vakaEl('div', vakaDil('⚠ Kayıtlar okunamadı.', '⚠ Your saved cases could not be read.'), 'color:#fbbf24'));
-  l.forEach(o => { box.append(vakaKart(o)); const s = vakaEl('div');
+  l.forEach(o => { box.append(vakaKart(o)); const s = vakaEl('div'), c = vakaSilinecek === o.ad ? null : vakaCanliDugme(o); if (c) s.append(c);
     if (vakaSilinecek === o.ad) s.append(vakaEl('span', vakaDil('Silinsin mi? ', 'Delete this case? '), 'color:#fbbf24'), vakaDugme(vakaDil('Evet, sil', 'Yes, delete'), () => vakaSilOnayli(o.ad), ';color:#fca5a5'), vakaDugme(vakaDil('Vazgeç', 'Cancel'), () => { vakaSilinecek = null; vakaBildir(null); }));
     else { if (o.ad === window.eqPreset.ad) s.append(vakaKopyala(vakaKendiAdres));
       s.append(vakaDugme('⬇ JSON', () => klIndir(vakaJson(o.j), 'application/json', vakaDosyaAdi(o.ad))), vakaDugme(vakaDil('🗑 Sil', '🗑 Delete'), () => { vakaSilinecek = o.ad; vakaBildir(null); })); }
@@ -8898,6 +8961,9 @@ function poissonDeviance(ns, mus) {
 // p_boot gösterimi (Patch 2): hiçbir bootstrap tekrarı gözlenen D'ye ulaşmadıysa p_boot = 1/(B_ok + 1)
 // bootstrap çözünürlüğünün alt sınırıdır ve "≤ 0.001" (B = 999) olarak yazılır; aksi hâlde "= değer".
 function fmtPboot(g) { const lo = 1 / (g.Bok + 1); return g.pBoot <= lo + 1e-12 ? `≤ ${lo.toFixed(3)}` : `= ${g.pBoot.toFixed(3)}`; }
+// p_boot α'ya bootstrap örnekleme hatası kadar yakınsa { fark, tol } döner, değilse null. tol = 1,96·√(α(1 − α)/(B_ok + 1)); B büyüdükçe daralır (#263).
+// Yalnız metin içindir; hüküm (g.reject) değişmez. Bandın dışında olmak katalog değişimine dayanıklılık göstermez.
+function grSinirda(g) { const fark = Math.abs(g.pBoot - g.alpha), tol = 1.96 * Math.sqrt(g.alpha * (1 - g.alpha) / (g.Bok + 1)); return fark <= tol ? { fark, tol } : null; }
 // Poster "Sonuçlar" kutusu için kısa, yapılandırılmış kalite kontrol özeti (Patch 2, seçenek A).
 // Girdi: lastGrFit.consistency (q) ve cs.qc (cq) — hiçbir değer yeniden hesaplanmaz, uyarı metinleri kazınmaz.
 // Tam metinler G-R panelinde ve tamlık tanı listesinde (csDiag) aynen kalır.
@@ -9411,7 +9477,7 @@ function csRenderGrDiag() {
   const el = document.getElementById('csDiagGR'); if (!el) return;
   const q = lastGrFit && lastGrFit.consistency; if (!q) { el.innerHTML = ''; return; }
   const L = [], g = q.gof, p = q.profile;
-  if (g && g.ok) L.push({ col: g.reject ? '#f87171' : '#22c55e', t: `${g.reject ? '🔴' : '✓'} Model–gözlem (1) uyum testi: D/sd = ${g.D.toFixed(1)}/${g.df} = ${g.dPerDf.toFixed(2)}, p_boot ${fmtPboot(g)} (B = ${g.B}, tohum ${g.seed})${g.reject ? ' — G-R modeli sınıf sayımlarıyla uyumlu değil.' : ' — uyumsuzluk saptanmadı.'}` });
+  if (g && g.ok) L.push({ col: g.reject ? '#f87171' : '#22c55e', t: `${g.reject ? '🔴' : '✓'} Model–gözlem (1) uyum testi: D/sd = ${g.D.toFixed(1)}/${g.df} = ${g.dPerDf.toFixed(2)}, p_boot ${fmtPboot(g)} (B = ${g.B}, tohum ${g.seed})${g.reject ? ' — G-R modeli sınıf sayımlarıyla uyumlu değil.' : ' — uyumsuzluk saptanmadı.'}${grSinirda(g) ? ` Sınırda (α = ${g.alpha}): hüküm tohuma ve kataloğa duyarlı.` : ''}` });
   if (p && p.ok) L.push({ col: '#94a3b8', t: `Model–gözlem (2) tanı: Δb = ${p.deltaB.toFixed(2)} ± ${p.se.toFixed(2)} (M ${p.mFrom.toFixed(1)}–${p.mTo.toFixed(1)}); hüküm üretmez.` });
   if (q.level === 'ok' || q.level === 'warn' || q.level === 'red')
     L.push({ col: { ok: '#22c55e', warn: '#f59e0b', red: '#f87171' }[q.level], t: `${{ ok: '✓', warn: '⚠️', red: '🔴' }[q.level]} Model–gözlem (3) R(M≥${String(+q.mCmp.toFixed(2)).replace('.', ',')}) = ${q.R.toPrecision(3)} [${q.rLo.toPrecision(3)}–${isFinite(q.rHi) ? q.rHi.toPrecision(3) : '∞'}] — gösterge, test değil.` });
@@ -9551,6 +9617,7 @@ function renderGutenbergRichterCS(cs) {
   let fitOn = fr.on, clsFit = fitOn ? classesTo(Mx, fr) : null, wfFit = fitOn ? weichertFit(clsFit) : null;
   if (fitOn && !wfFit) { fitNote = `⚠ Fit aralığı M ${fr.lo ?? '—'}–${fr.hi ?? '—'}: Weichert kurulamadı (en az 10 olay ve 2 sınıf gerekir); fit aralığı UYGULANMADI, tüm sınıflar gösteriliyor.`; fitOn = false; }
   const clsBest = fitOn ? clsFit : clsAll;
+  if (mxNote) mxNote += fitOn && fr.hi !== null ? ` Hesabın üst sınırı M_max = ${fr.hi}.` : ' Hesap Mx boşmuş gibi, üst sınırsız (M_max olmadan) sürdürüldü.';
   const wf = weichertFit(clsBest);
   const m0 = fitOn ? Math.min(...clsFit.map(c => c.lo)) : m0All;   // en küçük (fitlenen) sınıfın alt sınırı
   const clsTop = cls => cls[0].w ? Math.max(...cls.map(c => c.lo + c.w)) : +(Math.max(...cls.map(c => c.lo)) + DM).toFixed(2);
@@ -9720,9 +9787,11 @@ function renderGutenbergRichterCS(cs) {
       const g = qc.gof;
       if (g.ok) {
         const pc = g.pChi2 < 1e-4 ? g.pChi2.toExponential(1) : g.pChi2.toFixed(4);
+        const sn = grSinirda(g);
         qcLines.push({ col: g.reject ? '#ef4444' : '#22c55e', txt: `${g.reject ? '🔴' : '✓'} (1) Uyum testi — Poisson sapması D = ${g.D.toFixed(1)}, sd = ${g.df} (K = ${g.K} sınıf), D/sd = ${g.dPerDf.toFixed(2)}; p_boot ${fmtPboot(g)} (B = ${g.B}, tohum ${g.seed}; PRNG ${g.rng}; Poisson: ${g.poisson})` +
           (g.reject ? ` < α = ${g.alpha}: G-R modeli bu sınıf sayımlarıyla uyumlu değil.` : ` ≥ α = ${g.alpha}: uyumsuzluk saptanmadı (modelin doğru olduğu anlamına gelmez).`) +
-          ` Karşılaştırma: asimptotik p_χ² = ${pc}; μ < 1 olan sınıf sayısı ${g.nMuLt1}.${g.ustSabit ? ` Bootstrap'ta sınıflar M ${g.ustSabit}'a dek sabit, üstü açık.` : ''}` +
+          (sn ? ` ⚠ Sınırda: |p − α| = ${sn.fark.toFixed(4)}, bootstrap belirsizliği ±${sn.tol.toFixed(4)} (%95, B = ${g.B}); başka tohum ya da birkaç olaylık katalog farkı hükmü değiştirebilir, kesin hüküm olarak okunmamalı.` : '') +
+          ` Karşılaştırma: asimptotik p_χ² = ${pc}; μ < 1 olan sınıf sayısı ${g.nMuLt1}.${g.ustSabit ? ` Bootstrap'ta sınıflar M ${g.ustSabit}'a dek sabit, üstü açık; bu sınır yalnız Mx ve M_max boşken (ya da uygulanmadığında) kullanılır, Mmax varsayımı değildir.` : ''}` +
           (g.failFrac > 0.01 ? ` ⚠ Uyum kurulamayan tekrar oranı %${(100 * g.failFrac).toFixed(1)} (> %1).` : g.nFail ? ` Uyum kurulamayan tekrar: ${g.nFail}.` : '') });
       } else qcLines.push({ col: '#94a3b8', txt: `ⓘ (1) Uyum testi yapılamadı: sınıf sayısı K = ${g.K} (serbestlik derecesi K − 2 ≥ 1 gerekir).` });
       // (2) Tanı: log10 R(M) profili ve Δb — hüküm üretmez
@@ -12178,6 +12247,7 @@ let regionStart  = null;  // sürükleme başlangıç LatLng
 let regionEvents = [];      // ham EMSC olayları (Mc/b istatistiği için)
 let regionCapped  = false;  // son sorgu limite takıldı mı
 let regionOrderUsed = 'time';
+let regionPencereTarih = null;     // son başarılı canlı sorgunun tarih kutuları: { from, to } ('' = boş); canlı sorgu yoksa null
 let regionPencereSecili = false;   // canlı sorgu elle girilen tarihle mi yapıldı (yalnız kutu etiketi)
 let regionWindowStart = null, regionWindowEnd = null;
 // 2026-12-19 C3 (PR #122 D3): canlı EMSC/USGS bölge sorgusu hata verir ya da iptal edilirse önceki sonuç ekranda
@@ -12193,6 +12263,8 @@ let regionChunkInfoOnceki = null;   // C7: başarısız/iptal sorguda önceki pa
 // C10 (PR #122 v3 incelemesi Ö1): her bölge sorgusu bir sıra numarası alır; yalnız EN SON başlatılan sorgunun hatası/iptali
 // ekrandaki sonucu "eski" diye işaretleyebilir (geride kalmış yavaş bir sorgunun hatası yeni sonucu etkilemez).
 let regionSorguNo = 0;
+// Bu sorgudan sonra yeni bir sorgu başladı ya da bölge kaldırıldı: yanıtı hiçbir duruma yazılmaz (bütün kaynaklar)
+const regionSorguEski = no => no != null && no !== regionSorguNo;
 // C10 (Ö2): hata mesajı gibi dış kaynaklı metin HTML'e kaçışlanarak yazılır
 const htmlKacis = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let regionSonCanli = null;   // { saglayici, pencereRef } — son başarılı canlı sorgunun kaynağı (pencere nesnesiyle eşlenir)
@@ -13231,12 +13303,12 @@ async function fetchRegionEvents(bounds) {
   regionLoading = true; vakaOlay(); syncDeclusterBtn();   // GK74 düğmesi yükleme sırasında eski bölgenin sayılarını göstermesin
   try {
     if (historicalMode) return await fetchRegionEventsFromHistorical(bounds);
-    if (regionSource === 'afad') return await fetchRegionEventsFromAfad(bounds);
-    if (regionSource === 'hk_local') return await fetchRegionEventsFromHKLocal(bounds);
-    if (regionSource === 'hk_historical') return await fetchRegionEventsFromHKHistorical(bounds);
-    if (regionSource === 'scedc') return await fetchRegionEventsFromScedc(bounds);
+    if (regionSource === 'afad') return await fetchRegionEventsFromAfad(bounds, sorguNo);
+    if (regionSource === 'hk_local') return await fetchRegionEventsFromHKLocal(bounds, sorguNo);
+    if (regionSource === 'hk_historical') return await fetchRegionEventsFromHKHistorical(bounds, sorguNo);
+    if (regionSource === 'scedc') return await fetchRegionEventsFromScedc(bounds, sorguNo);
     return await fetchRegionEventsLive(bounds, regionSource === 'usgs' ? 'usgs' : 'emsc', sorguNo);
-  } finally { regionLoading = false; syncDeclusterBtn(); vakaOlay(); }
+  } finally { if (!regionSorguEski(sorguNo)) regionLoading = false; syncDeclusterBtn(); vakaOlay(); }
 }
 
 // HK Yerel Katalog — data/hongkong_local_catalog.json (GEO Pub. 1/2012, Appendix D,
@@ -13247,7 +13319,7 @@ async function fetchRegionEvents(bounds) {
 // ML yazılır, mw alanı hiç set edilmez ki her yerdeki `e.mw ?? e.mag` fallback'i
 // ML'yi doğru okusun.
 let hkLocalCache = null;
-async function fetchRegionEventsFromHKLocal(bounds) {
+async function fetchRegionEventsFromHKLocal(bounds, sorguNo) {
   setStatus('HK Yerel Katalog (statik, 1970-2011) taranıyor…');
   const magMin = document.getElementById('regionMagMin').value;
   const magMax = document.getElementById('regionMagMax').value;
@@ -13262,6 +13334,7 @@ async function fetchRegionEventsFromHKLocal(bounds) {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       hkLocalCache = await res.json();
     }
+    if (regionSorguEski(sorguNo)) return;
     let evs = hkLocalCache.events.map(e => ({
       lat: e.lat, lon: e.lon, dep: e.depth_km, mag: e.ml, mtype: 'ML',
       place: e.hko_listed ? 'Hong Kong (HKO doğrulamalı)' : 'EAGP/Guangdong',
@@ -13299,7 +13372,7 @@ async function fetchRegionEventsFromHKLocal(bounds) {
     renderRegionInfo();
     if (tmAnyOpen()) renderTimeMag(regionEvents);
   } catch (err) {
-    regionStatikHata('hk_local', 'HK Yerel Katalog', err);   // C12
+    regionStatikHata('hk_local', 'HK Yerel Katalog', err, sorguNo);   // C12
   }
 }
 
@@ -13312,7 +13385,7 @@ async function fetchRegionEventsFromHKLocal(bounds) {
 // için UYGUN DEĞİLDİR, sadece büyük tarihsel olayların bölge sorgusuna dahil
 // edilmesi/görselleştirilmesi içindir (b-value için bkz. HK Yerel Katalog).
 let hkHistoricalCache = null;
-async function fetchRegionEventsFromHKHistorical(bounds) {
+async function fetchRegionEventsFromHKHistorical(bounds, sorguNo) {
   setStatus('HK Tarihsel Katalog (statik, 1067-2005) taranıyor…');
   const magMin = document.getElementById('regionMagMin').value;
   const magMax = document.getElementById('regionMagMax').value;
@@ -13327,6 +13400,7 @@ async function fetchRegionEventsFromHKHistorical(bounds) {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       hkHistoricalCache = await res.json();
     }
+    if (regionSorguEski(sorguNo)) return;
     let evs = hkHistoricalCache.events.map(e => ({
       lat: e.lat, lon: e.lon, dep: e.depth_km, mag: e.mw, mw: e.mw, mtype: 'Mw',
       place: e.location || 'Guangdong/South China',
@@ -13364,7 +13438,7 @@ async function fetchRegionEventsFromHKHistorical(bounds) {
     renderRegionInfo();
     if (tmAnyOpen()) renderTimeMag(regionEvents);
   } catch (err) {
-    regionStatikHata('hk_historical', 'HK Tarihsel Katalog', err);   // C12
+    regionStatikHata('hk_historical', 'HK Tarihsel Katalog', err, sorguNo);   // C12
   }
 }
 
@@ -13655,7 +13729,7 @@ async function scedcLoadYear(f) {
   scedcFileCache.set(path, out);
   return out;
 }
-async function fetchRegionEventsFromScedc(bounds) {
+async function fetchRegionEventsFromScedc(bounds, sorguNo) {
   setStatus('SCEDC SCSN statik arşivi yükleniyor…');
   const magMin = document.getElementById('regionMagMin').value;
   const magMax = document.getElementById('regionMagMax').value;
@@ -13682,7 +13756,8 @@ async function fetchRegionEventsFromScedc(bounds) {
     const inArea = !(bounds.getNorth() < A.lat_min || bounds.getSouth() > A.lat_max || bounds.getEast() < A.lon_min || bounds.getWest() > A.lon_max);
     const need = files.filter(f => f.year >= new Date(t0).getUTCFullYear() && f.year <= new Date(t1).getUTCFullYear());
     const loaded = [];
-    for (const f of need) { setStatus(`SCEDC SCSN ${f.year} yükleniyor ve doğrulanıyor…`); loaded.push({ f, d: await scedcLoadYear(f) }); }
+    for (const f of need) { if (regionSorguEski(sorguNo)) return; setStatus(`SCEDC SCSN ${f.year} yükleniyor ve doğrulanıyor…`); loaded.push({ f, d: await scedcLoadYear(f) }); }
+    if (regionSorguEski(sorguNo)) return;
     let nNonEq = 0; const evs = [];
     if (inArea) for (const { d } of loaded) for (const r of d.rows) {
       if (r.t < t0 || r.t > t1) continue;
@@ -13721,12 +13796,13 @@ async function fetchRegionEventsFromScedc(bounds) {
     renderRegionInfo();
     if (tmAnyOpen()) renderTimeMag(regionEvents);
   } catch (err) {
+    if (regionSorguEski(sorguNo)) return regionSorguBasarisiz('hatası', '', 'SCEDC SCSN', sorguNo);
     // Doğrulanamayan/okunamayan veride önceki bölgenin olayları analizde kalmasın
     regionEvents = []; scedcLastMeta = null;
     if (regionLayer) { map.removeLayer(regionLayer); regionLayer = null; }
     renderRegionInfo();
     if (tmAnyOpen()) renderTimeMag(regionEvents);
-    regionStatikHata('scedc', 'SCEDC SCSN', err);   // C12
+    regionStatikHata('scedc', 'SCEDC SCSN', err, sorguNo);   // C12
   }
 }
 
@@ -13842,7 +13918,8 @@ function regionOncekiSonuc() {
 // C12 (v4 incelemesi #2): statik kaynakların HATA yolu. Liste boşaldıysa kayıt o kaynağa ve "boş" olarak güncellenir
 // (eski sağlayıcı adı ve eski-sonuç uyarısı görünmez); önceki veri ekranda kaldıysa canlı sorgularla aynı biçimde
 // "eski" diye işaretlenir (C3). Hata metni kaçışlıdır.
-function regionStatikHata(kaynak, etiket, err) {
+function regionStatikHata(kaynak, etiket, err, sorguNo) {
+  if (regionSorguEski(sorguNo)) return regionSorguBasarisiz('hatası', '', etiket, sorguNo);
   const mesaj = (err && err.message) || String(err);
   if (!regionEvents || !regionEvents.length) {
     regionVeriDurumu = { saglayici: kaynak, canli: false, neden: null, magMin: null, bos: true };
@@ -13854,7 +13931,8 @@ function regionStatikHata(kaynak, etiket, err) {
   regionSorguBasarisiz('hatası', mesaj, etiket);
 }
 function regionSorguBasarisiz(tur, mesaj, providerLabel, sorguNo) {   // tur: 'hatası' | 'iptal edildi'
-  if (sorguNo != null && sorguNo !== regionSorguNo) {   // C10: daha yeni bir sorgu başlatılmış — ekrandaki sonuç etkilenmez
+  if (regionSorguEski(sorguNo) && !regionRect) { setStatus(`Daha önce başlatılan bölge sorgusu (${htmlKacis(providerLabel)}) bitti; sonucu kullanılmadı.`); return; }   // bölge kaldırıldı: ekranda sonuç yok
+  if (regionSorguEski(sorguNo)) {   // C10: daha yeni bir sorgu başlatılmış — ekrandaki sonuç etkilenmez
     setStatus(`Daha önce başlatılan bir bölge sorgusu (${htmlKacis(providerLabel)}) ${tur === 'hatası' ? 'başarısız oldu' : 'iptal edildi'}; ekrandaki sonuç daha yeni bir sorguya ait, etkilenmedi.`);
     return;
   }
@@ -13876,10 +13954,10 @@ function regionSorguBasarisiz(tur, mesaj, providerLabel, sorguNo) {   // tur: 'h
    vaka kutusunda yazılır. Bölge Analizi yoludur; İZLEME bloğuna dokunmaz. */
 let regionReferans = null;   // { dosya: true, sha, uretim } | { dosya: false, neden: { tr, en } } | null (preset dışı sorgu)
 let regionReferansBellek = null;   // { yol, j }: dosya oturumda bir kez alınır (yalnız bellek); ayar değişip URL tutmayınca yeniden indirilmez
-function regionReferansAday() {
+function regionReferansAday(arama) {   // arama: başlatılan sorgunun adres metni (adres çubuğu bir önceki sorguyu gösterir)
   const E = window.eqPreset; if (!E || !E.ad || !E.referans) return false;
   if (!E.hazir) return true;   // ilk açılış: adres henüz uzlaştırılmadı, ayarlar presetinki
-  const a = E.kisaAdres(), q = a ? new URL(a).searchParams : null;
+  const a = E.kisaAdres(arama), q = a ? new URL(a).searchParams : null;
   return !(q && VAKA_SORGU.some(k => q.has(k)));
 }
 async function regionReferansMetni(url, E) {
@@ -13944,8 +14022,9 @@ async function fetchRegionEventsLive(bounds, provider, sorguNo) {
       if (!chunked) { regionSorguBasarisiz('iptal edildi', '', providerLabel, sorguNo); return; }   // kullanıcı iptal etti (C3)
     } else {
       regionReferans = null;
-      if (provider === 'emsc' && regionReferansAday()) {   // İZLEME 4a (K3)
+      if (provider === 'emsc' && regionReferansAday(regionURL(bounds, { limit, orderby, magMin, magMax, depMin, depMax }).search)) {   // İZLEME 4a (K3); adres sorgu bitince yazılır, denetim bu sorgunun ayarlarıyla yapılır
         const ref = await regionReferansMetni(url, window.eqPreset);
+        if (regionSorguEski(sorguNo)) return;
         regionReferans = ref.metin != null ? { dosya: true, sha: ref.sha, uretim: ref.uretim } : { dosya: false, neden: ref.neden };
         if (ref.metin != null) res = new Response(ref.metin, { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       }
@@ -13954,8 +14033,6 @@ async function fetchRegionEventsLive(bounds, provider, sorguNo) {
       // C3 ile "eski" diye işaretlenir. FDSN 204 (eşleşen olay yok) gerçekten boş sonuçtur.
       if (res.status !== 204 && !res.ok) throw new Error(`${providerLabel} HTTP ${res.status} — sorgu başarısız, boş katalog kabul edilmedi`);
     }
-    regionChunkInfo = chunked ? chunked.info : null;
-    renderChunkLog();
     // Limite takılma, AYRIŞTIRMADAN ÖNCEKİ ham kayıt sayısıyla belirlenir
     // (2026-09-27): parseGeoJSON büyüklüğü boş/≤0 olan kayıtları atar; ham
     // 20000 kayıt 19985 olaya inince limit tespiti kaçıyordu (Oklahoma).
@@ -13964,6 +14041,12 @@ async function fetchRegionEventsLive(bounds, provider, sorguNo) {
     else if (res.status === 204) { rawCount = 0; evs = []; }   // C11: FDSN nodata
     else if (provider === 'usgs') { const js = await res.json(); rawCount = (js.features || []).length; evs = parseGeoJSON(js); }
     else { const tx = await res.text(); rawCount = tx.split('\n').filter(l => l.trim() && !l.startsWith('#') && l.includes('|')).length; evs = parseEMSCText(tx); }
+    if (regionSorguEski(sorguNo)) {   // eski yanıt yazılmaz; parçalı sorgunun "indiriliyor" satırı ekranda kalmasın
+      if (chunked) setStatus(`Daha önce başlatılan bölge sorgusu (${providerLabel}) bitti; sonucu kullanılmadı.`);
+      return;
+    }
+    regionChunkInfo = chunked ? chunked.info : null;
+    renderChunkLog();
     regionPolyCounts = null;
     if (regionIsPolygon && regionRect) {
       const polys = regionPolys();   // İP-1: tüm parçalar ve delikler
@@ -14002,7 +14085,7 @@ async function fetchRegionEventsLive(bounds, provider, sorguNo) {
     regionOrderUsed = chunked ? 'chunked' : orderby;  // 'chunked': parçalı, time-asc; kesilme yeri başta değil parça içinde
     regionWindowStart = s;
     regionWindowEnd = endT;
-    regionPencereSecili = !!(dateFromVal || dateToVal);
+    regionPencereSecili = !!(dateFromVal || dateToVal); regionPencereTarih = { from: dateFromVal || '', to: dateToVal || '' };
     regionSonCanli = { saglayici: providerLabel, pencereRef: s };   // C3
     regionVeriDurumu = { saglayici: provider, canli: true, magMin,   // C7: nedenin kaydı (başarılı sorgu anında)
       neden: regionCapped ? (chunked ? (provider === 'emsc' ? 'emsc-eksik' : 'parca-siniri') : 'limit') : null };
@@ -14041,7 +14124,7 @@ async function fetchRegionEventsLive(bounds, provider, sorguNo) {
    dosyaları indirip bounds/poligon ile TARAYICIDA filtreliyoruz; Tarihsel
    Katalog moduyla aynı model. "1 Yıl" penceresinde AFAD dosyası yok, en
    geniş pencere olan "1 Ay"a (720 saat) düşülür ve kullanıcıya bildirilir. */
-async function fetchRegionEventsFromAfad(bounds) {
+async function fetchRegionEventsFromAfad(bounds, sorguNo) {
   setStatus('AFAD önceden çekilmiş katalogdan bölge filtreleniyor…');
   const magMin = document.getElementById('regionMagMin').value;
   const magMax = document.getElementById('regionMagMax').value;
@@ -14055,6 +14138,7 @@ async function fetchRegionEventsFromAfad(bounds) {
     const res = await fetchTimeout(url + '?_=' + Date.now(), {}, 10000);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
+    if (regionSorguEski(sorguNo)) return;
     let evs = (json.events || []).map(e => ({
       lat: e.lat, lon: e.lon, dep: depNum(e.dep), mag: e.mag || 0, mw: e.mw ?? e.mag,   // PR-1
       mtype: e.mtype || '', place: e.place || '', time: utcZaman(e.time)
@@ -14102,7 +14186,7 @@ async function fetchRegionEventsFromAfad(bounds) {
     if (tmAnyOpen()) renderTimeMag(regionEvents);
     syncRegionURL(bounds, { limit: evs.length, orderby:'time', magMin, magMax, depMin, depMax });
   } catch(err) {
-    regionStatikHata('afad', 'AFAD statik veri', err);   // C12
+    regionStatikHata('afad', 'AFAD statik veri', err, sorguNo);   // C12
   }
 }
 
@@ -14176,6 +14260,7 @@ function gkClusters(rec, kept, topN = 3) {   // ana şok başına doğrudan ya d
   return [...cnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, topN);
 }
 function syncDeclusterBtn() {
+  gkPencereNotu();
   const btn = document.getElementById('btnRegionDecluster'), rep = document.getElementById('gkReport');
   if (!btn) return;
   const visible = btn.style.display !== 'none';
@@ -14226,7 +14311,9 @@ async function toggleRegionDecluster() {
 /* URL'de bölge seçimini kalıcı kıl — paylaşılan link açıldığında aynı bölge
    ve ayarlarla yeniden yüklensin (harita görünümünün lat/lng/zoom ile
    yaptığı şeyin bölge seçimi için karşılığı). */
-function syncRegionURL(bounds, opt) {
+function syncRegionURL(bounds, opt) { history.replaceState(null, '', regionURL(bounds, opt)); }
+// Bölge sorgusunun adresi; adres çubuğuna yazmaz
+function regionURL(bounds, opt) {
   const url = new URL(location.href);
   url.searchParams.set('rminlat', bounds.getSouth().toFixed(3));
   url.searchParams.set('rmaxlat', bounds.getNorth().toFixed(3));
@@ -14256,7 +14343,7 @@ function syncRegionURL(bounds, opt) {
   if (polysU && polysU.length && polysU.every(rs => rs.length === 1 && rs[0].length >= 3))
     url.searchParams.set('rpoly', polysU.map(rs => rs[0].map(ll => ll.lat.toFixed(3) + ',' + ll.lng.toFixed(3)).join(';')).join('|'));
   else url.searchParams.delete('rpoly');
-  history.replaceState(null, '', url);
+  return url;
 }
 
 /* 2026-11-29: kümesizleştirme ve katalog durumu da bağlantıda (kullanıcı geri bildirimi: Reasenberg sonucu yeni sekmede yoktu).
@@ -14285,7 +14372,7 @@ function restoreRegionStateFromURL(p) {
 
 function clearRegionURL() {
   const url = new URL(location.href);
-  ['rminlat','rmaxlat','rminlon','rmaxlon','rlimit','rorder','rsource','rmagmin','rmagmax','rdepmin','rdepmax','rchunk','rfrom','rto','rcirc','rpoly','preset', ...REGION_STATE_KEYS]
+  ['rminlat','rmaxlat','rminlon','rmaxlon','rlimit','rorder','rsource','rmagmin','rmagmax','rdepmin','rdepmax','rchunk','rfrom','rto','rcirc','rpoly','preset','kip', ...REGION_STATE_KEYS]
     .forEach(k => url.searchParams.delete(k));
   history.replaceState(null, '', url);
 }
@@ -14360,7 +14447,12 @@ restoreRegionFromURL();
   set('amrMmin', 'amrm', /^\d+(\.\d+)?$/); set('amrNsim', 'amrn', /^\d{2,3}$/); set('amrDate', 'amrd', /^\d{4}-\d{2}-\d{2}$/); })();
 restoreCsFromURL();
 
+// Vakanın tarihleri yeni bölgeye geçmesin; iki alan ayrı değerlendirilir, kullanıcının kendi yazdığı tarih kalır (saf)
+const vakaTarihTemizle = (T, from, to) => T ? [from === T.rfrom ? '' : from, to === T.rto ? '' : to] : [from, to];
 function regionDeselect() {
+  { const E = window.eqPreset, a = document.getElementById('regionDateFrom'), b = document.getElementById('regionDateTo');
+    if (E && E.tarih && a && b) { [a.value, b.value] = vakaTarihTemizle(E.tarih, a.value, b.value); E.tarih = null; } }
+  regionSorguNo++; regionLoading = false;   // yoldaki yanıt, kaldırılan bölgenin sonucu olarak yazılamaz
   if (regionRect)  { map.removeLayer(regionRect);  regionRect  = null; }
   if (regionLayer) { map.removeLayer(regionLayer); regionLayer = null; }
   map.off('mousemove', regionMouseMove);
@@ -14373,7 +14465,7 @@ function regionDeselect() {
   regionIsCircle = false;
   regionCircleCenter = null;
   regionCircleRadiusKm = null;
-  regionWindowStart = regionWindowEnd = null;
+  regionWindowStart = regionWindowEnd = null; regionPencereTarih = null;
   regionSonucEski = null; regionSonCanli = null;   // C3
   regionVeriDurumu = null; regionChunkInfoOnceki = null;   // C7
   document.getElementById('btnRegionSelect').classList.remove('active');
@@ -14387,6 +14479,8 @@ function regionDeselect() {
   const info = document.getElementById('regionInfo');
   if (info) info.innerHTML = '';
   clearRegionURL();
+  if (vakaSon) { vakaKaldir(); vakaSon = null; }   // önceki vakanın kutusu ve işaretleri yeni bölgenin üstünde kalmasın
+  bolgeTarihNotu();
   if (tmAnyOpen()) renderTimeMag([...events, ...liveEv()]); // Time-Mag paneli açıksa anında global veriye dönsün
 
   // Yarım kalmış bir poligon çizimi varsa onu da temizle
@@ -15665,6 +15759,7 @@ function updateRegionCtrlForMode() {
   if (dateTo)   dateTo.disabled = dateStatic;
   if (dateRow)  dateRow.classList.toggle('disabledRow', dateStatic);
   if (dateNote) dateNote.style.display = dateStatic ? 'block' : 'none';
+  bolgeTarihNotu();
   if (note) note.style.display = historicalMode ? 'block' : 'none';
   if (afadNote) afadNote.style.display = isAfad ? 'block' : 'none';
   if (hkNote) hkNote.style.display = isHKLocal ? 'block' : 'none';
@@ -19805,7 +19900,9 @@ const IZLE = (() => {
   const refN = () => typeof regionEvents !== 'undefined' && Array.isArray(regionEvents) ? regionEvents.length : null;
   const KAYNAK_AD = { emsc: 'EMSC', usgs: 'USGS', afad: 'AFAD', scedc: 'SCEDC', hk_local: 'HK', hk_historical: 'HK' };
   const refKaynak = () => { const k = typeof regionSource !== 'undefined' ? String(regionSource || '') : ''; return KAYNAK_AD[k] || k.toUpperCase() || '—'; };
-  const refImza = () => `${refN()}|${refKaynak()}`;
+  // Bölge Analizi de canlı pencereyi mi kullanıyor? Adresten değil, son sorgudan okunur: tarih girilince ya da bölge değişince metin de değişir
+  const ayniPencere = () => typeof bolgeCanliPencere === 'function' && bolgeCanliPencere();
+  const refImza = () => `${refN()}|${refKaynak()}|${ayniPencere()}`;
   const haritaVar = () => typeof map !== 'undefined' && map && typeof map.hasLayer === 'function';
   // ── Aşama 2c (2026-12-23): izleme bölgesi varken referans daireleri içi boş gri halka ──
   // Yalnız regionLayer içindeki L.CircleMarker'ların görünümü değişir; Bölge Analizi'nin kaynağa göre çizim kodlarına dokunulmaz.
@@ -19848,7 +19945,7 @@ const IZLE = (() => {
   function anahtarSatirlari() {
     const n = refN();
     return [
-      { tur: 'ref', gorunur: gorunur.ref, metin: dil(`Referans — Bölge Analizi · ${refKaynak()} · ${sayi(n)} olay`, `Reference — Region Analysis · ${refKaynak()} · ${sayi(n)} events`) },
+      { tur: 'ref', gorunur: gorunur.ref, metin: dil(`${ayniPencere() ? 'Analiz' : 'Referans'} — Bölge Analizi · ${refKaynak()} · ${sayi(n)} olay`, `${ayniPencere() ? 'Analysis' : 'Reference'} — Region Analysis · ${refKaynak()} · ${sayi(n)} events`) },
       { tur: 'canli', gorunur: gorunur.canli, metin: dil(`Canlı — EMSC · M ≥ ${ondalik(MMIN)} · ${sayi(olaylar.size)} olay`, `Live — EMSC · M ≥ ${ondalik(MMIN)} · ${sayi(olaylar.size)} events`) }];
   }
   function anahtarYerlestir() {
@@ -19919,7 +20016,9 @@ const IZLE = (() => {
     const lj = document.createElement('div'); lj.className = 'izle-lejant';
     [['#f43f5e', dil('< 24 sa', '< 24 h')], ['#fb923c', dil('< 7 gün', '< 7 days')], ['#facc15', dil('daha eski', 'older')]].forEach(([c, t]) => { const s = document.createElement('span'); const i = document.createElement('i'); i.style.background = c; s.append(i, document.createTextNode(t)); lj.append(s); });
     panel.append(lj);
-    panel.append(satir(dil('Referans katman (Bölge Analizi) bu pencereden etkilenmez. EMSC\'nin Türkiye kayıtlarının önemli bir kısmı AFAD aktarımıdır.',
+    if (ayniPencere()) panel.append(satir(dil('Bölge Analizi aynı pencereyi kullanır, ancak kendiliğinden yenilenmez: zaman düğmesi ya da Yenile ile güncellenir.',
+      'Region Analysis uses the same window but does not refresh by itself: use a time button or Refresh.'), 'opacity:.8;font-size:11px;margin-top:3px'));
+    else panel.append(satir(dil('Referans katman (Bölge Analizi) bu pencereden etkilenmez. EMSC\'nin Türkiye kayıtlarının önemli bir kısmı AFAD aktarımıdır.',
       'This window does not affect the reference layer (Region Analysis). A substantial part of EMSC\'s records for Türkiye is relayed from AFAD.'), 'opacity:.65;font-size:11px;margin-top:3px'));
   }
   function stilEkle() {
