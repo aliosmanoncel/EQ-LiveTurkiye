@@ -8,7 +8,7 @@
 
 > **Okumadan önce üç sınır**
 >
-> 1. **Kataloglar bağımsız değil.** EMSC'nin Türkiye kayıtlarının çoğu AFAD aktarımıdır: ortak pencerede EMSC olaylarının %80–93'i AFAD'la aynı konumdadır (< 0,1 km; Tablo 5). `auth` alanı bunu eksik gösterir (%6–54). İki katalogda aynı kaymayı görmek bağımsız doğrulama sayılmaz; ortak bir konum hatası ikisinde de görünür.
+> 1. **Kataloglar bağımsız değil.** EMSC'nin Türkiye kayıtlarının çoğu AFAD aktarımıdır: ortak pencerede EMSC olaylarının %80–93'i AFAD'la aynı konumdadır (< 0,1 km; Tablo 5). `auth` alanı bunu eksik gösterir (%6–54). İki katalogda aynı kaymayı görmek bağımsız doğrulama sayılmaz; ortak bir konum hatası ikisinde de görünür. Malatya kayması KOERI konumlarıyla ayrıca sınandı: **[KOERI.md](KOERI.md)**.
 > 2. **Sonuç küme tanımına (5 km, 3 gün) bağlıdır.** Bütün güven aralıkları ve etkin küme sayıları bu tanımla hesaplandı. Tanım ayrıca sınandı (42 tanımlı ızgara, GK74 ve en yakın komşu): **[DUYARLILIK.md](DUYARLILIK.md)**. PCA eksenleri o belgedeki kayıtlarla birlikte okunmalıdır.
 > 3. **Malatya olay sayısı farkı açıklanmadı.** Önceki tablo 133, bu hesap 131 olay buluyor. Olası neden AFAD'ın sonradan yaptığı revizyonlardır; bu **doğrulanmamış bir hipotezdir** ve ileride bakılacaktır.
 
@@ -148,4 +148,5 @@ Veri: [`tablo4_onceki_tabloyla.csv`](tablo4_onceki_tabloyla.csv)
 - [x] Küme tanımının duyarlılık sınaması: [DUYARLILIK.md](DUYARLILIK.md).
 - [ ] Malatya 133 / 131 farkının nedeni (hipotez: AFAD revizyonları; doğrulanmadı).
 - [ ] Muğla'da kuzeydeki baskın kümenin hangi yapıyla ilişkili olduğu.
-- [ ] AFAD'dan bağımsız konumlarla (ör. KOERI çözümleri) kaymanın sınanması.
+- [x] Malatya kaymasının KOERI konumlarıyla sınanması: [KOERI.md](KOERI.md).
+- [ ] Öteki bölgelerin KOERI konumlarıyla sınanması; ortak istasyon ve fay geometrisi etkisi.
