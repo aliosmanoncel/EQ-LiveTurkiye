@@ -5,7 +5,7 @@
 //   2. Tek doğrusal bağıntıda (Mw = s·M + c): Mc_Mw = s·Mc + c, ΔM_Mw = s·ΔM; eşik aynı olayları seçer; b_Mw = b_kaynak / s (tam).
 //   3. Eski hesap (Mw'nin 0,1 bin'lerinden Mc, ΔM/2 = 0,05) bu sentetik durumda b'yi belirgin biçimde düşük verir.
 //   4. b(t) serisi (computeBvalueTimeSeries) aynı düzeltmeyi taşır: her pencerede b_Mw = b_kaynak / s.
-//   5. Eşik çevresinde baskın bağıntı seçilir; dönüştürülen olaylar azınlıktaysa eşleme yapılmaz.
+//   5. Eşik çevresinde ikinci bağıntının payı < %20 ise baskın bağıntı, ≥ %20 ise en yüksek Mc seçilir (#197); dönüştürülen olaylar azınlıktaysa eşleme yapılmaz.
 // Kullanım (depo kökünde): node scripts/test_mc_grid.js [index.html]
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -58,8 +58,9 @@ for (const seed of [3, 11, 29, 101]) { const L = cat(40000, seed), W = conv(L, '
   ok(s0.length === s1.length && s0.length > 50 && s0.every((p, i) => near(s1[i].b, p.b / 0.93, 1e-9) && p.t === s1[i].t), `seed ${seed}: b(t) her pencerede b/s (${s1.length} pencere)`);
 }
 // 5. Baskın bağıntı ve azınlık durumu
-{ const L = cat(40000, 7), A = L.map((e, i) => i % 4 === 0 ? { ...e, mw: 0.85 * e.mag + 1.03, mcv: 'mbx' } : { ...e, mw: 0.93 * e.mag + 0.29, mcv: 'lin' });
-  const sc = X.computeMcScale(A); ok(sc.mapped && near(sc.dm, 0.093) && sc.share > 0.7, `karışık: baskın bağıntı (%75 lin) seçildi (pay ${sc.share.toFixed(2)})`);
+{ const L = cat(40000, 7), kar = k => L.map((e, i) => i % k === 0 ? { ...e, mw: 0.85 * e.mag + 1.03, mcv: 'mbx' } : { ...e, mw: 0.93 * e.mag + 0.29, mcv: 'lin' });
+  const sc = X.computeMcScale(kar(8)), sy = X.computeMcScale(kar(4)); ok(sc.mapped && near(sc.dm, 0.093) && sc.share > 0.8, `karışık: ikinci bağıntı %12,5 → baskın bağıntı (lin) seçildi (pay ${sc.share.toFixed(2)})`);
+  ok(sy.mapped && near(sy.dm, 0.085) && near(sy.mc, 0.85 * sy.mcSrc + 1.03), `karışık: ikinci bağıntı %25 → en yüksek Mc (mbx) seçildi (pay ${sy.share.toFixed(2)})`);
   const B = L.map((e, i) => i % 5 === 0 ? { ...e, mw: 0.93 * e.mag + 0.29, mcv: 'lin' } : e), sb = X.computeMcScale(B);
   ok(!sb.mapped && sb.dm === 0.1, 'dönüştürülen olaylar azınlıkta (%20): eşleme yapılmaz'); }
 ok(X.fmtM(1.8) === '1.8' && X.fmtM(0.93 * 1.8 + 0.29) === '1.96' && X.fmtM(null) === '—', 'fmtM biçimi');

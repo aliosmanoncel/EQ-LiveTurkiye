@@ -32,11 +32,12 @@ const b1 = (L, mc, dm) => { const g = X.grid(L, [{ t: 0, mc, dm }]).list.map(e =
 const med = a => { const s = a.slice().sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
 const T = [], taban = {}, KAYIT = [];   // KAYIT: yalnız iki kuralın Mc'si farklı kataloglar
 for (const mu of [3.0, 2.6]) { MU = mu; for (const s of Object.keys(S)) for (const N of [300, 2000]) for (const q of [0.3, 0.5, 0.7, 0.85]) {
-  const o = { cogunluk: [], enyuksek: [], endusuk: [], turbasi: [] }, n = { cogunluk: [], enyuksek: [], endusuk: [], turbasi: [] }; let k = 0, pay = 0, ayri = 0;
-  for (let i = 0; i < TEKRAR; i++) { const L = X.app(katalog(s, q, N), MOD).list, v = X.sc(L), h = X.scD(L); if (!h.karisik) continue; k++; pay += h.karisik.pay2;
+  const o = { cogunluk: [], enyuksek: [], endusuk: [], turbasi: [], site: [] }, n = { cogunluk: [], enyuksek: [], endusuk: [], turbasi: [], site: [] }; let k = 0, pay = 0, ayri = 0;
+  for (let i = 0; i < TEKRAR; i++) { const L = X.app(katalog(s, q, N), MOD).list, sc = X.sc(L), kr = X.scD(L).karisik; if (!kr) continue; const v = sc.bag.slice().sort((a, b) => b.n - a.n)[0], h = { ...kr.bag.filter(z => z.dm > 0).sort((a, b) => b.mc - a.mc || b.dm - a.dm)[0], karisik: kr };   // kurallar burada tanımlı; sitenin kuralı ayrı sütun: site
+    k++; pay += h.karisik.pay2;
     const bag = h.karisik.bag, d = bag.slice().sort((a, b) => a.mc - b.mc || a.dm - b.dm)[0], tb = {}; bag.forEach(z => z.tur.split('/').forEach(y => { tb[y] = z; })); if (h.mc > v.mc + 1e-9) ayri++;
     const TB = L.map(e => { const z = tb[e.mtype.toUpperCase()]; return z ? { m: e.mw ?? e.mag, mc: z.mc, dm: z.dm } : null; }).filter(e => e && e.m >= e.mc - 1e-9);
-    const r = { cogunluk: b1(L, v.mc, v.dm), enyuksek: b1(L, h.mc, h.dm), endusuk: b1(L, d.mc, d.dm), turbasi: [X.aki(TB), TB.length] };
+    const r = { cogunluk: b1(L, v.mc, v.dm), enyuksek: b1(L, h.mc, h.dm), endusuk: b1(L, d.mc, d.dm), turbasi: [X.aki(TB), TB.length], site: b1(L, sc.mc, sc.dm) };
     if (Object.values(r).some(z => z[0] === null || z[1] < 50)) { k--; pay -= h.karisik.pay2; if (h.mc > v.mc + 1e-9) ayri--; continue; }
     if (h.mc > v.mc + 1e-9) KAYIT.push([mu, s, N, h.karisik.pay2, r.cogunluk[0], r.enyuksek[0], r.enyuksek[1] / r.cogunluk[1]]);
     for (const z in r) { o[z].push(r[z][0]); n[z].push(r[z][1]); } }
