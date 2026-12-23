@@ -3818,6 +3818,8 @@ function omoriUtsuFit(t, S, T) {
 ══════════════════════════════════════════ */
 const OMORI_FC = { surum: 'omori-fc-2026-12-23', B: 4000, seed: 20261223, dt: [1, 7, 30], M: [3, 4],
   bVar: 1.0, sbVar: 0.1,      // VARSAYIM: b verisi yetersizse 1,0 ± 0,1 (1σ)
+  yayinDt: 1,                // yayın cümlesi yalnız bu pencere (gün) için; 7 ve 30 gün yalnız tabloda
+  sinananM: 3.5,             // geriye dönük sınamadaki en düşük eşik; altındaki M'ler "sınanmadı" etiketi alır
   nB: 50,                     // veriden b için asgari N (proje kuralı: N < 50'de b verilmez)
   nDusuk: 50, dmBuyuk: 1.0, ksMin: 0.05, boslukGun: 0.5 };   // VARSAYIM: kalite kapısı eşikleri (kalibre edilmedi)
 
@@ -3892,15 +3894,22 @@ function omoriFcYuzde(lo, hi, adim = 1) {   // düşük güvende 5'lik yuvarlama
   if (a >= 99 || lo > 0.99) return '%99 üzeri'; if (hi < 0.01) return '%1 altı';
   return (a < 1 ? (lo < 0.01 ? '%1 altı' : `%${adim} altı`) : '%' + a) + ' – ' + (b > 99 ? '%99 üzeri' : '%' + b);
 }
-function omoriFcCumle(h, dt, o) {
-  if (h.kapi.duzey === 'blok') return `Bu dizi için olasılık verilmiyor: ${h.kapi.blok.join('; ')}.`;
-  const dus = h.kapi.duzey === 'dusuk', z = new Date(o.t0ms + o.tNow * 86400000 + 3 * 3600000).toISOString();
-  const an = `${z.slice(8, 10)}.${z.slice(5, 7)}.${z.slice(0, 4)} ${z.slice(11, 13)}.${z.slice(14, 16)} (TSİ)`, sure = { 1: '24 saat', 7: '1 hafta', 30: '30 gün' }[dt];
+// Yayın cümlesi neden verilemez? '' → verilebilir
+function omoriFcYayinEngeli(h, dt) {
+  if (h.kapi.duzey === 'blok') return `bu dizi için olasılık hesaplanmadı (${h.kapi.blok.join('; ')})`;
+  if (dt !== OMORI_FC.yayinDt) return 'yalnız 24 saatlik pencere yayın metnine uygundur';
   const S = h.satir.filter(s => s.dt === dt && !s.yok);
-  if (!S.length) return 'Mc, istenen büyüklük eşiklerinin üstünde: olasılık verilmiyor.';
-  const par = S.map(s => { const k = s.zarf;   // iki modelin (serbest p; p = 1) ortak aralığı
-    return `M≥${s.M} en az bir deprem olasılığı ${omoriFcYuzde(k.Plo, k.Phi, dus ? 5 : 1)} (${dus ? '' : `beklenen yaklaşık ${s.lam < 10 ? s.lam.toFixed(1).replace('.', ',') : Math.round(s.lam)}, `}olası sayı ${k.nLo}–${k.nHi})`; });
-  return `${dus ? 'Düşük güvenli, deneysel' : 'Deneysel'} Omori–Utsu hesabına göre, ${an} itibarıyla önümüzdeki ${sure} içinde, M ${o.Mana.toFixed(1).replace('.', ',')} depreminin ${Math.round(o.R)} km çevresinde ${par.join('; ')}; bu bir resmî uyarı değildir.`;
+  if (!S.length) return "Mc, istenen büyüklük eşiklerinin üstünde";
+  if (S.some(s => s.uzak)) return 'öngörü penceresi gözlem süresinden uzun (dışdeğerleme)';
+  return '';
+}
+function omoriFcCumle(h, dt, o) {
+  const engel = omoriFcYayinEngeli(h, dt); if (engel) return `Yayın cümlesi verilmiyor: ${engel}.`;
+  const dus = h.kapi.duzey === 'dusuk', z = new Date(o.t0ms + o.tNow * 86400000 + 3 * 3600000).toISOString();
+  const an = `${z.slice(8, 10)}.${z.slice(5, 7)}.${z.slice(0, 4)} ${z.slice(11, 13)}.${z.slice(14, 16)} (TSİ)`;
+  const par = h.satir.filter(s => s.dt === dt && !s.yok).map(s => { const k = s.zarf;   // iki modelin (serbest p; p = 1) ortak aralığı
+    return `M≥${s.M} en az bir deprem olasılığı ${omoriFcYuzde(k.Plo, k.Phi, dus ? 5 : 1)} (${dus ? '' : `beklenen yaklaşık ${s.lam < 10 ? s.lam.toFixed(1).replace('.', ',') : Math.round(s.lam)}, `}olası sayı ${k.nLo}–${k.nHi}${s.M < OMORI_FC.sinananM ? '; bu eşik geçmiş dizilerle sınanmadı' : ''})`; });
+  return `${dus ? 'Düşük güvenli, deneysel' : 'Deneysel'} Omori–Utsu hesabına göre, ${an} itibarıyla önümüzdeki 24 saat içinde, M ${o.Mana.toFixed(1).replace('.', ',')} depreminin ${Math.round(o.R)} km çevresinde ${par.join('; ')}. Aralıklar iki modelin nominal %95 aralıklarını birlikte kapsar; bu bir resmî uyarı değildir, resmî bilgi için AFAD'ı izleyin.`;
 }
 function omoriFcHtml(h, o) {
   const renk = { blok: '#f87171', dusuk: '#f5a623', kosullu: '#7ecbff' }[h.kapi.duzey], ad = { blok: 'HESAPLANMADI', dusuk: 'DÜŞÜK GÜVEN', kosullu: 'KOŞULLU' }[h.kapi.duzey];
@@ -3912,14 +3921,15 @@ function omoriFcHtml(h, o) {
   if (h.satir.length) {
     x += `<div style="color:#9ab0c5;margin-top:5px;">b = ${bAd}</div><table style="width:100%;border-collapse:collapse;margin-top:5px;text-align:left;"><tr style="color:#9ab0c5;"><th>Pencere</th><th>Eşik</th><th title="Λ belirsizliğinin nominal %95 aralığından; p verinin kendisinden">P(≥1), serbest p</th><th title="Aynı veri, p = 1 sabit: uzun pencerede model duyarlılığı">p = 1 ile</th><th title="Parametre belirsizliği + Poisson saçılması; iki modelin ortak aralığı">Sayı (zarf)</th></tr>` +
       h.satir.map(s => s.yok ? `<tr><td>${s.dt} gün</td><td>M≥${s.M}</td><td colspan="3">— (${s.yok})</td></tr>`
-        : `<tr><td>${s.dt === 1 ? '24 saat' : s.dt + ' gün'}${s.uzak ? '†' : ''}</td><td>M≥${s.M}</td><td>${dus ? '' : `<b>%${Math.min(99, Math.round(100 * s.P))}</b> · `}${omoriFcYuzde(s.Plo, s.Phi, dus ? 5 : 1)}</td><td style="color:#9ab0c5;">${omoriFcYuzde(s.p1.Plo, s.p1.Phi, dus ? 5 : 1)}</td><td>${s.zarf.nLo}–${s.zarf.nHi}</td></tr>`).join('') + '</table>' +
-      (h.satir.some(s => s.uzak) ? '<div style="color:#9ab0c5;font-size:.72rem;margin-top:3px;">† Pencere, gözlem süresinden uzun: dışdeğerleme.</div>' : '');
+        : `<tr><td>${s.dt === 1 ? '24 saat' : s.dt + ' gün'}${s.uzak ? '†' : ''}</td><td>M≥${s.M}${s.M < OMORI_FC.sinananM ? '‡' : ''}</td><td>${dus ? '' : `<b>%${Math.min(99, Math.round(100 * s.P))}</b> · `}${omoriFcYuzde(s.Plo, s.Phi, dus ? 5 : 1)}</td><td style="color:#9ab0c5;">${omoriFcYuzde(s.p1.Plo, s.p1.Phi, dus ? 5 : 1)}</td><td>${s.zarf.nLo}–${s.zarf.nHi}</td></tr>`).join('') + '</table>' +
+      (h.satir.some(s => s.uzak) ? '<div style="color:#9ab0c5;font-size:.72rem;margin-top:3px;">† Pencere, gözlem süresinden uzun: dışdeğerleme; yayın metninde kullanılmaz.</div>' : '') +
+      (h.satir.some(s => !s.yok && s.M < OMORI_FC.sinananM) ? `<div style="color:#9ab0c5;font-size:.72rem;margin-top:3px;">‡ Bu eşik geçmiş dizilerle sınanmadı (en düşük sınanan M≥${String(OMORI_FC.sinananM).replace('.', ',')}).</div>` : '') +
+      '<div style="color:#9ab0c5;font-size:.72rem;margin-top:3px;">Yüzde ve sayı aralıkları nominal %95 düzeyindedir. Zarf: serbest p ve p = 1 modellerinin ortak aralığı.</div>';
   }
-  x += `<div style="margin-top:8px;"><label>Yayın cümlesi: <select id="omFcW" onchange="omoriFcSec()"><option value="1">24 saat</option><option value="7">1 hafta</option><option value="30">30 gün</option></select></label><div id="omFcTv" style="margin-top:4px;padding:7px 9px;background:#111a27;border-left:3px solid ${renk};line-height:1.45;user-select:text;">${omoriFcCumle(h, 1, o)}</div></div>` +
+  x += `<div style="margin-top:8px;">Yayın cümlesi (yalnız 24 saat):<div id="omFcTv" style="margin-top:4px;padding:7px 9px;background:#111a27;border-left:3px solid ${renk};line-height:1.45;user-select:text;">${omoriFcCumle(h, OMORI_FC.yayinDt, o)}</div></div>` +
     `<div style="color:#6f8399;font-size:.72rem;margin-top:6px;line-height:1.45;">Yukarıdaki uyum tablosu tek başına tahmin veya olasılık değildir; bu blok, dizinin aynı yasayla süreceği ve b'nin sabit kalacağı varsayımına koşullu istatistiksel öngörüdür. Yer ve zaman bildirmez. Aralık; c, p, K, b belirsizliğini içerir, ikincil artçı dizilerini (ETAS), arka planı ve Mc seçimini içermez; bu yüzden gerçek belirsizlik daha geniştir: geriye dönük sınamada (EMSC 1998–2026, 37 dizi, M≥3,5 ve M≥4) nominal %95 sayı aralığı gözlemi %87, iki modelin zarfı %91 oranında kapsadı (30 günde %80 ve %89). Eşikler katalogdaki özgün büyüklük ölçeğindedir. Yapı: Reasenberg ve Jones (1989); uyum: Ogata (1983). ${OMORI_FC.surum}, B = ${OMORI_FC.B}, tohum ${OMORI_FC.seed}.</div></div>`;
   return x;
 }
-function omoriFcSec() { const el = document.getElementById('omoriPanel'), tv = document.getElementById('omFcTv'); if (el && el._fc && tv) tv.textContent = omoriFcCumle(el._fc.h, +document.getElementById('omFcW').value, el._fc.o); }
 /* OMORI-FC-BITIR */
 
 /* ── Panel: harita açılır penceresinden çağrılır ── */
@@ -4007,7 +4017,7 @@ function runOmoriPanel() {
     `%95 aralık: profil olabilirlik (Δln L = 1,92); ↑/↓ arama sınırına açık. Arama sınırları c ∈ [1e-5, 2] gün, p ∈ [0,2; 3]. Arka plan hızı modele dahil değil; önceki dizilerin artçıları sonucu etkileyebilir. ` +
     `Hesap yüklü katalogla (kaynak ve zaman penceresi) yapılır. Tahmin veya olasılık değildir.</div>`;
   const bIn = +document.getElementById('omB').value || null, o = { t0ms: ms.time.getTime(), tNow: Math.max(T, (Date.now() - ms.time.getTime()) / 86400000), Mc: mc, Mana: ms.mag, R, olaylar: all, b: omoriFcB(kul.map(x => x.m), mc, bIn) };
-  const fc = omoriFcHesap(kul.map(x => x.t), r, o); el._fc = { h: fc, o };
+  const fc = omoriFcHesap(kul.map(x => x.t), r, o);
   out.innerHTML = h + omoriFcHtml(fc, o);
 }
 

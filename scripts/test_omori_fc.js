@@ -32,9 +32,18 @@ ok(m.h.kapi.duzey === 'dusuk' && m.h.kapi.dusuk.some(x => /c arama sınırında/
 ok(m.h.kapi.dusuk.some(x => /büyük artçı \(M 5,3/.test(x)), 'M 5,3 büyük artçı uyarısı');
 ok(m.h.kapi.dusuk.some(x => /KS p = 0,046/.test(x)), 'KS p = 0,046 < 0,05 (panelde 0,05 yuvarlanır)');
 { const H = X.omoriFcHtml(m.h, m.o); ok(/DÜŞÜK GÜVEN/.test(H) && !/<b>%/.test(H), 'düşük güvende tek nokta % yok');
-  for (const d of [1, 7, 30]) console.log('      ' + X.omoriFcCumle(m.h, d, m.o));
-  const C = [1, 7, 30].map(d => X.omoriFcCumle(m.h, d, m.o)).join(' ');
-  ok(/^Düşük güvenli, deneysel/.test(C) && /resmî uyarı değildir/.test(C) && !/kesin|doğruluk|%100|NaN|undefined|null/.test(C), 'cümle: düşük güven + resmî uyarı değil; mutlak ifade yok'); }
+  const C = X.omoriFcCumle(m.h, 1, m.o); console.log('      ' + C);
+  ok(/^Düşük güvenli, deneysel/.test(C) && /resmî uyarı değildir/.test(C) && /AFAD/.test(C) && !/kesin|doğruluk|%100|NaN|undefined|null/.test(C), 'cümle: düşük güven + resmî uyarı değil; mutlak ifade yok'); }
+
+console.log('\n3b. Yayın metni sınırları');
+{ const C = X.omoriFcCumle(m.h, 1, m.o), H = X.omoriFcHtml(m.h, m.o), yok = /^Yayın cümlesi verilmiyor/;
+  ok(/nominal %95/.test(C) && /iki modelin/.test(C), 'cümle aralığın düzeyini ve zarfı yazar');
+  ok(/M≥3 [^;]*; bu eşik geçmiş dizilerle sınanmadı\)/.test(C) && (C.match(/sınanmadı/g) || []).length === 1, 'cümlede yalnız M≥3 "sınanmadı" etiketli');
+  ok((H.match(/M≥3‡/g) || []).length === 3 && !/M≥4‡/.test(H) && /en düşük sınanan M≥3,5/.test(H), 'tabloda M≥3‡ (3 satır), M≥4 etiketsiz');
+  for (const d of [7, 30]) { const c = X.omoriFcCumle(m.h, d, m.o); ok(yok.test(c) && !/%\d/.test(c), `${d} gün: cümle ve yüzde yok`); }
+  ok([7, 30].every(d => al(m.h, d, 4).uzak) && !al(m.h, 1, 4).uzak, 'T = 3,58 g: 7 ve 30 gün uzak, 24 saat değil');
+  const e = kos(A, 0.9, 1.8), c = X.omoriFcCumle(e.h, 1, e.o); ok(e.h.satir.length && al(e.h, 1, 4).uzak && yok.test(c) && /dışdeğerleme/.test(c) && !/%\d/.test(c), `T = 0,9 g (N = ${e.r.N}): 24 saat de uzak → cümle yok`);
+  ok(!/<select/.test(H) && !/omoriFcSec/.test(H), 'panelde 7/30 gün cümle seçeneği yok'); }
 
 ok(X.omoriFcYuzde(0.04, 0.3, 5) === '%5 altı – %30' && X.omoriFcYuzde(0.995, 1) === '%99 üzeri' && X.omoriFcYuzde(0.001, 0.004) === '%1 altı', 'yüzde metni: %0 / %100 yazılmaz');
 
@@ -49,7 +58,7 @@ console.log('\n5. b duyarlılığı (M≥4 ve M≥3, 7 gün)');
   ok(/elle girildi/.test(X.omoriFcHtml(...(z => [z.h, z.o])(kos(A, T, 1.8, { b: 1 })))), 'elle b etiketli'); }
 
 console.log('\n6. Kalite kapısı');
-{ const z = kos(A.slice(0, 40), 0.5, 1.8); ok(z.h.kapi.duzey === 'blok' && !z.h.satir.length && /olasılık verilmiyor/.test(X.omoriFcCumle(z.h, 1, z.o)), `N = ${z.r.N} < 30 → sayı yok`);
+{ const z = kos(A.slice(0, 40), 0.5, 1.8); ok(z.h.kapi.duzey === 'blok' && !z.h.satir.length && /^Yayın cümlesi verilmiyor: bu dizi için olasılık hesaplanmadı/.test(X.omoriFcCumle(z.h, 1, z.o)), `N = ${z.r.N} < 30 → sayı yok`);
   const y = kos(A.concat({ t: 2, m: 5.9 }), T, 1.8); ok(y.h.kapi.duzey === 'blok' && /ana şoktan büyük/.test(y.h.kapi.blok[0]), 'ana şoktan büyük olay → blok');
   const g = kos(A, T, 1.8, { tNow: T + 1 }); ok(g.h.kapi.dusuk.some(x => /gün geride/.test(x)), 'eski katalog → düşük güven');
   const k = kos(A, T, 2.4); ok(k.r.N < 50 && k.o.b.kaynak === 'varsayım' && /1,00 varsayıldı — belirsiz/.test(X.omoriFcHtml(k.h, k.o)), `N = ${k.r.N}: b = 1,00 varsayıldı etiketi`);
