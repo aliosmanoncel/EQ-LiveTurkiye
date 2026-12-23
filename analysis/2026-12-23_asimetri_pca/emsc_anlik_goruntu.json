@@ -1,0 +1,28 @@
+{
+ "kaynak": "EMSC SeismicPortal FDSN",
+ "cekim": "2026-12-23T07:01:22Z",
+ "olay": 11272,
+ "csv_sha256": "600e4e9924cbb2438062019b93e6d62c65344d70135398dec9412a4827b4400f",
+ "sorgular": [
+  {
+   "bolge": "Muradiye",
+   "url": "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&lat=39.045&lon=43.737&maxradius=0.47&start=2025-12-22&end=2026-12-23&minmag=1.0&limit=20000",
+   "olay": 675
+  },
+  {
+   "bolge": "Sındırgı",
+   "url": "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&lat=39.24&lon=28.178&maxradius=0.47&start=2025-12-22&end=2026-12-23&minmag=1.0&limit=20000",
+   "olay": 6330
+  },
+  {
+   "bolge": "Malatya",
+   "url": "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&lat=38.355&lon=38.309&maxradius=0.47&start=2025-12-22&end=2026-12-23&minmag=1.0&limit=20000",
+   "olay": 3203
+  },
+  {
+   "bolge": "Muğla",
+   "url": "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&lat=37.215&lon=28.363&maxradius=0.47&start=2025-12-22&end=2026-12-23&minmag=1.0&limit=20000",
+   "olay": 1064
+  }
+ ]
+}
