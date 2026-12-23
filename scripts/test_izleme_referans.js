@@ -78,7 +78,7 @@ const kopya = d => JSON.parse(JSON.stringify(d));
     ok(aday(Object.assign(E0(), { kisaAdres: () => `https://x/?preset=malatya-dafz-koridor&${k}=1` })) === false, `${k} değişince canlı sorgu`);
 
   // 7. Statik: bağlantı noktaları
-  ok(/regionReferans = null;\n\s+if \(provider === 'emsc' && regionReferansAday\(\)\)/.test(src) && /if \(!res\) res = await fetchTimeout\(url, \{\}, 10000\);/.test(src), 'fetchRegionEventsLive: dosya yoksa ya da reddedilirse aynı canlı sorgu');
+  ok(/regionReferans = null;\n\s+if \(provider === 'emsc' && regionReferansAday\(regionURL\(bounds, \{[^}]*\}\)\.search\)\)/.test(src) && /if \(!res\) res = await fetchTimeout\(url, \{\}, 10000\);/.test(src), 'fetchRegionEventsLive: dosya yoksa ya da reddedilirse aynı canlı sorgu');
   ok(/res = new Response\(ref\.metin, \{ status: 200/.test(src), 'dosya metni canlı yanıtla aynı ayrıştırma yolundan geçer (parseEMSCText)');
   ok(/E\.referans = typeof k\.referans === 'string' && \/\^data\\\/izleme\\\/referans\\\/\[a-z0-9-\]\+\\\.json\$\/\.test\(k\.referans\)/.test(src), 'E.referans yalnız depo içi data/izleme/referans/*.json');
   ok((src.match(/referans: j\._referans/g) || []).length === 2 && src.includes('referans: o.referans })'), '_referans preset yükleme yollarının hepsinde taşınır');
