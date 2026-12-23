@@ -258,3 +258,20 @@ Eşik yükseldikçe b düşer (bütün türler): Mc 2,9 → 1,85 ± 0,12; 3,2 �
 İki etki bu veriyle ayrılamaz: (i) MD ölçeğinin büyüklükleri dar aralığa sıkıştırması, (ii) büyük olaylara ML/mb verildiği için MD kümesinin
 üstten seçilmiş olması (yalnız MD b'sini yükseltir). Ayırmak için aynı olaya ait MD ve ML çiftleri gerekir. O zamana kadar MD ve ML
 dönemlerinin b farkı (1,85'e karşı 0,84) fiziksel değişim sayılmamalıdır.
+
+## 12. Dönem içi tür uyarısı (K3b): eşik duyarlılığı (2026-12-23, #171)
+
+Uyarı, dönemin M ≥ Mc olaylarında ikinci büyüklük türünün payına bakar; hiçbir sayıyı değiştirmez. Uygulanan eşik %10'dur.
+
+| Veri | Dönem (Mc) | N | İkinci tür | %5 | %10 | %15 |
+|---|---|---|---|---|---|---|
+| Marmara kutusu (40,0–41,5° K, 26,0–31,0° D) | 2005–2011 MD (2,9) | 979 | ML %12,1 | uyarı | **uyarı** | yok |
+| Marmara kutusu | 2012–2019 ML (2,2) | 2329 | %1,0 | yok | **yok** | yok |
+| Dosyanın tamamı (daha geniş bölge) | 2005–2011 MD (2,9) | 2197 | ML %9,1 | uyarı | **yok** | yok |
+| Dosyanın tamamı | 2012–2019 ML (2,2) | 5521 | %0,7 | yok | **yok** | yok |
+
+EMSC 1° hücreler (`eq_historical.json`, M ≥ 3,0; M ≥ Mc ve türü bilinen N ≥ 50): 1998–2011'de 96 hücrenin 91 / 73 / 49'u, 2012–2026'da 84 hücrenin
+76 / 36 / 15'i uyarır (%5 / %10 / %15). M ≥ 3,0'da kesik katalogda büyük olayların payı arttığı için oranlar M < 3,0 içeren sorgulardan yüksektir.
+
+- %5, 2012 sonrasında hücrelerin %90'ında uyarır ve ayırt ediciliğini yitirir; %15, §11'deki Marmara dönemini kaçırır.
+- %10 sınırda kalabilir: aynı dönemin daha geniş bölgesinde pay %9,1 olduğu için uyarı çıkmaz; oysa M ≥ 3,4'te MD payı orada da %43'tür.
