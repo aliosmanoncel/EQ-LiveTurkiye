@@ -12,6 +12,21 @@
 
 Aynı dönemde EMSC medyanı +4,5 km'dir (+3,5 … +5,6). Bulgu, kaymanın tek bir ağın konum çözümünden kaynaklanmadığını destekler. Ortak istasyonlardan gelen yanlılığı ve fay geometrisi hatasını **dışlamaz**.
 
+## Katalog notu: neden EMSC, neden KOERI?
+
+**Bölgesel omurga EMSC'dir.** Ege Yayı ve Doğu Akdeniz gibi tektonik kuşaklar siyasi sınırları aşar. EMSC farklı ağların verisini tek bir bölgesel katalogda birleştirir [1]; böylece ulusal katalogları elle birleştirmenin yol açabileceği yinelenen olay, büyüklük ölçeği ve tamlık (Mc) süreksizliklerinin azalması beklenir (bu çalışmada sınanmadı). Tek ulusal kataloğun sınırına örnek: Öncel ve Wilson (2004), 23–31°D / 33–43°K alanında KOERI kataloğunu kullanmış; olay sayısı özellikle Doğu Akdeniz'de bazı zonlarda yetmediği için zonlar birleştirilmiştir [2].
+
+**EMSC bağımsız bir konum referansı değildir.** EMSC istasyon işletmez; yalnız belirgin iyileşme beklediği olayları yeniden konumlandırır [1]. EMSC'nin verdiği orana göre konumların %88'i değiştirilmeden yayımlanır (dönem ve bölge belirtilmemiş) [3]. Bu çalışmanın dört bölgesinde, ortak pencerede EMSC konumlarının %80–93'ü AFAD ile aynıdır (< 0,1 km; [RAPOR.md](RAPOR.md), Tablo 5). Büyüklükler de tümüyle türdeş değildir: yalnız yerel ağın bildirdiği küçük olaylarda o ağın büyüklüğü korunur [1].
+
+**Çapraz kontrol buna göre seçilir:**
+
+| Katalog | EMSC'ye göre konumu | Yerel kayma sınamasında rolü |
+| --- | --- | --- |
+| KOERI | Ayrı çözüm: ortak olaylarda aynı konum %1, fark medyanı 2,5 km | Çapraz kontrol. İstasyonların ne ölçüde ortak olduğu incelenmedi |
+| AFAD | Konumların çoğu aynı (%80–93) | EMSC'den bağımsız **sayılmaz**; aktarımı ve revizyonları denetlemek için |
+
+Kaynaklar: [1] Bossu, Haslinger ve Hébert (2024), *Seismica* 3(1), [doi:10.26443/seismica.v3i1.981](https://doi.org/10.26443/seismica.v3i1.981). [2] Öncel ve Wilson (2004), *J. Geophys. Res.* 109, B11306, [doi:10.1029/2004JB003101](https://doi.org/10.1029/2004JB003101). [3] Bossu ve ark. (EMSC), [CTBTO etkinliğinde sunulan poster P5.1-243](https://conferences.ctbto.org/event/30/contributions/6123/attachments/2852/5473/P5.1-243_Bossu.pdf).
+
 ## Veri
 
 - **KOERI:** B.Ü. KRDAE Bölgesel Deprem-Tsunami İzleme ve Değerlendirme Merkezi, [Deprem Sorgulama Sistemi](http://www.koeri.boun.edu.tr/sismo/zeqdb/). Dairesel arama: 38.355 / 38.309, 50 km, M 1,0–9,0, derinlik 0–500 km, 2025-12-22 – 2026-12-22, tür "Hepsi"; 2026-12-23'te indirildi. 1836 olay: 1789 deprem (`Ke`), 47 olası patlatma (`Sm`).
