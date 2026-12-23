@@ -1,0 +1,39 @@
+name: Vaka, dil ve kısa bağlantı testleri
+
+# presets/ dosyalarını, TR/EN metinleri, kısa bağlantıları ve "Kendi vakalarım" özelliğini denetler (ağ gerekmez, birkaç saniye).
+# pull_request'te yol süzgeci bilerek yok: her PR'da çalışır ve PR'ın main ile BİRLEŞMİŞ hâlini sınar.
+# Gerekçe: #222 yalnız presets/ dosyalarını değiştirdiği için hiçbir denetim başlamamış, test_kisa_link.js'in 6 hatası main'e girmişti.
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'presets/**'
+      - 'scripts/test_kisa_link.js'
+      - 'scripts/test_dil.js'
+      - 'scripts/test_kendi_vakam.js'
+      - '.github/workflows/vaka-dil-testleri.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vaka-dil:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Kısa bağlantı ve presets/ dosyaları
+        run: node scripts/test_kisa_link.js
+      # Biri kalsa da ötekiler çalışır: bütün hatalar tek seferde görünür
+      - name: TR/EN arayüz ve vaka metinleri
+        if: ${{ !cancelled() }}
+        run: node scripts/test_dil.js
+      - name: Kendi vakalarım (kayıt, denetim, paylaşım adresi)
+        if: ${{ !cancelled() }}
+        run: node scripts/test_kendi_vakam.js
