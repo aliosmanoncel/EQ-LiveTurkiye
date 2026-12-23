@@ -34,8 +34,10 @@ const EMSC_NOT_EN = 'Reference: EMSC, fixed 1-year window; most of its records f
 const ORTAK_EN = 'This is a research window, not a rupture width or a seismogenic-zone boundary.';
 const SECIM = 'Fay seçimi ve W, 2026-12-05 – 2026-12-22 AFAD ham arşivinde olayların aday faylara uzaklığına göre verildi (analysis/2026-12-23_asama2d_fay_uzakligi).';
 const VAKALAR = [
+  // Muradiye 525 → 526 (2026-12-23, hizalama): EMSC 20261221_0000470 (M 2,1, 2026-12-21 12:46 UTC) sonradan kataloglandı; fark %0,19 < %1,
+  // M ≥ 4,0 değişiklik yok, silinen olay yok (izleme-referans.yml uret çalışması 51329643785 raporu; karar 2026-12-23).
   { ad: 'muradiye-ercis-koridor', merkez: [39.045, 43.737], faylar: ['ERCİŞ FAYI'], W: 20,
-    tarayici: { sha9: 'c8bef54ac8ae3e15b05f185eb3906ea9c58e36afbc576c5d3b8807e8d6f2fb63', n: 267, olay: 525, lat: 38.9896, lng: 43.6621, zoom: 10, olusturma: '2026-12-22T22:59:52.252Z' },
+    tarayici: { sha9: 'c8bef54ac8ae3e15b05f185eb3906ea9c58e36afbc576c5d3b8807e8d6f2fb63', n: 267, olay: 526, lat: 38.9896, lng: 43.6621, zoom: 10, olusturma: '2026-12-22T22:59:52.252Z' },
     vaka: { baslik: 'Muradiye 2026 — Erciş Fayı koridoru', baslik_en: 'Muradiye 2026 — Erciş Fault corridor', yil: 2026,
       not: 'Dizi (19.12.2026 sonrası) fay izinin kuzeyinde (medyan +3,3 km), öncesindeki arka plan etkinliği güneyinde (medyan −10,9 km; EMSC, 1 yıl); koridor simetriktir.',
       not_en: 'The sequence (after 19 Dec 2026) lies north of the fault trace (median +3.3 km) and the earlier background activity south of it (median −10.9 km; EMSC, 1 year); the corridor is symmetric.',
