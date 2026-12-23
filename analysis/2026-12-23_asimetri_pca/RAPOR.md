@@ -8,7 +8,7 @@
 
 > **Okumadan önce üç sınır**
 >
-> 1. **Kataloglar bağımsız değil.** EMSC'nin Türkiye kayıtlarının çoğu AFAD aktarımıdır: ortak pencerede EMSC olaylarının %80–93'i AFAD'la aynı konumdadır (< 0,1 km; Tablo 5). `auth` alanı bunu eksik gösterir (%6–54). İki katalogda aynı kaymayı görmek bağımsız doğrulama sayılmaz; ortak bir konum hatası ikisinde de görünür. Malatya kayması KOERI konumlarıyla ayrıca sınandı: **[KOERI.md](KOERI.md)**.
+> 1. **Kataloglar bağımsız değil.** EMSC'nin Türkiye kayıtlarının çoğu AFAD aktarımıdır: ortak pencerede EMSC olaylarının %80–93'i AFAD'la aynı konumdadır (< 0,1 km; Tablo 5). `auth` alanı bunu eksik gösterir (%6–54). İki katalogda aynı kaymayı görmek bağımsız doğrulama sayılmaz; ortak bir konum hatası ikisinde de görünür. EMSC bölgesel omurga olarak kullanılır, bağımsız konum referansı olarak değil. Bu tercihin gerekçesi ve Malatya kaymasının KOERI konumlarıyla sınanması: **[KOERI.md](KOERI.md)**.
 > 2. **Sonuç küme tanımına (5 km, 3 gün) bağlıdır.** Bütün güven aralıkları ve etkin küme sayıları bu tanımla hesaplandı. Tanım ayrıca sınandı (42 tanımlı ızgara, GK74 ve en yakın komşu): **[DUYARLILIK.md](DUYARLILIK.md)**. PCA eksenleri o belgedeki kayıtlarla birlikte okunmalıdır.
 > 3. **Malatya olay sayısı farkı açıklanmadı.** Önceki tablo 133, bu hesap 131 olay buluyor. Olası neden AFAD'ın sonradan yaptığı revizyonlardır; bu **doğrulanmamış bir hipotezdir** ve ileride bakılacaktır.
 

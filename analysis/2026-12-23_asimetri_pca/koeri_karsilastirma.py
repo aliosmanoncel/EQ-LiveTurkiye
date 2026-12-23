@@ -80,6 +80,7 @@ def tablolar(o):
 
 def rapor(T, o):
     tr = ap.tr; a = o['kay'][0][3]; e = o['kay'][-1][3]; f = o['fark'][0][3]; g = lambda x, n=1: f'{tr(x[0], n)} … {tr(x[1], n)}'; hep = [abs(z) for *_, r in o['fark'] for z in r['mga'] + r['oga']]
+    ay = [int(r['AFAD_ile_ayni_konum_yuzde']) for r in csv.DictReader(open(os.path.join(ap.BU, 'tablo5_bagimlilik.csv'), encoding='utf-8'))]; ayni = f'%{min(ay)}–{max(ay)}'
     t1, t2 = a['mga'][0] > 0, max(map(abs, f['mga'] + f['oga'])) < ESIK
     return f'''<!-- Bu dosya koeri_karsilastirma.py tarafından üretilir; elle düzenlemeyin. -->
 # Malatya: kayma KOERI konumlarında da var mı?
@@ -94,6 +95,21 @@ def rapor(T, o):
 | 2. Ağ farkı kaymayı açıklar mı? | EMSC − KOERI farkının GA95'i ±{ESIK:.0f} km içindeyse **açıklamaz** | medyan {tr(f['med'], 2)} km ({g(f['mga'], 2)}); ortalama {tr(f['ort'], 2)} km ({g(f['oga'], 2)}); {f['n']} ortak olay | {'Evet: açıklamaz' if t2 else 'Hayır'} |
 
 Aynı dönemde EMSC medyanı {tr(e['med'])} km'dir ({g(e['mga'])}). Bulgu, kaymanın tek bir ağın konum çözümünden kaynaklanmadığını destekler. Ortak istasyonlardan gelen yanlılığı ve fay geometrisi hatasını **dışlamaz**.
+
+## Katalog notu: neden EMSC, neden KOERI?
+
+**Bölgesel omurga EMSC'dir.** Ege Yayı ve Doğu Akdeniz gibi tektonik kuşaklar siyasi sınırları aşar. EMSC farklı ağların verisini tek bir bölgesel katalogda birleştirir [1]; böylece ulusal katalogları elle birleştirmenin yol açabileceği yinelenen olay, büyüklük ölçeği ve tamlık (Mc) süreksizliklerinin azalması beklenir (bu çalışmada sınanmadı). Tek ulusal kataloğun sınırına örnek: Öncel ve Wilson (2004), 23–31°D / 33–43°K alanında KOERI kataloğunu kullanmış; olay sayısı özellikle Doğu Akdeniz'de bazı zonlarda yetmediği için zonlar birleştirilmiştir [2].
+
+**EMSC bağımsız bir konum referansı değildir.** EMSC istasyon işletmez; yalnız belirgin iyileşme beklediği olayları yeniden konumlandırır [1]. EMSC'nin verdiği orana göre konumların %88'i değiştirilmeden yayımlanır (dönem ve bölge belirtilmemiş) [3]. Bu çalışmanın dört bölgesinde, ortak pencerede EMSC konumlarının {ayni}'ü AFAD ile aynıdır (< 0,1 km; [RAPOR.md](RAPOR.md), Tablo 5). Büyüklükler de tümüyle türdeş değildir: yalnız yerel ağın bildirdiği küçük olaylarda o ağın büyüklüğü korunur [1].
+
+**Çapraz kontrol buna göre seçilir:**
+
+| Katalog | EMSC'ye göre konumu | Yerel kayma sınamasında rolü |
+| --- | --- | --- |
+| KOERI | Ayrı çözüm: ortak olaylarda aynı konum %{f['ayni']:.0f}, fark medyanı {tr(f['h50'], 1, False)} km | Çapraz kontrol. İstasyonların ne ölçüde ortak olduğu incelenmedi |
+| AFAD | Konumların çoğu aynı ({ayni}) | EMSC'den bağımsız **sayılmaz**; aktarımı ve revizyonları denetlemek için |
+
+Kaynaklar: [1] Bossu, Haslinger ve Hébert (2024), *Seismica* 3(1), [doi:10.26443/seismica.v3i1.981](https://doi.org/10.26443/seismica.v3i1.981). [2] Öncel ve Wilson (2004), *J. Geophys. Res.* 109, B11306, [doi:10.1029/2004JB003101](https://doi.org/10.1029/2004JB003101). [3] Bossu ve ark. (EMSC), [CTBTO etkinliğinde sunulan poster P5.1-243](https://conferences.ctbto.org/event/30/contributions/6123/attachments/2852/5473/P5.1-243_Bossu.pdf).
 
 ## Veri
 
