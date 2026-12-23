@@ -28,6 +28,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write          # vaka-dil testini bot PR'ında başlatmak için (scripts/otomatik_pr.sh)
 
 concurrency:
   group: arsiv-gunluk
