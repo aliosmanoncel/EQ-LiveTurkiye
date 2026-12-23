@@ -246,7 +246,7 @@
     .leaflet-tooltip.vakaEtiket{background:rgba(10,14,21,.9);color:#fff;border:1px solid rgba(255,255,255,.25);font:600 12px/1.35 system-ui,sans-serif;padding:3px 7px;box-shadow:none}
     .leaflet-tooltip-top.vakaEtiket:before{border-top-color:rgba(10,14,21,.9)} .leaflet-tooltip-bottom.vakaEtiket:before{border-bottom-color:rgba(10,14,21,.9)}
     .leaflet-tooltip-left.vakaEtiket:before{border-left-color:rgba(10,14,21,.9)} .leaflet-tooltip-right.vakaEtiket:before{border-right-color:rgba(10,14,21,.9)}
-    #vakaInfo{position:absolute;right:172px;top:104px;z-index:900;width:250px;background:rgba(10,14,21,.92);color:#e2e8f0;padding:8px 10px;border-radius:8px;font:12px/1.45 system-ui,sans-serif;border:1px solid rgba(255,255,255,.15)}
+    #vakaInfo{position:absolute;right:172px;top:104px;z-index:900;width:250px;background:rgba(10,14,21,.92);color:#e2e8f0;padding:8px 10px;border-radius:8px;font:12px/1.45 system-ui,sans-serif;border:1px solid rgba(255,255,255,.15);max-height:calc(100vh - 215px);overflow-y:auto}   /* 2026-12-23: kısa pencerede alt kenar son büyük deprem kartının (alttan ~97 px) üstünde kalır; fazlası kaydırılır */
     #vakaInfo summary{cursor:pointer;color:#7ecbff}
     @media(min-width:901px){#vakaInfo summary{display:none}}
     @media(max-width:900px){#vakaInfo{right:auto;left:56px;top:48px;width:min(250px,60vw);max-height:calc(100vh - 170px);overflow-y:auto}}
@@ -19494,7 +19494,8 @@ const IZLE = (() => {
       b.onclick = () => katmanDegistir(s.tur); r.append(i, m, b); k.append(r);
     });
     if (!gorunur.ref) { const n = document.createElement('div'); n.className = 'izle-anahtar-not'; n.textContent = dil('Referans gizliyken yalnız haritadaki noktalar kalkar; Bölge Analizi istatistikleri değişmez.', 'With the reference hidden only its map points are removed; Region Analysis statistics are unchanged.'); k.append(n); }
-    if (vi) vi.append(k); else panel.insertBefore(k, panel.children[1] || null);
+    // Vaka kutusunda başlık ve bilgi satırının hemen altına (açıklama ve olay sayısından önce): uzun açıklamada da kaydırmadan görünür
+    if (vi) vi.insertBefore(k, vi.querySelector('details') || vi.querySelector('#vakaOlay') || null); else panel.insertBefore(k, panel.children[1] || null);
     if (window.L && L.DomEvent) L.DomEvent.disableClickPropagation(k);
     sonRefImza = refImza();
   }
