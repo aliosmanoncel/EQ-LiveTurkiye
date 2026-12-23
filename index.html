@@ -9949,7 +9949,7 @@ function tmB1Bant(usingRegion) {
   let bant = document.getElementById('tmB1Bant');
   if (!bant) { bant = document.createElement('div'); bant.id = 'tmB1Bant'; bant.style.cssText = 'display:none;margin:0 0 6px;padding:5px 8px;border-radius:4px;font-size:.78rem;line-height:1.35';
     const cols = panel.querySelector('.tmCols'); panel.insertBefore(bant, cols || panel.firstChild); }
-  const kutular = panel.querySelectorAll('.tmStats');
+  const kutular = panel.querySelectorAll('.tmStats:not(#tmSelected)');   // tmSelected ipucu/seçili olaydır, istatistik değildir
   const d = usingRegion ? bolgeKatalogDurumu(regionEvents) : null;
   const gri = !!(d && d.uyariGerekir);
   kutular.forEach(k => k.classList.toggle('b1-gri', gri));
@@ -10054,7 +10054,7 @@ function renderTimeMag(evList) {
   const srcName = usingRegion ? (regionCatalog().method !== 'none' ? `Bölge (${catLabel()})` : 'Bölge') : usingHistorical ? 'Tarihsel Katalog' : (srcSel ? srcSel.value : 'emsc').toUpperCase();
   const winLabel= usingHistorical
     ? `${new Date(Date.now() - hours*3600000).getFullYear()}–${new Date().getFullYear()}`
-    : hours<24 ? hours+'s' : hours===168 ? '1 hafta' : hours/24+'g';
+    : hours<24 ? hours+'s' : hours===168 ? '1 hafta' : (hours >= 240 ? Math.round(hours / 24) : +(hours / 24).toFixed(1)) + 'g';
   const sampleNote = evList.length > VISUAL_SAMPLE_CAP
     ? ` · Görsel: ${VISUAL_SAMPLE_CAP} olay örnekleniyor + M ≥ 5 olayların tümü, Hesaplamalar: ${evList.length} olay` : '';
 
@@ -10140,12 +10140,12 @@ function renderTimeMag(evList) {
     yTicks += `<line x1="${PAD_L}" y1="${y(m)}" x2="${W-PAD_R}" y2="${y(m)}" stroke="#2a2a2a" stroke-width="0.5"/>`;
   }
 
-  let mcLine = '';
+  let mcLine = '', mcYazi = '';   // mcYazi noktaların ÜSTÜNE çizilir: sağ kenardaki olaylar etiketi örtüyordu
   if (cs) {
     mcLine = csStairSVG(cs, x, y, t0, t1, magMin, magMax);
   } else if (Mc !== null && Mc >= magMin && Mc <= magMax) {
-    mcLine = `<line x1="${PAD_L}" y1="${y(Mc)}" x2="${W-PAD_R}" y2="${y(Mc)}" stroke="#06b6d4" stroke-width="1" stroke-dasharray="4,3"/>` +
-             `<text x="${W-PAD_R}" y="${y(Mc)-4}" fill="#06b6d4" font-size="9" text-anchor="end">Mc=${fmtM(Mc)}</text>`;
+    mcLine = `<line x1="${PAD_L}" y1="${y(Mc)}" x2="${W-PAD_R}" y2="${y(Mc)}" stroke="#06b6d4" stroke-width="1" stroke-dasharray="4,3"/>`;
+    mcYazi = `<text x="${W-PAD_R}" y="${y(Mc)-4}" fill="#06b6d4" stroke="#111" stroke-width="3" stroke-linejoin="round" paint-order="stroke" font-size="9" text-anchor="end">Mc=${fmtM(Mc)}</text>`;
   }
 
   const xTicksArr = timeAxisTicks(t0, t1);
@@ -10162,6 +10162,7 @@ function renderTimeMag(evList) {
     ${xTicks}
     ${mcLine}
     ${dots}
+    ${mcYazi}
     <line x1="${PAD_L}" y1="${PAD_T+plotH}" x2="${W-PAD_R}" y2="${PAD_T+plotH}" stroke="#555" stroke-width="1"/>
     <line x1="${PAD_L}" y1="${PAD_T}" x2="${PAD_L}" y2="${PAD_T+plotH}" stroke="#555" stroke-width="1"/>
   `;
@@ -11724,7 +11725,7 @@ function kkBant(evs) {   // Time-Mag paneli: seçili dönüşüm ve basamaklarla
   if (!b) { b = document.createElement('div'); b.id = 'kkBant'; b.style.cssText = 'display:none;margin:0 0 6px;padding:5px 8px;border-radius:4px;border:1px solid #64748b;font-size:.78rem;line-height:1.35'; panel.insertBefore(b, panel.querySelector('.tmCols') || panel.firstChild); }
   if (!kkAcik() || !kkRapor) { kkDurSon = false; b.style.display = 'none'; b.innerHTML = ''; return; }
   const M = kkDurum(evs, mcConversionMode), dur = kkDurSon = kkDur(M); b1StilYukle();
-  if (dur) panel.querySelectorAll('.tmStats').forEach(x => x.classList.add('b1-gri'));
+  if (dur) panel.querySelectorAll('.tmStats:not(#tmSelected)').forEach(x => x.classList.add('b1-gri'));
   b.style.display = ''; b.innerHTML = `<b>${dur ? vakaDil('⛔ Birleşik katalog: Mc, b, a ve oranlar yorumlanmaz (gri).', '⛔ Merged catalogue: do not interpret Mc, b, a or rates (greyed).') : vakaDil('Birleşik katalog denetimi', 'Merged catalogue check')}</b>` + kkListe(M);
 }
 window.addEventListener('eqdil', () => { kkDenetimYaz(); if (kkBantSon) kkBant(...kkBantSon); });
