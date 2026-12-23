@@ -16,6 +16,7 @@ on:
       - 'scripts/test_donem_kesme.js'
       - 'scripts/test_donem_oneri.js'
       - 'scripts/test_donem_karisim.js'
+      - 'scripts/test_weichert_donem.js'
       - 'scripts/test_bt_window.js'
       - 'scripts/test_bt_leak.js'
       - '.github/workflows/b-ci.yml'
@@ -47,7 +48,7 @@ jobs:
       - name: Dönem önerisi (tür, kesme, Mc kırılımı; yanlış alarm sınırı)
         run: node scripts/test_donem_oneri.js
       - name: Dönem içi ölçek ve tür karışımı (K3, K3b)
-        run: node scripts/test_donem_karisim.js
+        run: node scripts/test_donem_karisim.js && node scripts/test_weichert_donem.js
       - name: Seçilebilir b(t) penceresi (N = 100/50/30/20)
         run: node scripts/test_bt_window.js
       - name: Zamansal Pencere Uyarısı (taşan pencereler; Adıyaman P3 yeniden üretimi)

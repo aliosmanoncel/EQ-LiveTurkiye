@@ -3,7 +3,7 @@
 //   1. K3: dönüşüm seçiliyken Mc ± 0,25'te ikinci bağıntı ≥ %20 → en yüksek Mc_Mw ve onun ΔM'si; < %20 → çoğunluk. Tek Mc yolu (computeMcScale) aynı kuralı kullanır (#197). Uyarı %10'dan başlar.
 //   2. Sıra bağımsızlığı: tam eşitlik dahil, 200 rastgele sırada aynı Mc, ΔM, b ve uyarı.
 //   3. Taşıma: basamak tam Mc ve ΔM'yi taşır; dönüşüm değişince ya da Mc elle değişince düşer; bağlantıya 0,1 ızgarasında yukarı yuvarlanır.
-//   4. Dönüşümsüz basamaklarda csAkiB, csAkiBRange, b(t) ve sınıf listesi eski tanımla bit düzeyinde aynıdır.
+//   4. Dönüşümsüz basamaklarda csAkiB, csAkiBRange ve b(t) eski tanımla bit düzeyinde aynıdır.
 //   5. b: ML → Mw (eğim 0,93) dönüşmüş yapay katalogda basamak b'si, kaynak ölçeğindeki b / 0,93'e tam eşittir.
 //   6. K3b: tek türlü 600 yapay katalogda uyarı yok; eşik tam %10'da uyarır, altında uyarmaz; N < 50'de uyarmaz; türü bilinmeyen sayılmaz.
 //   7. K3b, Marmara (data/eq_marmara_emsc_ml20.txt): %5 / %10 / %15 eşiklerinde 2005–2011 ve 2012–2019 kararları.
@@ -20,9 +20,9 @@ vm.runInContext([li('const TURKEY_REGIONAL_BBOX'), li('const HIGHMAG_QC_THRESHOL
   cut('const MAG_CONVERSIONS = {', '// ── Magnitüd tipi duyarlılık'), fn('applyMagConversionForDisplay'), li('const KESME_R'), li('const DONEM_KESME'), li('const TUR_QC'), li('const DONEM_ONER'),
   ...['turNorm', 'turSayac', 'turYillikSay', 'dkKesmeSinifla', 'dkDonemKesmeSinifla'].map(fn), cut('const MC_DM = 0.1;', '// Aki (1965) MLE b-değeri'), fn('computeBvalue'),
   `var B_GRID_MODE = 'sinif', lastMcUyari = null, lastTurUyari = null, mcConversionMode = 'none', csSteps = [], csEnabled = true; function bCiFields(b) { return { lo: b, hi: b }; }`,
-  ...['bGridOffCount', 'bGridRound', 'bGridVals', 'bGridList', 'csValidSteps', 'csMcS', 'csGridList', 'csMcAt', 'csDmAt', 'csAkiB', 'csAkiBRange', 'csSinifItems', 'donemOnerSaf', 'donemOner', 'donemOnerHtml', 'donemOnerBasamak'].map(fn),
+  ...['bGridOffCount', 'bGridRound', 'bGridVals', 'bGridList', 'csValidSteps', 'csMcS', 'csGridList', 'csMcAt', 'csDmAt', 'csAkiB', 'csAkiBRange', 'donemOnerSaf', 'donemOner', 'donemOnerHtml', 'donemOnerBasamak'].map(fn),
   `globalThis.X = { app: applyMagConversionForDisplay, sc: computeMcScale, scD: (L) => mcScaleDonem(L, computeMcSrc(L)), oner: donemOner, html: donemOnerHtml, bas: donemOnerBasamak, tk: turKarisimDurum, tkm: turKarisimMetni,
-    grid: csGridList, mcAt: csMcAt, dmAt: csDmAt, aki: csAkiB, akiR: csAkiBRange, sinif: csSinifItems, uyari: aktifUyarilar, steps: (st, mod) => { csSteps = st; mcConversionMode = mod; return csValidSteps(); }, mod: m => { mcConversionMode = m; } };`].join('\n'), c);
+    grid: csGridList, mcAt: csMcAt, dmAt: csDmAt, aki: csAkiB, akiR: csAkiBRange, uyari: aktifUyarilar, steps: (st, mod) => { csSteps = st; mcConversionMode = mod; return csValidSteps(); }, mod: m => { mcConversionMode = m; } };`].join('\n'), c);
 const X = c.X; let gecti = 0, kaldi = 0; const ok = (k, m, ek) => { if (k) gecti++; else { kaldi++; console.log('FAIL', m, ek === undefined ? '' : JSON.stringify(ek)); } };
 let u = 1713; const R = () => { u = (u + 0x6D2B79F5) | 0; let t = Math.imul(u ^ u >>> 15, 1 | u); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const karistir = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -46,7 +46,7 @@ const yap = (mt, y0, y1, n, b = 1, kay = 0) => { const o = []; for (let y = y0; 
   ok(/s\.dm \? \(Math\.ceil\(s\.mcT \* 10 - 1e-6\) \/ 10\)\.toFixed\(1\)/.test(src) && /\['dm', 'mcT', 'cv'\]\.forEach\(k => delete/.test(src), 'bağlantı ve elle düzenleme kuralı'); }
 // 4. Eski tanım (2026-12-23, PR 2 sürümünden kopya)
 { const eAki = I => { if (I.length < 10) return null; const d = I.reduce((a, q) => a + (q.m - q.mc), 0) / I.length + 0.05; return d > 0 ? Math.LOG10E / d : null; }; let f = 0;
-  for (let i = 0; i < 300; i++) { const I = yap('ml', 2010, 2010, 40).map((e, q) => ({ m: e.mag, mc: q % 2 ? 2 : 2.4, t: q })).filter(q => q.m >= q.mc); if (X.aki(I) !== eAki(I) || X.sinif(I, 0.1) !== I) f++; } ok(f === 0, 'dönüşümsüz csAkiB ve sınıf listesi birebir aynı', f);
+  for (let i = 0; i < 300; i++) { const I = yap('ml', 2010, 2010, 40).map((e, q) => ({ m: e.mag, mc: q % 2 ? 2 : 2.4, t: q })).filter(q => q.m >= q.mc); if (X.aki(I) !== eAki(I)) f++; } ok(f === 0, 'dönüşümsüz csAkiB birebir aynı', f);
   const L = yap('ml', 2010, 2010, 50); ok(X.grid(L, [{ t: 0, mc: 2 }]).list === L, 'dönüşümsüz ızgara listesi değişmez'); }
 // 5
 { X.mod('civgin2019'); let f = 0; const bs = [], eski = []; for (let i = 0; i < 40; i++) { const N = yap('ml', 2010, 2014, 1000).filter(e => e.mag <= 6), /* geçerlilik aralığı */ K = X.app(N, 'civgin2019').list, st = X.steps(X.bas(X.oner(K)), 'civgin2019'), G = X.grid(K, st).list, t = e => e.time.getTime();
