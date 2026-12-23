@@ -1,12 +1,12 @@
 // #241: dönüştürülmüş büyüklüklerde Weichert (1980) sınıf genişliği. Gerçek b = 1 (Mw). Karşılaştırılan sınıflar:
-//   bugun  : 0,1'lik Mw sınıfları (sitenin yolu: csSinifItems + weichertFit, index.html'den okunur)
+//   bugun  : 0,1'lik Mw sınıfları (sitenin #241 öncesi yolu; csSinifItems'ın o günkü kopyası + index.html'deki weichertFit)
 //   hizali : bütün dönemler tek ΔM'ye (son dönemin ΔM'si) hizalı; dönemlerin ΔM'si aynıysa tamdır
 //   donem  : her dönem kendi (Mc, ΔM) sınıflarıyla. p_ij ∝ T_i·[e^{-β·lo} − e^{-β(lo+ΔM_i)}]; ortak β, ortak hız. ΔM'ler eşitse Weichert'e özdeştir.
 // Kullanım (depo kökünde): node analysis/2026-12-23_weichert_sinif/karsilastir.js [tekrar=400]
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), src = fs.readFileSync(path.join(__dirname, '..', '..', 'index.html'), 'utf8');
 const fn = n => { const i = src.indexOf('\nfunction ' + n + '('), j = src.slice(i + 1).search(/\n(?=[^\s}])/); return src.slice(i + 1, i + 2 + j); };
-const c = {}; vm.createContext(c); vm.runInContext(fn('weichertFit') + fn('csSinifItems') + 'globalThis.X={wf:weichertFit,sn:csSinifItems};', c); const X = c.X;
+const c = {}; vm.createContext(c); vm.runInContext(fn('weichertFit') + `function csSinifItems(items, DM) { return items.some(it => it.dm) ? items.filter(it => !it.dm || it.m >= Math.ceil(it.mc / DM - 1e-6) * DM - 1e-9) : items; }\n` + 'globalThis.X={wf:weichertFit,sn:csSinifItems};', c); const X = c.X;
 let u = 241; const R = () => { u = (u + 0x6D2B79F5) | 0; let t = Math.imul(u ^ u >>> 15, 1 | u); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const ML = { f: m => 0.93 * m + 0.29, g: w => (w - 0.29) / 0.93, dm: 0.093 }, HAM = { f: m => m, g: w => w, dm: 0.1 }, MD = { f: m => ML.f(1.0313 * m - 0.7677), g: w => (ML.g(w) + 0.7677) / 1.0313, dm: 0.0959109 };
 const S = {

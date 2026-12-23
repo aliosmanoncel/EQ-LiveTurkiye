@@ -1,0 +1,183 @@
+{
+ "tekrar": 1000,
+ "uyum_tekrar": 300,
+ "uyum_B": 199,
+ "tablo": [
+  {
+   "senaryo": "ML, tek basamak",
+   "N": 300,
+   "yol": "eski",
+   "b": 1.0445,
+   "sigma_orani": 0.973,
+   "kapsama_1s": 0.605,
+   "kapsama_95": 0.928,
+   "lambda_orani": 0.965,
+   "uyum_ret": 0.823
+  },
+  {
+   "senaryo": "ML, tek basamak",
+   "N": 300,
+   "yol": "yeni",
+   "b": 1.006,
+   "sigma_orani": 0.975,
+   "kapsama_1s": 0.666,
+   "kapsama_95": 0.947,
+   "lambda_orani": 0.999,
+   "uyum_ret": 0.097
+  },
+  {
+   "senaryo": "ML, tek basamak",
+   "N": 3000,
+   "yol": "eski",
+   "b": 1.0549,
+   "sigma_orani": 0.967,
+   "kapsama_1s": 0.062,
+   "kapsama_95": 0.282,
+   "lambda_orani": 0.966,
+   "uyum_ret": 1
+  },
+  {
+   "senaryo": "ML, tek basamak",
+   "N": 3000,
+   "yol": "yeni",
+   "b": 1.0012,
+   "sigma_orani": 0.997,
+   "kapsama_1s": 0.684,
+   "kapsama_95": 0.952,
+   "lambda_orani": 1,
+   "uyum_ret": 0.08
+  },
+  {
+   "senaryo": "ML, 2 basamak",
+   "N": 300,
+   "yol": "eski",
+   "b": 1.0021,
+   "sigma_orani": 1.02,
+   "kapsama_1s": 0.705,
+   "kapsama_95": 0.95,
+   "lambda_orani": 0.92,
+   "uyum_ret": 0.537
+  },
+  {
+   "senaryo": "ML, 2 basamak",
+   "N": 300,
+   "yol": "yeni",
+   "b": 1.0009,
+   "sigma_orani": 1.009,
+   "kapsama_1s": 0.687,
+   "kapsama_95": 0.948,
+   "lambda_orani": 1.002,
+   "uyum_ret": 0.11
+  },
+  {
+   "senaryo": "ML, 2 basamak",
+   "N": 3000,
+   "yol": "eski",
+   "b": 1.0144,
+   "sigma_orani": 0.978,
+   "kapsama_1s": 0.562,
+   "kapsama_95": 0.873,
+   "lambda_orani": 0.92,
+   "uyum_ret": 1
+  },
+  {
+   "senaryo": "ML, 2 basamak",
+   "N": 3000,
+   "yol": "yeni",
+   "b": 1.0004,
+   "sigma_orani": 0.965,
+   "kapsama_1s": 0.655,
+   "kapsama_95": 0.94,
+   "lambda_orani": 1,
+   "uyum_ret": 0.073
+  },
+  {
+   "senaryo": "MD → ML",
+   "N": 300,
+   "yol": "eski",
+   "b": 0.9751,
+   "sigma_orani": 1.053,
+   "kapsama_1s": 0.669,
+   "kapsama_95": 0.926,
+   "lambda_orani": 0.917,
+   "uyum_ret": 0.21
+  },
+  {
+   "senaryo": "MD → ML",
+   "N": 300,
+   "yol": "yeni",
+   "b": 1.0049,
+   "sigma_orani": 1.007,
+   "kapsama_1s": 0.692,
+   "kapsama_95": 0.959,
+   "lambda_orani": 1.004,
+   "uyum_ret": 0.107
+  },
+  {
+   "senaryo": "MD → ML",
+   "N": 3000,
+   "yol": "eski",
+   "b": 0.9906,
+   "sigma_orani": 0.983,
+   "kapsama_1s": 0.615,
+   "kapsama_95": 0.914,
+   "lambda_orani": 0.914,
+   "uyum_ret": 0.987
+  },
+  {
+   "senaryo": "MD → ML",
+   "N": 3000,
+   "yol": "yeni",
+   "b": 1.0029,
+   "sigma_orani": 0.967,
+   "kapsama_1s": 0.672,
+   "kapsama_95": 0.938,
+   "lambda_orani": 1.002,
+   "uyum_ret": 0.167
+  },
+  {
+   "senaryo": "MD (%15 ML) → ML",
+   "N": 300,
+   "yol": "eski",
+   "b": 0.9678,
+   "sigma_orani": 1.037,
+   "kapsama_1s": 0.623,
+   "kapsama_95": 0.921,
+   "lambda_orani": 0.904,
+   "uyum_ret": 0.21
+  },
+  {
+   "senaryo": "MD (%15 ML) → ML",
+   "N": 300,
+   "yol": "yeni",
+   "b": 1.0062,
+   "sigma_orani": 0.997,
+   "kapsama_1s": 0.686,
+   "kapsama_95": 0.952,
+   "lambda_orani": 1.003,
+   "uyum_ret": 0.093
+  },
+  {
+   "senaryo": "MD (%15 ML) → ML",
+   "N": 3000,
+   "yol": "eski",
+   "b": 0.9827,
+   "sigma_orani": 1.031,
+   "kapsama_1s": 0.516,
+   "kapsama_95": 0.866,
+   "lambda_orani": 0.907,
+   "uyum_ret": 0.993
+  },
+  {
+   "senaryo": "MD (%15 ML) → ML",
+   "N": 3000,
+   "yol": "yeni",
+   "b": 1.0017,
+   "sigma_orani": 1.005,
+   "kapsama_1s": 0.683,
+   "kapsama_95": 0.945,
+   "lambda_orani": 1.004,
+   "uyum_ret": 0.11
+  }
+ ]
+}

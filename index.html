@@ -8510,9 +8510,25 @@ function csAkiBRange(items, hi) {
   return { b, se: I > 0 ? Math.LOG10E / Math.sqrt(I) : null, beta };
 }
 // cs.kept → fit aralığındaki olaylar; mc alanı etkin eşik max(Mc_i, M_min) ile değiştirilir.
-// Weichert sınıfları ΔM ızgarasındadır (0; ΔM; …): taşınmış Mc sınıf sınırına düşmüyorsa eşik bir üst sınıf sınırına alınır, yoksa yarım sınıf sayılır.
-// Dönüşümsüz basamakta liste aynen döner.
-function csSinifItems(items, DM) { return items.some(it => it.dm) ? items.filter(it => !it.dm || it.m >= Math.ceil(it.mc / DM - 1e-6) * DM - 1e-9) : items; }
+// Dönem başına Weichert sınıfları (#241, 2026-12-23): basamaklar ΔM taşıyorsa her dönem kendi (Mc, ΔM) ızgarasında sınıflanır: m = Mc_i + k·ΔM_i.
+// Sınıf nesnesi { lo, w, m, n, T }; w varsa weichertFit ve türevleri p ∝ T·[e^{−β·lo} − e^{−β(lo+w)}] kullanır. ΔM'ler eşitse bu Weichert (1980) ile özdeştir.
+// Mx yoksa her dönemin son sınıfı açıktır (w = ∞, n = 0). Dönüşümsüz basamakta null döner ve eski 0,1 sınıfları aynen kullanılır.
+// Kanıt: analysis/2026-12-23_weichert_sinif/RAPOR.md. Gösterim noktaları (items, k, a, D) Mc'si en düşük taşınmış dönemin ızgarasındadır.
+function csDonemSinif(cs, DM) {
+  const P = cs.periods, R = P.filter(p => p.dm).sort((x, y) => x.mc - y.mc)[0]; if (!R) return null;
+  const q = Math.max(1, Math.round(DM / MC_DM)), a = R.mc, D = q * R.dm, k = m => Math.floor((m - a) / D + 0.5 / q + 1e-6), say = P.map(() => ({}));
+  const items = cs.kept.filter(it => k(it.m) >= Math.ceil((it.mc - a) / D - 1e-6)), mMax = Math.max(...cs.kept.map(it => it.m));
+  cs.kept.forEach(it => { let i = P.findIndex(p => it.t >= p.t0 && it.t < p.t1); if (i < 0) i = P.length - 1; const p = P[i], c = Math.floor((it.m - p.mc) / (q * (p.dm || MC_DM)) + 0.5 / q + 1e-6); say[i][c] = (say[i][c] || 0) + 1; });
+  const classes = (mx, rng) => { const A = [], lo0 = rng && rng.on && rng.lo !== null ? rng.lo : -Infinity, hi0 = rng && rng.on && rng.hi !== null ? rng.hi : Infinity;
+    P.forEach((p, i) => { const w = q * (p.dm || MC_DM), T = (p.t1 - p.t0) / CS_YEAR_MS, ekle = (lo, g, n) => A.push({ lo, w: g, m: lo + w / 2, n, T });
+      for (let c = 0; ; c++) { const lo = p.mc + c * w; if (lo < lo0 - 1e-6) continue;
+        if (lo + w > hi0 + 1e-6 && (mx === null || hi0 < mx)) break;                       // fit üst sınırı: yarım sınıf alınmaz
+        if (mx !== null && lo + w >= mx - 1e-6) { if (mx - lo > 1e-6) ekle(lo, mx - lo, say[i][c] || 0); break; }   // Mx: son sınıf Mx'te kesilir
+        if (mx === null && hi0 === Infinity && lo > mMax + 1e-6) { ekle(lo, Infinity, 0); break; }
+        ekle(lo, w, say[i][c] || 0); } });
+    return A; };
+  return { items, k, a, D, classes };
+}
 function csFitItems(items, fit) {
   if (!fit || !fit.on) return items;
   const eps = 1e-9;
@@ -8520,12 +8536,29 @@ function csFitItems(items, fit) {
               .filter(it => it.m >= it.mc - eps && (fit.hi === null || it.m < fit.hi - eps));
 }
 
-// Weichert (1980) en çok olabilirlik: bins [{m, n, T}] (T yıl, n olay)
+// Genişlikli sınıfın (c.w) ağırlığı p = T·[e^{−β·lo} − e^{−β(lo+w)}]; w = ∞: açık üst sınıf
+function wGen(c, beta) { return c.T * Math.exp(-beta * c.lo) * (c.w === Infinity ? 1 : -Math.expm1(-beta * c.w)); }
+// Sınıfların kapsadığı [m0, üst) aralığındaki yıllık oran: A·(e^{−β·m0} − e^{−β·üst}), A = N/Σp
+function wGenRate(B, beta) {
+  const N = B.reduce((a, c) => a + c.n, 0), S = B.reduce((a, c) => a + wGen(c, beta), 0);
+  return N / S * (Math.exp(-beta * Math.min(...B.map(c => c.lo))) - Math.exp(-beta * Math.max(...B.map(c => c.lo + c.w))));
+}
+function weichertFitGen(B, N) {
+  const st = beta => { let S = 0, a = 0, v = 0, o = 0;   // d: gözlenen − beklenen ∂ln p/∂β; v: Var(∂ln p/∂β)
+    for (const c of B) { const x = Math.exp(-beta * c.lo) * c.T; let p = x, g = -c.lo; if (c.w !== Infinity) { const e = Math.exp(-beta * c.w); p = x * (1 - e); g += c.w * e / (1 - e); } S += p; a += p * g; v += p * g * g; if (c.n) o += c.n * g; }
+    return { d: o / N - a / S, v: v / S - (a / S) ** 2 }; };
+  let lo = 1e-3, hi = 12, beta = Math.LN10; if (st(lo).d * st(hi).d > 0) return null;
+  for (let k = 0; k < 100; k++) { const q = st(beta); if (q.d > 0) lo = beta; else hi = beta; let y = beta + q.d / q.v; if (!(y > lo && y < hi)) y = (lo + hi) / 2; const son = Math.abs(y - beta) < 1e-12; beta = y; if (son) break; }   // Fisher puanlaması; aralık dışına çıkarsa ikiye bölme
+  const varInv = N * st(beta).v, sigBeta = varInv > 0 ? 1 / Math.sqrt(varInv) : null;   // çok terimli Fisher bilgisi
+  return { b: beta / Math.LN10, sigma: sigBeta !== null ? sigBeta / Math.LN10 : null, beta, rate0: wGenRate(B, beta), N, mMin: Math.min(...B.map(c => c.m)) };
+}
+// Weichert (1980) en çok olabilirlik: bins [{m, n, T}] (T yıl, n olay); genişlikli sınıflarda [{lo, w, m, n, T}]
 // β:  Σ n_i m_i / N  =  Σ T_i m_i e^{-β m_i} / Σ T_i e^{-β m_i}
 function weichertFit(bins) {
   const B = bins.filter(b => b.T > 0);
   const N = B.reduce((a, b) => a + b.n, 0);
   if (N < 10 || B.length < 2) return null;
+  if (B[0].w) return weichertFitGen(B, N);
   const lhs = B.reduce((a, b) => a + b.n * b.m, 0) / N;
   const rhs = beta => {
     let s0 = 0, s1 = 0;
@@ -8552,6 +8585,7 @@ function weichertRateFixed(bins, beta) {
   const B = bins.filter(b => b.T > 0);
   const N = B.reduce((a, b) => a + b.n, 0);
   if (!N) return null;
+  if (B[0].w) return wGenRate(B, beta);
   let e0 = 0, s0 = 0;
   B.forEach(b => { const ex = Math.exp(-beta * b.m); e0 += ex; s0 += b.T * ex; });
   return N * e0 / s0;
@@ -8696,7 +8730,7 @@ function chi2Sf(x, df) {
 function weichertExpected(classes, beta) {
   const B = classes.filter(c => c.T > 0);
   const N = B.reduce((a, c) => a + c.n, 0);
-  const w = B.map(c => c.T * Math.exp(-beta * c.m)), s = w.reduce((a, v) => a + v, 0);
+  const w = B.map(c => c.w ? wGen(c, beta) : c.T * Math.exp(-beta * c.m)), s = w.reduce((a, v) => a + v, 0);
   return w.map(v => N * v / s);
 }
 // Poisson sapması D = 2 Σ [n ln(n/μ) − (n − μ)]; n = 0 için ilk terim 0
@@ -8778,7 +8812,7 @@ function grGofPoisson(classes, wf, opt) {
   const rnd = mulberry32(o.seed);
   let ge = 0, nFail = 0;
   for (let r = 0; r < o.B; r++) {
-    const sim = C.map((c, i) => ({ m: c.m, T: c.T, n: poissonSample(mus[i], rnd) }));
+    const sim = C.map((c, i) => ({ m: c.m, lo: c.lo, w: c.w, T: c.T, n: poissonSample(mus[i], rnd) }));
     const f = weichertFit(sim);
     if (!f) { nFail++; continue; }
     const Ds = poissonDeviance(sim.map(c => c.n), weichertExpected(sim, f.beta));
@@ -8838,7 +8872,7 @@ function grPoissonBootWeichert(classes, wf, lamOf, t, opt) {
   const o = Object.assign({ B: GR_POIS.Bw, seed: GR_POIS.seed }, opt || {}), C = classes.filter(c => c.T > 0), mus = weichertExpected(C, wf.beta);
   const rnd = mulberry32(o.seed), P = [], Lm = []; let nFail = 0;
   for (let r = 0; r < o.B; r++) {
-    const f = weichertFit(C.map((c, i) => ({ m: c.m, lo: c.lo, T: c.T, n: poissonSample(mus[i], rnd) })));
+    const f = weichertFit(C.map((c, i) => ({ m: c.m, lo: c.lo, w: c.w, T: c.T, n: poissonSample(mus[i], rnd) })));
     const lam = f ? lamOf(f) : null;
     if (lam === null) { nFail++; continue; }
     Lm.push(lam); P.push(grPoissonP(lam, t));
@@ -9303,21 +9337,24 @@ function renderGutenbergRichterCS(cs) {
   const stats = document.getElementById('tmStatsGR');
   const DM = parseFloat(document.getElementById('grBinSize').value) || 0.1;
   lastGrPois = null;
-  const items = csSinifItems(cs.kept, DM);
+  cs.dn = csDonemSinif(cs, DM);
+  const items = cs.dn ? cs.dn.items : cs.kept;
   if (items.length < 10) {
     svg.innerHTML = `<text x="210" y="200" fill="#666" font-size="11" text-anchor="middle">Yetersiz veri: basamaklardan geçen N=${items.length}</text>`;
     stats.textContent = `N=${items.length}`; { const gd = document.getElementById('csDiagGR'); if (gd) gd.innerHTML = ''; } return;
   }
   // Bin: floor(m/DM) — mevcut renderGutenbergRichter ile aynı konvansiyon
   const idx = m => Math.floor((m + 1e-9) / DM);
+  const dn = cs.dn || null, DB = dn ? dn.D : DM, kOf = dn ? dn.k : idx, mAt = k => dn ? +(dn.a + k * DB).toFixed(6) : +(k * DM).toFixed(2);   // DB: gösterim sınıfı
+  const mF = v => v.toFixed(dn ? 2 : 1);
   const counts = {};
-  items.forEach(it => { const k = idx(it.m); counts[k] = (counts[k] || 0) + 1; });
+  items.forEach(it => { const k = kOf(it.m); counts[k] = (counts[k] || 0) + 1; });
   const keys = Object.keys(counts).map(Number).sort((a, b) => a - b);
   const kMin = keys[0], kMax = keys[keys.length - 1];
   const bins = [];
   for (let k = kMin; k <= kMax; k++) {
-    const m = +(k * DM).toFixed(2);
-    const T = csObsYears(m, cs.periods);
+    const m = mAt(k);
+    const T = csObsYears(dn ? m + 1e-6 : m, cs.periods);
     const n = counts[k] || 0;
     bins.push({ m, n, T, rate: T > 0 ? n / T : 0 });
   }
@@ -9333,13 +9370,14 @@ function renderGutenbergRichterCS(cs) {
   const numIn = (id, def) => { const v = parseFloat(document.getElementById(id)?.value); return isNaN(v) ? def : v; };
   let Mx = numIn('grMx', null);
   const dMxLo = numIn('grMxLo', -0.5), dMxHi = numIn('grMxHi', 0.2), mRef = numIn('grMref', 5.0);
-  const mTopObs = +((kMax + 1) * DM).toFixed(2);
+  const mTopObs = mAt(kMax + 1), mTopTxt = dn ? mTopObs.toFixed(2) : mTopObs;
   let mxNote = '', refNote = '', refNoteCol = '#f59e0b';
   const qcLines = [];   // model–gözlem denetimi satırları (Patch 1b)
-  if (Mx !== null && Mx < mTopObs - 1e-9) { mxNote = `⚠ Mx (${Mx}) gözlenen en büyük sınıfın üst sınırından (${mTopObs}) küçük — Mx uygulanmadı.`; Mx = null; }
+  if (Mx !== null && Mx < mTopObs - 1e-9) { mxNote = `⚠ Mx (${Mx}) gözlenen en büyük sınıfın üst sınırından (${mTopTxt}) küçük — Mx uygulanmadı.`; Mx = null; }
   // Fit aralığı [M_min, M_max) (2026-09-29): tek karar, tüm G-R zincirinde (b, σ, D/sd, R profili, b(t)).
   const fr = grFitRangeCheck(numIn('grFitMin', null), numIn('grFitMax', null), DM);
   const classesTo = (mx, rng) => {
+    if (dn) return dn.classes(mx, rng);
     let kHi = mx === null ? kMax : Math.max(kMax, Math.ceil(mx / DM - 1e-9) - 1), kLo = kMin;
     if (rng && rng.on) {   // fit penceresindeki BOŞ sınıflar da (n = 0) koşullu olabilirliğe girer
       if (rng.lo !== null) kLo = Math.round(rng.lo / DM);
@@ -9359,10 +9397,11 @@ function renderGutenbergRichterCS(cs) {
   const clsBest = fitOn ? clsFit : clsAll;
   const wf = weichertFit(clsBest);
   const m0 = fitOn ? Math.min(...clsFit.map(c => c.lo)) : m0All;   // en küçük (fitlenen) sınıfın alt sınırı
-  const mTopFit = fitOn ? +(Math.max(...clsFit.map(c => c.lo)) + DM).toFixed(2) : null;   // en büyük fitlenen sınıfın üst sınırı
+  const clsTop = cls => dn ? Math.max(...cls.map(c => c.lo + c.w)) : +(Math.max(...cls.map(c => c.lo)) + DM).toFixed(2);
+  const mTopFit = fitOn ? (Number.isFinite(clsTop(clsFit)) ? clsTop(clsFit) : mTopObs) : null;   // en büyük fitlenen sınıfın üst sınırı
   if (fitOn && Mx !== null && fr.hi !== null && fr.hi > Mx + 1e-9) fitNote = `ⓘ M_max (${fr.hi}) > Mx (${Mx}): fit üst sınırı Mx'te kesildi.`;
   // λ(≥m0): fit açıkken Eş. (10)'un aralık oranı λ(≥M_min)'e dönüştürülür (grRateAboveMin); kapalıyken eski tanım aynen
-  const rateGE = (rRange, beta, mx, cls) => fitOn ? grRateAboveMin(rRange, beta, m0, +(Math.max(...cls.map(c => c.lo)) + DM).toFixed(2), mx) : rRange;
+  const rateGE = (rRange, beta, mx, cls) => fitOn ? grRateAboveMin(rRange, beta, m0, clsTop(cls), mx) : rRange;
   const rate0Best = wf ? rateGE(wf.rate0, wf.beta, Mx, clsBest) : null;
   // Kesik birikimli eğri (Weichert 1980, Eş. 14): λ(≥M) = λ0·[e^{-β(M-m0)} − e^{-β(Mx-m0)}]/[1 − e^{-β(Mx-m0)}]
   const curveFn = (rate0, beta, mx) => m => mx === null ? rate0 * Math.exp(-beta * (m - m0))
@@ -9403,8 +9442,8 @@ function renderGutenbergRichterCS(cs) {
   const scanRows = grStabilityScan(classesTo(Mx, { on: true, lo: null, hi: scanHi }), scanMins, scanHi);
   const scanSug = grSuggestMmin(scanRows);
   lastGrScan = { rows: scanRows, sug: scanSug, DM, hi: scanHi };
-  lastGrPoints = bins.map(b => ({ m: b.m, nonCum: b.n, cum: b.cumN, T: +b.T.toFixed(3), rate: b.rate, cumRate: b.cumRate, cumLo: b.cumLo, cumHi: b.cumHi }));
-  lastGrDM = DM;
+  lastGrPoints = bins.map(b => ({ m: dn ? +b.m.toFixed(3) : b.m, nonCum: b.n, cum: b.cumN, T: +b.T.toFixed(3), rate: b.rate, cumRate: b.cumRate, cumLo: b.cumLo, cumHi: b.cumHi }));
+  lastGrDM = dn ? +DB.toFixed(4) : DM;
   lastGrFit = wf ? { classes: clsBest, fnBest: curves[0] ? curves[0].fn : null, Mx, m0, mRef, curves: curves.map(c => ({ key: c.key, N0: c.N0, beta: c.beta, b: c.b, mx: c.mx, rate0: c.rate0 })), sigB: wf.sigma, sigBeta: wf.sigma !== null ? wf.sigma * Math.LN10 : null, N: wf.N,
     // Fit aralığı ve karşılaştırma (2026-09-29): fit = kullanılan aralık; all = tüm sınıflar (eski hesap)
     fit: fitOn ? { lo: m0, hi: mTopFit, loReq: fr.lo, hiReq: fr.hi, rateRange: wf.rate0, rateGE: rate0Best, K: clsBest.length } : null,
@@ -9451,7 +9490,7 @@ function renderGutenbergRichterCS(cs) {
     if (xR < W - PAD_R) fitShade += `<rect x="${xR.toFixed(1)}" y="${yT}" width="${(W - PAD_R - xR).toFixed(1)}" height="${hT}" fill="#64748b" fill-opacity="0.13"/>`;
     fitShade += `<line x1="${xL.toFixed(1)}" y1="${yT}" x2="${xL.toFixed(1)}" y2="${yT + hT}" stroke="#f5a623" stroke-width="0.6" stroke-dasharray="3,2"/>` +
                 `<line x1="${xR.toFixed(1)}" y1="${yT}" x2="${xR.toFixed(1)}" y2="${yT + hT}" stroke="#f5a623" stroke-width="0.6" stroke-dasharray="3,2"/>` +
-                `<text x="${((xL + xR) / 2).toFixed(1)}" y="${(yT + hT - 4).toFixed(1)}" fill="#f5a623" font-size="7.5" text-anchor="middle">fit M ${m0.toFixed(1)}–${mTopFit.toFixed(1)}</text>`;
+                `<text x="${((xL + xR) / 2).toFixed(1)}" y="${(yT + hT - 4).toFixed(1)}" fill="#f5a623" font-size="7.5" text-anchor="middle">fit M ${mF(m0)}–${mF(mTopFit)}</text>`;
     if (wfAll) {
       const fAll = M => wfAll.rate0 * Math.exp(-wfAll.beta * (M - m0All)), pA = [];
       for (let s = 0; s <= 80; s++) { const m = m0All + (mMax - m0All) * s / 80, v = fAll(m); if (v < floorV) break; pA.push(`${x(m).toFixed(1)},${y(v).toFixed(1)}`); }
@@ -9464,9 +9503,9 @@ function renderGutenbergRichterCS(cs) {
     const mLab = fitOn ? m0 + (mTopFit - m0) * 0.5 : m0 + (mMax - m0) * 0.55;
     fitLine += `<text x="${(x(mLab) + 4).toFixed(1)}" y="${(y(curves[0].fn(mLab)) - 4).toFixed(1)}" fill="#f5a623" font-size="9" font-weight="700">b=${wf.b.toFixed(2)}</text>`;
     fitStr = fitOn
-      ? ` &nbsp;|&nbsp; Weichert (1980), fit M ${m0.toFixed(1)}–${mTopFit.toFixed(1)}: <b>b=${wf.b.toFixed(3)}${wf.sigma !== null ? ' ± ' + wf.sigma.toFixed(3) : ''}</b> (1σ) · λ(M≥${m0.toFixed(1)})=<b>${rate0Best.toPrecision(4)}</b>/yıl (aralık içi λ[${m0.toFixed(1)}, ${mTopFit.toFixed(1)}) = ${wf.rate0.toPrecision(4)}/yıl) · N=${wf.N}, K=${clsBest.length} sınıf` +
-        (wfAll ? ` &nbsp;|&nbsp; <span style="color:#94a3b8">karşılaştırma — tüm sınıflar: b=${wfAll.b.toFixed(3)}${wfAll.sigma !== null ? ' ± ' + wfAll.sigma.toFixed(3) : ''} · λ(M≥${m0All.toFixed(1)})=${wfAll.rate0.toFixed(1)}/yıl · N=${wfAll.N}</span>` : '')
-      : ` &nbsp;|&nbsp; Weichert (1980): <b>b=${wf.b.toFixed(3)}${wf.sigma !== null ? ' ± ' + wf.sigma.toFixed(3) : ''}</b> (1σ) · λ(M≥${m0.toFixed(1)})=<b>${wf.rate0.toFixed(1)}</b>/yıl · N=${wf.N}`;
+      ? ` &nbsp;|&nbsp; Weichert (1980), fit M ${mF(m0)}–${mF(mTopFit)}: <b>b=${wf.b.toFixed(3)}${wf.sigma !== null ? ' ± ' + wf.sigma.toFixed(3) : ''}</b> (1σ) · λ(M≥${mF(m0)})=<b>${rate0Best.toPrecision(4)}</b>/yıl (aralık içi λ[${mF(m0)}, ${mF(mTopFit)}) = ${(Number.isFinite(clsTop(clsBest)) ? wf.rate0 : wf.rate0 * -Math.expm1(-wf.beta * (mTopFit - m0))).toPrecision(4)}/yıl) · N=${wf.N}, K=${clsBest.length} sınıf` +
+        (wfAll ? ` &nbsp;|&nbsp; <span style="color:#94a3b8">karşılaştırma — tüm sınıflar: b=${wfAll.b.toFixed(3)}${wfAll.sigma !== null ? ' ± ' + wfAll.sigma.toFixed(3) : ''} · λ(M≥${mF(m0All)})=${wfAll.rate0.toFixed(1)}/yıl · N=${wfAll.N}</span>` : '')
+      : ` &nbsp;|&nbsp; Weichert (1980): <b>b=${wf.b.toFixed(3)}${wf.sigma !== null ? ' ± ' + wf.sigma.toFixed(3) : ''}</b> (1σ) · λ(M≥${mF(m0)})=<b>${wf.rate0.toFixed(1)}</b>/yıl · N=${wf.N}`;
   }
   // Hata çubukları (birikimli noktalar, ±1 S.D.)
   const errBars = bins.filter(b => b.cumRate > 0 && b.T > 0 && b.cumHi !== undefined).map(b => {
@@ -9475,11 +9514,11 @@ function renderGutenbergRichterCS(cs) {
            `<line x1="${(x(b.m) - 2).toFixed(1)}" y1="${y(b.cumHi).toFixed(1)}" x2="${(x(b.m) + 2).toFixed(1)}" y2="${y(b.cumHi).toFixed(1)}" stroke="#cbd5e1" stroke-width="0.8"/>`;
   }).join('');
   const cum = bins.filter(b => b.cumRate > 0 && b.T > 0).map(b =>
-    `<circle cx="${x(b.m).toFixed(1)}" cy="${y(b.cumRate).toFixed(1)}" r="2.6" fill="#e2e8f0" stroke="#111" stroke-width="0.4"><title>λ(≥M)=${b.cumRate.toFixed(4)}/yıl @ M=${b.m} · ±1 S.D.: ${b.cumLo !== undefined ? b.cumLo.toFixed(4) + '–' + b.cumHi.toFixed(4) + ' (' + b.errSrc + ')' : '—'} · T=${b.T.toFixed(2)} yıl</title></circle>`).join('');
+    `<circle cx="${x(b.m).toFixed(1)}" cy="${y(b.cumRate).toFixed(1)}" r="2.6" fill="#e2e8f0" stroke="#111" stroke-width="0.4"><title>λ(≥M)=${b.cumRate.toFixed(4)}/yıl @ M=${dn ? b.m.toFixed(2) : b.m} · ±1 S.D.: ${b.cumLo !== undefined ? b.cumLo.toFixed(4) + '–' + b.cumHi.toFixed(4) + ' (' + b.errSrc + ')' : '—'} · T=${b.T.toFixed(2)} yıl</title></circle>`).join('');
   // Bin-içi noktalar sınıf MERKEZİNE (Weichert 1980, s. 1344 çizim konvansiyonu)
   const inFit = b => !fitOn || (b.m >= m0 - 1e-6 && b.m < mTopFit - 1e-6);
   const non = bins.filter(b => b.rate > 0).map(b =>
-    `<circle cx="${x(b.m + DM / 2).toFixed(1)}" cy="${y(b.rate).toFixed(1)}" r="2.6" fill="none" stroke="#22c55e" stroke-width="1.1"${inFit(b) ? '' : ' stroke-opacity="0.35"'}><title>${inFit(b) ? '' : '[fit dışı] '}n=${b.n}, T=${b.T.toFixed(2)} yıl → ${b.rate.toFixed(4)}/yıl · sınıf ${b.m}–${(b.m + DM).toFixed(2)}</title></circle>`).join('');
+    `<circle cx="${x(b.m + DB / 2).toFixed(1)}" cy="${y(b.rate).toFixed(1)}" r="2.6" fill="none" stroke="#22c55e" stroke-width="1.1"${inFit(b) ? '' : ' stroke-opacity="0.35"'}><title>${inFit(b) ? '' : '[fit dışı] '}n=${b.n}, T=${b.T.toFixed(2)} yıl → ${b.rate.toFixed(4)}/yıl · sınıf ${dn ? b.m.toFixed(2) : b.m}–${(b.m + DB).toFixed(2)}</title></circle>`).join('');
 
   // GSC tarzı bilgi kutusu (Halchuk, Burke & Adams 2004, Şekil 1–3)
   let infoBox = '';
@@ -9493,7 +9532,7 @@ function renderGutenbergRichterCS(cs) {
       `BETA = ${f(wf.beta, 2)} ± ${f(sB, 2)}`,
       `B = ${f(wf.b, 3)} ± ${f(wf.sigma, 3)}`,
       `N${mRef} = ${nRef.toPrecision(3)} ± ${nRefSd.toPrecision(2)} /yıl`,
-      `N = ${wf.N} olay` + (fitOn ? ` · fit M ${m0.toFixed(1)}–${mTopFit.toFixed(1)}` : '')].concat(fitOn && wfAll ? [`TÜM SINIFLAR: B = ${f(wfAll.b, 3)} ± ${f(wfAll.sigma, 3)}`] : []);
+      `N = ${wf.N} olay` + (fitOn ? ` · fit M ${mF(m0)}–${mF(mTopFit)}` : '')].concat(fitOn && wfAll ? [`TÜM SINIFLAR: B = ${f(wfAll.b, 3)} ± ${f(wfAll.sigma, 3)}`] : []);
     const rows = curves.map(c => `${c.label.padEnd(13)} ${c.N0.toPrecision(4).padStart(9)} ${f(c.beta, 2).padStart(5)} ${f(c.b, 3).padStart(6)} ${c.mx !== null ? c.mx.toFixed(1).padStart(4) : '   —'}`);
     const bw = 196, lh = 9.5, bh = 8 + lh * (lines.length + (rows.length ? rows.length + 1 : 0)) + 4;
     const bx = W - PAD_R - bw - 2, by = PAD_T + 2;
@@ -9510,13 +9549,13 @@ function renderGutenbergRichterCS(cs) {
       lastGrFit.mRefExtrap = mRef > mTopObs + 1e-9;
       if (lastGrFit.mRefExtrap) {
         const sug = Math.min(5, Math.floor(mTopObs * 2) / 2);
-        refNote = `ⓘ M_ref = ${mRef}, gözlenen en büyük sınıfın üst sınırının (${mTopObs}) üstünde: N${mRef} = ${nRef.toPrecision(3)}/yıl bir dışkestirimdir (extrapolation). ±σ yalnızca istatistiksel belirsizliktir; b'deki yanlılığı ve en büyük deprem belirsizliğini içermez. Veriyle desteklenen oran için M_ref ≤ ${mTopObs} (ör. ${sug.toFixed(1)}) girin.`;
+        refNote = `ⓘ M_ref = ${mRef}, gözlenen en büyük sınıfın üst sınırının (${mTopTxt}) üstünde: N${mRef} = ${nRef.toPrecision(3)}/yıl bir dışkestirimdir (extrapolation). ±σ yalnızca istatistiksel belirsizliktir; b'deki yanlılığı ve en büyük deprem belirsizliğini içermez. Veriyle desteklenen oran için M_ref ≤ ${mTopTxt} (ör. ${sug.toFixed(1)}) girin.`;
       }
       const modelAt = M => rate0Best * Math.exp(-wf.beta * (M - m0));   // N_ref (Weichert Ek, FN5) ile aynı tanım
-      const qc = grConsistency(bins, m0, mRef, mTopObs, DM, modelAt);
+      const qc = grConsistency(bins, m0, mRef, mTopObs, DB, modelAt);
       qc.gof = grGofPoisson(clsBest, wf);
       qc.profile = grRProfile(bins, Math.max(...cs.periods.map(p => +p.mc), fitOn ? m0 : -Infinity), modelAt, fitOn ? mTopFit : null);
-      if (fitOn && (mRef < m0 - 1e-9 || mRef >= mTopFit - 1e-9)) refNote = (refNote ? refNote + ' ' : '') + `ⓘ M_ref = ${mRef} fit aralığının (M ${m0.toFixed(1)}–${mTopFit.toFixed(1)}) dışında: N${mRef} modelin aralık dışına taşınmasıdır.`;
+      if (fitOn && (mRef < m0 - 1e-9 || mRef >= mTopFit - 1e-9)) refNote = (refNote ? refNote + ' ' : '') + `ⓘ M_ref = ${mRef} fit aralığının (M ${mF(m0)}–${mF(mTopFit)}) dışında: N${mRef} modelin aralık dışına taşınmasıdır.`;
       lastGrFit.consistency = qc;
       const mC = qc.mCmp !== undefined ? +qc.mCmp.toFixed(2) : mRef;
       const at = qc.shifted ? ` Karşılaştırma M ≥ ${mC} sınıfında yapıldı (M_ref = ${mRef} bir sınıf alt sınırı değil).` : '';
@@ -9533,7 +9572,7 @@ function renderGutenbergRichterCS(cs) {
       const pr = qc.profile;
       qcLines.push(pr.ok
         ? { col: '#94a3b8', txt: `(2) Tanı — log₁₀ R(M) profili, M ${pr.mFrom.toFixed(1)}–${pr.mTo.toFixed(1)} (${pr.n} eşik, ΣN ≥ ${GR_QC.minN}): Δb = ${pr.deltaB.toFixed(2)} ± ${pr.se.toFixed(2)} (Δb > 0: b̂ düşük; SE yaklaşık, noktalar bağımsız değil). Hüküm üretmez.` }
-        : { col: '#94a3b8', txt: `ⓘ (2) Tanı — log R(M) profili için yeterli eşik yok (${pr.points.length} nokta; en az ${GR_QC.minProfilePts} gerekir; başlangıç M ${pr.mStart}).` });
+        : { col: '#94a3b8', txt: `ⓘ (2) Tanı — log R(M) profili için yeterli eşik yok (${pr.points.length} nokta; en az ${GR_QC.minProfilePts} gerekir; başlangıç M ${dn ? mF(pr.mStart) : pr.mStart}).` });
       // (3) R(M_ref) raporu — aralığın tamamına dayalı gösterge
       if (qc.level === 'ok' || qc.level === 'warn' || qc.level === 'red') {
         const sym = { ok: '✓', warn: '⚠️', red: '🔴' }[qc.level], col = { ok: '#22c55e', warn: '#f59e0b', red: '#ef4444' }[qc.level];
@@ -9541,9 +9580,9 @@ function renderGutenbergRichterCS(cs) {
       } else if (qc.level === 'fewN') {
         refNote = `ⓘ (3) R(M_ref) — M ≥ ${mC}: ${qc.nObs} olay; oran için yetersiz (en az ${GR_QC.minN} gerekir), R verilmedi.${at}`; refNoteCol = '#94a3b8';
       } else if (qc.level === 'na' && qc.reason === 'below') {
-        refNote = `ⓘ (3) R(M_ref) — M_ref = ${mRef}, en küçük sınıfın alt sınırının (${m0}) altında; R verilmedi.`; refNoteCol = '#94a3b8';
+        refNote = `ⓘ (3) R(M_ref) — M_ref = ${mRef}, en küçük sınıfın alt sınırının (${dn ? mF(m0) : m0}) altında; R verilmedi.`; refNoteCol = '#94a3b8';
       } else if (qc.level === 'na' && qc.reason === 'top') {
-        refNote = `ⓘ (3) R(M_ref) — M_ref = ${mRef}, gözlenen en büyük sınıfın içinde; R için M_ref ≤ ${(mTopObs - DM).toFixed(2)} girin.`; refNoteCol = '#94a3b8';
+        refNote = `ⓘ (3) R(M_ref) — M_ref = ${mRef}, gözlenen en büyük sınıfın içinde; R için M_ref ≤ ${(mTopObs - DB).toFixed(2)} girin.`; refNoteCol = '#94a3b8';
       }
     } catch (e) {}
   }
@@ -9573,7 +9612,7 @@ function renderGutenbergRichterCS(cs) {
     const ps = cs.periods.filter(p => p.mc <= mc + 1e-9).sort((a, b) => a.t0 - b.t0);
     let contiguous = true; for (let j = 1; j < ps.length; j++) if (ps[j].t0 - ps[j - 1].t1 > 864e5) contiguous = false;
     const all = ps.length === cs.periods.length;
-    const cls = i + 1 < thr.length ? `${mc.toFixed(1)} ≤ M &lt; ${thr[i + 1].toFixed(1)}` : `M ≥ ${mc.toFixed(1)}`;
+    const cls = i + 1 < thr.length ? `${mF(mc)} ≤ M &lt; ${mF(thr[i + 1])}` : `M ≥ ${mF(mc)}`;
     return `<tr><td style="padding:0 6px">${cls}</td><td style="padding:0 6px">${csYearStart(ps[0].t0).slice(0, 4)}→${endYear(ps[ps.length - 1].t1)}${contiguous ? '' : ' (kesintili)'}</td><td style="padding:0 6px;color:#9ab0c5">${all ? 'tüm dönemler' : ps.map(csRange).join(' + ')}</td><td style="padding:0 6px;text-align:right">${csObsYears(mc, cs.periods).toFixed(2)}</td></tr>`;
   }).reverse().join('');
   const compTable = perTable + `<div style="color:#cbd5e1;margin-top:4px">Bu büyüklük sınıfı için kullanılan gözlem süresi — Weichert (1980) T</div><table style="border-collapse:collapse;border:1px solid #2a2a3a;font-size:.95em"><tr style="color:#cbd5e1"><th style="padding:0 6px">Büyüklük sınıfı</th><th style="padding:0 6px">Gözlem aralığı</th><th style="padding:0 6px">Kapsanan dönemler</th><th style="padding:0 6px">T (yıl)</th></tr>${compRows}</table>` +
@@ -9586,17 +9625,17 @@ function renderGutenbergRichterCS(cs) {
     const lam = lamOf(wf), ci = grPoissonBootWeichert(clsBest, wf, lamOf, pT), aW = Math.log10(rate0Best) + wf.b * m0;
     const warns = [];
     if (!(typeof catDeclustered === 'function' && catDeclustered())) warns.push((regionRect ? catLabel() : 'Ham katalog') + ' (kümesizleştirilmemiş ya da bağımlı olaylar): Poisson modelinin bağımsız olay varsayımı daha az uygun olabilir; ayıklamanın oran ve b üzerindeki etkisi veri kümesine göre değişir (ikisi birlikte değişir, olasılığın yönü önceden belli değildir)');
-    if (fitOn && (pM < m0 - 1e-9)) warns.push(`M ≥ ${pM} fit aralığının (M ${m0.toFixed(1)}–${mTopFit.toFixed(1)}) altında`);
+    if (fitOn && (pM < m0 - 1e-9)) warns.push(`M ≥ ${pM} fit aralığının (M ${mF(m0)}–${mF(mTopFit)}) altında`);
     // Gözlenen: M'nin tam gözlendiği dönemler (eşik ≤ M) ve bu dönemlerdeki M ≥ M olayları; maruz kalma T(M) = csObsYears(M)
-    const Tobs = csObsYears(pM, cs.periods), nObs = items.filter(it => it.mc <= pM + 1e-9 && it.m >= pM - 1e-9).length;
+    const Tobs = csObsYears(pM, cs.periods), nObs = (dn ? cs.kept : items).filter(it => it.mc <= pM + 1e-9 && it.m >= pM - 1e-9).length;
     const obs = Tobs > 0 ? grObsVsExp(nObs, lam * Tobs, Tobs) : null;
     lastGrPois = { path: 'weichert', lam, ci, M: pM, t: pT, mx: Mx, m0, rate0: rate0Best, b: wf.b, warns: warns.slice(), obs };
     poisHtml = grPoissonHtml({ eq: Mx === null ? `log₁₀λ(≥M) = ${aW.toFixed(2)} − ${wf.b.toFixed(2)}·M (Weichert; λ: yıllık oran)` : `λ(≥M) = λ₀·[e^(−β(M−m₀)) − e^(−β(Mx−m₀))]/[1 − e^(−β(Mx−m₀))], Mx = ${Mx} (kesik G–R; Mx'ten uzakta log₁₀λ ≈ ${aW.toFixed(2)} − ${wf.b.toFixed(2)}·M)`,
-      lam, ci, M: pM, t: pT, mObsMax: Math.max(...items.map(it => it.m)), mx: Mx, obs, src: `Weichert (1980), tamlık basamaklarıyla; m₀ = ${m0.toFixed(1)}, λ(≥m₀) = ${rate0Best.toPrecision(4)}/yıl`, warns });
+      lam, ci, M: pM, t: pT, mObsMax: Math.max(...items.map(it => it.m)), mx: Mx, obs, src: `Weichert (1980), tamlık basamaklarıyla; m₀ = ${mF(m0)}, λ(≥m₀) = ${rate0Best.toPrecision(4)}/yıl`, warns });
   }
-  stats.innerHTML = `<span style="color:#e2e8f0">●</span> kümülatif yıllık oran λ(≥M), <span style="color:#cbd5e1">│</span> ±1 S.D. (Weichert 1980 Eş. 11–12; T eşit değilse σ² = Σn/T²) &nbsp;|&nbsp; <span style="color:#22c55e">○</span> bin-içi oran n/T (sınıf merkezinde) &nbsp;|&nbsp; <span style="color:#f5a623">━</span> Weichert en iyi tahmin${Mx !== null ? ` (Mx = ${Mx} ile kesik, Eş. 14)` : ' (kesilme yok)'}${curves.length > 1 ? ` · <span style="color:#9ca3af">─</span> üst/alt eğri (β ∓ σ, Mx ${dMxHi >= 0 ? '+' : ''}${dMxHi} / ${dMxLo >= 0 ? '+' : ''}${dMxLo}; oran Eş. 10'dan)` : ''} &nbsp;|&nbsp; ΔM=${DM}${fitStr}` + poisHtml +
+  stats.innerHTML = `<span style="color:#e2e8f0">●</span> kümülatif yıllık oran λ(≥M), <span style="color:#cbd5e1">│</span> ±1 S.D. (Weichert 1980 Eş. 11–12; T eşit değilse σ² = Σn/T²) &nbsp;|&nbsp; <span style="color:#22c55e">○</span> bin-içi oran n/T (sınıf merkezinde) &nbsp;|&nbsp; <span style="color:#f5a623">━</span> Weichert en iyi tahmin${Mx !== null ? ` (Mx = ${Mx} ile kesik, Eş. 14)` : ' (kesilme yok)'}${curves.length > 1 ? ` · <span style="color:#9ca3af">─</span> üst/alt eğri (β ∓ σ, Mx ${dMxHi >= 0 ? '+' : ''}${dMxHi} / ${dMxLo >= 0 ? '+' : ''}${dMxLo}; oran Eş. 10'dan)` : ''} &nbsp;|&nbsp; ΔM=${dn ? `dönem başına ${[...new Set(cs.periods.map(p => (Math.max(1, Math.round(DM / MC_DM)) * (p.dm || MC_DM)).toFixed(3).replace('.', ',')))].join(' / ')}` : DM}${fitStr}` + poisHtml +
     (mxNote ? `<div style="color:#f59e0b">${mxNote}</div>` : '') + (fitNote ? `<div style="color:#f59e0b">${fitNote}</div>` : '') +
-    (fitOn ? `<div style="color:#f5a623">Fit aralığı M ${m0.toFixed(1)}–${mTopFit.toFixed(1)} (M_min ≤ M &lt; M_max): b, σ, D/sd, R profili ve b(t) bu aralıktan; gölgeli bölge fit dışı. λ(M≥${m0.toFixed(1)}) = λ_aralık / (1 − e^{−β(M_max−M_min)})${Mx !== null ? ' · (1 − e^{−β(Mx−M_min)})' : ''}.</div>` : '') +
+    (fitOn ? `<div style="color:#f5a623">Fit aralığı M ${mF(m0)}–${mF(mTopFit)} (M_min ≤ M &lt; M_max): b, σ, D/sd, R profili ve b(t) bu aralıktan; gölgeli bölge fit dışı. λ(M≥${mF(m0)}) = λ_aralık / (1 − e^{−β(M_max−M_min)})${Mx !== null ? ' · (1 − e^{−β(Mx−M_min)})' : ''}.</div>` : '') +
     grScanHtml(scanRows, scanSug, fitOn ? m0 : null, scanHi) + qcLines.map(l => `<div style="color:${l.col}">${l.txt}</div>`).join('') + (refNote ? `<div style="color:${refNoteCol}">${refNote}</div>` : '') +
     curves.filter(c => c.mxReq !== undefined && Math.abs(c.mx - c.mxReq) > 1e-9).map(c => `<div style="color:#f59e0b">⚠ ${c.label.toLowerCase()}: istenen Mx ${c.mxReq.toFixed(2)} gözlenen en büyük sınıfın üst sınırından küçük; ${c.mx.toFixed(2)} kullanıldı.</div>`).join('') +
     `<div style="color:#888;margin-top:2px">Mx bir model girdisidir (Weichert 1980'de üst büyüklük sınırı); Mmax kestirimi değildir. Üst/alt eğriler görsel duyarlılık içindir (gösterim: Halchuk, Burke &amp; Adams 2004).</div>` +
