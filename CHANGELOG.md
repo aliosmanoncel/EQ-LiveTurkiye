@@ -2,6 +2,7 @@
 
 ## Yayımlanmamış (v1.1.0 sonrası)
 
+- **2026-12-24 — Reasenberg durum metni ([#274](https://github.com/aliosmanoncel/EQ-LiveTurkiye/issues/274)):** Analiz kataloğu satırı, hesap sürerken "hesaplanıyor", sonuç üretilemediğinde "üretilemedi" yazar; önceden ikisinde de "düğmesini açın" diyordu. Hesap ve sayılar değişmedi.
 - **2026-12-23 — Olasılıksal Artçı Özeti, yayın metni:** Yayın cümlesi yalnız 24 saat için verilir; öngörü penceresi gözlem süresinden uzunsa hiç verilmez. Cümle ve tablo aralığın nominal %95 düzeyini ve iki modelin ortak aralığı olduğunu yazar; geriye dönük sınanmamış M≥3 eşiği etiketlenir. Hiçbir hesap değişmez.
 - **2026-12-23 — Olasılıksal Artçı Özeti (deneysel):** Artçı dizisi — Omori–Utsu paneline 24 saat, 7 gün ve 30 gün için M≥3 ve M≥4 olasılık ve sayı aralıkları, kalite kapısı, `b` girdisi ve yayın cümlesi eklendi. c sınırdaysa, uyum zayıfsa ya da dizide büyük bir artçı varsa tek yüzde yerine yalnız aralık verilir. Omori–Utsu uyumu (p, c, K) değişmez. Geriye dönük sınama: `analysis/2026-12-23_omori_fc/`.
 - **2026-12-23 — Bölge Analizi'nde az olay uyarısı ([#269](https://github.com/aliosmanoncel/EQ-LiveTurkiye/issues/269)):** N(M ≥ Mc) 10–49 arasındayken b aralığının geniş olduğu, Mc otomatikse Mc'nin de oynak olabileceği yazılır. Sayım ekranda analiz edilen katalogdandır (ham, GK74, Reasenberg). Mc, b ve aralık değerleri değişmedi.

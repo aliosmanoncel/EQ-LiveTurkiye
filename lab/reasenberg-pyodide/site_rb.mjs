@@ -143,6 +143,7 @@ async function evaluate(force = false) {
   const key = `${inp.xmeff}|${inp.capped}|${inp.limit}|${gkReady ? gk74Cache.keep.size + ':' + (gk74Cache.ctx ? 'ctx' : '') : 'nogk'}`;
   if (!force && inp.evs === S.lastSrc && key === S.lastKey) return;   // aynı katalog, aynı ayar
   S.busy = true; setBtn('⏳ Reasenberg ÇALIŞIYOR…', 'gkBusy');
+  if (typeof catMethod !== 'undefined' && catMethod === 'rb' && typeof syncCatRow === 'function') syncCatRow();   // #274: satır "hesaplanıyor" yazsın
   try {
     await ensureRuntime();
     let buf;

@@ -177,4 +177,21 @@ ok(VM.vakaMetin({ bilgi: 'A', bilgi_en: 'B' }, 'bilgi') === 'B' && VM.vakaMetin(
 ok(VM.vakaBaslik('x', { baslik: 'Van', baslik_en: 'Van (EN)', yil: 2011 }) === 'Van (EN) 2011' && VM.vakaBaslik('x', null) === 'x', 'başlık: yıl eklenir, vaka yoksa ad');
 vc.window.eqDil.d = 'tr'; ok(VM.vakaMetin({ bilgi: 'A', bilgi_en: 'B' }, 'bilgi') === 'A', 'Türkçe kipte _en alanı kullanılmaz');
 const vd = vk.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').replace(/vakaDil\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, '').match(/['`][^'`\n]*[çğıöşüÇĞİÖŞÜ][^'`\n]*['`]/g); ok(!vd, 'vaka kodunda vakaDil() dışında Türkçe metin yok', vd);
+// 10) #274 — Reasenberg hesap sürerken katalog satırı: gerçek syncCatRow ve rbHesapta, sahte durum
+{ const satir = (dil, S, kip = 'rb', tur = 'ind') => { const el = {}, evs = [1, 2, 3], c = { window: { __rbDyn: S && { ...S, lastSrc: S.lastSrc === 'bu' ? evs : S.lastSrc || null }, eqDil: { d: dil } }, regionEvents: evs, regionRect: {}, regionDeclusterOn: false, catMethod: kip, catKind: tur, gk74Keep: e => e,
+      catLabel: () => 'Ham katalog', applyGk74Filter: e => e, document: { querySelectorAll: () => [], getElementById: k => el[k] || (el[k] = { style: {} }) } };
+    vm.createContext(c); vm.runInContext(s.slice(s.indexOf('const vakaDil ='), s.indexOf('\n', s.indexOf('const vakaDil ='))) + '\n' + ['rbPartitionFor', 'rbHesapta', 'regionCatalog', 'syncCatRow'].map(govdeAl).join('\n') + '\nsyncCatRow();', c);
+    return [el.catRowNote.innerHTML.split('<br>')[1] || '', el.catStRb.title].map(x => x.replace(/<[^>]*>/g, '')); };
+  const TR = '⏳ Reasenberg hesaplanıyor; bitene kadar analizler ham katalogla.', EN = '⏳ Computing Reasenberg; analyses use the raw catalogue until it finishes.', ESKI = '⚠ Reasenberg sonucu yok: aşağıdaki 🧪 Reasenberg düğmesini açın. Şimdilik analizler ham katalogla.';
+  ok(satir('tr', { on: true, busy: true })[0] === TR && satir('en', { on: true, busy: true })[0] === EN, '#274: hesap sürerken "hesaplanıyor" (TR / EN)', satir('en', { on: true, busy: true }));
+  ok(satir('tr', { on: true, busy: false, lastSrc: 'eski' })[0] === TR, '#274: yeni katalog geldi, hesap birazdan başlayacak: yine "hesaplanıyor"');
+  ok(satir('tr', { on: false, busy: false })[0] === ESKI && satir('tr', null)[0] === ESKI, '#274: Reasenberg kapalı: eski metin');
+  ok(satir('tr', { on: true, busy: false, lastSrc: 'bu', partition: { ok: true, events: [] } })[0] === '', '#274: sonuç hazır: not yok');
+const YOK = '⚠ Reasenberg sonucu üretilemedi; nedeni aşağıdaki Reasenberg raporunda. Şimdilik analizler ham katalogla.', NO = '⚠ No Reasenberg result; see the Reasenberg report below for the reason. Analyses use the raw catalogue for now.';
+  const KAPI = { on: true, busy: false, lastSrc: 'bu', partition: null }, HATA = { on: true, busy: false, result: { error: 'x' } };
+  ok([KAPI, HATA].every(S => satir('tr', S)[0] === YOK && satir('en', S)[0] === NO), '#274: kapı ya da hata: "üretilemedi" (TR / EN), "hesaplanıyor" takılı kalmaz', [satir('tr', KAPI), satir('en', HATA)]);
+  ok(satir('tr', { ...HATA, busy: true })[0] === TR && satir('tr', { ...KAPI, lastSrc: 'eski' })[0] === TR, '#274: başarısız sonuçtan sonra yeniden hesap: yine "hesaplanıyor"');
+  ok([[{ on: true, busy: true }, 'Reasenberg hesaplanıyor'], [KAPI, 'Reasenberg sonucu üretilemedi'], [{ on: true, busy: false, lastSrc: 'bu', partition: { ok: true, events: [] } }, 'Reasenberg sonucu hazır'], [{ on: false }, 'Reasenberg sonucu yok (aşağıdaki 🧪 Reasenberg düğmesi)']].every(([S, t]) => satir('tr', S)[1] === t), '#274: ipucu metni durumla birlikte değişir');
+  ok(satir('tr', { on: true, busy: true }, 'rb', 'raw')[0] === '' && !/Reasenberg hesap/.test(satir('tr', { on: true, busy: true }, 'gk74')[0]), '#274: ham katalog ya da GK74 seçiliyken not çıkmaz'); }
+
 console.log(`\n${pass} geçti, ${fail} başarısız`); process.exit(fail ? 1 : 0);
