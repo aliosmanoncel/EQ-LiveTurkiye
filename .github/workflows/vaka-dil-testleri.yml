@@ -14,7 +14,7 @@ on:
       - 'scripts/test_dil.js'
       - 'scripts/test_kendi_vakam.js'
       - '.github/workflows/vaka-dil-testleri.yml'
-  workflow_dispatch:
+  workflow_dispatch:   # bot PR'larında scripts/otomatik_pr.sh başlatır
 
 permissions:
   contents: read
@@ -30,6 +30,9 @@ jobs:
           node-version: '22'
       - name: Kısa bağlantı ve presets/ dosyaları
         run: node scripts/test_kisa_link.js
+      - name: Otomatik PR betiği (test bot PR'ında başlatılıyor mu)
+        if: ${{ !cancelled() }}
+        run: bash scripts/test_otomatik_pr.sh
       # Biri kalsa da ötekiler çalışır: bütün hatalar tek seferde görünür
       - name: TR/EN arayüz ve vaka metinleri
         if: ${{ !cancelled() }}

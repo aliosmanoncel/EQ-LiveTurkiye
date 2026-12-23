@@ -13,6 +13,7 @@ on:
 permissions:
   contents: write
   pull-requests: write   # 2026-12-12: "Protect main" → haftalık güncelleme PR ile alınır (scripts/otomatik_pr.sh)
+  actions: write          # vaka-dil testini bot PR'ında başlatmak için (scripts/otomatik_pr.sh)
 
 concurrency:
   group: data-commit
