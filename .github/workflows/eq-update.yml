@@ -45,9 +45,16 @@ jobs:
 
       # Yeni çekim yapmaz: data/arsiv/ + az önce alınan eq_week.json (scripts/dizi_turet.py). Hata verirse eski dosya kalır, saatlik güncelleme sürer.
       - name: Artçı dizisi dosyaları (arşiv + eq_week EMSC)
+        id: dizi
         run: python scripts/dizi_turet.py --kok data | tee -a "$GITHUB_STEP_SUMMARY"
-        shell: bash
+        shell: bash   # -eo pipefail: tee hatayı gizlemez
         continue-on-error: true
+      - name: Artçı dizisi hata uyarısı
+        if: ${{ !cancelled() && steps.dizi.outcome == 'failure' }}   # outcome: continue-on-error uygulanmadan önceki gerçek sonuç
+        run: |
+          M="Artçı dizisi dosyaları güncellenemedi; data/diziler/ önceki hâliyle kaldı. Ayrıntı: 'Artçı dizisi dosyaları' adımının kaydı."
+          echo "::warning file=scripts/dizi_turet.py,title=Artçı dizisi türetilemedi::$M"
+          printf '\n> ⚠️ **%s**\n' "$M" >> "$GITHUB_STEP_SUMMARY"
 
       # ── AFAD (Türkiye yerel ağı, küçük depremler için daha iyi) ─────────
       - name: eq_hour   AFAD (1s,   M>=1.0)
