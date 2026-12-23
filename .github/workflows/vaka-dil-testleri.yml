@@ -14,6 +14,9 @@ on:
       - 'scripts/test_dil.js'
       - 'scripts/test_kendi_vakam.js'
       - 'scripts/test_izleme_referans.js'
+      - 'scripts/test_omori_fc.js'
+      - 'scripts/test_kaynaklar.js'
+      - 'references/**'
       - 'data/izleme/**'
       - '.github/workflows/vaka-dil-testleri.yml'
   workflow_dispatch:   # bot PR'larında scripts/otomatik_pr.sh başlatır
@@ -45,3 +48,9 @@ jobs:
       - name: İzleme referans dosyası yükleme yolu (Aşama 4a, K3)
         if: ${{ !cancelled() }}
         run: node scripts/test_izleme_referans.js
+      - name: Olasılıksal Artçı Özeti (hesap, kalite kapısı, sınırlar)
+        if: ${{ !cancelled() }}
+        run: node scripts/test_omori_fc.js
+      - name: Kaynak eşleştirmesi (references/)
+        if: ${{ !cancelled() }}
+        run: node scripts/test_kaynaklar.js
