@@ -2,6 +2,7 @@
 
 ## Yayımlanmamış (v1.1.0 sonrası)
 
+- **2026-12-23 — Dönem önerisi ([#171](https://github.com/aliosmanoncel/EQ-LiveTurkiye/issues/171)):** Time-Mag panelinde baskın büyüklük türü, katalog kesmesi ya da Mc (≥ 0,3) değişince dönem ayrımı önerilir; varsayılan hesap tek Mc kalır, basamaklar "Dönemleri uygula" ile kurulur. Yıllık Mc'ye dayanan önceki otomatik önerinin yerini alır. 50'den az olaylı dönemde Mc ve b, N(M ≥ Mc) < 50 ise b verilmez. Tamlık basamakları açıkken aktivite şeridinin G–R çizimini durduran hatası giderildi.
 - **2026-12-23 — Dönem içi katalog kesmesi uyarısı ([#171](https://github.com/aliosmanoncel/EQ-LiveTurkiye/issues/171)):** EMSC/USGS canlı sorgusunda katalog yalnız bazı yıllarda kesikse (art arda en az 2 yıl, yılda en az 50 olay) yıllar ve kesme değeri belirtilir ve uyarı bütün çıktılara taşınır; Mc, b ve diğer hesaplar değişmez.
 - **2026-12-23 — Kendi vakalarım:** Vaka Kütüphanesi'nde seçili bölge ve sorgu ayarları başlık ve notla kaydedilir, silinir, JSON olarak indirilip yüklenir. Kayıtlar yalnız kullanılan tarayıcıda durur; paylaşım bağlantısı ve poster QR kodu bütün ayarları taşıyan adresi kullanır. "Legend" başlığı Türkçe arayüzde "Lejant" oldu.
 - **2026-12-23 — İzleme bölgeleri:** Muradiye, Sındırgı, Malatya ve Muğla koridorlarının vaka metinleri İngilizce kipte çevrilir. Tek bir depreme bağlı olmayan bölgeler `"tur": "izleme"` ile işaretlenir; geometri, sorgu ve sayılar değişmez.

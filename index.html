@@ -1675,10 +1675,11 @@
       <span id="csControls" style="display:none;gap:6px;">
         <button onclick="csAddRow()" style="background:none;border:1px solid #334;color:#cbd5e1;border-radius:4px;font-size:.95em;padding:1px 7px;cursor:pointer;">＋ Basamak</button>
         <button onclick="csApplyPreset('iscgem2026')" style="background:none;border:1px solid #334;color:#cbd5e1;border-radius:4px;font-size:.95em;padding:1px 7px;cursor:pointer;" title="DENEYSEL aday tamlık merdiveni (homog-faz0 Faz 4, 2026-10-21; ISC-GEM Mw katmanıyla birlikte sınandı). Yalnız iki ölçütle (ISC-GEM kapsaması + Stepp 1972) değerlendirilen üç basamak kurulur: 1904 Mc 6,0 · 1970 Mc 5,5 · 1979 Mc 5,0. M &lt; 5,0 için HAZIR BASAMAK YOKTUR: bu sınıflar BAĞIMSIZ OLARAK DOĞRULANMADI; Faz 4 Stepp (GK74 sonrası, T_ref 20/30/40 yılın en geç değeri) başlangıçları: 4,5–5,0 → 1995 · 4,0–4,5 → 1995 · 3,5–4,0 → 1993 · 3,0–3,5 → 2002. Gerekirse '＋ Basamak' ile kullanıcı ekler (Mc zamanla artmamalı). Yalnız ISC-GEM katmanı açıkken tutarlıdır.">Aday merdiven</button>
-        <button onclick="csSuggest()" style="background:none;border:1px solid #334;color:#cbd5e1;border-radius:4px;font-size:.95em;padding:1px 7px;cursor:pointer;" title="Takvim yılı başına maksimum eğrilik Mc (+0.2) hesaplanır; Mc'nin ≥0.3 değiştiği yıllarda yeni basamak açılır. Sonucu gözle doğrulayın.">⚙ Otomatik öner (yıllık Mc)</button>
+        <button onclick="csSuggest()" style="background:none;border:1px solid #334;color:#cbd5e1;border-radius:4px;font-size:.95em;padding:1px 7px;cursor:pointer;" title="Baskın büyüklük türünün, katalog kesmesinin ya da Mc'nin (≥ 0,3; iki yanda en az 2 yıl) değiştiği yıllarda yeni basamak açılır. Sonucu gözle doğrulayın.">⚙ Dönem öner</button>
         <label style="color:#9ca3af;" title="Duyarlılık testi: b(t) tüm pencere için TEK sabit Mc ile de hesaplanır (gri çizgi). Boş bırakılırsa: dönemlerin basamak Mc'si ile veri Mc'sinin (maks. eğrilik +0.2) en büyüğü — pencerede doğrulanabilen en yüksek güvenilir Mc. Değişken-Mc serisindeki bir b değişimi sabit-Mc serisinde de görülüyorsa tamlık değişimiyle açıklanamaz.">Sabit Mc karşılaştırması <input id="csFixedMc" type="number" step="0.1" min="-1" max="9" placeholder="oto" oninput="onCsChange(true)" style="width:52px;background:#111;border:1px solid #334;color:#e2e8f0;border-radius:3px;font-size:.95em;padding:0 3px;"></label>
       </span>
     </div>
+    <div id="csOneri"></div>
     <div id="csRows" style="display:none;margin-top:4px;"></div>
     <div id="csDiag" style="margin-top:4px;line-height:1.6;"></div>
     <div id="csNote" style="color:#666;margin-top:3px;"></div>
@@ -2348,7 +2349,7 @@
     "(zamana bağlı Mc · alt kataloglar)": "(time-dependent Mc · sub-catalogues)",
     "＋ Basamak": "＋ Step",
     "Aday merdiven": "Candidate ladder",
-    "⚙ Otomatik öner (yıllık Mc)": "⚙ Auto-suggest (annual Mc)",
+    "⚙ Dönem öner": "⚙ Suggest periods",
     "Sabit Mc karşılaştırması": "Fixed-Mc comparison",
     "💡 Bir noktaya tıklayın veya üzerine gelin → tarihi burada görün": "💡 Click or hover over a point → see its date here",
     "🕳️ Derinlik–zaman": "🕳️ Depth–time",
@@ -2447,7 +2448,7 @@
     ["İndirilecek veri yok — önce Time-Mag panelini açın", "No data to download — open the Time-Mag panel first"],
     ["İndirilecek veri yok — önce bir bölge seçin", "No data to download — select a region first"],
     ["Önce Time-Mag panelinde veri yükleyin", "Load data in the Time-Mag panel first"],
-    ["Öneri üretilemedi — yıl başına en az 50 olay gerekir", "No suggestion could be made — at least 50 events per year are needed"],
+    ["Öneri üretilemedi — dönem başına en az 50 olay gerekir", "No suggestion — at least 50 events per period are required"],
     ["Aday merdiven ISC-GEM Mw katmanıyla sınandı; katman kapalıyken bu birleşim doğrulanmadı", "The candidate ladder was tested with the ISC-GEM Mw layer; this combination has not been validated with the layer off"],
     ["Önce tamlık basamaklarını etkinleştirip G-R panelini hesaplayın", "Enable the completeness steps and compute the G-R panel first"],
     ["Kararlılık ölçütünü sağlayan M_min bulunamadı (N ≥ 50, |b_ave − b| ≤ σ); M_min elle girilebilir", "No M_min meets the stability criterion (N ≥ 50, |b_ave − b| ≤ σ); M_min can be entered manually"],
@@ -4795,7 +4796,7 @@ function mcUyariDurum(o) {
       const butun = p.mcData !== null && p.mcData !== undefined && p.mc < p.mcData - o.gap - 1e-9;
       const pts = (o.mcSer || []).filter(m => m.t >= p.t0 && m.t < p.t1), ust = pts.filter(m => m.mc > +p.mc + o.gap + 1e-9);
       const ici = pts.length >= 2 && ust.length >= 2 && ust.length / pts.length >= 0.1 && new Set(ust.map(m => new Date(m.t).getUTCFullYear())).size >= 2;   // en az 2 takvim yılı: büyük deprem sonrası birkaç aylık geçici eksiklik tek başına yetmez
-      // Yıllık Mc (≥ CS_QC.minEvents olaylı yıllar; csSuggest ile aynı ölçüt): dönem içinde en az 2 yıl eşik + gap üstünde
+      // Yıllık Mc (≥ CS_QC.minEvents olaylı yıllar): dönem içinde en az 2 yıl eşik + gap üstünde
       const yy = (o.yillik || []).filter(q => q.t0 >= p.t0 - 864e5 && q.t1 <= p.t1 + 864e5 && q.mc > +p.mc + o.gap + 1e-9), yil = yy.length >= 2;
       if (butun || ici || yil) az.push({ mc: +p.mc, mcData: p.mcData ?? null, t0: p.t0, t1: p.t1, mcTmax: ust.length ? Math.max(...ust.map(m => m.mc)) : null, oran: pts.length ? ust.length / pts.length : 0, nPts: pts.length,
         ustT0: ust.length ? Math.min(...ust.map(m => m.t)) : null, ustT1: ust.length ? Math.max(...ust.map(m => m.t)) : null, yillar: yil ? yy.map(q => ({ y: q.y, mc: q.mc, n: q.n })) : [],
@@ -4921,7 +4922,7 @@ const btMag = e => +(e.mw ?? e.mag);
 function btActEvents(evList, Mc, cs, o) {
   if (o.thr === 'all') return { ev: evList, txt: 'tüm olaylar' };
   if (o.thr === 'custom' && Number.isFinite(o.thrV)) return { ev: evList.filter(e => btMag(e) >= o.thrV - 1e-9), txt: `M ≥ ${o.thrV.toFixed(1)}` };
-  if (cs && cs.kept) return { ev: cs.kept, txt: 'M ≥ Mc(t) basamakları' };
+  if (cs && cs.kept) return { ev: cs.kept.map(q => q.e), txt: 'M ≥ Mc(t) basamakları' };
   return Mc === null ? { ev: evList, txt: 'tüm olaylar' } : { ev: evList.filter(e => btMag(e) >= Mc - 1e-9), txt: `M ≥ Mc = ${(+Mc).toFixed(1)}` };
 }
 function btBinOf(t0, t1, bin) {
@@ -8897,32 +8898,105 @@ let lastGrFit = null;
 let lastGrPois = null;   // 2026-10-27: son Poisson satırının sayısal değerleri (doğrulama ve poster için; gösterimi değiştirmez)
 let lastGrSimple = null; // tek-Mc G-R (renderGutenbergRichter): {mc,b,a,gof,n} — poster metni için
 
-// Otomatik öneri: takvim yılı başına maksimum eğrilik Mc (+0.2, computeMc);
-// ardışık yıllarda Mc ≥0.3 değişince yeni basamak; basamak Mc'si grubun
-// EN BÜYÜK yıllık Mc'si (muhafazakâr). <50 olaylı yıllar öncekine katılır.
+// Dönem önerisi (#171 K2/K4, 2026-12-23) — yalnız öneri: varsayılan hesap tek Mc kalır (K1), basamaklar kullanıcı uygulayınca kurulur.
+// Kırılım nedenleri, sırayla: (1) baskın büyüklük türü değişimi (turYillikSay; karışık yıl, en çok olayı olan türün yanında kalır), (2) her tür
+// döneminin içinde kesme düzeyi değişimi (dkDonemKesmeSinifla), (3) yalnız Mc değişimi: iki yanda en az 2 yıl ve 50 olay, birleşik Mc'ler VE yıllık
+// Mc ortancaları arasında ≥ 0,3 fark, ortalama büyüklük farkında |z| ≥ DONEM_ONER.z (en büyük z'li yıldan ikiye bölme, sonra her parçada yeniden).
+// Neden z: maksimum eğrilik az olayda gürültülüdür; önceki öneri (yıllık Mc farkı ≥ 0,3) Mc'si sabit 20 yıllık katalogların %36–100'ünde
+// sahte basamak üretiyordu. Kural kaynak büyüklüklerle çalışır; tür sınırının iki yanı hiçbir zaman birleştirilmez. Test: scripts/test_donem_oneri.js
+const DONEM_ONER = { minN: 50, minYil: 2, mcFark: 0.3, z: 3.5 };
+function donemOnerSaf(ol) {   // saf fonksiyon; ol: [{ y, k: 0,1 sınıf indeksi, mt }] → [{ y0, y1, n, mc, tur, neden, kesme }] (n < 50: mc null)
+  if (!ol.length) return [];
+  const by = new Map(); for (const e of ol) { let q = by.get(e.y); if (!q) by.set(e.y, q = { n: 0, s: 0, s2: 0, h: new Map(), ol: [] }); q.n++; q.s += e.k; q.s2 += e.k * e.k; q.h.set(e.k, (q.h.get(e.k) || 0) + 1); q.ol.push(e); }
+  const yil = [...by.keys()].sort((a, b) => a - b);
+  const topla = (a, b) => { const r = { n: 0, s: 0, s2: 0, h: new Map() }; for (const y of yil) if (y >= a && y <= b) { const q = by.get(y); r.n += q.n; r.s += q.s; r.s2 += q.s2; for (const [k, v] of q.h) r.h.set(k, (r.h.get(k) || 0) + v); } return r; };
+  const mcK = h => { let k = null, n = -1; for (const [b, v] of h) if (v > n || (v === n && b < k)) { n = v; k = b; } return k + 2; };   // computeMcSrc ile aynı kural (eşitlikte en düşük kutu, +0,2)
+  const ortanca = a => { const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const f = k => (k / 10).toFixed(1).replace('.', ',');
+  // 1. Tür dönemleri
+  const ty = turYillikSay(turSayac(ol.map(e => ({ y: e.y, k: turNorm(e.mt) }))), TUR_QC.minN), tip = ty.filter(q => q.tur && q.tur !== 'diğer');
+  let par = [{ y0: yil[0], y1: yil[yil.length - 1], tur: tip.length ? tip[0].tur : null, neden: 'başlangıç' }];
+  tip.forEach((q, i) => { if (!i || q.tur === tip[i - 1].tur) return;
+    const ara = ty.find(x => x.y > tip[i - 1].y && x.y <= q.y && x.enCok === q.tur), s = par[par.length - 1], y = (ara || q).y;
+    par.push({ y0: y, y1: s.y1, tur: q.tur, neden: `tür ${tip[i - 1].tur} → ${q.tur}` }); s.y1 = y - 1; });
+  // 2. Kesme düzeyi
+  par = par.flatMap(p => {
+    const c = dkDonemKesmeSinifla(ol.filter(e => e.y >= p.y0 && e.y <= p.y1)); if (!c) return [p];
+    // Aynı düzeydeki iki kesik dönemin arasında yalnız bir yıl varsa kesme bitmiş sayılmaz (Marmara 2014: 2012–2013 ve 2015–2025 M 2,0'da kesik)
+    c.donemler = c.donemler.reduce((L, d) => { const o = L[L.length - 1]; if (o && o.m === d.m && d.y0 - o.y1 <= 2) o.y1 = d.y1; else L.push({ ...d }); return L; }, []);
+    const kir = new Map(); c.donemler.forEach(d => { kir.set(d.y0, `kesme M ${f(Math.round(d.m * 10))} başlıyor`); if (!kir.has(d.y1 + 1)) kir.set(d.y1 + 1, `kesme M ${f(Math.round(d.m * 10))} bitiyor`); });
+    const out = [{ ...p }];
+    [...kir.keys()].sort((a, b) => a - b).forEach(y => { const s = out[out.length - 1];
+      if (y - s.y0 < DONEM_ONER.minYil || s.y1 - y + 1 < DONEM_ONER.minYil || topla(s.y0, y - 1).n < DONEM_ONER.minN || topla(y, s.y1).n < DONEM_ONER.minN) return;
+      out.push({ y0: y, y1: s.y1, tur: p.tur, neden: kir.get(y) }); s.y1 = y - 1; });
+    out.forEach(q => { const d = c.donemler.filter(d => d.y0 <= q.y1 && d.y1 >= q.y0); if (d.length) q.kesme = Math.max(...d.map(d => d.m)); });
+    return out; });
+  // 3. Yalnız Mc
+  const yMc = y => { const q = by.get(y); return q && q.n >= DONEM_ONER.minN ? mcK(q.h) : null; };
+  const bol = p => {
+    let en = null;
+    for (const y of yil) {
+      if (y - p.y0 < DONEM_ONER.minYil || p.y1 - y + 1 < DONEM_ONER.minYil) continue;
+      const a = topla(p.y0, y - 1), b = topla(y, p.y1); if (a.n < DONEM_ONER.minN || b.n < DONEM_ONER.minN) continue;
+      const v = q => (q.s2 - q.s * q.s / q.n) / (q.n - 1) / q.n, z = Math.abs(a.s / a.n - b.s / b.n) / Math.sqrt(v(a) + v(b) || 1e-9);
+      if (z < DONEM_ONER.z || (en && z <= en.z)) continue;
+      const ma = mcK(a.h), mb = mcK(b.h); if (Math.abs(ma - mb) < DONEM_ONER.mcFark * 10 - 1e-9) continue;
+      const ya = yil.filter(q => q >= p.y0 && q < y).map(yMc).filter(q => q !== null), yb = yil.filter(q => q >= y && q <= p.y1).map(yMc).filter(q => q !== null);
+      if (ya.length && yb.length && Math.abs(ortanca(ya) - ortanca(yb)) < DONEM_ONER.mcFark * 10 - 1e-9) continue;
+      // Tek yıl (ör. artçı dizisi) kırılım yapamaz: her yanın en kalabalık yılı çıkarılınca da aynı iki ölçüt aranır
+      const cik = (y0, y1) => { const Y = yil.filter(q => q >= y0 && q <= y1); if (Y.length < 3) return null; const b0 = Y.reduce((p, q) => by.get(q).n > by.get(p).n ? q : p); const L = topla(y0, b0 - 1), G = topla(b0 + 1, y1);
+        L.n += G.n; L.s += G.s; L.s2 += G.s2; for (const [k, w] of G.h) L.h.set(k, (L.h.get(k) || 0) + w); return L.n >= DONEM_ONER.minN ? L : null; };
+      const a1 = cik(p.y0, y - 1) || a, b1 = cik(y, p.y1) || b, tamam = (q, r) => Math.abs(mcK(q.h) - mcK(r.h)) >= DONEM_ONER.mcFark * 10 - 1e-9 && Math.abs(q.s / q.n - r.s / r.n) / Math.sqrt(v(q) + v(r) || 1e-9) >= DONEM_ONER.z;
+      if (!tamam(a1, b) || !tamam(a, b1)) continue;
+      en = { y, z, ma, mb };
+    }
+    return en ? [...bol({ ...p, y1: en.y - 1 }), ...bol({ ...p, y0: en.y, neden: `Mc ${f(en.ma)} → ${f(en.mb)}` })] : [p];
+  };
+  return par.flatMap(p => p.kesme ? [p] : bol(p)).map(p => { const t = topla(p.y0, p.y1);
+    return { ...p, n: t.n, mc: t.n >= DONEM_ONER.minN ? Math.max(mcK(t.h) / 10, p.kesme ? p.kesme + 0.1 : 0) : null }; });
+}
+// Panel verisinden öneri; her dönem için N(M ≥ Mc) ve b (K4: 50'den az olayda b verilmez). Mc, tek Mc hesabıyla aynı yoldan gelir (computeMc; dönüşüm varsa taşınmış ölçek).
+function donemOner(evList) {
+  const by = evList.map(e => ({ e, y: e.time.getUTCFullYear(), k: Math.round(mcSrcMag(e) * 10), mt: e.mtype })).filter(q => q.k > 0 && Number.isFinite(q.k));
+  return donemOnerSaf(by).map(p => {
+    if (p.mc === null) return { ...p, nMc: 0, b: null };
+    const sub = by.filter(q => q.y >= p.y0 && q.y <= p.y1).map(q => q.e), sc = mcScale(sub, p.mc), mc = +(Math.ceil(sc.mc * 10 - 1e-6) / 10).toFixed(1);   // basamak girişi 0,1 adımlı: yukarı yuvarlanır
+    const m = sub.map(e => e.mw ?? e.mag).filter(v => v >= mc - 1e-9), b = m.length >= DONEM_ONER.minN ? computeBvalue(m, mc, sc.dm) : null;
+    return { ...p, mc, nMc: m.length, b, bCi: b === null ? null : bCiFields(b, m.length, sc.mapped ? null : m.map(v => v - mc), sc.dm) };
+  });
+}
+function donemOnerHtml(L) {
+  const f = (v, d = 1) => v.toFixed(d).replace('.', ',');
+  return L.map((p, i) => `<div>${i + 1}. <b>${p.y0 === p.y1 ? p.y0 : `${p.y0}–${p.y1}`}</b>${p.tur ? ` · ${p.tur}` : ''} · ${p.n.toLocaleString('tr-TR')} olay · ` +
+    (p.mc === null ? `<span style="color:#f59e0b">50'den az olay: Mc ve b verilmez</span>`
+      : `Mc ${f(p.mc)} · ` + (p.b === null ? `<span style="color:#f59e0b">b verilmez (N(M≥Mc) = ${p.nMc} &lt; ${DONEM_ONER.minN})</span>` : `b ${f(p.b, 2)} [${f(p.bCi.lo, 2)}–${f(p.bCi.hi, 2)}] (N = ${p.nMc.toLocaleString('tr-TR')})`)) +
+    `${i ? ` <span style="color:#666">— ${p.neden}</span>` : ''}</div>`).join('');
+}
+// Öneriyi basamağa çevirir. Baştaki < 50 olaylı dönem basamak almaz (olayları hesaba girmez); aradaki ya da sondaki kısa tür dönemi komşusuna
+// katılmaz: kendi basamağında, komşularının en yüksek Mc'siyle kalır.
+function donemOnerBasamak(L) {
+  const i0 = L.findIndex(p => p.mc !== null); if (i0 < 0) return [];
+  return L.slice(i0).map((p, i, A) => ({ start: `${p.y0}-01-01`, mc: (p.mc ?? Math.max(...[A.slice(0, i).reverse().find(q => q.mc !== null), A.slice(i + 1).find(q => q.mc !== null)].filter(Boolean).map(q => q.mc))).toFixed(1) }));
+}
+function donemOnerCiz(evList) {   // K1: basamaklar kapalıyken yalnız öneri gösterilir; hiçbir hesap değişmez
+  const el = document.getElementById('csOneri'); if (!el) return;
+  const eksik = regionRect && regionCapped && regionOrderUsed !== 'time';   // büyüklüğe göre ya da parça sınırında kesik sorgu: dönemler anlamlı değil
+  const L = csEnabled || eksik ? [] : donemOner(evList);
+  el.innerHTML = L.length < 2 ? '' : `<details><summary style="cursor:pointer;color:#7ecbff;">ℹ Dönem ayrımı öneriliyor: ${L.length} dönem (${[...new Set(L.slice(1).map(p => p.neden))].slice(0, 3).join(' · ')}${new Set(L.slice(1).map(p => p.neden)).size > 3 ? ' …' : ''}). Hesap şu an tek Mc ile yapılıyor.</summary>` +
+    `<div style="margin:3px 0 3px 12px;line-height:1.6;color:#94a3b8;">${donemOnerHtml(L)}<button onclick="csSuggest()" style="background:none;border:1px solid #334;color:#cbd5e1;border-radius:4px;font-size:.95em;padding:1px 7px;cursor:pointer;margin-top:3px;">Dönemleri uygula</button></div></details>`;
+}
 function csSuggest() {
   if (!lastTmEvList || !lastTmEvList.length) { setStatus('Önce Time-Mag panelinde veri yükleyin', true); return; }
-  const byYear = {};
-  lastTmEvList.forEach(e => { const y = e.time.getUTCFullYear(); (byYear[y] = byYear[y] || []).push(e); });
-  const years = Object.keys(byYear).map(Number).sort((a, b) => a - b);
-  const groups = [];
-  years.forEach(y => {
-    const mc = byYear[y].length >= 50 ? computeMc(byYear[y]) : null;
-    const g = groups[groups.length - 1];
-    if (!g) { groups.push({ year: y, mcs: mc !== null ? [mc] : [] }); return; }
-    const gMc = g.mcs.length ? Math.max(...g.mcs) : null;
-    if (mc !== null && gMc !== null && Math.abs(mc - gMc) >= 0.3) groups.push({ year: y, mcs: [mc] });
-    else if (mc !== null) g.mcs.push(mc);
-  });
-  csSteps = groups.filter(g => g.mcs.length).map(g => ({ start: `${g.year}-01-01`, mc: Math.max(...g.mcs).toFixed(1) }));
-  if (!csSteps.length) { setStatus('Öneri üretilemedi — yıl başına en az 50 olay gerekir', true); return; }
+  const L = donemOner(lastTmEvList), st = donemOnerBasamak(L);
+  if (!st.length) { setStatus('Öneri üretilemedi — dönem başına en az 50 olay gerekir', true); return; }
+  csSteps = st;
   csEnabled = true;
   document.getElementById('csEnabled').checked = true;
   csRenderRows();
-  document.getElementById('csNote').textContent = 'Öneri: yıllık maksimum eğrilik Mc (+0.2). Zaman–büyüklük grafiğinde basamakları gözle doğrulayın; tarih ve eşikleri elle düzeltebilirsiniz.';
+  document.getElementById('csNote').innerHTML = (L.length < 2 ? 'Dönem ayrımı gerektiren bir değişim bulunmadı; tek basamak kuruldu.' : `Öneri: ${L.length} dönem.`) + donemOnerHtml(L) +
+    'Kırılım ölçütleri: baskın büyüklük türü, katalog kesmesi ya da Mc değişimi (≥ 0,3; iki yanda en az 2 yıl). Basamakları grafikte gözle doğrulayın; tarih ve eşikleri elle düzeltebilirsiniz.';
   onCsChange(true);
 }
-
 function csAddRow() {
   const last = csSteps[csSteps.length - 1];
   csSteps.push({ start: last ? last.start : `${new Date().getUTCFullYear()}-01-01`, mc: last ? (parseFloat(last.mc) - 0.5).toFixed(1) : '2.0' });
@@ -8953,7 +9027,7 @@ function csRenderRows() {
       `Başlangıç <input type="date" value="${s.start}" onchange="csEditRow(${i},'start',this.value)" style="${inp}">` +
       `Mc ≥ <input type="number" step="0.1" min="-1" max="9" value="${s.mc}" onchange="csEditRow(${i},'mc',this.value)" style="${inp}width:58px;">` +
       `<button onclick="csDelRow(${i})" title="Basamağı tablodan kalıcı olarak sil (yalnızca devre dışı bırakmak için soldaki “hesaba kat” işaretini kaldırın)" style="background:none;border:1px solid #334;color:#888;border-radius:4px;cursor:pointer;padding:0 6px;">✕</button>` +
-    `</div>`).join('') || '<div style="color:#666">Basamak yok — “＋ Basamak” veya “⚙ Otomatik öner”.</div>';
+    `</div>`).join('') || '<div style="color:#666">Basamak yok — “＋ Basamak” veya “⚙ Dönem öner”.</div>';
 }
 
 function csSyncURL() {
@@ -9642,7 +9716,7 @@ function renderTimeMag(evList) {
   tmMagDM = tmMcScale ? tmMcScale.dm : MC_DM;
   const Mc = mcIsManual ? mcOverride : (tmMcScale ? tmMcScale.mc : null);
   // Tamlık basamakları (alt kataloglar) — etkinse tek Mc yerine basamaklı eşik
-  lastTmEvList = evList;
+  lastTmEvList = evList; donemOnerCiz(evList);
   const cs = csIsActive() ? csBuild(evList) : null;
   // b analizleri için ortak sınıflanmış küme (karma çözünürlükte); Benioff ve gösterim ham listeyle kalır
   const gridA = tmMcScale && tmMcScale.mapped ? tmMcScale.mc : 0, G = bGridList(evList, gridA, tmMagDM); tmGridInfo = G;
