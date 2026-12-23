@@ -6,7 +6,7 @@
 > **Okumadan önce üç sınır**
 >
 > 1. **Kataloglar bağımsız değil.** EMSC'nin Türkiye kayıtlarının çoğu AFAD aktarımıdır: ortak pencerede EMSC olaylarının %80–93'i AFAD'la aynı konumdadır (< 0,1 km; Tablo 5). `auth` alanı bunu eksik gösterir (%6–54). İki katalogda aynı kaymayı görmek bağımsız doğrulama sayılmaz; ortak bir konum hatası ikisinde de görünür.
-> 2. **Küme tanımı (5 km, 3 gün) açık bir sınırdır; duyarlılık sınaması gerekir.** Bütün güven aralıkları ve etkin küme sayıları bu tanıma bağlıdır. Dört tanımlı ön bakışta (Tablo 6) PCA kararı şu bölgelerde tanıma göre **değişiyor**: Malatya, Muğla. Ön bakış bu sınırı kapatmaz.
+> 2. **Sonuç küme tanımına (5 km, 3 gün) bağlıdır.** Bütün güven aralıkları ve etkin küme sayıları bu tanımla hesaplandı. Tanım ayrıca sınandı (42 tanımlı ızgara, GK74 ve en yakın komşu): **[DUYARLILIK.md](DUYARLILIK.md)**. PCA eksenleri o belgedeki kayıtlarla birlikte okunmalıdır.
 > 3. **Malatya olay sayısı farkı açıklanmadı.** Önceki tablo 133, bu hesap 131 olay buluyor. Olası neden AFAD'ın sonradan yaptığı revizyonlardır; bu **doğrulanmamış bir hipotezdir** ve ileride bakılacaktır.
 
 ## Yeniden üretme
@@ -100,7 +100,7 @@ Veri: [`tablo5_bagimlilik.csv`](tablo5_bagimlilik.csv)
 - EMSC olayı, AFAD'da ≤ 10 s ve < 0,1 km içinde bir karşılık varsa "aynı konum" sayılır. 17 günlük ortak pencere içindir; yılın tamamına genellenmesi varsayımdır.
 - `auth` = EMSC olan kayıtların da %79–88'i AFAD'la aynı konumdadır; yalnız `auth` alanına bakmak bağımlılığı olduğundan küçük gösterir.
 
-## 5. Küme tanımına ön bakış (duyarlılık sınaması değildir)
+## 5. Küme tanımına ön bakış (tam sınama: [DUYARLILIK.md](DUYARLILIK.md))
 
 | bolge | kume_km | kume_gun | kume_sayisi | etkin_kume_sayisi | medyan_GA95_alt | medyan_GA95_ust | eksen_GA95_alt | eksen_GA95_ust | pca_olcutu |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -141,7 +141,7 @@ Veri: [`tablo4_onceki_tabloyla.csv`](tablo4_onceki_tabloyla.csv)
 
 ## Açık maddeler
 
-- [ ] Küme tanımının duyarlılık sınaması (ayrıntılı uzaklık–süre ızgarası ve zincirlenmeyen bir yöntem, ör. en yakın komşu ya da GK74 pencereleri). Sonuçlanana kadar PCA eksenleri "5 km / 3 gün tanımıyla" notuyla anılmalıdır.
+- [x] Küme tanımının duyarlılık sınaması: [DUYARLILIK.md](DUYARLILIK.md).
 - [ ] Malatya 133 / 131 farkının nedeni (hipotez: AFAD revizyonları; doğrulanmadı).
 - [ ] Muğla'da kuzeydeki baskın kümenin hangi yapıyla ilişkili olduğu.
 - [ ] AFAD'dan bağımsız konumlarla (ör. KOERI çözümleri) kaymanın sınanması.
