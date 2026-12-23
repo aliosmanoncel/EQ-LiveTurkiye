@@ -6,7 +6,7 @@ Seçilen bölgenin büyüklük–sıklık dağılımını uydurmak; Mc ve b'yi b
 
 ## Yöntem
 - **Mc:** MAXC (en kalabalık sınıf) ve uyum iyiliği yaklaşımı (Wiemer & Wyss 2000). Tamlık dönemleri basamaklıdır.
-- **b:** Aki (1965) en büyük olabilirlik kestirimi, Utsu ΔM/2 düzeltmesiyle. Çok dönemli tamlıkta Weichert (1980).
+- **b:** Aki (1965) en büyük olabilirlik kestirimi, Utsu ΔM/2 düzeltmesiyle. Çok dönemli tamlıkta Weichert (1980); Mx ve M_max boşsa gözlenen en büyük sınıfın üstü boş ve açık bir sınıf olarak olabilirliğe girer. N = 50'de b yaklaşık %2 yüksektir (kestiricinin küçük örneklem özelliği; düzeltilmez).
 - **Oran:** λ(M) basit yolla (n/T)·10^(−b(M − Mc)) ya da Weichert.
 - **Olasılık:** P = 1 − e^(−λT).
 - **Belirsizlik:** `grBootDraws` önyüklemesi. n* ~ Poisson(n); S | n* ~ NegBin, ki bu Poisson–Gamma karışımına denktir; b* buradan türetilir. %95 aralık.

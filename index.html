@@ -1777,7 +1777,7 @@
       </span>
       <button onclick="exportGrCSV()" style="background:none;border:1px solid #334;color:#888;border-radius:4px;font-size:.8em;padding:1px 6px;cursor:pointer;" title="Bin verisini (magnitude, bin-içi N, kümülatif N) CSV olarak indir">⬇ CSV</button>
     </div>
-    <div id="grMxRow" style="font-size:.72rem;color:#9ab0c5;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:3px;" title="Yalnızca tamlık basamakları (Weichert) etkinken geçerlidir. Mx: Weichert (1980) modelinde üst büyüklük sınırı olarak kullanılan bir GİRDİDİR, Mmax kestirimi değildir. Boşsa kesilme yapılmaz. Girilirse gözlenen en büyük sınıfın üstündeki boş sınıflar Mx'e kadar olabilirliğe katılır ve birikimli eğri Mx'te kesilir (Eş. 14). ΔMx alt/üst: üst/alt duyarlılık eğrilerinin Mx farkları (varsayılan −0,5 / +0,2: Halchuk, Burke &amp; Adams 2004 gösterimi). M_ref: yıllık oranı raporlanan büyüklük (Weichert Ek programındaki N5).">
+    <div id="grMxRow" style="font-size:.72rem;color:#9ab0c5;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:3px;" title="Yalnızca tamlık basamakları (Weichert) etkinken geçerlidir. Mx: Weichert (1980) modelinde üst büyüklük sınırı olarak kullanılan bir GİRDİDİR, Mmax kestirimi değildir. Boşsa kesilme yapılmaz; gözlenen en büyük sınıfın üstü boş ve açık bir sınıf olarak olabilirliğe katılır. Girilirse gözlenen en büyük sınıfın üstündeki boş sınıflar Mx'e kadar olabilirliğe katılır ve birikimli eğri Mx'te kesilir (Eş. 14). ΔMx alt/üst: üst/alt duyarlılık eğrilerinin Mx farkları (varsayılan −0,5 / +0,2: Halchuk, Burke &amp; Adams 2004 gösterimi). M_ref: yıllık oranı raporlanan büyüklük (Weichert Ek programındaki N5).">
       <label>Mx <input id="grMx" type="number" step="0.1" placeholder="yok" oninput="onGrBinSizeChange()" style="width:52px;background:#111;border:1px solid #334;color:#e2e8f0;border-radius:3px;font-size:.95em;padding:0 3px;"></label>
       <label>ΔMx alt <input id="grMxLo" type="number" step="0.1" value="-0.5" oninput="onGrBinSizeChange()" style="width:46px;background:#111;border:1px solid #334;color:#e2e8f0;border-radius:3px;font-size:.95em;padding:0 3px;"></label>
       <label>üst <input id="grMxHi" type="number" step="0.1" value="0.2" oninput="onGrBinSizeChange()" style="width:46px;background:#111;border:1px solid #334;color:#e2e8f0;border-radius:3px;font-size:.95em;padding:0 3px;"></label>
@@ -8525,19 +8525,19 @@ function csAkiBRange(items, hi) {
 // cs.kept → fit aralığındaki olaylar; mc alanı etkin eşik max(Mc_i, M_min) ile değiştirilir.
 // Dönem başına Weichert sınıfları (#241, 2026-12-23): basamaklar ΔM taşıyorsa her dönem kendi (Mc, ΔM) ızgarasında sınıflanır: m = Mc_i + k·ΔM_i.
 // Sınıf nesnesi { lo, w, m, n, T }; w varsa weichertFit ve türevleri p ∝ T·[e^{−β·lo} − e^{−β(lo+w)}] kullanır. ΔM'ler eşitse bu Weichert (1980) ile özdeştir.
-// Mx yoksa her dönemin son sınıfı açıktır (w = ∞, n = 0). Dönüşümsüz basamakta null döner ve eski 0,1 sınıfları aynen kullanılır.
+// Mx yoksa her dönemin son sınıfı açıktır (w = ∞, n = 0). Dönüşümsüz basamakta null döner; 0,1 sınıfları ve grAcikUst kullanılır.
 // Kanıt: analysis/2026-12-23_weichert_sinif/RAPOR.md. Gösterim noktaları (items, k, a, D) Mc'si en düşük taşınmış dönemin ızgarasındadır.
 function csDonemSinif(cs, DM) {
   const P = cs.periods, R = P.filter(p => p.dm).sort((x, y) => x.mc - y.mc)[0]; if (!R) return null;
   const q = Math.max(1, Math.round(DM / MC_DM)), a = R.mc, D = q * R.dm, k = m => Math.floor((m - a) / D + 0.5 / q + 1e-6), say = P.map(() => ({}));
   const items = cs.kept.filter(it => k(it.m) >= Math.ceil((it.mc - a) / D - 1e-6)), mMax = Math.max(...cs.kept.map(it => it.m));
   cs.kept.forEach(it => { let i = P.findIndex(p => it.t >= p.t0 && it.t < p.t1); if (i < 0) i = P.length - 1; const p = P[i], c = Math.floor((it.m - p.mc) / (q * (p.dm || MC_DM)) + 0.5 / q + 1e-6); say[i][c] = (say[i][c] || 0) + 1; });
-  const classes = (mx, rng) => { const A = [], lo0 = rng && rng.on && rng.lo !== null ? rng.lo : -Infinity, hi0 = rng && rng.on && rng.hi !== null ? rng.hi : Infinity;
+  const classes = (mx, rng, ust) => { const A = [], lo0 = rng && rng.on && rng.lo !== null ? rng.lo : -Infinity, hi0 = rng && rng.on && rng.hi !== null ? rng.hi : Infinity;
     P.forEach((p, i) => { const w = q * (p.dm || MC_DM), T = (p.t1 - p.t0) / CS_YEAR_MS, ekle = (lo, g, n) => A.push({ lo, w: g, m: lo + w / 2, n, T });
       for (let c = 0; ; c++) { const lo = p.mc + c * w; if (lo < lo0 - 1e-6) continue;
         if (lo + w > hi0 + 1e-6 && (mx === null || hi0 < mx)) break;                       // fit üst sınırı: yarım sınıf alınmaz
         if (mx !== null && lo + w >= mx - 1e-6) { if (mx - lo > 1e-6) ekle(lo, mx - lo, say[i][c] || 0); break; }   // Mx: son sınıf Mx'te kesilir
-        if (mx === null && hi0 === Infinity && lo > mMax + 1e-6) { ekle(lo, Infinity, 0); break; }
+        if (mx === null && hi0 === Infinity && lo > Math.max(mMax, ust ?? -Infinity) + 1e-6) { ekle(lo, Infinity, 0); break; }
         ekle(lo, w, say[i][c] || 0); } });
     return A; };
   return { items, k, a, D, classes };
@@ -8564,6 +8564,17 @@ function weichertFitGen(B, N) {
   for (let k = 0; k < 100; k++) { const q = st(beta); if (q.d > 0) lo = beta; else hi = beta; let y = beta + q.d / q.v; if (!(y > lo && y < hi)) y = (lo + hi) / 2; const son = Math.abs(y - beta) < 1e-12; beta = y; if (son) break; }   // Fisher puanlaması; aralık dışına çıkarsa ikiye bölme
   const varInv = N * st(beta).v, sigBeta = varInv > 0 ? 1 / Math.sqrt(varInv) : null;   // çok terimli Fisher bilgisi
   return { b: beta / Math.LN10, sigma: sigBeta !== null ? sigBeta / Math.LN10 : null, beta, rate0: wGenRate(B, beta), N, mMin: Math.min(...B.map(c => c.m)) };
+}
+// Mx ve M_max boşken üst sınır yoktur (#253, 2026-12-23): gözlenen en büyük sınıfın üstü n = 0 olan açık bir sınıfla (w = ∞) olabilirliğe girer.
+// Önceden sınıflar gözlenen en büyük olayda bitiyordu; bu, dağılımı orada kesmekle aynıdır ve az olayda b'yi düşürür (N = 50: −%6, 300: −%1,3).
+// ust: kapalı boş sınıflar bu büyüklüğe dek sürer. b, λ ve D bölünmeden etkilenmez (σ yalnız ~0,4/N oranında); uyum testi GR_UYUM_UST kullanır, çünkü sınır gözlenen en büyük
+// olaya bağlı olunca doğru model fazla reddediliyordu (%8–9; sabit sınırla ~%4, nominal %4,5). Kanıt: analysis/2026-12-23_weichert_az_olay/RAPOR.md
+const GR_UYUM_UST = 10;
+function grAcikUst(C, DM, yilOf, ust) {
+  const A = C.map(c => ({ ...c, w: DM })); let k = Math.round(Math.max(...C.map(c => c.lo)) / DM) + 1;
+  for (; ust !== undefined && k * DM < ust - 1e-9; k++) { const lo = +(k * DM).toFixed(2); A.push({ m: lo + DM / 2, lo, w: DM, n: 0, T: yilOf(lo) }); }
+  const lo = +(k * DM).toFixed(2); A.push({ m: lo + DM / 2, lo, w: Infinity, n: 0, T: yilOf(lo) });
+  return A;
 }
 // Weichert (1980) en çok olabilirlik: bins [{m, n, T}] (T yıl, n olay); genişlikli sınıflarda [{lo, w, m, n, T}]
 // β:  Σ n_i m_i / N  =  Σ T_i m_i e^{-β m_i} / Σ T_i e^{-β m_i}
@@ -8816,8 +8827,8 @@ function posterFitItems(hs, gp, avail, noteH, noteAlways) {
 // D* hesaplanır; p_boot = (1 + #{D* ≥ D}) / (B + 1). Asimptotik χ²(K − 2) karşılaştırmalıdır.
 function grGofPoisson(classes, wf, opt) {
   const o = Object.assign({ B: GR_QC.B, seed: GR_QC.seed }, opt || {});
-  const C = classes.filter(c => c.T > 0);
-  const K = C.length, df = K - 2;
+  const C = classes.filter(c => c.T > 0), F = (o.fit || classes).filter(c => c.T > 0);   // o.fit: fitlenen sınıflar; K, sd ve μ < 1 sayısı bunlardan, D ve p_boot C'den
+  const K = F.length, df = K - 2;
   if (!wf || df < 1) return { ok: false, reason: 'df', K };
   const ns = C.map(c => c.n), mus = weichertExpected(C, wf.beta);
   const D = poissonDeviance(ns, mus);
@@ -8834,7 +8845,7 @@ function grGofPoisson(classes, wf, opt) {
   const Bok = o.B - nFail;
   const pBoot = (1 + ge) / (Bok + 1);
   return { ok: true, D, df, K, dPerDf: D / df, pChi2, pBoot, B: o.B, Bok, nFail, failFrac: nFail / o.B,
-           seed: o.seed, nMuLt1: mus.filter(m => m < 1).length, reject: pBoot < GR_QC.alpha, alpha: GR_QC.alpha,
+           seed: o.seed, nMuLt1: weichertExpected(F, wf.beta).filter(m => m < 1).length, reject: pBoot < GR_QC.alpha, alpha: GR_QC.alpha,
            rng: 'mulberry32', poisson: `Knuth (μ < ${GR_QC.poissonKnuthMax}) / PTRS, Hörmann 1993 (μ ≥ ${GR_QC.poissonKnuthMax})` };
 }
 // ── Poisson aşılma olasılığı ve tekrarlanma süresi (2026-10-27) ─────────────────────────────────────
@@ -9389,8 +9400,8 @@ function renderGutenbergRichterCS(cs) {
   if (Mx !== null && Mx < mTopObs - 1e-9) { mxNote = `⚠ Mx (${Mx}) gözlenen en büyük sınıfın üst sınırından (${mTopTxt}) küçük — Mx uygulanmadı.`; Mx = null; }
   // Fit aralığı [M_min, M_max) (2026-09-29): tek karar, tüm G-R zincirinde (b, σ, D/sd, R profili, b(t)).
   const fr = grFitRangeCheck(numIn('grFitMin', null), numIn('grFitMax', null), DM);
-  const classesTo = (mx, rng) => {
-    if (dn) return dn.classes(mx, rng);
+  const classesTo = (mx, rng, ust) => {
+    if (dn) return dn.classes(mx, rng, ust);
     let kHi = mx === null ? kMax : Math.max(kMax, Math.ceil(mx / DM - 1e-9) - 1), kLo = kMin;
     if (rng && rng.on) {   // fit penceresindeki BOŞ sınıflar da (n = 0) koşullu olabilirliğe girer
       if (rng.lo !== null) kLo = Math.round(rng.lo / DM);
@@ -9398,9 +9409,9 @@ function renderGutenbergRichterCS(cs) {
     }
     const a = [];
     for (let k = kLo; k <= kHi; k++) { const m = +(k * DM).toFixed(2); const T = csObsYears(m, cs.periods); if (T > 0) a.push({ m: m + DM / 2, lo: m, n: counts[k] || 0, T }); }
-    return a;
+    return mx === null && !(rng && rng.on && rng.hi !== null) && a.length ? grAcikUst(a, DM, m => csObsYears(m, cs.periods), ust) : a;
   };
-  // Karşılaştırma (izlenebilirlik): TÜM sınıflar — fit aralığı yokken kullanılan eski hesabın aynısı
+  // Karşılaştırma (izlenebilirlik): TÜM sınıflar — fit aralığı yokken kullanılan hesabın aynısı
   const clsAll = classesTo(Mx);
   const wfAll = weichertFit(clsAll);
   const m0All = Math.min(...bins.filter(b => b.T > 0).map(b => b.m));
@@ -9410,7 +9421,7 @@ function renderGutenbergRichterCS(cs) {
   const clsBest = fitOn ? clsFit : clsAll;
   const wf = weichertFit(clsBest);
   const m0 = fitOn ? Math.min(...clsFit.map(c => c.lo)) : m0All;   // en küçük (fitlenen) sınıfın alt sınırı
-  const clsTop = cls => dn ? Math.max(...cls.map(c => c.lo + c.w)) : +(Math.max(...cls.map(c => c.lo)) + DM).toFixed(2);
+  const clsTop = cls => cls[0].w ? Math.max(...cls.map(c => c.lo + c.w)) : +(Math.max(...cls.map(c => c.lo)) + DM).toFixed(2);
   const mTopFit = fitOn ? (Number.isFinite(clsTop(clsFit)) ? clsTop(clsFit) : mTopObs) : null;   // en büyük fitlenen sınıfın üst sınırı
   if (fitOn && Mx !== null && fr.hi !== null && fr.hi > Mx + 1e-9) fitNote = `ⓘ M_max (${fr.hi}) > Mx (${Mx}): fit üst sınırı Mx'te kesildi.`;
   // λ(≥m0): fit açıkken Eş. (10)'un aralık oranı λ(≥M_min)'e dönüştürülür (grRateAboveMin); kapalıyken eski tanım aynen
@@ -9566,7 +9577,8 @@ function renderGutenbergRichterCS(cs) {
       }
       const modelAt = M => rate0Best * Math.exp(-wf.beta * (M - m0));   // N_ref (Weichert Ek, FN5) ile aynı tanım
       const qc = grConsistency(bins, m0, mRef, mTopObs, DB, modelAt);
-      qc.gof = grGofPoisson(clsBest, wf);
+      const ustAcik = clsBest.some(c => c.w === Infinity);
+      qc.gof = grGofPoisson(ustAcik ? classesTo(Mx, fitOn ? fr : null, GR_UYUM_UST) : clsBest, wf, { fit: clsBest }); qc.gof.ustSabit = ustAcik ? GR_UYUM_UST : null;
       qc.profile = grRProfile(bins, Math.max(...cs.periods.map(p => +p.mc), fitOn ? m0 : -Infinity), modelAt, fitOn ? mTopFit : null);
       if (fitOn && (mRef < m0 - 1e-9 || mRef >= mTopFit - 1e-9)) refNote = (refNote ? refNote + ' ' : '') + `ⓘ M_ref = ${mRef} fit aralığının (M ${mF(m0)}–${mF(mTopFit)}) dışında: N${mRef} modelin aralık dışına taşınmasıdır.`;
       lastGrFit.consistency = qc;
@@ -9578,7 +9590,7 @@ function renderGutenbergRichterCS(cs) {
         const pc = g.pChi2 < 1e-4 ? g.pChi2.toExponential(1) : g.pChi2.toFixed(4);
         qcLines.push({ col: g.reject ? '#ef4444' : '#22c55e', txt: `${g.reject ? '🔴' : '✓'} (1) Uyum testi — Poisson sapması D = ${g.D.toFixed(1)}, sd = ${g.df} (K = ${g.K} sınıf), D/sd = ${g.dPerDf.toFixed(2)}; p_boot ${fmtPboot(g)} (B = ${g.B}, tohum ${g.seed}; PRNG ${g.rng}; Poisson: ${g.poisson})` +
           (g.reject ? ` < α = ${g.alpha}: G-R modeli bu sınıf sayımlarıyla uyumlu değil.` : ` ≥ α = ${g.alpha}: uyumsuzluk saptanmadı (modelin doğru olduğu anlamına gelmez).`) +
-          ` Karşılaştırma: asimptotik p_χ² = ${pc}; μ < 1 olan sınıf sayısı ${g.nMuLt1}.` +
+          ` Karşılaştırma: asimptotik p_χ² = ${pc}; μ < 1 olan sınıf sayısı ${g.nMuLt1}.${g.ustSabit ? ` Bootstrap'ta sınıflar M ${g.ustSabit}'a dek sabit, üstü açık.` : ''}` +
           (g.failFrac > 0.01 ? ` ⚠ Uyum kurulamayan tekrar oranı %${(100 * g.failFrac).toFixed(1)} (> %1).` : g.nFail ? ` Uyum kurulamayan tekrar: ${g.nFail}.` : '') });
       } else qcLines.push({ col: '#94a3b8', txt: `ⓘ (1) Uyum testi yapılamadı: sınıf sayısı K = ${g.K} (serbestlik derecesi K − 2 ≥ 1 gerekir).` });
       // (2) Tanı: log10 R(M) profili ve Δb — hüküm üretmez

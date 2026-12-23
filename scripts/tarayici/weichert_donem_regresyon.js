@@ -1,5 +1,5 @@
 // Tarayıcı testi (CI dışı, elle): dönem başına Weichert sınıfları (#241). Eski index.html (ESKI) ile yeni sayfa aynı olaylarla açılır.
-//   A. Dönüşümsüz basamaklar: G–R çizimi, sonuç metni, tanı listesi, CSV noktaları ve fit nesnesi ESKI ile birebir aynı (sınıf 0,1/0,2/0,5; Mx; fit aralığı).
+//   A. Dönüşümsüz basamaklar: Mx ya da M_max girilince b, σ, λ ve N ESKI ile birebir aynı; ikisi de boşken açık üst sınıf (#253): N ve noktalar aynı, b biraz yüksek.
 //   C. Basamak notu: hepsi taşınmış / karışık / hepsi elle girilmiş basamakta metin hesaba uyar; R(M≥…) eşiği iki ondalık.
 //   B. Md zinciri: yeni sınıflar etkin, sayfa hatası ve NaN yok, uzun ondalık yok.
 // Kullanım: ESKI=/tmp/index_eski.html LB=/tmp/lb SP=/tmp/sp node scripts/tarayici/weichert_donem_regresyon.js   (depo kökü http://localhost:8772)
@@ -27,7 +27,9 @@ let kaldi = 0; const ok = (k, m, ek) => { if (!k) kaldi++; console.log(k ? 'ok  
       ok(t.dn.every(x => x) && /Weichert sınıfları dönemin kendi ΔM'sini kullanır/.test(t.n) && !/0,1 ızgarasında kalır/.test(t.n), 'C hepsi taşınmış', t.n.slice(-140)); ok(/R\(M≥\d,\d\d\)/.test(t.d), 'C R eşiği iki ondalık', (t.d.match(/R\(M≥[^)]*\)/) || [''])[0]);
       ok(!k.dn[0] && k.dn[1] && /taşınan basamaklar/.test(k.n) && /elle girilen basamaklara/.test(k.n), 'C karışık', k.n.slice(-190)); ok(h.dn.every(x => !x) && /elle girilen basamaklara ve Weichert sınıflarına uygulanmaz/.test(h.n), 'C hepsi elle', h.n.slice(-140)); }
     ok(!errs.length, `${surum}: sayfa hatası yok`, errs.join(' | ')); await ctx.close(); }
-  S.yeni.A.forEach(([ad, y], i) => { const e = S.eski.A[i][1], f = ['svg', 'st', 'dg', 'pts', 'fit', 'sc'].filter(k => e[k] !== y[k]); ok(!f.length && y.N > 100, `A dönüşümsüz ${ad}: birebir aynı (N ${y.N}, b ${y.b && y.b.toFixed(4)})`, f.join(',')); });
+  S.yeni.A.forEach(([ad, y], i) => { const e = S.eski.A[i][1], F = JSON.parse(y.fit), E = JSON.parse(e.fit), l = z => z.curves[0].rate0, [, mx, , hi] = ad.split('|'), g = F.consistency.gof, ge = E.consistency.gof;
+    if (mx || hi) ok(y.b === e.b && y.sig === e.sig && l(F) === l(E) && y.N === e.N && y.pts === e.pts && g.pBoot === ge.pBoot && g.D === ge.D && g.ustSabit === null && y.N > 100, `A ${ad}: üst sınır girili → b, σ, λ, D, p_boot birebir aynı (b ${y.b.toFixed(4)})`);
+    else ok(y.N === e.N && y.pts === e.pts && y.b > e.b - 1e-9 && y.b - e.b < 0.05 && g.ustSabit === 10 && y.N > 100 && !/NaN|undefined|Infinity/.test(y.txt) && /Bootstrap'ta sınıflar M 10/.test(y.txt), `A ${ad}: açık üst sınıf, b ${e.b.toFixed(4)} → ${y.b.toFixed(4)}, λ ${l(E).toFixed(2)} → ${l(F).toFixed(2)}, D/sd ${ge.dPerDf.toFixed(2)} → ${g.dPerDf.toFixed(2)}, p ${ge.pBoot} → ${g.pBoot}`); });
   S.yeni.B.forEach(([ad, y], i) => { const e = S.eski.B[i][1]; ok(y.N > 50 && !/NaN|undefined|Infinity|∞\)/.test(y.txt) && !/\d[.,]\d{6,}/.test(y.txt), `B Md zinciri ${ad}: metin temiz`, (y.txt.match(/.{20}(NaN|undefined|Infinity|\d[.,]\d{6,}).{10}/) || [''])[0]); console.log(`     eski b ${e.b.toFixed(3)} ± ${e.sig.toFixed(3)} N ${e.N} p ${e.g && e.g.pBoot} · yeni b ${y.b.toFixed(3)} ± ${y.sig.toFixed(3)} N ${y.N} p ${y.g && y.g.pBoot} K ${y.g && y.g.K}`); });
   console.log(JSON.stringify(S.yeni.B[0][1].steps)); console.log(S.yeni.B[0][1].txt.slice(0, 1500));
   await b.close(); console.log(kaldi ? `${kaldi} HATA` : 'hepsi geçti'); process.exit(kaldi ? 1 : 0); })();

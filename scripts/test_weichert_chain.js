@@ -78,8 +78,9 @@ console.log('\n3. Olabilirlik: sınıf kümesi');
   // Davranış testi (kaynak metnine bağlı değil): araya boş sınıf düşen katalogda n = 0 sınıfı olabilirliğe giriyor mu?
   setSteps([{ start: '1999-01-01', mc: 2.0 }], [D('1999-01-01'), T_END]);
   const e0 = []; for (let i = 0; i < 12; i++) { e0.push(ev(D('2010-01-01') + i * 864e5, 2.0)); e0.push(ev(D('2011-01-01') + i * 864e5, 2.4)); }
-  const r0 = chain(e0), gaps = r0.clsBest.filter(c => c.n === 0).map(c => (c.m - 0.05).toFixed(1));
-  ok(gaps.join(',') === '2.1,2.2,2.3', 'classesTo: kMin…kMax arası BOŞ sınıflar da (n=0) katılıyor (Weichert 1980 gereği): ' + gaps.join(',')); }
+  const r0 = chain(e0), gaps = r0.clsBest.filter(c => c.n === 0 && c.w !== Infinity).map(c => (c.m - 0.05).toFixed(1));
+  ok(gaps.join(',') === '2.1,2.2,2.3', 'classesTo: kMin…kMax arası BOŞ sınıflar da (n=0) katılıyor (Weichert 1980 gereği): ' + gaps.join(','));
+  const u = r0.clsBest[r0.clsBest.length - 1]; ok(u.w === Infinity && u.n === 0 && Math.abs(u.lo - 2.5) < 1e-9, 'Mx boşken gözlenen en büyük sınıfın üstü açık boş sınıf (#253)'); }
 
 // ── Sentetik katalog üreteci ──
 const mulberry32 = run('mulberry32');
