@@ -86,6 +86,7 @@ for (const v of VAKALAR) {
       kaynak_en: 'fault: MTA TDFH-2026 · catalogue: EMSC FDSN' + (v.vaka.isaretler.length ? ' · mainshock: AFAD' : ''),
       katmanlar: ['labels'], isaretler: v.vaka.isaretler },
     _olay_sayisi: v.tarayici.olay, _poligon_nokta: ring.length,
+    _referans: `data/izleme/referans/${v.ad}.json`,   // İzleme 4a: dondurulmuş EMSC dosyası (scripts/izleme_referans.py --uret ile, PR üzerinden gelir)
     lat: v.tarayici.lat, lng: v.tarayici.lng, zoom: v.tarayici.zoom,
     rminlat: Math.min(...la), rmaxlat: Math.max(...la), rminlon: Math.min(...lo), rmaxlon: Math.max(...lo),
     rlimit: 20000, rorder: 'time', rfrom: PENCERE.rfrom, rto: PENCERE.rto, btn: 100, bclass: 1, rpoly,

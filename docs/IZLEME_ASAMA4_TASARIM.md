@@ -49,10 +49,10 @@ AFAD arşivi 90 günü 2027-03-05 civarında, 1 yılı 2027-12-05 civarında dol
 
 | Dosya | İçerik | Üretim | Geçerlilik |
 |---|---|---|---|
-| `data/izleme/referans/<preset>.json` | Preset penceresindeki EMSC olayları (id, t, lat, lon, M, Mtip, derinlik, lastupdate) | **Bir kez** üretilir, dondurulur; çeyreklik parçalarla (en büyük parça bugün sınırın %23'ü) | Pencere sabit olduğundan süresiz. Haftalık doğrulama iş akışı aynı sorguyu tekrarlar; sayı ya da özet farklıysa **rapor üretir, dosyanın üzerine yazmaz**. Revizyonlar çeyreklik tek PR ile toplu işlenir (§9-2); yalnız kritik fark ayrı PR gerektirir (§3.2). |
+| `data/izleme/referans/<preset>.json` | Bölge Analizi'nin presetteki sorgusuyla (birebir aynı URL) alınan EMSC FDSN **metin yanıtının satırları, değiştirilmeden** (karar 2026-12-23: tarayıcı dosyayı canlı yanıtla aynı ayrıştırıcıdan, `parseEMSCText`, geçirir; ayrıştırılmış alan saklanmaz) | **Bir kez** üretilir, dondurulur (`scripts/izleme_referans.py --uret`, inceleme PR'ıyla gelir); tek sorgu, sınıra ulaşırsa üretim durur | Pencere sabit olduğundan süresiz. Haftalık doğrulama iş akışı aynı sorguyu tekrarlar; sayı ya da özet farklıysa **rapor üretir, dosyanın üzerine yazmaz**. Revizyonlar çeyreklik tek PR ile toplu işlenir (§9-2); yalnız kritik fark ayrı PR gerektirir (§3.2). |
 | `data/izleme/kaynak_karsilastirma.json` | Preset başına, arşivin örtüşen penceresinde AFAD ve EMSC: N(M ≥ 1,0), Mc, ortak eşik, eşik üstü N, eksik yüzdesi, pencere | Günlük, `arsiv-gunluk.yml`'den sonra (ör. 04:53 UTC) | 36 saat |
 
-Her dosyada `uretim` (UTC), `sorgu` (URL, pencere, parça sayısı), `sayi`, `sha256` ve `sinirda` (herhangi bir parça sınıra ulaştıysa `true`) alanları bulunur.
+Her dosyada `uretim` (UTC), `sorgu` (URL, pencere, parça sayısı), `satir_sayisi`, `poligon_ici`, `sha256` (`'\n'.join(satirlar)` UTF-8 özeti) ve `sinirda` alanları bulunur. `--dogrula` ham metin SHA-256'sını ve poligon içi sayıyı dosyadaki ve yeni değer olarak birlikte raporlar.
 
 Referans dosyası tarayıcıya yüklenince sayı ve `sha256` presetteki `_olay_sayisi` ile karşılaştırılır (bugünkü "Yüklenen … ✓ / ⚠" satırı). Dosya yoksa ya da bozuksa bugünkü canlı FDSN sorgusuna düşülür ve bu durum satırda yazılır.
 

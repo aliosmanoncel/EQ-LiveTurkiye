@@ -16,7 +16,7 @@
     const SINIR = ['rminlat', 'rmaxlat', 'rminlon', 'rmaxlon'], GEO = SINIR.concat('rcirc', 'rpoly'), GORUNUM = ['lat', 'lng', 'zoom'];
     // Uygulamanın URL'ye YAZMADIĞI varsayılanlar: preset'te bu değer varsa adreste bulunmaması fark sayılmaz
     const VARSAYILAN = { rsource: 'emsc', btn: '100', bclass: '1', banchor: 'mean', bci: 'chi2', rchunk: '0', rgk: '0', rrb: '0', rcat: 'gk74-ind' };
-    const E = window.eqPreset = { ad: null, P: null, vaka: null, olay: null, hazir: false };   // olay: preset'in _olay_sayisi değeri (beklenen olay sayısı)
+    const E = window.eqPreset = { ad: null, P: null, vaka: null, olay: null, referans: null, hazir: false };   // olay: preset'in _olay_sayisi değeri (beklenen olay sayısı); referans: _referans (İzleme 4a, dondurulmuş EMSC dosyası)
     // Yalnız syncRegionURL'in yazdığı/sildiği anahtarlar: o çağrıda geometri de yazıldığından eksik olmaları "kaldırıldı" demektir
     const BOLGE = ['rlimit', 'rorder', 'rsource', 'rmagmin', 'rmagmax', 'rdepmin', 'rdepmax', 'rchunk', 'rfrom', 'rto'];
     const halkalar = s => String(s || '').split('|').map(h => h.split(';').map(n => n.split(',').map(Number))
@@ -63,7 +63,7 @@
     const gizli = k => GORUNUM.includes(k) || BOLGE.includes(k) || E.P[k] === VARSAYILAN[k];
     // Adresten çıkarılmış preset ayarlarını q'ya geri koyar (geometri hariç)
     E.tamamla = q => { if (E.P) Object.keys(E.P).forEach(k => { if (!GEO.includes(k) && !q.has(k)) q.set(k, E.P[k]); }); return q; };
-    const birak = () => { E.P = E.ad = E.vaka = E.olay = null; window.dispatchEvent(new Event('eqpreset')); };
+    const birak = () => { E.P = E.ad = E.vaka = E.olay = E.referans = null; window.dispatchEvent(new Event('eqpreset')); };
     // Adres çubuğuna yazılacak URL'yi preset ile uzlaştırır (yalnız preset etkinken çağrılır): değişmemiş preset'te adres ?preset=<ad> kalır
     E.uzlastir = function (u) {
       const q = u.searchParams, P = E.P; if (!P || !E.hazir) return u;
@@ -135,6 +135,7 @@
     if (k && k.ad === ad && Date.now() - k.t < 60000) {   // 2. geçiş
       if (k.hata) { history.replaceState(null, '', presetsiz()); uyar(ad, k.hata); return; }
       E.ad = ad; E.P = k.P; E.vaka = k.vaka || null; E.olay = Number.isInteger(k.olay) ? k.olay : null;
+      E.referans = typeof k.referans === 'string' && /^data\/izleme\/referans\/[a-z0-9-]+\.json$/.test(k.referans) ? k.referans : null;   // İzleme 4a: yalnız depo içi bu klasör
       const M = E.birlestir(k.P, url.searchParams); Object.keys(M).forEach(a => url.searchParams.set(a, M[a]));
       history.replaceState(null, '', url);
       const asil = history.replaceState.bind(history);
@@ -150,7 +151,7 @@
     const kes = new AbortController(), sure = setTimeout(() => kes.abort(), 10000);
     fetch('./presets/' + ad + '.json', { cache: 'no-cache', signal: kes.signal })
       .then(r => { if (!r.ok) throw new Error(r.status === 404 ? 'presets/' + ad + '.json bulunamadı' : 'HTTP ' + r.status); return r.text(); })
-      .then(t => { let j; try { j = JSON.parse(t); } catch (e) { throw new Error('JSON biçimi bozuk'); } return { ad, P: E.coz(j), vaka: j._vaka, olay: j._olay_sayisi }; })
+      .then(t => { let j; try { j = JSON.parse(t); } catch (e) { throw new Error('JSON biçimi bozuk'); } return { ad, P: E.coz(j), vaka: j._vaka, olay: j._olay_sayisi, referans: j._referans }; })
       .catch(e => ({ ad, hata: e.name === 'AbortError' ? 'zaman aşımı (10 sn)' : e.name === 'TypeError' ? 'ağ bağlantısı kurulamadı' : e.message }))
       .then(s => { clearTimeout(sure);
         if (E.sakla(s)) { location.reload(); return; }
@@ -6960,13 +6961,19 @@ function vakaOlay() {
   if (regionSonucEski) return yaz(vakaDil('⚠ Olay sorgusu tamamlanamadı; Bölge Analizi → Yenile', '⚠ The event query could not be completed; Region Analysis → Refresh'), '#fbbf24');
   const N = regionEvents.length, adres = E.hazir ? E.kisaAdres() : null, q = adres ? new URL(adres).searchParams : null, degisti = !!q && VAKA_SORGU.some(k => q.has(k));
   if (E.olay === null || degisti) return yaz(vakaDil(`Yüklenen: ${f(N)} olay${degisti ? ' (sorgu ayarları değiştirildi)' : ''}`, `Loaded: ${f(N)} events${degisti ? ' (query settings changed)' : ''}`));
-  if (N === E.olay) return yaz(vakaDil(`Yüklenen: ${f(N)} olay (beklenen ${f(E.olay)}) ✓`, `Loaded: ${f(N)} events (expected ${f(E.olay)}) ✓`), '#86efac');
+  const R = typeof regionReferans !== 'undefined' ? regionReferans : null, refNot = () => {   // İZLEME 4a (K3): kaynağın dosya mı canlı mı olduğu
+    if (!R) return; const n = vakaEl('div', '', 'font-size:11px;margin-top:2px;color:' + (R.dosya ? '#9ab0c5' : '#fbbf24'));
+    n.textContent = R.dosya ? vakaDil(`Kaynak: dondurulmuş referans dosyası (EMSC, SHA-256 ${R.sha.slice(0, 8)}… ✓${R.uretim ? ', ' + R.uretim.slice(0, 10) : ''})`, `Source: frozen reference file (EMSC, SHA-256 ${R.sha.slice(0, 8)}… ✓${R.uretim ? ', ' + R.uretim.slice(0, 10) : ''})`)
+      : vakaDil(`⚠ ${R.neden.tr}; canlı EMSC sorgusu kullanıldı.`, `⚠ ${R.neden.en}; the live EMSC query was used.`);
+    o.append(n); };
+  if (N === E.olay) { yaz(vakaDil(`Yüklenen: ${f(N)} olay (beklenen ${f(E.olay)}) ✓`, `Loaded: ${f(N)} events (expected ${f(E.olay)}) ✓`), '#86efac'); return refNot(); }
   yaz(vakaDil(`⚠ Yüklenen: ${f(N)} olay (beklenen ${f(E.olay)}). Katalog sonradan güncellenmiş olabilir.`, `⚠ Loaded: ${f(N)} events (expected ${f(E.olay)}). The catalogue may have been updated since.`), '#fbbf24');
+  refNot();
 }
 function vakaAc(ad) {
   const E = window.eqPreset, kendi = E.kendiMi(ad), o = (kendi ? vakaKendi() : vakaListe || []).find(x => x.ad === ad); if (!o || o.hata) return;
   if ((E.kisaAdres() || '').replace(/&(lang|izle)=[^&#]*/g, '') === klPresetUrl(ad)) { map.setView([+o.P.lat, +o.P.lng], +o.P.zoom); vakaGoster(ad, o.vaka); return; }   // zaten açık: görünüme dön
-  if (!kendi) E.sakla({ ad, P: o.P, vaka: o.vaka, olay: o.olay });
+  if (!kendi) E.sakla({ ad, P: o.P, vaka: o.vaka, olay: o.olay, referans: o.referans });
   location.assign(klPresetUrl(ad) + (window.eqIzle && window.eqIzle.aktif ? '&izle=1' : '') + (window.eqDil ? window.eqDil.ek() : ''));   // IZLEME: ?izle=1, DIL: ?lang= korunur
 }
 function vakaKart(o) {
@@ -7099,7 +7106,7 @@ window.addEventListener('storage', e => { const box = document.getElementById('v
 async function vakaYukle() {
   const al = u => fetchTimeout(u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)));
   const adlar = (await al('presets/index.json')).vakalar.filter(a => /^[a-zA-Z0-9_-]+$/.test(a));
-  return Promise.all(adlar.map(ad => al(`presets/${ad}.json`).then(j => ({ ad, P: window.eqPreset.coz(j), vaka: j._vaka, olay: j._olay_sayisi })).catch(e => ({ ad, hata: e.message }))));   // bozuk bir dosya listeyi engellemez
+  return Promise.all(adlar.map(ad => al(`presets/${ad}.json`).then(j => ({ ad, P: window.eqPreset.coz(j), vaka: j._vaka, olay: j._olay_sayisi, referans: j._referans })).catch(e => ({ ad, hata: e.message }))));   // bozuk bir dosya listeyi engellemez
 }
 function toggleVakaLib() {
   const box = document.getElementById('vakaLibBox'), btn = document.getElementById('btnVakaLib'), open = box.classList.toggle('hidden') === false;
@@ -13665,6 +13672,37 @@ function regionSorguBasarisiz(tur, mesaj, providerLabel, sorguNo) {   // tur: 'h
   if (onceki) renderRegionInfo();
   if (onceki && typeof tmAnyOpen === 'function' && tmAnyOpen()) tmB1Bant(!!regionRect);   // #163 E2: G–R paneli de "eski" olur
 }
+/* İZLEME 4a (2026-12-23, docs/IZLEME_ASAMA4_TASARIM.md §3.1, K3): dondurulmuş EMSC referans dosyası.
+   Preset _referans taşıyorsa ve sorgu presetteki gibiyse (URL birebir aynı, sorgu ayarları değiştirilmemiş) olaylar EMSC yerine
+   data/izleme/referans/<preset>.json dosyasından okunur: EMSC'nin metin yanıtının satırları, değiştirilmeden (scripts/izleme_referans.py).
+   Dosya alınamaz, sorgusu farklı, SHA-256 özeti ya da poligon içi sayısı presetle tutmazsa canlı EMSC sorgusuna düşülür ve neden
+   vaka kutusunda yazılır. Bölge Analizi yoludur; İZLEME bloğuna dokunmaz. */
+let regionReferans = null;   // { dosya: true, sha, uretim } | { dosya: false, neden: { tr, en } } | null (preset dışı sorgu)
+let regionReferansBellek = null;   // { yol, j }: dosya oturumda bir kez alınır (yalnız bellek); ayar değişip URL tutmayınca yeniden indirilmez
+function regionReferansAday() {
+  const E = window.eqPreset; if (!E || !E.ad || !E.referans) return false;
+  if (!E.hazir) return true;   // ilk açılış: adres henüz uzlaştırılmadı, ayarlar presetinki
+  const a = E.kisaAdres(), q = a ? new URL(a).searchParams : null;
+  return !(q && VAKA_SORGU.some(k => q.has(k)));
+}
+async function regionReferansMetni(url, E) {
+  const ned = (tr, en) => ({ metin: null, neden: { tr, en } });
+  try {
+    if (!(window.crypto && crypto.subtle)) return ned('referans dosyası bu tarayıcıda doğrulanamıyor (güvenli bağlantı gerekir)', 'the reference file cannot be verified in this browser (secure connection required)');
+    let j = regionReferansBellek && regionReferansBellek.yol === E.referans ? regionReferansBellek.j : null;
+    if (!j) {
+      const r = await fetchTimeout(E.referans, { cache: 'no-cache' }, 20000);
+      if (!r.ok) return ned(r.status === 404 ? 'referans dosyası henüz üretilmedi' : `referans dosyası alınamadı (HTTP ${r.status})`, r.status === 404 ? 'the reference file has not been generated yet' : `the reference file could not be fetched (HTTP ${r.status})`);
+      j = await r.json(); regionReferansBellek = { yol: E.referans, j };
+    }
+    if (!j || j.surum !== 1 || !Array.isArray(j.satirlar) || !j.sorgu || typeof j.sha256 !== 'string') return ned('referans dosyasının biçimi tanınmıyor', 'the reference file format is not recognised');
+    if (j.sorgu.url !== url) return ned('referans dosyasının sorgusu bu sorguyla aynı değil', 'the reference file was made for a different query');
+    const metin = j.satirlar.join('\n'), sha = await reproSha256(metin);
+    if (sha !== j.sha256 || j.satirlar.length !== j.satir_sayisi) return ned('referans dosyasının SHA-256 özeti tutmuyor', 'the reference file SHA-256 digest does not match');
+    if (E.olay != null && j.poligon_ici !== E.olay) return ned(`referans dosyasının poligon içi sayısı (${j.poligon_ici}) presetle (${E.olay}) tutmuyor`, `the reference file polygon count (${j.poligon_ici}) does not match the preset (${E.olay})`);
+    return { metin, sha, uretim: j.uretim || null };
+  } catch (e) { return ned('referans dosyası okunamadı (' + (e.message || e) + ')', 'the reference file could not be read (' + (e.message || e) + ')'); }
+}
 async function fetchRegionEventsLive(bounds, provider, sorguNo) {
   if (sorguNo == null) sorguNo = ++regionSorguNo;   // C10: doğrudan çağrıda da sıra numarası alınır
   const providerLabel = provider === 'usgs' ? 'USGS' : 'EMSC';
@@ -13708,7 +13746,13 @@ async function fetchRegionEventsLive(bounds, provider, sorguNo) {
         : await fetchUsgsChunked(bounds, s, endT, { magMin, magMax, depMin, depMax });
       if (!chunked) { regionSorguBasarisiz('iptal edildi', '', providerLabel, sorguNo); return; }   // kullanıcı iptal etti (C3)
     } else {
-      res = await fetchTimeout(url, {}, 10000);
+      regionReferans = null;
+      if (provider === 'emsc' && regionReferansAday()) {   // İZLEME 4a (K3)
+        const ref = await regionReferansMetni(url, window.eqPreset);
+        regionReferans = ref.metin != null ? { dosya: true, sha: ref.sha, uretim: ref.uretim } : { dosya: false, neden: ref.neden };
+        if (ref.metin != null) res = new Response(ref.metin, { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      }
+      if (!res) res = await fetchTimeout(url, {}, 10000);
       // C11 (PR #122 v3 incelemesi Ö3): tek sorguda HTTP hatası açık hatadır — boş katalog kabul edilmez, önceki sonuç
       // C3 ile "eski" diye işaretlenir. FDSN 204 (eşleşen olay yok) gerçekten boş sonuçtur.
       if (res.status !== 204 && !res.ok) throw new Error(`${providerLabel} HTTP ${res.status} — sorgu başarısız, boş katalog kabul edilmedi`);

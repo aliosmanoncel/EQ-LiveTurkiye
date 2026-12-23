@@ -13,6 +13,8 @@ on:
       - 'scripts/test_kisa_link.js'
       - 'scripts/test_dil.js'
       - 'scripts/test_kendi_vakam.js'
+      - 'scripts/test_izleme_referans.js'
+      - 'data/izleme/**'
       - '.github/workflows/vaka-dil-testleri.yml'
   workflow_dispatch:   # bot PR'larında scripts/otomatik_pr.sh başlatır
 
@@ -40,3 +42,6 @@ jobs:
       - name: Kendi vakalarım (kayıt, denetim, paylaşım adresi)
         if: ${{ !cancelled() }}
         run: node scripts/test_kendi_vakam.js
+      - name: İzleme referans dosyası yükleme yolu (Aşama 4a, K3)
+        if: ${{ !cancelled() }}
+        run: node scripts/test_izleme_referans.js

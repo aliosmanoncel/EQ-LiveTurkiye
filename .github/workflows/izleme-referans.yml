@@ -1,0 +1,96 @@
+name: İzleme referans dosyaları (EMSC, dondurulmuş)
+
+# İzleme Aşama 4a (docs/IZLEME_ASAMA4_TASARIM.md §3.1–3.2, §9-2; scripts/izleme_referans.py):
+#  - pull_request: birim testleri (ağ yok).
+#  - workflow_dispatch mod=uret: fay koridoru presetlerinin referans dosyalarını üretir. Herhangi bir presette poligon içi sayı tutmazsa
+#    ya da sorgu sınıra ulaşırsa HİÇBİR dosya yazılmaz, rapor özete yazılır ve iş başarısız olur. Tutarsa dosyalar ayrı bir dalda
+#    İNCELEME İÇİN PR olarak açılır; otomatik birleştirilmez (karar 2026-12-23). Var olan dosyanın üzerine yazılmaz.
+#  - schedule (pazartesi) ve workflow_dispatch mod=dogrula: aynı sorguyu tekrarlar, ham metin SHA-256'sını ve poligon içi sayıyı
+#    raporlar; dosyalara dokunmaz. Kritik fark (§3.2) varsa iş başarısız olur ve depo sahibine bildirim gider; küçük farklar yalnız
+#    özete yazılır ve çeyreklik güncellemeye kalır.
+on:
+  schedule:
+    - cron: '23 5 * * 1'     # pazartesi 05:23 UTC (eq-update :17 ve arsiv 03:17 ile çakışmaz)
+  workflow_dispatch:
+    inputs:
+      mod:
+        description: 'uret: dosyaları üret ve PR aç · dogrula: yalnız rapor'
+        type: choice
+        options: [dogrula, uret]
+        default: dogrula
+  pull_request:
+    paths:
+      - 'scripts/izleme_referans.py'
+      - 'scripts/test_izleme_referans.py'
+      - '.github/workflows/izleme-referans.yml'
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write          # üretim PR'ında vaka-dil testini başlatmak için (GITHUB_TOKEN PR'ları iş akışını kendiliğinden başlatmaz)
+
+concurrency:
+  group: izleme-referans
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Birim testleri (ağ yok)
+        run: python scripts/test_izleme_referans.py
+
+  calistir:
+    if: github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Mod
+        id: mod
+        run: echo "mod=${{ github.event_name == 'schedule' && 'dogrula' || inputs.mod }}" >> "$GITHUB_OUTPUT"
+      - name: Doğrulama (dosyalara dokunmaz)
+        if: steps.mod.outputs.mod == 'dogrula'
+        run: |
+          set -o pipefail
+          python scripts/izleme_referans.py --dogrula --rapor /tmp/izleme-referans | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Üretim (tutmazsa hiçbir dosya yazılmaz)
+        if: steps.mod.outputs.mod == 'uret'
+        run: |
+          set -o pipefail
+          python scripts/izleme_referans.py --uret --rapor /tmp/izleme-referans | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: İnceleme PR'ı (birleştirilmez)
+        if: steps.mod.outputs.mod == 'uret'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          DAL="izle/referans-uret-$(date -u +%Y%m%d-%H%M)"
+          git config user.name "github-actions[bot]"; git config user.email "41898099+github-actions[bot]@users.noreply.github.com"
+          git add data/izleme/referans
+          if git diff --cached --quiet; then echo "Yeni dosya yok; PR açılmadı."; exit 0; fi
+          git checkout -q -b "$DAL"
+          git commit -q -m "data(izle): dondurulmuş EMSC referans dosyaları (scripts/izleme_referans.py --uret)"
+          git push -q origin "$DAL"
+          { echo "İzleme Aşama 4a: \`scripts/izleme_referans.py --uret\` çıktısı. Otomatik birleştirilmez; inceleme için açıldı."; echo
+            echo "Çalışma: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"; echo; cat /tmp/izleme-referans/rapor.md; } > /tmp/pr.md
+          gh pr create --base main --head "$DAL" --title "data(izle): dondurulmuş EMSC referans dosyaları (4a)" --body-file /tmp/pr.md
+          gh workflow run vaka-dil-testleri.yml --ref "$DAL" || echo "::warning::vaka-dil testi başlatılamadı; PR sayfasından elle başlatın."
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: izleme-referans-rapor
+          path: /tmp/izleme-referans
+          if-no-files-found: ignore
