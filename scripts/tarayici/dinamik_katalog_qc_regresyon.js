@@ -81,6 +81,7 @@
 //      bu uyarıların hiçbiri yok. Poster üretimi engellenmez.
 //  B7 (#171 K5) Yalnız 2018–2022 kesik: durum 'kismen_kesik'; Mc ve b gösterilir, uyarı eklenir; bant, CSV, poster (TR/EN) ve İngilizce
 //      arayüz aynı bulguyu taşır; elle Mc kesmenin üstünde → bilgi düzeyi, gri yok.
+//  B8 (#171 K1/K2/K4) Dönem önerisi: basamaklar kapalıyken yalnız öneri (tek Mc sonucu ve adres değişmez); "Dönemleri uygula" basamakları kurar.
 //  E   Sayfa hatası yok.
 // Ortam: LB (leaflet paketleri), PORT (yerel sunucu), BEKLENEN=yeni|eski (eski: main davranışını belgelemek için,
 //        çıkış kodu her zaman 0, sonuçlar yazdırılır).
@@ -651,6 +652,25 @@ function usgsYanit(url, sayac) {
       posterTr: /Katalog\s+doğrulanmamış/.test(pt) && /2018–2022/.test(pt), posterEn: /Catalogue\s+not\s+verified/.test(pe) && /truncated\s+in\s+part/.test(pe), ingilizce: /truncated in part of the period: 2018–2022 \(M 2\.0\)/.test(en),
       elle: /ℹ Katalog dönemin bir bölümünde/.test(elle.info) && /^ℹ/.test(elle.bant) && elle.gri === 0 };
     dogrula('B7_donem_ici_kesme', Object.values(A).every(Boolean), { A, info: oto.info.slice(-420), bant: oto.bant.slice(0, 200), gri: oto.gri, en: en.slice(-300), elle: elle.info.slice(-200) });
+  }
+
+  // B8 — #171 K1/K2/K4: dönem önerisi. MD 2012–2016 (Mc yüksek) → ML 2017–2020; kapalıyken yalnız öneri, uygulayınca iki basamak
+  if (!ESKI) {
+    const L = [], ekle = (y, mt, mg) => mg.forEach((m, i) => L.push([Date.UTC(y, 0, 2) + Math.floor(i * 360 * 864e5 / mg.length), mt, m]));
+    for (let y = 2012; y <= 2016; y++) ekle(y, 'md', grMags(200, 2.3, 1.0, 700 + y, { mu: 2.8, sd: 0.2 }));
+    for (let y = 2017; y <= 2020; y++) ekle(y, 'ml', grMags(400, 1.3, 1.0, 800 + y, { mu: 2.0, sd: 0.2 }));
+    emscGovde = emscText([2]).split('\n')[0] + '\n' + L.sort((p, q) => q[0] - p[0]).map(([t, mt, m], i) => [`d_${i}`, new Date(t).toISOString().replace('Z', ''), (40.5 + (i % 10) * 0.03).toFixed(3), (29 + (i % 7) * 0.04).toFixed(3), 10, 'EMSC', 'EMSC-RTS', 'EMSC', i, mt, m.toFixed(1), 'EMSC', 'TEST'].join('|')).join('\n') + '\n';
+    await hazirla('emsc', { limit: 5000 }); await p.evaluate(() => { document.getElementById('regionDateFrom').value = '2012-01-01'; document.getElementById('regionDateTo').value = '2020-12-31'; });
+    const r = await calistir('emsc'); await p.evaluate(() => { if (!showTimeMag) toggleTimeMag(); renderTimeMag([...events, ...liveEv()]); }); await p.waitForTimeout(800);
+    const oku = () => p.evaluate(() => ({ oneri: document.getElementById('csOneri').textContent, acik: csEnabled, st: csSteps.map(s => [s.start, s.mc]), not: document.getElementById('csNote').textContent, tek: lastGrSimple && [lastGrSimple.mc, lastGrSimple.b], gr: document.getElementById('tmStatsGR').textContent, url: location.search }));
+    const once = await oku();
+    if (process.env.SP) { await p.evaluate(() => { document.querySelector('#csOneri details').open = true; }); await p.locator('#csPanel').screenshot({ path: process.env.SP + '/B8_oneri.png' }).catch(() => {}); }
+    await p.evaluate(() => document.querySelector('#csOneri button').click()); await p.waitForTimeout(800); const sonra = await oku();
+    if (process.env.SP) await p.locator('#csPanel').screenshot({ path: process.env.SP + '/B8_uygulandi.png' }).catch(() => {});
+    await p.evaluate(() => { csEnabled = false; csSteps = []; document.getElementById('csEnabled').checked = false; document.getElementById('csNote').textContent = ''; onCsChange(true); }); await p.waitForTimeout(500); const geri = await oku();
+    const A = { kapali: !once.acik && !once.st.length && !/cs=/.test(once.url), oneri: /2 dönem \(tür MD → ML\)/.test(once.oneri) && /2012–2016/.test(once.oneri) && /b \d,\d\d \[/.test(once.oneri), bilgi: /Auto-Mc/.test(r.info),
+      uygula: sonra.acik && sonra.st.length === 2 && sonra.st[1][0] === '2017-01-01' && +sonra.st[0][1] > +sonra.st[1][1] && sonra.oneri === '' && /Öneri: 2 dönem/.test(sonra.not) && /Weichert/.test(sonra.gr), geri: JSON.stringify(geri.tek) === JSON.stringify(once.tek) };
+    dogrula('B8_donem_onerisi', Object.values(A).every(Boolean), { A, once, sonra, geri: geri.tek }); await p.evaluate(() => { if (showTimeMag) toggleTimeMag(); });
   }
 
   dogrula('E_sayfa_hatasi_yok', errs.length === 0, errs);
