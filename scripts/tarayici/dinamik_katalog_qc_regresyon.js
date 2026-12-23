@@ -79,6 +79,8 @@
 //      ve Veri ve yöntem'de kaynak + "katalog doğrulanmamış"; hızlı özet PNG (16:9) bant satırını ve "— doğrulanmamış"
 //      etiketlerini içerir; kaynak seçimi USGS'ye çevrilmiş olsa da posterdeki kaynak EMSC (verinin kaynağı); doğal katalogda
 //      bu uyarıların hiçbiri yok. Poster üretimi engellenmez.
+//  B7 (#171 K5) Yalnız 2018–2022 kesik: durum 'kismen_kesik'; Mc ve b gösterilir, uyarı eklenir; bant, CSV, poster (TR/EN) ve İngilizce
+//      arayüz aynı bulguyu taşır; elle Mc kesmenin üstünde → bilgi düzeyi, gri yok.
 //  E   Sayfa hatası yok.
 // Ortam: LB (leaflet paketleri), PORT (yerel sunucu), BEKLENEN=yeni|eski (eski: main davranışını belgelemek için,
 //        çıkış kodu her zaman 0, sonuçlar yazdırılır).
@@ -603,10 +605,11 @@ function usgsYanit(url, sayac) {
   }
 
   // B6 — E6: poster
+  let posterMetin;   // B7 de kullanır
   if (!ESKI) {
     await p.evaluate(() => { if (!window.__fillAsil) { window.__fillAsil = CanvasRenderingContext2D.prototype.fillText;
       CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { try { (window.__metin = window.__metin || []).push(String(t)); } catch (_) {} return window.__fillAsil.call(this, t, ...a); }; } });
-    const posterMetin = async (dil, hizli) => { await p.evaluate(dil => { document.getElementById('posterLang').value = dil; document.getElementById('posterRegion').value = 'B6';
+    posterMetin = async (dil, hizli) => { await p.evaluate(dil => { document.getElementById('posterLang').value = dil; document.getElementById('posterRegion').value = 'B6';
       const m = document.getElementById('posterMessage'); if (m) m.value = ''; window.__metin = []; }, dil);
       // kaynak SEÇİMİ çıktı boyunca USGS'ye çevrilir (ekrandaki veri EMSC); poster verinin kaynağını yazmalı
       await p.evaluate(() => { regionSource = 'usgs'; });
@@ -625,6 +628,29 @@ function usgsYanit(url, sayac) {
       kenUyari: /Catalogue\s+not\s+verified/.test(ken), khBant: /⚠ Katalog doğrulanmamış/.test(kh) && /— doğrulanmamış/.test(kh),
       dtrTemiz: !/doğrulanmamış|not verified/i.test(dtr), dhTemiz: !/doğrulanmamış/.test(dh) };
     dogrula('B6_poster_dogrulama_ve_kaynak', Object.values(A).every(Boolean), { A, ktr: (ktr.match(/.{0,60}Katalog\s+doğrulanmamış.{0,140}/) || [''])[0], kh: (kh.match(/.{0,20}Katalog doğrulanmamış.{0,80}/) || [''])[0], dtr: (dtr.match(/.{0,60}(doğrulanmamış|not verified).{0,60}/i) || [''])[0] });
+  }
+
+  // B7 — #171 K5: dönem içi kesme (2018–2022 M 2,0'da kesik, 2023–2024 doğal)
+  if (!ESKI) {
+    const yilMetni = [], ekle = (y, mg) => mg.forEach((m, i) => yilMetni.push([Date.UTC(y, 0, 2) + Math.floor(i * 360 * 864e5 / mg.length), m]));
+    for (let y = 2018; y <= 2022; y++) ekle(y, grMags(120, 2.0, 1.0, 500 + y));
+    for (let y = 2023; y <= 2024; y++) ekle(y, grMags(900, 1.3, 1.0, 600 + y, { mu: 1.4, sd: 0.2 }));
+    const bas = emscText([2]).split('\n')[0], satir = yilMetni.sort((p, q) => q[0] - p[0]).map(([t, m], i) => [`y_${i}`, new Date(t).toISOString().replace('Z', ''), (40.5 + (i % 10) * 0.03).toFixed(3), (29 + (i % 7) * 0.04).toFixed(3), 10, 'EMSC', 'EMSC-RTS', 'EMSC', i, 'ml', m.toFixed(1), 'EMSC', 'TEST'].join('|'));
+    emscMod = null; emscGovde = bas + '\n' + satir.join('\n') + '\n';
+    const yukle = async mc => { await hazirla('emsc', { limit: 5000, mcOverride: mc || '' }); await p.evaluate(() => { document.getElementById('regionDateFrom').value = '2018-01-01'; document.getElementById('regionDateTo').value = '2024-12-31'; });
+      const r = await calistir('emsc'); await p.evaluate(() => { if (!showTimeMag) toggleTimeMag(); renderTimeMag([...events, ...liveEv()]); }); await p.waitForTimeout(800);
+      return { ...r, bant: await p.evaluate(() => { const b = document.getElementById('tmB1Bant'); return b && b.style.display !== 'none' ? b.innerText : ''; }), gri: await p.evaluate(() => document.querySelectorAll('#tmPanel .b1-gri').length), durum: await p.evaluate(() => bolgeKatalogDurumu(regionEvents).durum) }; };
+    const oto = await yukle();
+    const csv = await p.evaluate(async () => { const o = URL.createObjectURL, c = HTMLAnchorElement.prototype.click, l = []; URL.createObjectURL = b => { l.push(b.text()); return o.call(URL, b); }; HTMLAnchorElement.prototype.click = function () {};
+      exportRegionCSV(); URL.createObjectURL = o; HTMLAnchorElement.prototype.click = c; return (await Promise.all(l))[0]; });
+    const pt = await posterMetin('tr', false), pe = await posterMetin('en', false);
+    const en = await p.evaluate(() => { window.eqDil.sec('en'); renderRegionInfo(); const t = document.getElementById('regionInfo').textContent; window.eqDil.sec('tr'); renderRegionInfo(); return t; });
+    const elle = await yukle('2.5'); await p.evaluate(() => { if (showTimeMag) toggleTimeMag(); });
+    const A = { durum: oto.durum === 'kismen_kesik', satir: /Auto-Mc = 1\.\d/.test(oto.info) && /b = \d/.test(oto.info) && /⚠ Katalog dönemin bir bölümünde kesilmiş görünüyor: 2018–2022 \(M 2,0\)/.test(oto.info) && /en az 2,1 olarak/.test(oto.info),
+      bant: /Katalog doğrulanmamış/.test(oto.bant) && /2018–2022/.test(oto.bant) && oto.gri >= 3, csv: /# Katalog doğrulama durumu: DOĞRULANMAMIŞ — Katalog dönemin bir bölümünde/.test(csv),
+      posterTr: /Katalog\s+doğrulanmamış/.test(pt) && /2018–2022/.test(pt), posterEn: /Catalogue\s+not\s+verified/.test(pe) && /truncated\s+in\s+part/.test(pe), ingilizce: /truncated in part of the period: 2018–2022 \(M 2\.0\)/.test(en),
+      elle: /ℹ Katalog dönemin bir bölümünde/.test(elle.info) && /^ℹ/.test(elle.bant) && elle.gri === 0 };
+    dogrula('B7_donem_ici_kesme', Object.values(A).every(Boolean), { A, info: oto.info.slice(-420), bant: oto.bant.slice(0, 200), gri: oto.gri, en: en.slice(-300), elle: elle.info.slice(-200) });
   }
 
   dogrula('E_sayfa_hatasi_yok', errs.length === 0, errs);

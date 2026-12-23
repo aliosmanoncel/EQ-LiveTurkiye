@@ -2756,6 +2756,11 @@
     ["Mc/b: hesaplanamadı", "Mc/b: could not be calculated"],
     ["Katalog M {#} değerinde kesilmiş görünüyor: sorgudaki \"Min M\" süzgeci (histogram tepesi {} olay bu sınıfta, altında keskin basamak).", "The catalogue appears truncated at M $1: the \"Min M\" filter in the query (histogram peak of $2 events in this bin, with a sharp step below)."],
     ["Katalog M {#} değerinde kesilmiş görünüyor: histogram tepesinin ({} olay) altında keskin basamak — kaynak veri tabanı bu değerin altını (neredeyse) vermiyor.", "The catalogue appears truncated at M $1: a sharp step below the histogram peak ($2 events) — the source database returns (almost) nothing below this value."],
+    ["Katalog dönemin bir bölümünde kesilmiş görünüyor: {}; bu yıllarda bu değerin altında (neredeyse) olay yok.", "The catalogue appears truncated in part of the period: $1; in these years there are (almost) no events below this value."],
+    ["(M {#})", "(M $1)"],
+    [" Kullanılan Mc ({#}) kesmenin üstünde değil; b ve oranlar yanlı olabilir.", " The Mc used ($1) is not above the cut-off; b and rates may be biased."],
+    [" Kullanılan Mc ({#}) kesmenin üstünde.", " The Mc used ($1) is above the cut-off."],
+    [" Mc'yi en az {#} olarak elle girin ya da tarih aralığını daraltın.", " Enter an Mc of at least $1 manually or narrow the date range."],
     [" Altında yalnız {} olay (%{#}) var.", " Only $1 events ($2%) lie below it."],
     [" Elle girilen Mc ({#}) kesmenin üstünde.", " The manually entered Mc ($1) is above the cut-off."],
     [" Elle girilen Mc kesmenin üstünde olmalı.", " The manually entered Mc must be above the cut-off."],
@@ -5392,7 +5397,7 @@ function exportGrCSV() {
   if (regionRect) lines.push(`# Analiz kataloğu: ${catLabel()} (N = ${lastGrEvList ? lastGrEvList.length : '—'}; ham N = ${regionEvents.length})`);   // Aşama 4
   if (regionRect) { const d = bolgeKatalogDurumu(regionEvents);   // #163 E5
     lines.push(`# Katalog kaynağı: ${d.kaynakEtiketi}`);
-    lines.push(`# Katalog doğrulama durumu: ${d.uyariGerekir ? 'DOĞRULANMAMIŞ — ' + bolgeKatalogDurumMetni(d) + ' Bu dosyadaki Mc, b ve oranlar doğrulanmış sonuç değildir.' : d.durum === 'kesik' ? 'bilgi — ' + bolgeKatalogDurumMetni(d) : 'doğrulandı (QC-1/QC-2 bulgusu yok)'}`); }
+    lines.push(`# Katalog doğrulama durumu: ${d.uyariGerekir ? 'DOĞRULANMAMIŞ — ' + bolgeKatalogDurumMetni(d) + ' Bu dosyadaki Mc, b ve oranlar doğrulanmış sonuç değildir.' : durumKesik(d.durum) ? 'bilgi — ' + bolgeKatalogDurumMetni(d) : 'doğrulandı (QC-1/QC-2 bulgusu yok)'}`); }
   const csCols = lastGrPoints.length && lastGrPoints[0].T !== undefined;
   if (csCols) {
     lines.push(`# Tamlık basamakları: ${csValidSteps().map(s => `${s.start}→Mc${s.mc}`).join(', ')} · T = binin tam olduğu toplam süre (yıl)`);
@@ -5770,8 +5775,8 @@ function cmpRender() {
   const ex = v => v === null || !Number.isFinite(v) ? '—' : v >= 1e4 || v < 0.01 ? v.toExponential(2) : v.toPrecision(3);
   const th = 'style="text-align:left;padding:2px 6px;border-bottom:1px solid #334;color:#cbd5e1;"', td = 'style="padding:2px 6px;border-bottom:1px solid #222;vertical-align:top;"';
   const rows = [['Katalog', r => r.src], ['Katalog durumu', r => !r.b1 ? '<span style="color:#888">bilinmiyor</span>'   // #163 E4
-      : r.b1.dogrulanmis ? (r.b1.durum === 'kesik' ? `<span style="color:#9ab0c5" title="${htmlKacis(r.b1.metin)}">ℹ kesik, elle Mc kesmenin üstünde</span>` : '<span style="color:#86efac">doğrulandı</span>')
-      : `<span class="b1-uyari" style="color:#f87171" title="${htmlKacis(r.b1.metin)}">⚠ doğrulanmamış (${htmlKacis(r.b1.durum === 'eksik' ? 'eksik' : r.b1.durum === 'kesik' ? 'kesik' : 'eski sonuç')})</span>`],
+      : r.b1.dogrulanmis ? (durumKesik(r.b1.durum) ? `<span style="color:#9ab0c5" title="${htmlKacis(r.b1.metin)}">ℹ ${r.b1.durum === 'kesik' ? 'kesik, elle Mc' : 'kısmen kesik, Mc'} kesmenin üstünde</span>` : '<span style="color:#86efac">doğrulandı</span>')
+      : `<span class="b1-uyari" style="color:#f87171" title="${htmlKacis(r.b1.metin)}">⚠ doğrulanmamış (${htmlKacis(r.b1.durum === 'eksik' ? 'eksik' : r.b1.durum === 'kesik' ? 'kesik' : r.b1.durum === 'kismen_kesik' ? 'kısmen kesik' : 'eski sonuç')})</span>`],
     ['Bölge', r => r.shape], ['Dönem', r => `${new Date(r.t0).toISOString().slice(0, 10)} – ${new Date(r.t1).toISOString().slice(0, 10)}`],
     ['T (yıl)', (r, s) => f(s.T, 1)], ['A (km²)', r => r.area ? Math.round(r.area).toLocaleString('tr-TR') + ` <span style="color:#888">· ${AREA_METHOD_AD[r.areaMethod || 'legacy'] || r.areaMethod}</span>` : '—'], ['N (tümü)', r => r.mags.length], ['Mc', r => fmtM(r.Mc)],
     ['N(≥Mc)', (r, s) => s.n + (s.small ? ' ⚠' : '')], [bCiS('b ± σ (Aki 1965)', 'b [%95]'), (r, s) => s.b ? (B_CI_METHOD === 'normal' ? `${f(s.b)} ± ${f(s.sb)}` : `${f(s.b)}${bCiTxt({ b: s.b, ...s.ci })}${s.ci.ciM === 'chi2' ? ' (χ²)' : ''}${s.gridOff ? ` <span style="color:#f59e0b" title="${s.gridOff} büyüklük ızgara dışında; b hesabından önce sınıf merkezlerine yuvarlandı (RAPOR §16)">ⁱ</span>` : ''}`) : '—'], [`a [${aLab}; ${taLab}]`, (r, s) => f(s.a)],
@@ -6018,7 +6023,7 @@ function cmpExportCSV() {
     .concat(CMP_PROB.M.flatMap(Mp => CMP_PROB.t.flatMap(t => [`P_M${Mp}_t${t}`, `P_M${Mp}_t${t}_alt95`, `P_M${Mp}_t${t}_ust95`])), ['Mmax_ekstrapolasyon_esigi', 'P_bootstrap_B', 'P_bootstrap_tohum', 'gk74', 'mc_uyari', 'tur_uyari'], CMP_PROB.M.flatMap(Mp => [`Tr_M${Mp}_yil`, `Tr_T_M${Mp}`, `ekstrapolasyon_M${Mp}`]), ['M_Tr_esit_T', 'M_Tr_esit_kT', 'ekstrapolasyon_k'], ['olasilik_b_kestiricisi', 'b_Bender', 'b_AU_boot_alt95', 'b_AU_boot_ust95', 'b_Bender_boot_alt95', 'b_Bender_boot_ust95']);   // aşama 2: Tr/T sınıfı   // 2026-11-01: olasılık sütunları sona   // 2026-10-25: yeni sütunlar sona eklenir (eski sütun sırası korunur)
   const katCol = r => q(r.kat2 ? r.kat2.anahtar : r.gk74 === true ? 'gk74/ind' : r.gk74 === false ? 'raw' : '');   // Aşama 4
   // #163 E5: katalog_durumu (dogrulandi | dogrulanmamis_kesik | dogrulanmamis_eksik | dogrulanmamis_eski | bilgi_kesik | bilinmiyor) ve açıklama
-  const b1Col = r => !r.b1 ? [q('bilinmiyor'), q('')] : [q(r.b1.dogrulanmis ? (r.b1.durum === 'kesik' ? 'bilgi_kesik' : 'dogrulandi') : 'dogrulanmamis_' + (r.b1.durum === 'tam' ? 'eski' : r.b1.durum)), q(r.b1.metin)];
+  const b1Col = r => !r.b1 ? [q('bilinmiyor'), q('')] : [q(r.b1.dogrulanmis ? (durumKesik(r.b1.durum) ? 'bilgi_' + r.b1.durum : 'dogrulandi') : 'dogrulanmamis_' + (r.b1.durum === 'tam' ? 'eski' : r.b1.durum)), q(r.b1.metin)];
   const lines = [head.concat(['analiz_katalogu', 'katalog_durumu', 'katalog_durumu_aciklama']).join(',')].concat(CMP.map((r, i) => { const s = S[i]; return [q(r.name), q(r.src), q(r.shape), new Date(r.t0).toISOString(), new Date(r.t1).toISOString(), s.T.toFixed(2), r.area ? r.area.toFixed(0) : '', s.unit, r.mags.length, r.Mc, s.n, s.b ? s.b.toFixed(3) : '', s.sb ? s.sb.toFixed(3) : '', s.a !== null ? s.a.toFixed(3) : '', s.Mmax, s.N5, s.N6, s.lam5 ?? '', s.tr6 ?? '', ...(m => [m.nSt ?? '', m.st && m.st.ok ? m.st.e1 : '', m.st && m.st.ok ? m.st.e2 : '', m.geo ?? '', m.geoSd ?? '', m.kostrov ?? '', m.trGR ?? '', m.mmaxUsed ?? '', m.cKos ?? '', m.cGR ?? '', m.pa.H, m.pa.mu / 1e9])(cmpMoment(r, s)), q(r.url)].concat(B_CI_METHOD === 'normal' ? [] : [s.ci ? s.ci.lo.toFixed(3) : '', s.ci && Number.isFinite(s.ci.hi) ? s.ci.hi.toFixed(3) : (s.ci ? 'inf' : ''), s.ci ? s.ci.ciM : '']).concat((p => CMP_PROB.M.flatMap(Mp => CMP_PROB.t.flatMap(t => { if (!p) return ['', '', '']; const c = p.cell(Mp, t); return [c.P, c.lo, c.hi].map(v => Number.isFinite(v) ? v.toFixed(5) : ''); })).concat([s.Mmax, p ? p.bt.B : '', p ? p.bt.seed : '', r.gk74 ?? '', q(r.mcU ?? ''), q(r.turU ?? '')], CMP_PROB.M.flatMap(Mp => { if (!p) return ['', '', '']; const c = p.cell(Mp, CMP_PROB.t[0]); return [c.tr !== null ? c.tr.toFixed(2) : '', c.trT !== null ? c.trT.toFixed(4) : '', c.exC ?? '']; }), (f => [f(1), f(CMP_PROB.exK), CMP_PROB.exK])(k => { const v = p && p.b ? cmpProbMk(s.n, p.b, r.Mc, k) : null; return v !== null ? v.toFixed(3) : ''; }), [CMP_B_EST, s.bB !== null && s.bB !== undefined ? s.bB.toFixed(4) : ''], ...['aki', 'bender'].map(e => { const pe = cmpProb(r, s, e); if (!pe) return ['', '']; const v = pe.bt.D.map(d => d[1]); return [grPctl(v, 0.025).toFixed(4), grPctl(v, 0.975).toFixed(4)]; }).flat()))(cmpProb(r, s))).concat([katCol(r)].concat(b1Col(r))).join(','); }));
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv' })); a.download = 'EQ-Live-bolge-karsilastirma.csv'; a.click();
 }
@@ -9479,7 +9484,7 @@ function b1StilYukle() {   // #163: "doğrulanmamış" gri stili (bir kez)
 function b1TabloSatiri(d) {
   if (!d) return '';
   const k = `Kaynak: ${htmlKacis(d.kaynakEtiketi)}`;
-  if (!d.uyariGerekir) return `<div class="b1-satir" style="color:#9ab0c5;font-size:.9em">${k}${d.durum === 'kesik' ? ' · ℹ ' + htmlKacis(bolgeKatalogDurumMetni(d)) : ''}</div>`;
+  if (!d.uyariGerekir) return `<div class="b1-satir" style="color:#9ab0c5;font-size:.9em">${k}${durumKesik(d.durum) ? ' · ℹ ' + htmlKacis(bolgeKatalogDurumMetni(d)) : ''}</div>`;
   return `<div class="b1-satir b1-uyari" style="color:#f87171;font-size:.9em"><b>⚠ Katalog doğrulanmamış.</b> ${htmlKacis(bolgeKatalogDurumMetni(d))} ${k}. Aşağıdaki Mc ve b değerleri doğrulanmış sonuç değildir.</div>`;
 }
 function tmB1Bant(usingRegion) {
@@ -9492,7 +9497,7 @@ function tmB1Bant(usingRegion) {
   const d = usingRegion ? bolgeKatalogDurumu(regionEvents) : null;
   const gri = !!(d && d.uyariGerekir);
   kutular.forEach(k => k.classList.toggle('b1-gri', gri));
-  panel.dataset.b1Durum = d ? (gri ? 'dogrulanmamis' : d.durum === 'kesik' ? 'bilgi' : 'dogrulanmis') : 'bolge-yok';
+  panel.dataset.b1Durum = d ? (gri ? 'dogrulanmamis' : durumKesik(d.durum) ? 'bilgi' : 'dogrulanmis') : 'bolge-yok';
   if (!d || (!gri && d.durum === 'tam')) { bant.style.display = 'none'; bant.innerHTML = ''; return d; }
   const k = `Kaynak: ${htmlKacis(d.kaynakEtiketi)}.`;
   if (gri) {
@@ -12428,6 +12433,8 @@ function computeRegionStatsLine(evs, orderby, capped, areaKm2) {
   if (kesme) line += (override != null && !isNaN(override) && override >= kesme.m + 0.1 - 1e-9)
     ? ` <span style="color:#9ab0c5">ℹ ${dkKesmeMetni(kesme)} Elle girilen Mc (${Mc.toFixed(1).replace('.', ',')}) kesmenin üstünde.</span>${qcKapsamNotu()}`
     : ` <span style="color:#f59e0b">⚠ ${dkKesmeMetni(kesme)} Elle girilen Mc kesmenin üstünde olmalı.</span>${qcKapsamNotu()}`;
+  else { const dk = dkDonemKesmeTespit(evs);   // 2026-12-23 (#171 K5): yalnız bazı yıllar kesik; Mc ve b yine gösterilir
+    if (dk) line += `<br><span class="donem-kesme" style="color:${dk.ustunde ? '#9ab0c5' : '#f59e0b'}">${dk.ustunde ? 'ℹ' : '⚠'} ${dkDonemKesmeMetni(dk)}</span>`; }
   return line;
 }
 
@@ -12477,6 +12484,46 @@ function dkKesmeTespit(evs) {
   if (!r) return null;
   const mmRaw = regionVeriDurumu && regionVeriDurumu.canli ? regionVeriDurumu.magMin : document.getElementById('regionMagMin')?.value, mm = mmRaw !== '' && mmRaw != null ? parseFloat(mmRaw) : null;
   return { m: r.mode / 10, n: r.n, N: r.N, alt: r.alt, oran: r.oran, kullanici: mm != null && Number.isFinite(mm) && Math.abs(mm - r.mode / 10) < 0.051 };
+}
+// 2026-12-23 (#171 K5) — Dönem içi kesme. QC-2 bütün dönemi tek blok sınar; yalnız bazı yıllar kesikse yakalayamaz. Aynı kural (dkKesmeSinifla)
+// ART ARDA en az minYil takvim yılının BİRLEŞİK dağılımına uygulanır. Çekirdek: birlikte kesik iki yıl, en az biri tek başına da kesik; sonra
+// iki yana, birleşik dağılım kesik kaldıkça genişler. Kesiksiz bir yıl büyük bir komşunun içinde kaybolmasın diye her yılın kendi kesme altı
+// payı yilAlt'tan küçük olmalıdır. Doğal Mc'si kesmenin üstünde olan yıl (kesme altında zaten olay beklenmez) kesik sayılmasın diye de her yılda
+// kesme sınıfı, o yılın en dolu sınıfının en az yilTepe katı olmalıdır (Marmara 2007–2014: tepe M 2,7, taban M 2,0). minN'den az olaylı yıl değerlendirilmez ve diziyi böler. Yanlış alarm ve yakalama: scripts/test_donem_kesme.js
+// YALNIZ UYARI: Mc, b ve olay listesi değişmez. Kullanılan Mc kesmenin en az bir sınıf (0,1) üstündeyse bilgi düzeyindedir.
+const DONEM_KESME = { minN: 50, minYil: 2, yilAlt: 0.15, yilTepe: 0.5 };
+function dkDonemKesmeSinifla(ol) {   // saf fonksiyon; ol: [{ y: takvim yılı, k: 0,1 sınıf indeksi }] → null | { m, donemler: [{ y0, y1, m }], nYil }
+  const by = new Map(); for (const e of ol) { const a = by.get(e.y); if (a) a.push(e.k); else by.set(e.y, [e.k]); }
+  const uygun = y => by.has(y) && by.get(y).length >= DONEM_KESME.minN, yil = [...by.keys()].filter(uygun).sort((a, b) => a - b);
+  const kesik = (y0, y1) => { let k = []; for (let y = y0; y <= y1; y++) { if (!uygun(y)) return null; k = k.concat(by.get(y)); }
+    const r = dkKesmeSinifla(k); if (!r) return null;
+    for (let y = y0; y <= y1; y++) { const a = by.get(y); const h = {}; let alt = 0, tepe = 0;
+      for (const v of a) { if (v < r.mode) alt++; h[v] = (h[v] || 0) + 1; if (h[v] > tepe) tepe = h[v]; }
+      if (alt >= DONEM_KESME.yilAlt * a.length || (h[r.mode] || 0) < DONEM_KESME.yilTepe * tepe) return null; }
+    return r; };
+  const donemler = []; let bitti = -Infinity;
+  for (const y of yil) {
+    if (y <= bitti || !kesik(y, y + 1) || !(kesik(y, y) || kesik(y + 1, y + 1))) continue;
+    let y0 = y, y1 = y + 1;
+    while (kesik(y0, y1 + 1)) y1++;
+    while (y0 - 1 > bitti && kesik(y0 - 1, y1)) y0--;
+    if (y1 - y0 + 1 >= DONEM_KESME.minYil) { donemler.push({ y0, y1, m: kesik(y0, y1).mode / 10 }); bitti = y1; }
+  }
+  return donemler.length ? { m: Math.max(...donemler.map(q => q.m)), donemler, nYil: yil.length } : null;
+}
+function dkDonemKesmeTespit(evs) {   // bütün dönem zaten kesikse (QC-2) null: o uyarı geçerlidir
+  const vk = regionVeriKaynagi(); if (!(vk === 'emsc' || vk === 'usgs') || dkKesmeTespit(evs)) return null;
+  const r = dkDonemKesmeSinifla(evs.map(e => ({ y: e.time.getUTCFullYear(), k: Math.round(+e.mag * 10) })).filter(q => Number.isFinite(q.k)));
+  if (!r) return null;
+  const ov = parseFloat(document.getElementById('regionMcOverride')?.value), Mc = Number.isFinite(ov) ? ov : computeMc(evs);
+  return { ...r, Mc, ustunde: Mc !== null && Mc >= r.m + 0.1 - 1e-9 };
+}
+function dkDonemKesmeMetni(c) {
+  const f = v => v.toFixed(1).replace('.', ',');
+  const l = c.donemler.map(q => `${q.y0}–${q.y1} (M ${f(q.m)})`).join(', ');
+  return `Katalog dönemin bir bölümünde kesilmiş görünüyor: ${l}; bu yıllarda bu değerin altında (neredeyse) olay yok.` +
+    (c.ustunde ? ` Kullanılan Mc (${f(c.Mc)}) kesmenin üstünde.`
+      : `${c.Mc !== null ? ` Kullanılan Mc (${f(c.Mc)}) kesmenin üstünde değil; b ve oranlar yanlı olabilir.` : ''} Mc'yi en az ${f(c.m + 0.1)} olarak elle girin ya da tarih aralığını daraltın.`);
 }
 function dkKesmeMetni(c) {   // C5: "M 2,0 değerinde" (Türkçe ondalık, ek uyumu sorunu yok)
   const alt = c.alt ? ` Altında yalnız ${c.alt} olay (%${(100 * c.alt / c.N).toFixed(1).replace('.', ',')}) var.` : '';
@@ -13384,8 +13431,9 @@ if (typeof window !== 'undefined') window.eqBolgeKatalogNedeni = bolgeKatalogNed
 // Salt okur; hiçbir durumu ve hesabı değiştirmez. G–R/Poisson paneli, katalog ve bölge karşılaştırması, CSV ve poster
 // bu fonksiyonu okur; uyarı metinleri Bölge Analizi satırıyla (computeRegionStatsLine) aynı kaynaklardan gelir:
 //   QC-1 → bolgeKatalogNedeni() (regionCapped) · QC-2 → dkKesmeTespit(evs) · C3 → regionSonucEski · kaynak → regionVeriKaynagi().
-// durum: 'tam' | 'eksik' (QC-1) | 'kesik' (QC-2) ; eski: son sorgu başarısız/iptal, ekrandaki sonuç önceki sorguya ait.
+// durum: 'tam' | 'eksik' (QC-1) | 'kesik' (QC-2) | 'kismen_kesik' (QC-2 yıl yıl, #171) ; eski: son sorgu başarısız/iptal, ekrandaki sonuç önceki sorguya ait.
 // bilgiDuzeyi: katalog kesik AMA elle girilen Mc kesmenin en az bir sınıf üstünde (Bölge Analizi'ndeki ℹ ile aynı kural).
+const durumKesik = d => d === 'kesik' || d === 'kismen_kesik';
 function bolgeKatalogDurumu(evs) {
   if (!evs) evs = regionEvents;
   const kaynakAnahtari = regionVeriKaynagi();
@@ -13404,17 +13452,20 @@ function bolgeKatalogDurumu(evs) {
       durum = 'kesik'; neden = kesme.kullanici ? 'min-m-suzgeci' : 'kaynak-kesmesi'; metin = dkKesmeMetni(kesme);
       const ov = parseFloat(document.getElementById('regionMcOverride')?.value);
       bilgiDuzeyi = Number.isFinite(ov) && ov >= kesme.m + 0.1 - 1e-9;
+    } else {   // 2026-12-23 (#171 K5): dönemin yalnız bir bölümü kesik
+      let dk = null; try { dk = dkDonemKesmeTespit(evs); } catch (e) { console.warn('[donemKesme]', e); }
+      if (dk) { durum = 'kismen_kesik'; neden = 'donem-kesmesi'; kesme = dk; metin = dkDonemKesmeMetni(dk); bilgiDuzeyi = dk.ustunde; }
     }
   }
   const dogrulanmis = durum === 'tam' && !eski;
   return { dogrulanmis, durum, neden, metin, kesme, bilgiDuzeyi, eski, kaynakAnahtari, kaynakEtiketi,
-    uyariGerekir: !dogrulanmis && !(durum === 'kesik' && bilgiDuzeyi && !eski) };
+    uyariGerekir: !dogrulanmis && !(durumKesik(durum) && bilgiDuzeyi && !eski) };
 }
 // Kısa düz metin (CSV başlığı, poster, karşılaştırma tablosu için); HTML içermez.
 function bolgeKatalogDurumMetni(d) {
   if (!d) return '';
   const p = [];
-  if (d.durum !== 'tam') p.push(d.metin + (d.bilgiDuzeyi ? ' (elle girilen Mc kesmenin üstünde)' : ''));
+  if (d.durum !== 'tam') p.push(d.metin + (d.bilgiDuzeyi && d.durum === 'kesik' ? ' (elle girilen Mc kesmenin üstünde)' : ''));
   if (d.eski) p.push('Son sorgu tamamlanamadı; sonuç önceki sorguya ait (güncel değil).');
   return p.join(' ');
 }
@@ -13425,6 +13476,9 @@ function bolgeKatalogDurumMetniEN(d) {
   if (d.durum === 'eksik') p.push(d.neden === 'parca-siniri' ? 'Catalogue incomplete: a chunk of the chunked USGS query reached the 20,000-record limit and could not be split.'
     : d.neden === 'emsc-eksik' ? 'Catalogue incomplete: some chunks of the chunked EMSC query could not be downloaded.' : 'Catalogue incomplete/truncated: the single query hit its limit.');
   if (d.durum === 'kesik' && d.kesme) p.push(`Catalogue appears truncated at M ${d.kesme.m.toFixed(1)}${d.kesme.kullanici ? ' (query "Min M" filter)' : ' (source database cut-off)'}${d.bilgiDuzeyi ? '; manual Mc is above the cut-off' : ''}.`);
+  if (d.durum === 'kismen_kesik' && d.kesme) { const c = d.kesme;
+    p.push(`Catalogue appears truncated in part of the period: ${c.donemler.map(q => `${q.y0}–${q.y1} (M ${q.m.toFixed(1)})`).join(', ')}` +
+      `${c.Mc !== null ? `; the Mc used (${c.Mc.toFixed(1)}) is ${c.ustunde ? '' : 'not '}above the cut-off` : ''}.`); }
   if (d.eski) p.push('The last query did not complete; results belong to the previous query.');
   return p.join(' ');
 }
@@ -15280,7 +15334,7 @@ function exportRegionCSV() {
   lines.push(`# Kayıt sayısı: ${regionEvents.length}`);
   { const d = regionRect ? bolgeKatalogDurumu(regionEvents) : null;   // #163 E5: verinin kaynağı ve katalog doğrulama durumu
     if (d) { lines.push(`# Katalog kaynağı: ${d.kaynakEtiketi}`);
-      lines.push(`# Katalog doğrulama durumu: ${d.uyariGerekir ? 'DOĞRULANMAMIŞ — ' + bolgeKatalogDurumMetni(d) + ' Bu katalogdan hesaplanan Mc/b doğrulanmış sonuç değildir.' : d.durum === 'kesik' ? 'bilgi — ' + bolgeKatalogDurumMetni(d) : 'doğrulandı (QC-1/QC-2 bulgusu yok)'}`); } }
+      lines.push(`# Katalog doğrulama durumu: ${d.uyariGerekir ? 'DOĞRULANMAMIŞ — ' + bolgeKatalogDurumMetni(d) + ' Bu katalogdan hesaplanan Mc/b doğrulanmış sonuç değildir.' : durumKesik(d.durum) ? 'bilgi — ' + bolgeKatalogDurumMetni(d) : 'doğrulandı (QC-1/QC-2 bulgusu yok)'}`); } }
   lines.push(`# mw sütunu DÖNÜŞTÜRÜLMÜŞ değerdir, mag/mtype ORİJİNAL ölçümdür:`);
   lines.push(`#   1900-2026 (ISC+EMSC, Tarihsel Katalog): Scordilis (2006) Mw dönüşümü`);
   lines.push(`#   1003-1899 (EPICA+SHARE-CET, Tarihsel Katalog): EPICA kendi 2021 homojenizasyonu; SHARE-CET Io→Ms→Mw iki aşamalı zincir — birbiriyle TAM tutarlı değildir, derinlik (depth_km) bu dönemde yoktur`);
