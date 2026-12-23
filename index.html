@@ -700,10 +700,11 @@
   <div id="regionScedcNote" style="display:none;font-size:.7rem;color:#22c55e;line-height:1.4;width:210px">SCEDC SCSN: Güney Kaliforniya Sismik Ağı kataloğu, statik ve sürümlü arşiv (data/scedc, 2008–2026, doi:10.7909/C3WD3XH1). Kapsam 32–37° K, 122–114° B; dışında 0 olay döner. Tarih alanları kullanılır (boşsa son 365 gün); yalnız gereken yıllık dosyalar yüklenir ve SHA-256 ile doğrulanır. Büyüklük = SCEDC tercih edilen (ML/Mw/… karışık, dönüşüm yok). Yalnız deprem olayları (qb patlamaları hariç). Limit/Sırala geçersiz; tüm olaylar gösterilir. 2026 kısmi.</div>
   <div class="rowbox" id="regionDateRangeRow">
     <label>Tarih (canlı)</label>
-    <input id="regionDateFrom" type="date" style="width:118px" title="EMSC/USGS canlı sorgusu için başlangıç tarihi. Boş bırakılırsa üstteki zaman penceresi (1s..1Yıl) kullanılır. Uzun aralıklar (ör. 1971-2026) yalnızca burada seçilebilir — üstteki butonlar en fazla 1 yılla sınırlıdır." onchange="reapplyRegionQuery()">
+    <input id="regionDateFrom" type="date" oninput="bolgeTarihNotu()" style="width:118px" title="EMSC/USGS canlı sorgusu için başlangıç tarihi. Boş bırakılırsa üstteki zaman penceresi (1s..1Yıl) kullanılır. Uzun aralıklar (ör. 1971-2026) yalnızca burada seçilebilir — üstteki butonlar en fazla 1 yılla sınırlıdır." onchange="reapplyRegionQuery()">
     <span style="color:#555">–</span>
-    <input id="regionDateTo" type="date" style="width:118px" title="Bitiş tarihi. Boş bırakılırsa şimdiki zaman kullanılır." onchange="reapplyRegionQuery()">
+    <input id="regionDateTo" type="date" oninput="bolgeTarihNotu()" style="width:118px" title="Bitiş tarihi. Boş bırakılırsa şimdiki zaman kullanılır." onchange="reapplyRegionQuery()">
   </div>
+  <div id="regionTarihNot" role="status" style="display:none;font-size:.7rem;color:#fbbf24;line-height:1.4;width:210px"></div>
   <div class="rowbox" id="regionChunkRow" title="USGS tek sorguda en fazla 20.000 olay döndürür. Bu seçenek açıkken EQ-Live önce USGS count servisiyle toplam olay sayısını öğrenir, tarih aralığını her parçada ≤18.000 olay kalacak biçimde dinamik olarak ikiye böler (her parçanın sayısı ayrıca doğrulanır), parçaları sırayla indirir ve olay kimliğine (eventid) göre tekilleştirerek birleştirir. Yalnızca USGS kaynağında geçerlidir; Limit ve Sırala bu modda kullanılmaz. EMSC (2026-11-28): aynı seçenek EMSC için de çalışır — EMSC count servisi (XML), bitişik yarı açık [başlangıç, bitiş) parçalar (EMSC bitiş anını hariç tutar; USGS düzeni sınırdaki olayları kaybettirir), her parçada beklenen/alınan sayı denetimi, EventID ile tekilleştirme; bir parça başarısız kalırsa katalog EKSİK sayılır ve analiz çalışmaz (Yeniden dene).">
     <label>Parçalı</label>
     <label style="cursor:pointer;color:#cbd5e1;font-size:.75rem;"><input type="checkbox" id="regionChunked" onchange="reapplyRegionQuery()" style="vertical-align:middle;"> 20.000 sınırını aş (USGS/EMSC)</label>
@@ -6963,12 +6964,41 @@ function vakaKutu(ad, v, ayrintiAcik) {
     const a = vakaEl('details'); a.open = ayrintiAcik; a.append(vakaEl('summary', vakaDil('Ayrıntı ve uyarılar', 'Details and caveats')));
     if (v.aciklama) a.append(vakaEl('div', vakaMetin(v, 'aciklama'), 'opacity:.8;margin-top:3px')); if (v.kaynak) a.append(vakaEl('div', vakaDil('Kaynak: ', 'Source: ') + vakaMetin(v, 'kaynak'), 'opacity:.65;margin-top:3px;font-size:11px')); d.append(a); }
   const o = vakaEl('div', '', 'margin-top:4px;padding-top:4px;border-top:1px solid rgba(255,255,255,.12)'); o.id = 'vakaOlay'; o.setAttribute('role', 'status'); d.append(o);
+  const w = vakaEl('div', '', 'margin-top:3px;font-size:11px;opacity:.85'); w.id = 'vakaPencere'; d.append(w);
   L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d); map.getContainer().appendChild(d); vakaOlay();
 }
 // Vaka kutusunda bölge sorgusunun olay sayısı. "beklenen" yalnız sorgu ayarları presetteki gibiyken yazılır (tarih, büyüklük vb. değişince
 // karşılaştırma anlamsızdır); bölge değişip preset bırakılınca satır kalkar.
 const VAKA_SORGU = ['rlimit', 'rorder', 'rsource', 'rmagmin', 'rmagmax', 'rdepmin', 'rdepmax', 'rchunk', 'rfrom', 'rto', 'rcirc', 'rpoly'];
+// Zaman penceresinin açıklaması (saf). from/to: tarih kutuları; t0/t1: sorgunun gerçek penceresi; vaka: tarihler vakanınkiyle aynı.
+// Zaman düğmeleri yalnız başlangıcı belirler (şimdi − T): başlangıç doluysa sorguyu değiştirmezler; yalnız bitiş doluysa başlangıcı değiştirirler.
+function pencereMetni(from, to, t0, t1, vaka) {
+  const g = t => t.toISOString().slice(0, 10), s = t1.toISOString().slice(11, 16), a = g(t0), b = g(t1);
+  const etkisiz = vakaDil('Üstteki zaman düğmeleri bu katmanı değiştirmez.', 'The time buttons above do not change this layer.');
+  if (!from && !to) return vakaDil(`Canlı pencere: ${a} – ${b} (UTC), sorgu ${s} UTC. Üstteki zaman düğmeleriyle değişir.`, `Live window: ${a} – ${b} (UTC), queried ${s} UTC. Set by the time buttons above.`);
+  if (from && to) return (vaka ? vakaDil(`Vakanın sabit penceresi: ${a} – ${b} (UTC). `, `Fixed case window: ${a} – ${b} (UTC). `) : vakaDil(`Özel tarih aralığı aktif: ${a} – ${b} (UTC). `, `Custom date range active: ${a} – ${b} (UTC). `)) + etkisiz;
+  if (from) return (vaka ? vakaDil('Vakanın bitişi açık penceresi: ', 'Open-ended case window: ') : vakaDil('Özel başlangıç tarihi aktif: ', 'Custom start date active: ')) + vakaDil(`${a} – sorgu anı (${b} ${s} UTC). `, `${a} – query time (${b} ${s} UTC). `) + etkisiz;
+  return (vaka ? vakaDil('Vakanın bitişi sabit penceresi: ', 'Case window with a fixed end: ') : vakaDil('Özel bitiş tarihi aktif: ', 'Custom end date active: ')) + vakaDil(`${a} – ${b} (UTC). Üstteki zaman düğmeleri yalnız başlangıcı değiştirir.`, `${a} – ${b} (UTC). The time buttons above change only the start.`);
+}
+const canliKaynak = k => ['emsc', 'usgs'].includes(k || 'emsc');   // tarih kutuları ve zaman düğmeleri yalnız canlı sorgulanan kaynaklarda geçerlidir
+// Vaka kutusundaki satır: ekrandaki sonucun penceresi. Yükleme ya da hata sırasında boştur.
+function vakaPencere() {
+  const o = document.getElementById('vakaPencere'), P = window.eqPreset.P, t = regionPencereTarih; if (!o) return;
+  o.textContent = !P || !regionRect || regionLoading || regionSonucEski || !t || !regionWindowStart || !regionWindowEnd || historicalMode || !canliKaynak(regionSource) ? ''
+    : pencereMetni(t.from, t.to, regionWindowStart, regionWindowEnd, t.from === (P.rfrom || '') && t.to === (P.rto || ''));
+}
+// Bölge Analizi panelinde, tarih kutularının altındaki uyarı: vaka kutusundan bağımsızdır, bölge kaldırıldıktan sonra da kalan tarihi söyler
+function bolgeTarihNotu() {
+  const o = document.getElementById('regionTarihNot'); if (!o) return;
+  const al = id => (document.getElementById(id) || {}).value || '', from = al('regionDateFrom'), to = al('regionDateTo'), P = window.eqPreset.P;
+  const goster = (from || to) && !historicalMode && canliKaynak(regionSource); o.style.display = goster ? 'block' : 'none'; if (!goster) { o.textContent = ''; return; }
+  const t1 = to ? new Date(to + 'T23:59:59Z') : new Date(), t0 = from ? new Date(from + 'T00:00:00Z') : new Date(Date.now() - hours * 3600000);
+  o.textContent = t0 > t1 ? vakaDil('⚠ Başlangıç bitişten sonra: sorgu olay döndürmez. ', '⚠ The start is after the end: the query returns no events. ') + (from ? '' : vakaDil('Başlangıç boş olduğu için üstteki zaman düğmesinden alınıyor; başlangıç tarihi girin.', 'The start is empty, so it is taken from the time button above; enter a start date.'))
+    : pencereMetni(from, to, t0, t1, !!P && from === (P.rfrom || '') && to === (P.rto || ''));
+}
+window.addEventListener('eqdil', bolgeTarihNotu);
 function vakaOlay() {
+  vakaPencere(); bolgeTarihNotu();
   const o = document.getElementById('vakaOlay'), E = window.eqPreset; if (!o) return;
   o.style.display = E.P && regionRect ? '' : 'none'; if (!E.P || !regionRect) return;
   const f = n => n.toLocaleString(vakaDil('tr-TR', 'en-US')), yaz = (t, renk) => { o.textContent = t; o.style.color = renk || ''; };
@@ -12048,6 +12078,7 @@ let regionStart  = null;  // sürükleme başlangıç LatLng
 let regionEvents = [];      // ham EMSC olayları (Mc/b istatistiği için)
 let regionCapped  = false;  // son sorgu limite takıldı mı
 let regionOrderUsed = 'time';
+let regionPencereTarih = null;     // son başarılı canlı sorgunun tarih kutuları: { from, to } ('' = boş); canlı sorgu yoksa null
 let regionPencereSecili = false;   // canlı sorgu elle girilen tarihle mi yapıldı (yalnız kutu etiketi)
 let regionWindowStart = null, regionWindowEnd = null;
 // 2026-12-19 C3 (PR #122 D3): canlı EMSC/USGS bölge sorgusu hata verir ya da iptal edilirse önceki sonuç ekranda
@@ -13885,7 +13916,7 @@ async function fetchRegionEventsLive(bounds, provider, sorguNo) {
     regionOrderUsed = chunked ? 'chunked' : orderby;  // 'chunked': parçalı, time-asc; kesilme yeri başta değil parça içinde
     regionWindowStart = s;
     regionWindowEnd = endT;
-    regionPencereSecili = !!(dateFromVal || dateToVal);
+    regionPencereSecili = !!(dateFromVal || dateToVal); regionPencereTarih = { from: dateFromVal || '', to: dateToVal || '' };
     regionSonCanli = { saglayici: providerLabel, pencereRef: s };   // C3
     regionVeriDurumu = { saglayici: provider, canli: true, magMin,   // C7: nedenin kaydı (başarılı sorgu anında)
       neden: regionCapped ? (chunked ? (provider === 'emsc' ? 'emsc-eksik' : 'parca-siniri') : 'limit') : null };
@@ -14264,7 +14295,7 @@ function regionDeselect() {
   regionIsCircle = false;
   regionCircleCenter = null;
   regionCircleRadiusKm = null;
-  regionWindowStart = regionWindowEnd = null;
+  regionWindowStart = regionWindowEnd = null; regionPencereTarih = null;
   regionSonucEski = null; regionSonCanli = null;   // C3
   regionVeriDurumu = null; regionChunkInfoOnceki = null;   // C7
   document.getElementById('btnRegionSelect').classList.remove('active');
@@ -14279,6 +14310,7 @@ function regionDeselect() {
   if (info) info.innerHTML = '';
   clearRegionURL();
   if (vakaSon) { vakaKaldir(); vakaSon = null; }   // önceki vakanın kutusu ve işaretleri yeni bölgenin üstünde kalmasın
+  bolgeTarihNotu();
   if (tmAnyOpen()) renderTimeMag([...events, ...liveEv()]); // Time-Mag paneli açıksa anında global veriye dönsün
 
   // Yarım kalmış bir poligon çizimi varsa onu da temizle
@@ -15557,6 +15589,7 @@ function updateRegionCtrlForMode() {
   if (dateTo)   dateTo.disabled = dateStatic;
   if (dateRow)  dateRow.classList.toggle('disabledRow', dateStatic);
   if (dateNote) dateNote.style.display = dateStatic ? 'block' : 'none';
+  bolgeTarihNotu();
   if (note) note.style.display = historicalMode ? 'block' : 'none';
   if (afadNote) afadNote.style.display = isAfad ? 'block' : 'none';
   if (hkNote) hkNote.style.display = isHKLocal ? 'block' : 'none';
