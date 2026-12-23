@@ -2763,6 +2763,9 @@
     ["Mc/b: <b>hesaplanmadı</b>", "Mc/b: <b>not calculated</b>"],
     ["— katalog eksik/kesilmiş. ", "— catalogue incomplete/truncated. "],
     ["(min. 10 olay gerekir)", "(at least 10 events needed)"],
+    ["⚠ Az olay: ", "⚠ Few events: "],
+    ["b'nin %95 aralığı geniştir; b'yi bu aralıkla birlikte yorumlayın.", "The 95% interval of b is wide; interpret b together with this interval."],
+    [" Otomatik Mc de az olayda oynak olabilir; gösterilen b aralığı bu belirsizliği içermez.", " The automatic Mc can also be unstable with few events; the b interval shown does not include this uncertainty."],
     ["Mc/b: <b>belirlenemez</b>", "Mc/b: <b>cannot be determined</b>"],
     ["Bu durumda bulunacak Mc ağın tamlık eşiği değil kesme eşiğidir. b için Mc'yi kesmenin üstünde elle girebilirsiniz.", "The Mc found in this case would be the cut-off, not the network's completeness threshold. For b, you can enter an Mc above the cut-off manually."],
     ["Mc/b: hesaplanamadı", "Mc/b: could not be calculated"],
@@ -12783,6 +12786,12 @@ function onRegionDeclusterCtxChange() {
 // düz "Annual frequency"), alan normalizasyonu sadece Table 1'in "Density (per
 // 10^6 km²)" sütununda ayrıca yapılmıştır. İP-2 (2026-11-23): artık her geometride
 // çağrılır; alan regionAreaKm2() (WGS84, üyelik bölgesi).
+// #269: az olay uyarısı (saf). n = N(M ≥ Mc), analiz edilen katalogdan; elle: Mc elle seçildi. Eşik bölge karşılaştırma tablosuyla aynıdır (50).
+// b, aralık ve "min. 10 olay" kuralı değişmez. Uyarının olmaması Mc'nin güvenilir olduğunu göstermez: Mc düşük bulunursa N(M ≥ Mc) büyür.
+function mcbAzUyari(n, elle) {
+  if (!(n >= 10 && n < 50)) return '';
+  return `<br><span class="mcb-az" style="color:#f59e0b">⚠ Az olay: N(M ≥ Mc) = ${n} (< 50). b'nin %95 aralığı geniştir; b'yi bu aralıkla birlikte yorumlayın.${elle ? '' : ' Otomatik Mc de az olayda oynak olabilir; gösterilen b aralığı bu belirsizliği içermez.'}</span>`;
+}
 function computeRegionStatsLine(evs, orderby, capped, areaKm2) {
   if (orderby === 'magnitude') {
     return `Mc/b: hesaplanmadı — "En büyük" sıralamasında örneklem yanlı (Mc'yi elle girmek bunu düzeltmez; "En yeni" sıralamasına geçin)`;
@@ -12841,6 +12850,7 @@ function computeRegionStatsLine(evs, orderby, capped, areaKm2) {
     : ` <span style="color:#f59e0b">⚠ ${dkKesmeMetni(kesme)} Elle girilen Mc kesmenin üstünde olmalı.</span>${qcKapsamNotu()}`;
   else { const dk = dkDonemKesmeTespit(evs);   // 2026-12-23 (#171 K5): yalnız bazı yıllar kesik; Mc ve b yine gösterilir
     if (dk) line += `<br><span class="donem-kesme" style="color:${dk.ustunde ? '#9ab0c5' : '#f59e0b'}">${dk.ustunde ? 'ℹ' : '⚠'} ${dkDonemKesmeMetni(dk)}</span>`; }
+  if (b !== null) line += mcbAzUyari(nAbove, override != null && !isNaN(override));
   return line;
 }
 
