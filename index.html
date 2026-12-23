@@ -8922,6 +8922,8 @@ function donemOnerSaf(ol) {   // saf fonksiyon; ol: [{ y, k: 0,1 sınıf indeksi
   // 2. Kesme düzeyi
   par = par.flatMap(p => {
     const c = dkDonemKesmeSinifla(ol.filter(e => e.y >= p.y0 && e.y <= p.y1)); if (!c) return [p];
+    // Aynı düzeydeki iki kesik dönemin arasında yalnız bir yıl varsa kesme bitmiş sayılmaz (Marmara 2014: 2012–2013 ve 2015–2025 M 2,0'da kesik)
+    c.donemler = c.donemler.reduce((L, d) => { const o = L[L.length - 1]; if (o && o.m === d.m && d.y0 - o.y1 <= 2) o.y1 = d.y1; else L.push({ ...d }); return L; }, []);
     const kir = new Map(); c.donemler.forEach(d => { kir.set(d.y0, `kesme M ${f(Math.round(d.m * 10))} başlıyor`); if (!kir.has(d.y1 + 1)) kir.set(d.y1 + 1, `kesme M ${f(Math.round(d.m * 10))} bitiyor`); });
     const out = [{ ...p }];
     [...kir.keys()].sort((a, b) => a - b).forEach(y => { const s = out[out.length - 1];

@@ -3,7 +3,7 @@
 //   1. Sahte kırılım ≤ %5: Mc'si, türü ve kesmesi sabit 20 yıllık katalog; yılda 50 / 100 / 300 / 1000 olay, her düzey ayrı (sabit tohum).
 //   2. Yakalama: Mc 0,5 değişince ≥ %90, kırılım yılı ±1 içinde. Fark < 0,3 ya da bir yanda 2 yıldan az → kırılım yok; tek artçı yılı kırmaz.
 //   3. Tür sınırı: Md → ML kırılır; karışık yıl çoğunluğun yanında kalır; Mc aynı olsa da birleştirilmez.
-//   4. Kesme düzeyi: 2018–2022 kesik dönemi ayrılır; dönem Mc'si kesmenin en az 0,1 üstündedir.
+//   4. Kesme düzeyi: 2018–2022 kesik dönemi ayrılır; aynı düzeyde tek yıllık ara kırılım açmaz; dönem Mc'si kesmenin en az 0,1 üstündedir.
 //   5. K4: 50'den az olaylı dönemde Mc yok; N(M ≥ Mc) < 50 ise b yok; baştaki dönem basamak almaz, aradaki komşularına katılmaz.
 //   6. Gerçek veri: data/eq_marmara_emsc_ml20.txt (EMSC, 1998–2019) → 2012'de MD → ML; 2002–2003 (M 2,9) ve 2015'ten sonra (M 2,0) kesme.
 // Kullanım (depo kökünde): node scripts/test_donem_oneri.js [index.html]
@@ -35,15 +35,20 @@ ok(X.saf(kat(2005, 2024, 300, y => ({ mu: y === 2024 ? 1.4 : 2 }))).length === 1
   ok(L.length === 2 && L[1].y0 === 2011 && /tür MD → ML/.test(L[1].neden), 'Md → ML; karışık 2011 çoğunluk (ML) yanında; aynı Mc birleştirilmez', kisa(L)); }
 // 4
 { const L = X.saf(kat(2010, 2026, 300, y => ({ mu: 1.5, kes: y >= 2018 && y <= 2022 ? 20 : 0 }))), p = L.find(q => q.kesme); ok(L.length === 3 && p && p.y0 === 2018 && p.y1 === 2022 && p.mc >= 2.1, 'kesik dönem ayrılır', kisa(L)); }
+{ const kes = (ara, m2 = 20) => X.saf(kat(2008, 2025, 300, y => ara.includes(y) ? { mu: 2.5 } : y > ara[0] ? { mu: m2 / 10 - 0.5, kes: m2 } : { mu: 1.5, kes: 20 }));
+  const L1 = kes([2014]), L2 = kes([2014, 2015]), L3 = kes([2014], 24);
+  ok(L1.length === 1 && L1[0].kesme === 2, 'aynı düzeyde tek yıllık ara kırılım açmaz', kisa(L1)); ok(L2.length === 3, 'iki yıllık ara kesmeyi böler', kisa(L2)); ok(L3.length === 2 && L3[1].kesme === 2.4, 'düzey değişirse kırılır', kisa(L3)); }
 // 5
 { const ev = ol => ol.map((q, i) => ({ mag: q.k / 10, mtype: q.mt, time: new Date(Date.UTC(q.y, 5, 1) + i) }));
   const A = [...kat(2000, 2000, 30, () => ({ mu: 3, mt: 'mb' })), ...kat(2001, 2010, 300, () => ({ mt: 'md' })), ...yil([], 2011, 30, 3, 0.2, 0, 'Mw'), ...kat(2012, 2020, 300, () => ({ mt: 'ml' }))], L = X.tam(ev(A)), st = X.bas(L);
   ok(L.length === 4 && L[0].mc === null && L[2].mc === null && L[0].b === null, "50'den az olay: Mc ve b yok, komşuya katılmaz", kisa(L));
   ok(st.length === 3 && st[0].start === '2001-01-01' && st[1].start === '2011-01-01' && +st[1].mc === Math.max(L[1].mc, L[3].mc), 'basamaklar', st);
   ok(/50'den az olay: Mc ve b verilmez/.test(X.html(L)) && !/NaN|undefined|null/.test(X.html(L)), 'öneri metni', X.html(L));
-  const B = X.tam(ev(kat(2010, 2011, 40, () => ({})))); ok(B.length === 1 && B[0].mc !== null && B[0].nMc < 50 && B[0].b === null && /b verilmez/.test(X.html(B)), 'N(M≥Mc) < 50 → b yok', B);
+  const B = X.tam(ev(kat(2010, 2011, 30, () => ({})))); ok(B.length === 1 && B[0].mc !== null && B[0].nMc < 50 && B[0].b === null && /b verilmez/.test(X.html(B)), 'N(M≥Mc) < 50 → b yok', B);
   ok(X.tam([]).length === 0 && X.bas([]).length === 0, 'boş liste'); }
 // 6
 { const o = fs.readFileSync(path.join(__dirname, '..', 'data', 'eq_marmara_emsc_ml20.txt'), 'utf8').split('\n').map(l => l.split('|')).filter(q => q.length > 10 && +q[10] > 0).map(q => ({ y: +q[1].slice(0, 4), k: Math.round(+q[10] * 10), mt: q[9] })), L = X.saf(o);
   ok(L.some(p => p.y0 === 2012 && /MD → ML/.test(p.neden)) && L.some(p => p.y0 === 2002 && p.y1 === 2003 && p.kesme === 2.9) && L.some(p => p.y0 === 2015 && p.kesme === 2), 'Marmara EMSC', kisa(L)); console.log('Marmara:', JSON.stringify(kisa(L))); }
+{ const E = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'eq_marmara_catalog.json'), 'utf8')).events.filter(e => e.time >= '2012' && e.lat >= 40 && e.lat <= 41.5 && e.lon >= 26 && e.lon <= 31), L = X.saf(E.map(e => ({ y: +e.time.slice(0, 4), k: Math.round(e.mag * 10), mt: 'ml' })));
+  ok(L.length === 1 && L[0].kesme === 2, 'Marmara 2012–2025: 2014 sahte kırılım yapmaz', kisa(L)); }
 console.log(`${kaldi ? 'FAIL' : 'PASS'}: ${gecti} geçti, ${kaldi} kaldı`); process.exit(kaldi ? 1 : 0);

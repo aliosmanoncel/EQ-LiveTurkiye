@@ -239,3 +239,22 @@ b(t), a(t), G–R, Mc ya da GK74 hesaplarına giden hiçbir değişken değişti
 
 **Yayın notu:** GitHub Pages `main`'den yayın yapıyor. Bu dalın `main`'e birleştirilmesi, uyarının canlı sitede hemen görünmesi demek; birleştirme ile yayın ayrı adımlar değil.
 
+
+## 11. Marmara 2005–2011: b = 1,85 neden yüksek? (2026-12-23, #171)
+
+Dönem önerisi (#230) MD dönemi için Mc = 2,9'da b = 1,85 ± 0,12 verir (N = 979). **Fiziksel b değeri olarak yorumlanmamalıdır.**
+Veri: `data/eq_marmara_emsc_ml20.txt`, 40,0–41,5° K, 26,0–31,0° D, 4777 olay; Aki–Utsu, ±1,96·b/√N.
+
+| Olası neden | Bulgu | Değerlendirme |
+|---|---|---|
+| Katalog kesmesi | Tepe M 2,7; altı kademeli azalıyor (M 2,6: 787, M 2,5: 525, M 2,0: 62), keskin basamak yok | Desteklenmiyor |
+| Dönem içi değişim | Yıllık b (Mc 2,9) 7 yılın 7'sinde ≥ 1,47 (1,47–2,30) | Tek başına açıklamıyor |
+| Gündüz patlatmaları | M ≥ 2,9'da gündüz (06–16 UTC) payı %37,8 (düzgün dağılım: %41,7); yalnız gece b = 1,83 | M ≥ Mc için desteklenmiyor. M < 2,9'da pay %54,8: küçük olaylarda patlatma olabilir |
+| Büyüklük ölçeği / tür karışımı | Yalnız MD: Mc 2,9–3,3 için b = 2,37–2,51. M ≥ 3,5'te 89 olayın 26'sı, M ≥ 4,0'da 24 olayın 1'i MD; büyükler ML ve mb | **En olası neden** |
+
+Eşik yükseldikçe b düşer (bütün türler): Mc 2,9 → 1,85 ± 0,12; 3,2 → 1,32 ± 0,17; 3,5 → 1,24 ± 0,26 (N = 89). Aynı kutuda 2012–2019 için
+1,00 / 0,97 / 0,97'dir. Yani MD döneminin dağılımı eğridir ve tek b ile özetlenemez; bu, §3'teki Türkiye bulgusuyla uyumludur.
+
+İki etki bu veriyle ayrılamaz: (i) MD ölçeğinin büyüklükleri dar aralığa sıkıştırması, (ii) büyük olaylara ML/mb verildiği için MD kümesinin
+üstten seçilmiş olması (yalnız MD b'sini yükseltir). Ayırmak için aynı olaya ait MD ve ML çiftleri gerekir. O zamana kadar MD ve ML
+dönemlerinin b farkı (1,85'e karşı 0,84) fiziksel değişim sayılmamalıdır.
