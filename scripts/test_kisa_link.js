@@ -50,6 +50,10 @@ ok(!('rpoly' in E.birlestir(P, new URLSearchParams('rcirc=39,43,50'))), 'URL rci
 const PD = path.join(__dirname, '..', 'presets'), IX = JSON.parse(fs.readFileSync(path.join(PD, 'index.json'), 'utf8')).vakalar;
 ok(IX.length > 0 && new Set(IX).size === IX.length, 'index.json: vaka listesi dolu, yinelenen ad yok');
 IX.forEach(ad => { const j = JSON.parse(fs.readFileSync(path.join(PD, ad + '.json'), 'utf8')), Q = E.coz(j), v = j._vaka || {};
-  ok(/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(ad) && ['lat', 'lng', 'zoom'].every(k => isFinite(Q[k])) && v.baslik && v.yil && v.bilgi, `vaka ${ad}: ad, görünüm, başlık, yıl, bilgi`);
-  ok((v.isaretler || []).length > 0 && v.isaretler.every(s => s.metin && s.kaynak && s.lat >= +Q.rminlat && s.lat <= +Q.rmaxlat && s.lon >= +Q.rminlon && s.lon <= +Q.rmaxlon), `vaka ${ad}: işaretler bölge içinde, kaynaklı`); });
+  // İki tür: deprem vakası (varsayılan) yıl ve işaret ister; "tur": "izleme" tek bir depreme bağlı olmayan izleme bölgesidir, bunun yerine fay ve olay sayısı ister
+  const izleme = v.tur === 'izleme', H = v.isaretler || [];
+  ok(v.tur === undefined || izleme, `vaka ${ad}: tür tanımlı (yok ya da "izleme")`);
+  ok(/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(ad) && ['lat', 'lng', 'zoom'].every(k => isFinite(Q[k])) && v.baslik && v.bilgi && (izleme || v.yil), `vaka ${ad}: ad, görünüm, başlık, bilgi${izleme ? '' : ', yıl'}`);
+  ok((izleme || H.length > 0) && H.every(s => s.metin && s.kaynak && s.lat >= +Q.rminlat && s.lat <= +Q.rmaxlat && s.lon >= +Q.rminlon && s.lon <= +Q.rmaxlon), `vaka ${ad}: işaretler bölge içinde, kaynaklı${izleme ? ' (zorunlu değil)' : ''}`);
+  if (izleme) ok(!v.yil && v.kaynak && ((j._koridor || {}).fay_adlari || []).length > 0 && Number.isInteger(j._olay_sayisi) && Q.rfrom && Q.rto, `izleme bölgesi ${ad}: yıl yok; kaynak, fay adları, sabit tarih aralığı ve beklenen olay sayısı var`); });
 console.log(`\n${pass} geçti, ${fail} kaldı`); process.exit(fail ? 1 : 0);

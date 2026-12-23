@@ -167,7 +167,7 @@ JSON.parse(fs.readFileSync(path.join(PD, 'index.json'), 'utf8')).vakalar.forEach
   const var_ = cift.filter(c => c[2]);
   ok(!var_.length || var_.length === cift.length, `vaka ${ad}: İngilizce metinler tam ya da hiç yok`, cift.filter(c => !c[2]).map(c => c[0]));
   const f = var_.filter(c => say2(c[1].replace(/(\d\d)\.(\d\d)\.(\d{4})/g, (m, g, a, y) => `${g} ${+a} ${y}`)) !== say2(c[2])); ok(!f.length, `vaka ${ad}: çevirideki sayılar aynı`, f);
-  ok(var_.every(c => !/[ğışİĞŞ]|\b(ve|olay|fay|merkez|kaynak)\b/i.test(c[2].replace(/Çaldıran/g, ''))), `vaka ${ad}: İngilizce metinde Türkçe parça yok`);
+  ok(var_.every(c => !/[ğışİĞŞ]|\b(ve|olay|fay|merkez|kaynak)\b/i.test(c[2].replace(/Çaldıran|Erciş|Sındırgı|Muğla/g, ''))), `vaka ${ad}: İngilizce metinde Türkçe parça yok`);
 });
 const vk = s.slice(s.indexOf('const vakaDil ='), s.indexOf("document.addEventListener('DOMContentLoaded', () => { if (window.eqPreset.P) vakaGoster"));
 const vc = { window: { addEventListener() {}, eqDil: { d: 'en' } } }; vm.createContext(vc); const VM = vm.runInContext(vk.slice(0, vk.indexOf('let vakaLayer')) + ';({ vakaMetin, vakaBaslik })', vc);

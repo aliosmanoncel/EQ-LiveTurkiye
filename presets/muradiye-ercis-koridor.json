@@ -3,10 +3,14 @@
   "_olusturma": "2026-12-22T22:59:52.252Z",
   "_vaka": {
     "baslik": "Muradiye 2026 — Erciş Fayı koridoru",
+    "baslik_en": "Muradiye 2026 — Erciş Fault corridor",
     "yil": 2026,
     "bilgi": "W = 20 km, ≈ 1.834 km² · izleme bölgesi (?izle=1)",
+    "bilgi_en": "W = 20 km, ≈ 1,834 km² · monitoring region (?izle=1)",
     "aciklama": "MTA fay izi boyunca her yana 10 km (L_birleşik ≈ 66,8 km). Araştırma penceresidir; kırılma genişliği ya da sismojenik zon sınırı değildir. Olaylar fay izinin kuzeyinde yoğunlaşıyor (medyan +3,1 km; AFAD, 17 gün); koridor simetriktir. Referans: EMSC, sabit 1 yıl; Türkiye kayıtlarının çoğu AFAD aktarımıdır (Muradiye dizisinde AFAD'a göre %14 eksik, Mc 1,8; AFAD 1,5).",
+    "aciklama_en": "10 km on each side of the MTA fault trace (combined L ≈ 66.8 km). This is a research window, not a rupture width or a seismogenic-zone boundary. Events are concentrated north of the fault trace (median +3.1 km; AFAD, 17 days); the corridor is symmetric. Reference: EMSC, fixed 1-year window; most of its records for Türkiye are relayed from AFAD (in the Muradiye sequence it has 14% fewer events than AFAD, Mc 1.8; AFAD 1.5).",
     "kaynak": "fay: MTA TDFH-2026 · katalog: EMSC FDSN · ana şok: AFAD",
+    "kaynak_en": "fault: MTA TDFH-2026 · catalogue: EMSC FDSN · mainshock: AFAD",
     "katmanlar": [
       "labels"
     ],
@@ -17,8 +21,11 @@
         "lon": 43.75567,
         "yon": "left",
         "metin": "19.12.2026 · Mw 5.7",
+        "metin_en": "19 Dec 2026 · Mw 5.7",
         "ayrinti": "Merkez üssü 38.937°K, 43.756°D; derinlik 10,2 km; Mw 5.7",
-        "kaynak": "AFAD olay 737783 (data/arsiv/afad/ham)"
+        "ayrinti_en": "Epicentre 38.937°N, 43.756°E; depth 10.2 km; Mw 5.7",
+        "kaynak": "AFAD olay 737783 (data/arsiv/afad/ham)",
+        "kaynak_en": "AFAD event 737783 (data/arsiv/afad/ham)"
       }
     ]
   },
