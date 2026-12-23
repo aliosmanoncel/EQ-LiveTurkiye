@@ -27,7 +27,8 @@ Sağ panel → **🧭 Vaka Kütüphanesi**. Liste `index.json`'dan, her vakanın
 ```
 
 - **İngilizce metin (isteğe bağlı):** `baslik`, `bilgi`, `aciklama`, `kaynak` ve işaretlerdeki `metin`, `ayrinti`, `kaynak` için aynı adın sonuna `_en` ekleyin (ör. `"baslik_en"`). İngilizce kipte (`?lang=en`) bu alan, yoksa Türkçesi gösterilir. Birini çevirdiyseniz hepsini çevirin; sayılar aynı kalmalı (`node scripts/test_dil.js` denetler).
-- `tur`: `merkez` (yıldız) ya da `etiket` (nokta). `yon`: etiketin yönü (`top`, `bottom`, `left`, `right`).
+- **Vaka türü:** `_vaka` içine `"tur": "izleme"` yazılırsa kayıt, tek bir depreme bağlı olmayan izleme bölgesidir: `yil` boş kalır, işaret zorunlu değildir; `kaynak`, `_koridor.fay_adlari`, sabit tarih aralığı ve `_olay_sayisi` zorunludur. `tur` yazılmazsa deprem vakasıdır: `yil` ve en az bir işaret zorunludur.
+- İşarette `tur`: `merkez` (yıldız) ya da `etiket` (nokta). `yon`: etiketin yönü (`top`, `bottom`, `left`, `right`).
 - `katmanlar`: `labels`, `topo`, `aerial`, `plates`, `gaf`, `stations`. MTA fay katmanı her zaman açıktır.
 - ShakeMap için `_vaka` dışında `"shakemap": "<id>"` yazın.
 - Büyüklük türünü belirtin (Ms, Mw, mb) ve kaynağını yazın.

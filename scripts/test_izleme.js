@@ -296,6 +296,8 @@ const cevap = feats => ({ ok: true, status: 200, json: async () => ({ type: 'Fea
     && /body\.mobileDock #izlePanel\{left:8px;right:8px;width:auto;bottom:160px;max-height:40vh\}/.test(blok) && /body\.lpOpen #izlePanel\{display:none !important\}/.test(blok),
     'panel konumu: geniş ekranda açık Bölge Analizi menüsünün sağında, dar ekranda solda, mobilde tam genişlik; Yakınım paneli açıkken gizli');
   ok(/acik = !\(document\.body && document\.body\.classList\.contains\('mobileDock'\)\)/.test(blok), 'mobilde panel küçük başlar');
+  ok(/vi\.insertBefore\(k, vi\.querySelector\('details'\) \|\| vi\.querySelector\('#vakaOlay'\) \|\| null\)/.test(blok), 'anahtar vaka kutusunda başlık ve bilgi satırının hemen altına (açıklama ve olay sayısından önce) yerleşir');
+  ok(/#vakaInfo\{position:absolute;[^}]*max-height:calc\(100vh - 215px\);overflow-y:auto\}/.test(src), 'vaka kutusu masaüstünde en fazla yükseklikle sınırlı, fazlası kaydırılır (son büyük deprem kartının üstünde kalır)');
   ok(b > src.indexOf('/* DD-ROZET-BITIR */') && b < src.indexOf('</script>', a), 'blok bölge değişkenleri tanımlandıktan sonra, aynı betikte');
 
   console.log(`\n${pass} geçti, ${fail} başarısız`); process.exit(fail ? 1 : 0);
