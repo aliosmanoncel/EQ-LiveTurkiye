@@ -8,7 +8,7 @@
 2. **Açık üst sınıf sapmayı giderir.** Kalan yukarı sapma N = 100'de %0,9, N = 50'de %1,9'dur; tek basamakta b·N/(N−1) beklentisiyle uyumludur.
 3. **λ belirgin biçimde etkilenmiyor.** Bugünkü yolda da λ oranı bütün hücrelerde 0,992–1,004. Plandaki "λ biraz düşük olmalı" beklentisi ölçümde önemli bir etki olarak çıkmadı (tek basamakta iki yol özdeş; iki basamakta fark ≤ %1,1).
 4. **Uyum testi, doğru modeli bugün de fazla reddediyor:** dönüşümsüzde ortalama %7,7 (B = 199'da nominal %4,5). Açık üst sınıf bunu %9,1'e çıkarır.
-5. **Neden: üst sınıf sınırının gözlenen en büyük olaya göre seçilmesi.** Sınır M = 7'de sabitlenince ret %4,6'ya iner; b, σ ve λ değişmez.
+5. **Neden: üst sınıf sınırının gözlenen en büyük olaya göre seçilmesi.** Sınır M = 7'de sabitlenince ret %4,6'ya iner; b ve λ değişmez, σ %0,4'ten az değişir (N = 100'de en çok %0,4; N ile azalır).
 6. **MD → ML'deki %17 iki nedenin toplamıdır:** Md → ML geçişindeki yuvarlama ve aynı üst sınır sorunu. İkisi birlikte kaldırılınca ret %3,7.
 
 ## Kabul ölçütleri (ölçümden önce kondu; N ≥ 100, 24 hücre)
