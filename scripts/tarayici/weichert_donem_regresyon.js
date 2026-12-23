@@ -1,6 +1,7 @@
 // Tarayıcı testi (CI dışı, elle): dönem başına Weichert sınıfları (#241). Eski index.html (ESKI) ile yeni sayfa aynı olaylarla açılır.
 //   A. Dönüşümsüz basamaklar: Mx ya da M_max girilince b, σ, λ ve N ESKI ile birebir aynı; ikisi de boşken açık üst sınıf (#253): N ve noktalar aynı, b biraz yüksek.
 //   C. Basamak notu: hepsi taşınmış / karışık / hepsi elle girilmiş basamakta metin hesaba uyar; R(M≥…) eşiği iki ondalık.
+//   D. Uyum testi ve Mx metinleri (#263): sınır notu p'ye uyar; M 10 notu yalnız üst sınır yokken; küçük Mx uygulanmaz, sayılar değişmez, metin geçerli üst sınırı yazar.
 //   B. Md zinciri: yeni sınıflar etkin, sayfa hatası ve NaN yok, uzun ondalık yok.
 // Kullanım: ESKI=/tmp/index_eski.html LB=/tmp/lb SP=/tmp/sp node scripts/tarayici/weichert_donem_regresyon.js   (depo kökü http://localhost:8772)
 const { chromium } = require('playwright'); const { LB, SP, ESKI } = process.env, fs = require('fs'), path = require('path');
@@ -26,6 +27,11 @@ let kaldi = 0; const ok = (k, m, ek) => { if (!k) kaldi++; console.log(k ? 'ok  
       const t = await not(''), k = await not('ilk'), h = await not('hepsi');
       ok(t.dn.every(x => x) && /Weichert sınıfları dönemin kendi ΔM'sini kullanır/.test(t.n) && !/0,1 ızgarasında kalır/.test(t.n), 'C hepsi taşınmış', t.n.slice(-140)); ok(/R\(M≥\d,\d\d\)/.test(t.d), 'C R eşiği iki ondalık', (t.d.match(/R\(M≥[^)]*\)/) || [''])[0]);
       ok(!k.dn[0] && k.dn[1] && /taşınan basamaklar/.test(k.n) && /elle girilen basamaklara/.test(k.n), 'C karışık', k.n.slice(-190)); ok(h.dn.every(x => !x) && /elle girilen basamaklara ve Weichert sınıflarına uygulanmaz/.test(h.n), 'C hepsi elle', h.n.slice(-140)); }
+    if (surum === 'yeni') { const M10 = /Mmax varsayımı değildir/, SN = /⚠ Sınırda: \|p − α\|/, UY = /Mx uygulanmadı\./, ayni = (a, z) => a.b === z.b && a.sig === z.sig && a.N === z.N && a.g.pBoot === z.g.pBoot && a.g.D === z.g.D;
+      const bos = await cek('none', '0.1', '', '', '', false), kucuk = await cek('none', '0.1', '6', '', '', false), max = await cek('none', '0.1', '', '3.4', '5', false), ikisi = await cek('none', '0.1', '6', '3.4', '5', false), mx = await cek('none', '0.1', '7.5', '', '', false);
+      for (const [ad, y] of [['boş', bos], ['Mx 6', kucuk], ['M_max 5', max], ['Mx 6 + M_max 5', ikisi], ['Mx 7,5', mx]]) { const s = Math.abs(y.g.pBoot - 0.05) <= 1.96 * Math.sqrt(0.0475 / (y.g.Bok + 1)); ok(SN.test(y.txt) === s && /Sınırda \(α = 0\.05\)/.test(y.dg) === s && M10.test(y.txt) === (y.g.ustSabit === 10), `D ${ad}: sınır ve M 10 notları (p ${y.g.pBoot}, sınırda ${s}, reject ${y.g.reject})`); }
+      ok(SN.test(bos.txt) && M10.test(bos.txt) && !UY.test(bos.txt), 'D boş: iki not var, Mx uyarısı yok'); ok(ayni(bos, kucuk) && /Mx uygulanmadı\. Hesap Mx boşmuş gibi, üst sınırsız/.test(kucuk.txt), 'D Mx 6: sayılar Mx boşken ile aynı, uyarı tam');
+      ok(ayni(max, ikisi) && /Mx uygulanmadı\. Hesabın üst sınırı M_max = 5\./.test(ikisi.txt) && !/üst sınırsız/.test(ikisi.txt), 'D Mx 6 + M_max 5: M_max geçerli'); console.log((bos.txt.match(/\(1\) Uyum testi.*?(?=\n|$)/) || [''])[0]); console.log((kucuk.txt.match(/⚠ Mx.*/) || [''])[0]); }
     ok(!errs.length, `${surum}: sayfa hatası yok`, errs.join(' | ')); await ctx.close(); }
   S.yeni.A.forEach(([ad, y], i) => { const e = S.eski.A[i][1], F = JSON.parse(y.fit), E = JSON.parse(e.fit), l = z => z.curves[0].rate0, [, mx, , hi] = ad.split('|'), g = F.consistency.gof, ge = E.consistency.gof;
     if (mx || hi) ok(y.b === e.b && y.sig === e.sig && l(F) === l(E) && y.N === e.N && y.pts === e.pts && g.pBoot === ge.pBoot && g.D === ge.D && g.ustSabit === null && y.N > 100, `A ${ad}: üst sınır girili → b, σ, λ, D, p_boot birebir aynı (b ${y.b.toFixed(4)})`);
