@@ -92,4 +92,21 @@ ok(X.bUtsuP(1, 30, 1.6, 30) < X.bUtsuP(1, 30, 1.3, 30) && X.bUtsuP(1, 0, 1, 30) 
   for (let k = 0; k < R; k++) fa += X.bUtsuP(bh(), N, bh(), N) < 0.05;
   ok(Math.abs(fa / R - 0.05) < 0.015, `Utsu P < 0,05 yanlış alarm (N = 30, b₁ = b₂ = 1, ${R} çift): ${(fa / R).toFixed(3)}`); }
 
+// #269 — Bölge Analizi satırında az olay uyarısı: gerçek computeRegionStatsLine, gerçek Mc/b/aralık işlevleri
+{ const tek = ad => { const i = src.indexOf('\nfunction ' + ad + '(') + 1; if (!i) throw new Error('bulunamadı: ' + ad); const l = src.slice(i, src.indexOf('\n', i)); return (l.match(/{/g) || []).length === (l.match(/}/g) || []).length ? l : src.slice(i, src.indexOf('\n}', i) + 2); };
+  const satirda = elle => { const c = { URLSearchParams, location: { search: '' }, document: { getElementById: () => ({ value: elle }) }, regionWindowStart: null, regionWindowEnd: null, dkKesmeTespit: () => null, dkDonemKesmeTespit: () => null, B_GRID_MODE: 'yuvarla' };
+    c.computeMc = evs => { const s = new Map(); evs.forEach(e => { const k = Math.round(e.mag * 10); s.set(k, (s.get(k) || 0) + 1); }); return ([...s].sort((x, y) => y[1] - x[1] || x[0] - y[0])[0][0] + 2) / 10; };   // MAXC + 0,2
+    vm.createContext(c); vm.runInContext(fn('computeBvalue') + '\n' + block() + '\n' + ['bGridRound', 'bGridOffCount', 'bGridVals', 'mcbAzUyari', 'computeRegionStatsLine'].map(tek).join('\n'), c);
+    return evs => c.computeRegionStatsLine(evs, 'time', false, null); };
+  // n olay M ≥ Mc = 2,0 (yarısı tam 2,0 sınıfında), 60 olay tepe sınıfı 1,8'de
+  const kat = n => [...Array(60).fill(1.8), ...Array.from({ length: n }, (_, i) => i % 2 ? +(2.1 + (i % 9) / 10).toFixed(1) : 2.0)].map(mag => ({ mag }));
+  const oto = satirda(''), el = satirda('2.0'), uy = t => (t.match(/<br><span class="mcb-az"[^>]*>(.*?)<\/span>/) || [])[1] || '', N = t => +(t.match(/N\(M≥Mc\) = (\d+)/) || [])[1];
+  ok([9, 10, 49, 50].every(n => N(oto(kat(n))) === n) && [9, 10, 49, 50].map(n => !!uy(oto(kat(n)))).join() === 'false,true,true,false', '#269: 9 → yok, 10 → var, 49 → var, 50 → yok; M = Mc olan olaylar sayılır');
+  ok(/b = <b>—<\/b>/.test(oto(kat(9))), '#269: 10 olayın altında b verilmez (eski kural)');
+  ok(/Otomatik Mc/.test(uy(oto(kat(30)))) && uy(el(kat(30))) && !/Otomatik Mc/.test(uy(el(kat(30)))) && /= 30 \(< 50\)/.test(uy(el(kat(30)))), '#269: Mc cümlesi yalnız otomatik Mc\'de; elle Mc\'de yalnız b cümlesi');
+  const karma = [...kat(49), { mag: 1.97 }]; ok(N(oto(karma)) === 50 && !uy(oto(karma)), '#269: ızgara dışı 1,97, 2,0 sınıfına yuvarlanır ve sayılır');
+  let ayri = 0; for (let k = 1; k <= 90; k++) { const Mc = +(k / 10).toFixed(1); for (const m of [Mc, ...vm.runInNewContext(tek('bGridRound') + `;[bGridRound(${Mc} + 0.03, 0, 0.1), bGridRound(${Mc} - 0.04, 0, 0.1)]`)]) ayri += (m >= Mc) !== (m >= Mc - 1e-9); }
+  ok(ayri === 0, '#269: gösterilen N(M≥Mc) ile b hesabının olay kümesi 0,1–9,0 arasında aynı');
+  ok(/const statsLine = computeRegionStatsLine\(statsEvs, /.test(src), '#269: sayım ekranda analiz edilen katalogdan (statsEvs)'); }
+
 console.log(`\n${fail ? 'FAIL' : 'PASS'}: ${pass} geçti, ${fail} kaldı`); process.exit(fail ? 1 : 0);
