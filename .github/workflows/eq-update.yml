@@ -8,6 +8,7 @@ on:
 permissions:
   contents: write           # dal push için gerekli
   pull-requests: write      # 2026-12-12: "Protect main" → güncelleme saatlik PR ile alınır (scripts/otomatik_pr.sh)
+  actions: write          # vaka-dil testini bot PR'ında başlatmak için (scripts/otomatik_pr.sh)
 
 concurrency:
   group: eq-update          # saatlik çalıştırmalar üst üste binmez
