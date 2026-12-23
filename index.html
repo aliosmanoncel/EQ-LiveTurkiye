@@ -4366,10 +4366,12 @@ function mcPayMetni(k) {
   const e = 100 * MC_KURAL_ESIK; let d = 0; while (d < 3 && k.bag.some(o => Math.abs(100 * o.pay - e) > 1e-9 && +(100 * o.pay).toFixed(d) === e)) d++;
   return o => `%${(100 * o.pay).toFixed(d).replace('.', ',')}`;
 }
-function mcAzOlayNotu(k) {   // tek olay eklenip çıkarılınca kural değişiyor mu
+function mcAzOlayNotu(k) {   // çoğunluk zaten en yüksek Mc'yi veriyorsa kuralın değişmesi Mc'yi değiştirmez; eşik notu yazılmaz
+  const etkili = k.bag[0].mc < k.mcMax - 1e-9;
   const n = k.bag.map(o => Math.round(o.pay * k.n)), ust = (a, b) => b / (a + b) >= MC_KURAL_ESIK - 1e-9, o = k.n - n[1], kur = ust(o, n[1]);
-  if (k.n < MC_AZ_OLAY.pay) return `Pay yalnız ${k.n} olaydan hesaplandı; bir iki olay kullanılan kuralı ve Mc'yi değiştirebilir`;
-  return [[o + 1, n[1]], [o - 1, n[1]], [o, n[1] + 1], [o, n[1] - 1]].some(([a, b]) => ust(a, b) !== kur) ? 'Pay kural eşiğine çok yakın; tek olay kullanılan kuralı ve Mc\'yi değiştirebilir' : '';
+  if (k.n < MC_AZ_OLAY.pay) return `Pay yalnız ${k.n} olaydan hesaplandı` + (etkili ? '; bir iki olay kullanılan Mc\'yi değiştirebilir' : '');
+  if (!etkili) return '';
+  return [[o + 1, n[1]], [o - 1, n[1]], [o, n[1] + 1], [o, n[1] - 1]].some(([a, b]) => ust(a, b) !== kur) ? 'Pay kural eşiğine çok yakın; tek olay kullanılan Mc\'yi değiştirebilir' : '';
 }
 function mcKarisikDonemMetni(k) {
   const f = v => fmtM(v).replace('.', ','), y = mcPayMetni(k), az = mcAzOlayNotu(k);
