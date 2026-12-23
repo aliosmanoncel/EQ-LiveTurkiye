@@ -82,6 +82,7 @@
 //  B7 (#171 K5) Yalnız 2018–2022 kesik: durum 'kismen_kesik'; Mc ve b gösterilir, uyarı eklenir; bant, CSV, poster (TR/EN) ve İngilizce
 //      arayüz aynı bulguyu taşır; elle Mc kesmenin üstünde → bilgi düzeyi, gri yok.
 //  B8 (#171 K1/K2/K4) Dönem önerisi: basamaklar kapalıyken yalnız öneri (tek Mc sonucu ve adres değişmez); "Dönemleri uygula" basamakları kurar.
+//  B9 (#171 K3/K3b) Dönem içi karışım: tür uyarısı (sayı değişmez); dönüşümde Mc ve ΔM basamağa taşınır; dönüşüm değişince eski basamak uyarısı.
 //  E   Sayfa hatası yok.
 // Ortam: LB (leaflet paketleri), PORT (yerel sunucu), BEKLENEN=yeni|eski (eski: main davranışını belgelemek için,
 //        çıkış kodu her zaman 0, sonuçlar yazdırılır).
@@ -671,6 +672,28 @@ function usgsYanit(url, sayac) {
     const A = { kapali: !once.acik && !once.st.length && !/cs=/.test(once.url), oneri: /2 dönem \(tür MD → ML\)/.test(once.oneri) && /2012–2016/.test(once.oneri) && /b \d,\d\d \[/.test(once.oneri), bilgi: /Auto-Mc/.test(r.info),
       uygula: sonra.acik && sonra.st.length === 2 && sonra.st[1][0] === '2017-01-01' && +sonra.st[0][1] > +sonra.st[1][1] && sonra.oneri === '' && /Öneri: 2 dönem/.test(sonra.not) && /Weichert/.test(sonra.gr), geri: JSON.stringify(geri.tek) === JSON.stringify(once.tek) };
     dogrula('B8_donem_onerisi', Object.values(A).every(Boolean), { A, once, sonra, geri: geri.tek }); await p.evaluate(() => { if (showTimeMag) toggleTimeMag(); });
+  }
+
+  // B9 — #171 K3/K3b: 2012–2016 küçükler MD, büyükler ML; 2017–2020 ML. Dönüşümsüz: K3b uyarısı; dönüşümlü: Mc ve ΔM basamağa taşınır
+  if (!ESKI) {
+    const L = [], ekle = (y, tur, mg) => mg.forEach((m, i) => L.push([Date.UTC(y, 0, 2) + Math.floor(i * 360 * 864e5 / mg.length), tur(m, i), m]));
+    for (let y = 2012; y <= 2016; y++) ekle(y, (m, i) => m >= 3.5 || i % 12 === 0 ? 'ml' : 'md', grMags(200, 2.3, 1.0, 700 + y, { mu: 2.8, sd: 0.2 }));
+    for (let y = 2017; y <= 2020; y++) ekle(y, () => 'ml', grMags(400, 1.3, 1.0, 800 + y, { mu: 2.0, sd: 0.2 }));
+    emscGovde = emscText([2]).split('\n')[0] + '\n' + L.sort((p, q) => q[0] - p[0]).map(([t, mt, m], i) => [`e_${i}`, new Date(t).toISOString().replace('Z', ''), (40.5 + (i % 10) * 0.03).toFixed(3), (29 + (i % 7) * 0.04).toFixed(3), 10, 'EMSC', 'EMSC-RTS', 'EMSC', i, mt, m.toFixed(1), 'EMSC', 'TEST'].join('|')).join('\n') + '\n';
+    await hazirla('emsc', { limit: 5000 }); await p.evaluate(() => { document.getElementById('regionDateFrom').value = '2012-01-01'; document.getElementById('regionDateTo').value = '2020-12-31'; });
+    await calistir('emsc'); await p.evaluate(() => { if (!showTimeMag) toggleTimeMag(); renderTimeMag([...events, ...liveEv()]); }); await p.waitForTimeout(800);
+    const oku = () => p.evaluate(() => ({ oneri: document.getElementById('csOneri').textContent, diag: document.getElementById('csDiag').textContent, st: csSteps.map(s => ({ ...s })), tek: lastGrSimple && [lastGrSimple.mc, lastGrSimple.b], url: location.search, gr: document.getElementById('tmStatsGR').textContent, u: aktifUyarilar().map(q => q[0]), nB: window.lastBtSeries ? window.lastBtSeries.length : null }));
+    const donusum = m => p.evaluate(m => { const s = document.getElementById('tmConversionSel'); s.value = m; s.dispatchEvent(new Event('change')); renderTimeMag([...events, ...liveEv()]); }, m);
+    const once = await oku(); await p.evaluate(() => csSuggest()); await p.waitForTimeout(800); const yok = await oku();
+    if (process.env.SP) await p.locator('#csPanel').screenshot({ path: process.env.SP + '/B9_k3b.png' }).catch(() => {});
+    await donusum('combined_dispatch_md'); await p.waitForTimeout(500); const eski = await oku(); await p.evaluate(() => csSuggest()); await p.waitForTimeout(800); const don = await oku();
+    if (process.env.SP) await p.locator('#csPanel').screenshot({ path: process.env.SP + '/B9_k3.png' }).catch(() => {});
+    await donusum('none'); await p.evaluate(() => { csEnabled = false; csSteps = []; document.getElementById('csEnabled').checked = false; document.getElementById('csNote').textContent = ''; onCsChange(true); }); await p.waitForTimeout(500); const geri = await oku();
+    const k3b = /Tür büyüklükle değişiyor; b ölçek etkisi taşıyabilir: M ≥ Mc olaylarında MD %\d+, ML %\d+/;
+    const A = { oneri: k3b.test(once.oneri), tani: k3b.test(yok.diag) && yok.u.includes('Dönem içinde karışık büyüklük türü') && !once.u.includes('Dönem içinde karışık büyüklük türü'), dmYok: yok.st.length === 2 && yok.st.every(s => !s.dm),
+      eskiUyari: /başka bir büyüklük dönüşümüyle önerilmişti/.test(eski.diag), tasima: don.st.length === 2 && don.st.every(s => s.dm > 0.08 && s.dm < 0.1 && s.mcT > 0) && !/başka bir büyüklük/.test(don.diag), url: /rcs=2012-01-01_\d\.\d~2017-01-01_\d\.\d(&|$)/.test(decodeURIComponent(don.url)),
+      weichert: /Weichert/.test(don.gr) && /Weichert/.test(yok.gr), geri: JSON.stringify(geri.tek) === JSON.stringify(once.tek) };
+    dogrula('B9_donem_ici_karisim', Object.values(A).every(Boolean), { A, once: once.oneri, yok: yok.diag, st: don.st, diag: don.diag, url: don.url }); await p.evaluate(() => { if (showTimeMag) toggleTimeMag(); });
   }
 
   dogrula('E_sayfa_hatasi_yok', errs.length === 0, errs);

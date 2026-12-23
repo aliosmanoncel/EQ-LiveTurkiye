@@ -4341,7 +4341,7 @@ function mcScale(evList, mcSrc) {
     const k = a.toFixed(6) + '|' + d.toFixed(6), o = cnt.get(k) || { a, d, n: 0, tur: new Set() }; o.n++; o.tur.add(e.mtype); cnt.set(k, o); });
   const best = [...cnt.values()].sort((p, q) => q.n - p.n)[0];
   return best.d > 0 ? { mc: best.a, dm: best.d, mapped: true, mcSrc, share: best.n / conv.length,
-    bag: [...cnt.values()].map(o => ({ mc: o.a, n: o.n, tur: [...o.tur] })) } : { mc: mcSrc, dm: MC_DM, mapped: false, mcSrc };
+    bag: [...cnt.values()].map(o => ({ mc: o.a, dm: o.d, n: o.n, tur: [...o.tur] })) } : { mc: mcSrc, dm: MC_DM, mapped: false, mcSrc };
 }
 // 2026-12-22 — Karışık büyüklük ölçeği uyarısı (#197). Mc çevresindeki (±0,25) dönüştürülmüş olaylarda ikinci bağıntının payı
 // MC_KARISIK_ESIK'e ulaşınca gösterilir. YALNIZ BİLGİ: Mc, ΔM, b ve diğer sonuçlar değişmez. Eşik yalnız burada tanımlıdır.
@@ -4353,13 +4353,45 @@ function mcKarisikDurum(sc, esik = MC_KARISIK_ESIK) {
   const gor = bag.filter(o => o.pay >= esik - 1e-9), mcs = gor.map(o => o.mc);
   return { on: true, n, bag: gor, pay2: bag[1].pay, mc: sc.mc, mcMin: Math.min(...mcs), mcMax: Math.max(...mcs) };
 }
+// K3 (#171, 2026-12-23) — yalnız dönem kipinde: Mc çevresinde ikinci bağıntının payı ≥ MC_KARISIK_ESIK ise EN YÜKSEK Mc_Mw (ve o bağıntının ΔM'si)
+// kullanılır; değilse çoğunluk. Sonuç olay sırasına bağlı değildir. Varsayılan tek Mc yolu (computeMcScale) değişmez (#197).
+function mcScaleDonem(evList, mcSrc) {
+  const sc = mcScale(evList, mcSrc), k = mcKarisikDurum(sc); if (!k.on) return { ...sc, karisik: null };
+  const u = k.bag.filter(o => o.dm > 0).sort((p, q) => q.mc - p.mc || q.dm - p.dm)[0];
+  return u ? { ...sc, mc: u.mc, dm: u.dm, karisik: { ...k, mc: u.mc } } : { ...sc, karisik: k };
+}
+function mcKarisikDonemMetni(k) {
+  const f = v => fmtM(v).replace('.', ',');
+  return `Karışık büyüklük ölçeği: Mc çevresinde ${k.bag.map(o => `${o.tur} %${Math.round(100 * o.pay)} (Mc ${f(o.mc)})`).join(', ')}; ` + (k.mc >= k.mcMax - 1e-9 ? `en yüksek Mc (${f(k.mcMax)}) kullanıldı` : `kullanılan Mc ${f(k.mc)}, en yükseği ${f(k.mcMax)}`);
+}
+// K3b (#171, 2026-12-23) — yalnız uyarı, hiçbir sayıyı değiştirmez. Dönemin M ≥ Mc olaylarında ikinci büyüklük türünün payı ≥ TUR_KARISIM.pay ise b ölçek
+// etkisi taşıyabilir. K3 yalnız Mc çevresine bakar; Marmara 2005–2011'de orada MD %96'dır, ama M ≥ 3,5'te %29'a iner (analysis/tur_gecisi/RAPOR.md §11).
+// Türü bilinmeyen olaylar sayılmaz. Payın büyüklükle değiştiği ayrıca sınanır: Mc + ust'un altı ve üstü, iki oran için |z| ≥ 2, iki yanda ≥ minUst olay.
+const TUR_KARISIM = { minN: 50, pay: 0.10, ust: 0.5, minUst: 20 };
+function turKarisimDurum(ol, mc, esik = TUR_KARISIM.pay) {   // ol: [{ m, mt }]
+  const L = ol.map(e => ({ m: e.m, k: turNorm(e.mt) })).filter(e => e.k !== 'diğer' && e.m >= mc - 1e-9), n = L.length, c = {}; L.forEach(e => { c[e.k] = (c[e.k] || 0) + 1; });
+  const bag = Object.entries(c).map(([tur, v]) => ({ tur, n: v, pay: v / n })).sort((p, q) => q.n - p.n || (p.tur < q.tur ? -1 : 1));
+  if (n < TUR_KARISIM.minN || bag.length < 2 || bag[1].pay < esik - 1e-9) return { on: false, n, pay2: bag.length > 1 ? bag[1].pay : 0 };
+  const mUst = mc + TUR_KARISIM.ust, A = L.filter(e => e.m < mUst - 1e-9), B = L.filter(e => e.m >= mUst - 1e-9), say = X => X.filter(e => e.k === bag[0].tur).length;
+  let ust = null, degisiyor = false;
+  if (A.length >= TUR_KARISIM.minUst && B.length >= TUR_KARISIM.minUst) { const pa = say(A) / A.length, pb = say(B) / B.length, p = (say(A) + say(B)) / n, se = Math.sqrt(p * (1 - p) * (1 / A.length + 1 / B.length));
+    ust = { m: mUst, n: B.length, payAlt: pa, pay: pb }; degisiyor = se > 0 && Math.abs(pa - pb) / se >= 2; }
+  return { on: true, n, bag, pay2: bag[1].pay, ust, degisiyor };
+}
+function turKarisimMetni(d) {
+  const y = v => `%${Math.round(100 * v)}`;   // payı %0,5'in altındaki türler yazılmaz
+  return `${d.degisiyor ? 'Tür büyüklükle değişiyor' : 'Dönemde birden çok büyüklük türü var'}; b ölçek etkisi taşıyabilir: M ≥ Mc olaylarında ${d.bag.filter(o => o.pay >= 0.005).map(o => `${o.tur} ${y(o.pay)}`).join(', ')} (N = ${d.n.toLocaleString('tr-TR')})` +
+    (d.degisiyor ? `; M ≥ ${fmtM(d.ust.m).replace('.', ',')} olaylarında ${d.bag[0].tur} ${y(d.ust.pay)}` : '');
+}
+let lastTurKarisim = null;
 // 2026-12-22 — Tek başına paylaşılan görseller (Özet 16:9, akademik poster) için etkin uyarıların kısa adları [tr, en]. Uyarı metinleri panelde kalır.
 let lastMcKarisik = null;
-function aktifUyarilar(k = lastMcKarisik, mc = lastMcUyari, tur = lastTurUyari) {
+function aktifUyarilar(k = lastMcKarisik, mc = lastMcUyari, tur = lastTurUyari, tk = lastTurKarisim) {
   const u = [];
   if (k && k.on) u.push(['Karışık büyüklük ölçeği', 'Mixed magnitude scales']);
   if (mc && mc.on) u.push(mc.tur === 'gecici' ? ['Geçici tamlık eksikliği', 'Temporary incompleteness'] : ['Katalog tamlığı', 'Catalogue completeness']);
   if (tur && tur.on) u.push(['Büyüklük türü geçişi', 'Magnitude-type transition']);
+  if (tk && tk.on) u.push(['Dönem içinde karışık büyüklük türü', 'Mixed magnitude types within a period']);
   return u;
 }
 function mcKarisikHtml(d) {
@@ -5402,7 +5434,7 @@ function exportGrCSV() {
   const csCols = lastGrPoints.length && lastGrPoints[0].T !== undefined;
   if (csCols) {
     lines.push(`# Tamlık basamakları: ${csValidSteps().map(s => `${s.start}→Mc${s.mc}`).join(', ')} · T = binin tam olduğu toplam süre (yıl)`);
-    if (typeof lastCs !== 'undefined' && lastCs && lastCs.periods) lines.push(`# Tamlık dönemleri: ${lastCs.periods.map(p => `${csRange(p)} M>=${(+p.mc).toFixed(1)} (${((p.t1 - p.t0) / CS_YEAR_MS).toFixed(2)} yıl)`).join('; ')}`);
+    if (typeof lastCs !== 'undefined' && lastCs && lastCs.periods) lines.push(`# Tamlık dönemleri: ${lastCs.periods.map(p => `${csRange(p)} M>=${csMcS(p)} (${((p.t1 - p.t0) / CS_YEAR_MS).toFixed(2)} yıl)`).join('; ')}`);
     if (lastGrFit) {
       lines.push(`# Weichert (1980): Mx = ${lastGrFit.Mx !== null ? lastGrFit.Mx + ' (girdi, Mmax kestirimi değil)' : 'girilmedi'} · m0 = ${lastGrFit.m0} · N = ${lastGrFit.N} · N${lastGrFit.mRef} = ${lastGrFit.nRef !== undefined ? lastGrFit.nRef.toPrecision(4) + ' ± ' + lastGrFit.nRefSd.toPrecision(3) : '—'} /yıl`);
       lastGrFit.curves.forEach(c => lines.push(`# eğri ${c.key}: NO = ${c.N0.toPrecision(5)} · BETA = ${c.beta.toFixed(4)} · B = ${c.b.toFixed(4)} · Mx = ${c.mx !== null ? c.mx : '—'} · λ(M≥m0) = ${c.rate0.toPrecision(5)}`));
@@ -7606,7 +7638,7 @@ async function exportPosterAGU(scale, evt, bicim) {
     return L(` Büyüklük türleri: ${str}${top.length > 1 ? ' (karışık ölçek; Mw\'ye dönüştürülmediyse b yanlı olabilir)' : ''}.`, ` Magnitude types: ${str}${top.length > 1 ? ' (mixed scales; b may be biased unless converted to Mw)' : ''}.`); })();
   const mtConv = typeof mcConversionMode !== 'undefined' && mcConversionMode && mcConversionMode !== 'none';
   const mtNote = mtConv ? L(' Büyüklükler Magnitude Conversion ile dönüştürüldü.', ' Magnitudes converted with the Magnitude Conversion module.') : mtShort;
-  const csLab = p => !EN ? csLabel(p) : `${csRange(p)}: M≥${(+p.mc).toFixed(1)}` + (p.clipped ? ` (step ${p.start}, clipped to window)` : '');
+  const csLab = p => !EN ? csLabel(p) : `${csRange(p)}: M≥${csMcS(p)}` + (p.clipped ? ` (step ${p.start}, clipped to window)` : '');
   const tr = evs.length ? `${d(Math.min(...evs.map(e => +e.time)))} – ${d(Math.max(...evs.map(e => +e.time)))}` : '—';
   const mItemsEN = () => [
     `**Catalogue:** ${src}; ${evs.length.toLocaleString(NF)} events, ${tr}` + (!XC.legacy ? XC.line.en + (mwAuthActive() && XC.c.method === 'gk74' ? ` Authoritative Mw for large earthquakes (USGS ComCat; ${mwAuthTable.version}).` : '') : regionRect && regionDeclusterOn ? `; declustered with Gardner & Knopoff (1974) (raw N = ${regionEvents.length.toLocaleString(NF)})` + (regionCtxReady(regionEvents) ? `; with out-of-circle context (inner ring R+30 km, outer ring R+90 km M ≥ 4; ${(regionCtxList() || []).length.toLocaleString(NF)} context events)` : '') + (mwAuthActive() ? `; authoritative Mw for large earthquakes (USGS ComCat; ${mwAuthTable.version}).` : '.') : '.') + mtNote,
@@ -8336,11 +8368,21 @@ const CS_YEAR_MS = 365.25 * 24 * 3600 * 1000;
 
 // off: true → basamak tabloda kalır ama hesaba katılmaz (satır silinmiş gibi
 // davranır; önceki basamak onun dönemini de kapsar). row: tablodaki satır no.
+// Dönüşüm seçiliyken önerilen basamak kaynak ölçeğinden taşınmış Mc'yi (mcT) ve ΔM'yi (dm) taşır; cv: önerinin yapıldığı dönüşüm (2026-12-23, #171 K3).
+// Dönüşüm sonradan değişirse taşınan değer geçersizdir: tablodaki Mc 0,1 ızgarasında kullanılır ve uyarı verilir. Elle girilen basamakta dm yoktur.
 function csValidSteps() {
   return csSteps
-    .map((s, i) => ({ t: Date.parse(s.start + 'T00:00:00Z'), mc: parseFloat(s.mc), start: s.start, row: i + 1, off: !!s.off }))
+    .map((s, i) => { const d = s.dm > 0 && s.cv === mcConversionMode; return { t: Date.parse(s.start + 'T00:00:00Z'), mc: d ? s.mcT : parseFloat(s.mc), start: s.start, row: i + 1, off: !!s.off, ...(d ? { dm: s.dm } : {}) }; })
     .filter(s => !isNaN(s.t) && !isNaN(s.mc) && !s.off)
     .sort((a, b) => a.t - b.t);
+}
+function csMcS(p) { return p.dm ? fmtM(p.mc) : (+p.mc).toFixed(1); }   // gösterim: taşınmış Mc iki ondalık
+// Dönüşümlü basamaklarda her dönem kendi (Mc, ΔM) ızgarasına oturtulur; olay sırası korunur
+function csGridList(evList, steps) {
+  const out = evList.slice(), g = new Map(); let nOff = 0;
+  evList.forEach((e, i) => { const t = e.time.getTime(); let k = -1; steps.forEach((s, q) => { if (t >= s.t) k = q; }); if (k >= 0) (g.get(k) || g.set(k, []).get(k)).push(i); });
+  for (const [k, ix] of g) { const s = steps[k], G = bGridList(ix.map(i => evList[i]), s.dm ? s.mc : 0, s.dm || MC_DM); nOff += G.nOff; G.list.forEach((e, q) => { out[ix[q]] = e; }); }
+  return nOff ? { list: out, nOff, n: evList.length, dm: MC_DM } : { list: evList, nOff: 0, n: evList.length, dm: MC_DM };
 }
 function csIsActive() { return csEnabled && csValidSteps().length > 0; }
 
@@ -8359,7 +8401,7 @@ function csMcAt(t, steps) {
 function csPeriods(steps, tStart, tEnd) {
   return steps.map((s, i) => {
     const rawT1 = i + 1 < steps.length ? steps[i + 1].t : tEnd;
-    return { t0: Math.max(s.t, tStart), t1: Math.min(rawT1, tEnd), mc: s.mc, start: s.start, row: s.row,
+    return { t0: Math.max(s.t, tStart), t1: Math.min(rawT1, tEnd), mc: s.mc, ...(s.dm ? { dm: s.dm } : {}), start: s.start, row: s.row,
              clipped: tStart - s.t > 864e5 };  // 1 günden küçük farklar uyarı üretmez (T yine kırpılır)
   }).filter(p => p.t1 > p.t0);
 }
@@ -8380,7 +8422,7 @@ function csYearStart(t) { const d = new Date(t).toISOString().slice(0, 10); retu
 function csYearEnd(t)   { const d = new Date(t - 864e5).toISOString().slice(0, 10); return d.slice(5) === '12-31' ? d.slice(0, 4) : new Date(t).toISOString().slice(0, 10); }
 function csRange(p) { return `${csYearStart(p.t0)}–${csYearEnd(p.t1)}`; }
 function csLabel(p) {
-  const mc = (+p.mc).toFixed(1);
+  const mc = csMcS(p);
   return `${csRange(p)}: M≥${mc}` + (p.clipped ? ` (basamak ${p.start}, pencere başına kırpıldı)` : '');
 }
 
@@ -8410,7 +8452,7 @@ function csBuild(evList) {
   evList.forEach(e => {
     const m = e.mw ?? e.mag, t = e.time.getTime();
     const mc = csMcAt(t, steps);
-    if (mc !== null && t <= tEnd && m >= mc - 1e-9) kept.push({ e, m, mc, t });
+    if (mc !== null && t <= tEnd && m >= mc - 1e-9) { const dm = csDmAt(t, steps); kept.push(dm ? { e, m, mc, t, dm } : { e, m, mc, t }); }
   });
   kept.sort((a, b) => a.t - b.t);
   // Veri-temelli Mc denetimi (2026-09-27): her dönemin pencere içindeki TÜM
@@ -8419,17 +8461,18 @@ function csBuild(evList) {
   periods.forEach((p, i) => {
     const last = i === periods.length - 1;
     const sub = evList.filter(e => { const t = e.time.getTime(); return t >= p.t0 && (t < p.t1 || (last && t <= p.t1)); });
-    p.nAll = sub.length;
+    p.nAll = sub.length; p.ol = sub;
     p.mcData = sub.length >= CS_QC.minEvents ? computeMc(sub) : null;
   });
   return { kept, steps, periods, tStart, tStartSrc, tEnd, capTime, capMag, capChunk, nExcluded: evList.length - kept.length };
 }
 
 // Aki (1965) — olay başına eşik: b = log10(e) / (ort(M − Mc_i) + ΔM/2)
+function csDmAt(t, steps) { let d; for (const s of steps) { if (t >= s.t) d = s.dm; else break; } return d; }   // dönüşümsüz basamakta undefined → 0,1
 function csAkiB(items) {
   if (items.length < 10) return null;
   const mean = items.reduce((a, it) => a + (it.m - it.mc), 0) / items.length;
-  const d = mean + 0.05;
+  const d = mean + 0.05 + items.reduce((a, it) => a + (it.dm ? it.dm / 2 - 0.05 : 0), 0) / items.length;   // ΔM/2; dönüşüm yoksa ek terim tam 0
   return d > 0 ? Math.LOG10E / d : null;
 }
 // Fit aralıklı b (2026-09-29): olay başına alt eşik c_i = max(Mc_i, M_min), üst sınır M_max
@@ -8442,7 +8485,7 @@ function csAkiB(items) {
 function csAkiBRange(items, hi) {
   if (items.length < 10) return null;
   const N = items.length, dh = 0.05;
-  const xs = items.map(it => it.m - it.mc + dh), sx = xs.reduce((a, v) => a + v, 0);
+  const xs = items.map(it => it.m - it.mc + (it.dm ? it.dm / 2 : dh)), sx = xs.reduce((a, v) => a + v, 0);
   if (hi === null || hi === undefined) {
     if (!(sx > 0)) return null;
     const beta = N / sx, b = beta * Math.LOG10E;
@@ -8460,6 +8503,9 @@ function csAkiBRange(items, hi) {
   return { b, se: I > 0 ? Math.LOG10E / Math.sqrt(I) : null, beta };
 }
 // cs.kept → fit aralığındaki olaylar; mc alanı etkin eşik max(Mc_i, M_min) ile değiştirilir.
+// Weichert sınıfları ΔM ızgarasındadır (0; ΔM; …): taşınmış Mc sınıf sınırına düşmüyorsa eşik bir üst sınıf sınırına alınır, yoksa yarım sınıf sayılır.
+// Dönüşümsüz basamakta liste aynen döner.
+function csSinifItems(items, DM) { return items.some(it => it.dm) ? items.filter(it => !it.dm || it.m >= Math.ceil(it.mc / DM - 1e-6) * DM - 1e-9) : items; }
 function csFitItems(items, fit) {
   if (!fit || !fit.on) return items;
   const eps = 1e-9;
@@ -8960,23 +9006,25 @@ function donemOner(evList) {
   const by = evList.map(e => ({ e, y: e.time.getUTCFullYear(), k: Math.round(mcSrcMag(e) * 10), mt: e.mtype })).filter(q => q.k > 0 && Number.isFinite(q.k));
   return donemOnerSaf(by).map(p => {
     if (p.mc === null) return { ...p, nMc: 0, b: null };
-    const sub = by.filter(q => q.y >= p.y0 && q.y <= p.y1).map(q => q.e), sc = mcScale(sub, p.mc), mc = +(Math.ceil(sc.mc * 10 - 1e-6) / 10).toFixed(1);   // basamak girişi 0,1 adımlı: yukarı yuvarlanır
-    const m = sub.map(e => e.mw ?? e.mag).filter(v => v >= mc - 1e-9), b = m.length >= DONEM_ONER.minN ? computeBvalue(m, mc, sc.dm) : null;
-    return { ...p, mc, nMc: m.length, b, bCi: b === null ? null : bCiFields(b, m.length, sc.mapped ? null : m.map(v => v - mc), sc.dm) };
+    const sub = by.filter(q => q.y >= p.y0 && q.y <= p.y1).map(q => q.e), sc = mcScaleDonem(sub, p.mc), mc = sc.mapped ? sc.mc : +(Math.ceil(sc.mc * 10 - 1e-6) / 10).toFixed(1);
+    const L = sc.mapped ? bGridList(sub, sc.mc, sc.dm).list : sub, m = L.map(e => e.mw ?? e.mag).filter(v => v >= mc - 1e-9), b = m.length >= DONEM_ONER.minN ? computeBvalue(m, mc, sc.dm) : null;
+    return { ...p, mc, ...(sc.mapped ? { dm: sc.dm } : {}), karisik: sc.karisik, turK: turKarisimDurum(L.map(e => ({ m: e.mw ?? e.mag, mt: e.mtype })), mc), nMc: m.length, b, bCi: b === null ? null : bCiFields(b, m.length, sc.mapped ? null : m.map(v => v - mc), sc.dm) };
   });
 }
 function donemOnerHtml(L) {
   const f = (v, d = 1) => v.toFixed(d).replace('.', ',');
   return L.map((p, i) => `<div>${i + 1}. <b>${p.y0 === p.y1 ? p.y0 : `${p.y0}–${p.y1}`}</b>${p.tur ? ` · ${p.tur}` : ''} · ${p.n.toLocaleString('tr-TR')} olay · ` +
     (p.mc === null ? `<span style="color:#f59e0b">50'den az olay: Mc ve b verilmez</span>`
-      : `Mc ${f(p.mc)} · ` + (p.b === null ? `<span style="color:#f59e0b">b verilmez (N(M≥Mc) = ${p.nMc} &lt; ${DONEM_ONER.minN})</span>` : `b ${f(p.b, 2)} [${f(p.bCi.lo, 2)}–${f(p.bCi.hi, 2)}] (N = ${p.nMc.toLocaleString('tr-TR')})`)) +
-    `${i ? ` <span style="color:#666">— ${p.neden}</span>` : ''}</div>`).join('');
+      : `Mc ${f(p.mc, p.dm ? 2 : 1)} · ` + (p.b === null ? `<span style="color:#f59e0b">b verilmez (N(M≥Mc) = ${p.nMc} &lt; ${DONEM_ONER.minN})</span>` : `b ${f(p.b, 2)} [${f(p.bCi.lo, 2)}–${f(p.bCi.hi, 2)}] (N = ${p.nMc.toLocaleString('tr-TR')})`)) +
+    `${i ? ` <span style="color:#666">— ${p.neden}</span>` : ''}` +
+    [p.karisik ? mcKarisikDonemMetni(p.karisik) : '', p.turK && p.turK.on ? turKarisimMetni(p.turK) : ''].filter(Boolean).map(t => `<div style="color:#f59e0b;margin-left:12px">⚠ ${t}.</div>`).join('') + `</div>`).join('');
 }
 // Öneriyi basamağa çevirir. Baştaki < 50 olaylı dönem basamak almaz (olayları hesaba girmez); aradaki ya da sondaki kısa tür dönemi komşusuna
 // katılmaz: kendi basamağında, komşularının en yüksek Mc'siyle kalır.
 function donemOnerBasamak(L) {
   const i0 = L.findIndex(p => p.mc !== null); if (i0 < 0) return [];
-  return L.slice(i0).map((p, i, A) => ({ start: `${p.y0}-01-01`, mc: (p.mc ?? Math.max(...[A.slice(0, i).reverse().find(q => q.mc !== null), A.slice(i + 1).find(q => q.mc !== null)].filter(Boolean).map(q => q.mc))).toFixed(1) }));
+  return L.slice(i0).map((p, i, A) => { const k = p.mc !== null ? p : [A.slice(0, i).reverse().find(q => q.mc !== null), A.slice(i + 1).find(q => q.mc !== null)].filter(Boolean).sort((a, b) => b.mc - a.mc)[0];
+    return { start: `${p.y0}-01-01`, mc: k.mc.toFixed(k.dm ? 2 : 1), cv: mcConversionMode, ...(k.dm ? { mcT: k.mc, dm: k.dm } : {}) }; });
 }
 function donemOnerCiz(evList) {   // K1: basamaklar kapalıyken yalnız öneri gösterilir; hiçbir hesap değişmez
   const el = document.getElementById('csOneri'); if (!el) return;
@@ -9014,7 +9062,7 @@ function csApplyPreset(name) {
 }
 function csDelRow(i) { csSteps.splice(i, 1); csRenderRows(); onCsChange(true); }
 function csToggleRow(i, on) { csSteps[i].off = !on; csRenderRows(); onCsChange(true); }
-function csEditRow(i, field, val) { csSteps[i][field] = val; onCsChange(true); }
+function csEditRow(i, field, val) { csSteps[i][field] = val; if (field === 'mc') ['dm', 'mcT', 'cv'].forEach(k => delete csSteps[i][k]); onCsChange(true); }   // elle Mc: taşınan değer düşer
 
 function csRenderRows() {
   const box = document.getElementById('csRows');
@@ -9035,7 +9083,7 @@ function csSyncURL() {
   const steps = csValidSteps();
   // Hesaba katılmayan basamaklar da URL'de saklanır ('!' önekiyle)
   const all = csSteps.filter(s => /^\d{4}-\d{2}-\d{2}$/.test(s.start) && !isNaN(parseFloat(s.mc)));
-  if (csEnabled && steps.length) url.searchParams.set('rcs', all.map(s => `${s.off ? '!' : ''}${s.start}_${s.mc}`).join('~'));
+  if (csEnabled && steps.length) url.searchParams.set('rcs', all.map(s => `${s.off ? '!' : ''}${s.start}_${s.dm ? (Math.ceil(s.mcT * 10 - 1e-6) / 10).toFixed(1) : s.mc}`).join('~'));   // bağlantı dönüşümü taşımaz: Mc 0,1 ızgarasında yukarı
   else url.searchParams.delete('rcs');
   history.replaceState(null, '', url);
 }
@@ -9076,7 +9124,7 @@ function csStairSVG(cs, x, y, t0, t1, magMin, magMax, xMax) {
     if (next && next.mc >= magMin && next.mc <= magMax && next.t0 <= t1) {
       d += `<line x1="${xb.toFixed(1)}" y1="${yy.toFixed(1)}" x2="${xb.toFixed(1)}" y2="${y(next.mc).toFixed(1)}" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="2,2"/>`;
     }
-    labels += `<text x="${(xa + 3).toFixed(1)}" y="${(yy - 3).toFixed(1)}" fill="#f59e0b" font-size="8">Mc=${p.mc}</text>`;
+    labels += `<text x="${(xa + 3).toFixed(1)}" y="${(yy - 3).toFixed(1)}" fill="#f59e0b" font-size="8">Mc=${p.dm ? fmtM(p.mc) : p.mc}</text>`;
   });
   return d + labels;
 }
@@ -9109,7 +9157,7 @@ function csRenderDiag(cs) {
     // eşik altı eksik tamlık GR'yi yatıklaştırır → b aşağı yanlı (Kramer 1996).
     if (p.mcData !== null && p.mcData !== undefined && p.mc < p.mcData - CS_QC.mcGap - 1e-9) {
       lowMcN++; qLowMc.push({ row: p.row ?? i + 1, mc: +p.mc, mcData: p.mcData });
-      warn.push(`⚠️ Basamak ${p.row ?? i + 1} Mc=${(+p.mc).toFixed(1)}, bu penceredeki veriden kestirilen Mc değerinin (${p.mcData.toFixed(1)}; maks. eğrilik +0.2, n=${p.nAll}) belirgin biçimde altında; eşik altı eksik tamlık nedeniyle b aşağı yanlı olabilir.`);
+      warn.push(`⚠️ Basamak ${p.row ?? i + 1} Mc=${csMcS(p)}, bu penceredeki veriden kestirilen Mc değerinin (${p.mcData.toFixed(1)}; maks. eğrilik +0.2, n=${p.nAll}) belirgin biçimde altında; eşik altı eksik tamlık nedeniyle b aşağı yanlı olabilir.`);
     }
   });
   // Oran tersinmesi denetimi (yalnızca uyarı; hesap değişmez): bir dönemde eşiğin hemen üstündeki bant
@@ -9122,6 +9170,13 @@ function csRenderDiag(cs) {
     const hi = inP.filter(it => it.m >= p.mc + 0.3 - 1e-9 && it.m < p.mc + 0.6 - 1e-9).length;
     if (hi >= 20 && lo < hi) { invN++; qInv.push({ label: csLabel(p) }); warn.push(`⚠️ Dönem ${csLabel(p)}: eşiğin hemen üstündeki sınıflarda (${(+p.mc).toFixed(1)}–${(+p.mc + 0.3).toFixed(1)}: ${lo} olay) olay sayısı bir üst banttan (${(+p.mc + 0.3).toFixed(1)}–${(+p.mc + 0.6).toFixed(1)}: ${hi} olay) düşük görünüyor. Küçük büyüklük sınıflarının yıllık oranı üst sınıflara göre düşük; bu dönemin Mc eşiğinin yeniden değerlendirilmesi önerilir.`); }
   });
+  // K3 / K3b (#171): dönem içi ölçek ve tür karışımı; hesap değiştirmez
+  cs.k3 = null; cs.k3b = null;
+  cs.periods.forEach((p, i) => { const ol = p.ol || []; if (ol.length < CS_QC.minEvents) return; const ad = `Basamak ${p.row ?? i + 1} (${csLabel(p)})`;
+    if (ol.some(e => e.mcv)) { const k = mcKarisikDurum(computeMcScale(ol)); if (k.on) { k.mc = +p.mc; cs.k3 = cs.k3 || k; warn.push(`⚠️ ${ad}: ${mcKarisikDonemMetni(k)}.`); } }
+    const d = turKarisimDurum(ol.map(e => ({ m: e.mw ?? e.mag, mt: e.mtype })), +p.mc); if (d.on) { cs.k3b = cs.k3b || d; warn.push(`⚠️ ${ad}: ${turKarisimMetni(d)}.`); } });
+  const eskiCv = csSteps.filter(s => !s.off && s.cv !== undefined && s.cv !== mcConversionMode).length;
+  if (eskiCv) warn.push(`⚠️ ${eskiCv} basamak başka bir büyüklük dönüşümüyle önerilmişti; Mc'ler bu ölçekte geçerli olmayabilir. “⚙ Dönem öner” ile yenileyin.`);
   if (!invN) ok.push(`✓ Eşik üstü sınıflarda oran tersinmesi yok`);
   if (!shortN) ok.push(`✓ Her basamak ≥ ${CS_QC.minYears} yıl`);
   if (!smallN) ok.push(`✓ Basamak başına ≥ ${CS_QC.minEvents} olay`);
@@ -9182,7 +9237,7 @@ function csBvalueTimeSeries(cs, fit, step = 10, nWin = (typeof BT_WIN_N !== 'und
       continue;
     }
     const b = csAkiB(win);
-    if (b !== null) series.push({ t: bWinTime(win, it => it.t), b, ...bCiFields(b, N_WIN, win.map(it => it.m - it.mc), 0.1), span: win[N_WIN - 1].t - win[0].t, ...aWinFields(win) });
+    if (b !== null) series.push({ t: bWinTime(win, it => it.t), b, ...bCiFields(b, N_WIN, win.map(it => it.m - it.mc), win.every(it => it.dm === win[0].dm) && win[0].dm || 0.1), span: win[N_WIN - 1].t - win[0].t, ...aWinFields(win) });
   }
   return { series, N: items.length };
 }
@@ -9241,7 +9296,7 @@ function renderGutenbergRichterCS(cs) {
   const stats = document.getElementById('tmStatsGR');
   const DM = parseFloat(document.getElementById('grBinSize').value) || 0.1;
   lastGrPois = null;
-  const items = cs.kept;
+  const items = csSinifItems(cs.kept, DM);
   if (items.length < 10) {
     svg.innerHTML = `<text x="210" y="200" fill="#666" font-size="11" text-anchor="middle">Yetersiz veri: basamaklardan geçen N=${items.length}</text>`;
     stats.textContent = `N=${items.length}`; { const gd = document.getElementById('csDiagGR'); if (gd) gd.innerHTML = ''; } return;
@@ -9499,7 +9554,7 @@ function renderGutenbergRichterCS(cs) {
   // (1) Dönemler (alt kataloglar): her zaman aralığı, eşiği, süresi ve o dönemde analize giren olay sayısı
   const perRows = [...cs.periods].sort((a, b) => a.t0 - b.t0).map(p => {
     const n = cs.kept.filter(k => { const t = k.e.time.getTime(); return t >= p.t0 && t < p.t1; }).length;
-    return `<tr><td style="padding:0 6px">${csRange(p)}</td><td style="padding:0 6px">M ≥ ${(+p.mc).toFixed(1)}</td><td style="padding:0 6px;text-align:right">${((p.t1 - p.t0) / CS_YEAR_MS).toFixed(2)}</td><td style="padding:0 6px;text-align:right">${n}</td></tr>`;
+    return `<tr><td style="padding:0 6px">${csRange(p)}</td><td style="padding:0 6px">M ≥ ${csMcS(p)}</td><td style="padding:0 6px;text-align:right">${((p.t1 - p.t0) / CS_YEAR_MS).toFixed(2)}</td><td style="padding:0 6px;text-align:right">${n}</td></tr>`;
   }).join('');
   const perTable = `<div style="color:#cbd5e1;margin-top:4px">Tamlık dönemleri (alt kataloglar)</div><table style="border-collapse:collapse;border:1px solid #2a2a3a;font-size:.95em"><tr style="color:#cbd5e1"><th style="padding:0 6px">Dönem</th><th style="padding:0 6px">Tamlık eşiği</th><th style="padding:0 6px">Süre (yıl)</th><th style="padding:0 6px">N</th></tr>${perRows}</table>`;
   // (2) Büyüklük sınıfı için kullanılan gözlem süresi T (Weichert 1980; Halchuk vd. 2004 Tablo 1'in karşılığı).
@@ -9656,7 +9711,8 @@ function renderTimeMag(evList) {
     }
     const bt = Object.entries(convResult.byType || {}).sort((x, y) => y[1] - x[1]).map(([t, n]) => `${t} ${n}`).join(', ');
     // 2026-10-18: Mc–ızgara düzeltmesi yalnızca tek Mc yolunda (G-R, b(t), Benioff); basamaklı tamlık/Weichert ve Mc duyarlılık tablosunda uygulanmaz
-    const csNote = (typeof csIsActive === 'function' && csIsActive()) ? ' · ⚠ Tamlık basamakları etkin: Mc–ızgara düzeltmesi (Mc ve ΔM\'nin bağıntıyla taşınması) basamaklı Mc ve Weichert sınıflarına uygulanmaz' : '';
+    const csNote = (typeof csIsActive === 'function' && csIsActive()) ? (csValidSteps().every(q => q.dm) ? ' · Tamlık basamakları etkin: Mc ve ΔM her dönemde bağıntıyla taşındı (b(t)); Weichert sınıfları ΔM = 0,1 ızgarasında kalır'
+      : ' · ⚠ Tamlık basamakları etkin: Mc–ızgara düzeltmesi (Mc ve ΔM\'nin bağıntıyla taşınması) elle girilen basamaklara ve Weichert sınıflarına uygulanmaz') : '';
     convNoteEl.textContent = `Scope: ${scopeLabel} · Input: ${convEntry.inputTypes.join('/').toUpperCase()} → ${convEntry.outputType} · ${applyNote}${bt ? ` (${bt})` : ''}${highMagNote}${msNote}${convCmp}${csNote}`;
     convNoteEl.title = `Valid range: ${convEntry.validRange}\nReference: ${convEntry.reference}${msTitle}`
       + '\n\nOriginal → dönüşüm: aynı olay kümesinde Mc (MAXC + 0,2) ve b (Aki 1965). Dönüşüm her zaman kaynağın bildirdiği ham büyüklükten yapılır; '
@@ -9719,7 +9775,7 @@ function renderTimeMag(evList) {
   lastTmEvList = evList; donemOnerCiz(evList);
   const cs = csIsActive() ? csBuild(evList) : null;
   // b analizleri için ortak sınıflanmış küme (karma çözünürlükte); Benioff ve gösterim ham listeyle kalır
-  const gridA = tmMcScale && tmMcScale.mapped ? tmMcScale.mc : 0, G = bGridList(evList, gridA, tmMagDM); tmGridInfo = G;
+  const gridA = tmMcScale && tmMcScale.mapped ? tmMcScale.mc : 0, G = cs && cs.steps.some(q => q.dm) ? csGridList(evList, cs.steps) : bGridList(evList, gridA, tmMagDM); tmGridInfo = G;
   const evB = G.list, csB = evB === evList ? cs : (csIsActive() ? csBuild(evB) : null);
   lastCs = csB;   // G–R yeniden çizimleri ve poster b ile aynı kümeyi kullanır (Benioff aşağıda ham cs ile)
   csRenderDiag(csB);
@@ -9798,8 +9854,8 @@ function renderTimeMag(evList) {
     (cs ? ` &nbsp;|&nbsp; <span style="color:#f59e0b">Tamlık dönemleri: ${cs.periods.map(csLabel).join('; ')} · analize giren N=<b>${cs.kept.length}</b> (${cs.nExcluded} olay basamak altında, soluk)</span>` : '');
 
   if (bGridNote()) statsEl.innerHTML += `<div style="color:#f59e0b;font-size:.85em" title="RAPOR §16: karma çözünürlükte ortak sınıflama b'yi yansız, %95 aralığı nominal tutar. ?bgrid=ham ile eski hesap.">ℹ ${bGridNote()}</div>`;
-  lastMcKarisik = !mcIsManual && !cs ? mcKarisikDurum(tmMcScale) : null;
-  if (lastMcKarisik) statsEl.innerHTML += mcKarisikHtml(lastMcKarisik);   // yalnız otomatik tek Mc kullanılırken
+  lastMcKarisik = cs ? (csB && csB.k3) || null : !mcIsManual ? mcKarisikDurum(tmMcScale) : null; lastTurKarisim = (cs && csB && csB.k3b) || null;
+  if (lastMcKarisik && !cs) statsEl.innerHTML += mcKarisikHtml(lastMcKarisik);   // yalnız otomatik tek Mc kullanılırken
   if (tmMode === 'ince') renderBvalueTS(evB, Mc, csB, { step: 1, store: false, storeInce: true });   // ince mod: aynı öğeler, adım 1
   else renderBvalueTS(evB, Mc, csB);
   { const am = document.getElementById('aftMeta'), tm = document.getElementById('tmMeta'); if (am && tm) am.textContent = tm.textContent; }

@@ -14,7 +14,7 @@ const fn = ad => { const i = s.indexOf('\nfunction ' + ad + '('); if (i < 0) thr
 const li = a => { const i = s.indexOf('\n' + a); if (i < 0) throw new Error('bulunamadı: ' + a); return s.slice(i + 1, s.indexOf('\n', i + 1)); };
 const c = { console }; vm.createContext(c);
 vm.runInContext([li('const KESME_R'), li('const DONEM_KESME'), li('const TUR_QC'), li('const DONEM_ONER'), ...['turNorm', 'turSayac', 'turYillikSay', 'dkKesmeSinifla', 'dkDonemKesmeSinifla', 'mcSrcMag', 'computeMcSrc',
-  'computeBvalue', 'donemOnerSaf', 'donemOner', 'donemOnerHtml', 'donemOnerBasamak'].map(fn), `const MC_DM = 0.1, MAG_CONVERSIONS = {}; function bCiFields(b) { return { lo: b, hi: b }; }`, fn('mcScale'),
+  'computeBvalue', 'donemOnerSaf', 'donemOner', 'donemOnerHtml', 'donemOnerBasamak'].map(fn), `const MC_DM = 0.1, MAG_CONVERSIONS = {}; function bCiFields(b) { return { lo: b, hi: b }; }`, fn('mcScale'), fn('bGridList'), fn('mcKarisikDurum'), li('const MC_KARISIK_ESIK'), fn('mcScaleDonem'), li('const TUR_KARISIM'), fn('turKarisimDurum'), fn('turKarisimMetni'), `var mcConversionMode = 'none'; function fmtM(v) { return (+v).toFixed(1); } function bGridVals(v) { return { vals: v, nOff: 0 }; }`,
   'globalThis.X = { saf: donemOnerSaf, tam: donemOner, html: donemOnerHtml, bas: donemOnerBasamak, mc: computeMcSrc };'].join('\n'), c);
 const X = c.X; let gecti = 0, kaldi = 0; const ok = (k, m, ek) => { if (k) gecti++; else { kaldi++; console.log('FAIL', m, ek === undefined ? '' : JSON.stringify(ek)); } };
 let u = 1712; const R = () => { u = (u + 0x6D2B79F5) | 0; let t = Math.imul(u ^ u >>> 15, 1 | u); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
