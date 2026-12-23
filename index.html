@@ -3951,9 +3951,27 @@ function wc94Note(M, R) {
     (s ? `; yüzey ≈ ${f0(s.L)} km (${f0(s.lo)}–${f0(s.hi)})` : '') +
     `. R = ${R} km ile karşılaştırma (episantr merkezli daire): ${cmp}. Bilgi amaçlıdır; hesaba girmez. Bağıntı Mw içindir, listedeki büyüklük Mw olmayabilir.</div>`;
 }
-function omoriCollect(ms, R) {
+// Artçı dizisi dosyası (2026-12-23, scripts/dizi_turet.py): arşivden türetilen EMSC dizisi, M ≥ 1,5. Yalnız yüklü EMSC listesi ana şoku ya da M 1,5'i
+// kapsamıyorsa kullanılır (ör. ana şok 7 günlük pencereden çıkınca); kapsıyorsa panel eskisi gibi yüklü listeyle çalışır.
+function omoriDiziBul(liste, ms) {   // ana şok: ±1 dk ve ≤ 30 km
+  return (liste || []).find(d => Math.abs(Date.parse(d.zaman) - ms.time.getTime()) <= 60000 && haversineKm(d.lat, d.lon, ms.lat, ms.lon) <= 30) || null;
+}
+function omoriDiziSec(D, yuklu, ms, R, kaynak) {   // → D | null
+  if (!D || D.surum !== 1 || !Array.isArray(D.olaylar) || D.olaylar.length !== D.olay_sayisi || kaynak !== 'emsc' || R > D.R_km) return null;
+  const kapsar = yuklu.some(e => e.time.getTime() <= ms.time.getTime()) && yuklu.some(e => e.mag > 0 && e.mag <= D.Mmin + 1e-9);
+  return kapsar ? null : D;
+}
+async function omoriDiziYukle(el, ms) {   // dosya yoksa ya da okunamazsa panel yüklü listeyle kalır
+  try {
+    const al = async ad => { const r = await fetchTimeout(BASE + 'diziler/' + ad + '?_=' + Date.now()); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+    const d = omoriDiziBul((await al('index.json')).diziler, ms); if (!d) return;
+    const D = await al(`emsc-${d.id}.json`); if (el._ms !== ms || !el.isConnected) return;
+    el._dizi = D; if (omoriDiziSec(D, events || [], ms, 0, src)) runOmoriPanel();
+  } catch (e) { console.warn('[artçı dizisi dosyası]', e.message || e); }
+}
+function omoriCollect(ms, R, liste) {
   const t0 = ms.time.getTime();
-  return (events || []).filter(e => e.time && e.mag > 0 && haversineKm(ms.lat, ms.lon, e.lat, e.lon) <= R &&
+  return (liste || []).filter(e => e.time && e.mag > 0 && haversineKm(ms.lat, ms.lon, e.lat, e.lon) <= R &&
     e.time.getTime() > t0 + 60000)   // ana şokun kendisini ve ±1 dk ajans farkını dışarıda bırak
     .map(e => ({ t: (e.time.getTime() - t0) / 86400000, m: e.mag }));   // özgün büyüklük (mag); dönüşüm yok
 }
@@ -3966,7 +3984,7 @@ function openOmoriPanel(lat, lon, tms, mag, place) {
     el.style.cssText = 'position:fixed;z-index:3000;top:70px;right:16px;width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 100px);overflow:auto;background:rgba(10,14,21,.97);border:1px solid #2a3a52;border-radius:12px;padding:14px 16px;color:#d6e2ee;font-size:.82rem;box-shadow:0 8px 30px rgba(0,0,0,.5);';
     document.body.appendChild(el);
   }
-  el._ms = ms;
+  el._ms = ms; el._dizi = null;
   el.innerHTML =
     `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><b style="font-size:.95rem;">📉 Artçı dizisi — Omori–Utsu</b>` +
     `<button onclick="document.getElementById('omoriPanel').remove()" style="background:none;border:none;color:#9ab0c5;font-size:1.1rem;cursor:pointer;">✕</button></div>` +
@@ -3979,30 +3997,33 @@ function openOmoriPanel(lat, lon, tms, mag, place) {
     `</div><button onclick="runOmoriPanel()" style="margin-top:8px;background:#3b9eff;color:#0a0e15;border:none;border-radius:6px;padding:5px 12px;font-weight:700;cursor:pointer;">Hesapla</button>` +
     `<div id="omWC">${wc94Note(mag, def.R)}</div>` +
     `<div id="omOut" style="margin-top:10px;"></div>`;
-  runOmoriPanel();
+  runOmoriPanel(); omoriDiziYukle(el, ms);
 }
 function runOmoriPanel() {
   const el = document.getElementById('omoriPanel'); if (!el) return; const ms = el._ms, out = document.getElementById('omOut');
   const R = +document.getElementById('omR').value || omoriDefaults(ms.mag).R;
   let S = Math.max(0, +document.getElementById('omS').value || 0);
   const wc = document.getElementById('omWC'); if (wc) wc.innerHTML = wc94Note(ms.mag, R);
-  const all = omoriCollect(ms, R), warnPre = [];
+  const dz = omoriDiziSec(el._dizi, events || [], ms, R, src), liste = dz ? dz.olaylar.concat(dz.ana_sok).map(e => ({ lat: e.lat, lon: e.lon, mag: e.mag, time: utcZaman(e.time) })) : (events || []);
+  const all = omoriCollect(ms, R, liste), warnPre = [];
+  if (dz && dz.bosluk.length) warnPre.push(`Dizi dosyasında kapsam boşluğu var (${dz.bosluk.map(b => b.map(x => x.slice(0, 16).replace('T', ' ')).join(' – ')).join('; ')} UTC): bu aralıktaki olaylar eksiktir.`);
   if (all.length < 10) { out.innerHTML = `<span style="color:#f5a623">Yüklü katalogda R ≤ ${R} km içinde ana şoktan sonra ${all.length} olay var. Daha uzun bir zaman penceresi veya kaynak seçin.</span>`; return; }
   const mcIn = document.getElementById('omMc').value;
   let mc = mcIn !== '' ? +mcIn : null;
   if (mc == null) { const bins = {}; all.forEach(x => { const k = (Math.round(x.m * 10) / 10).toFixed(1); bins[k] = (bins[k] || 0) + 1; });
     mc = +(+Object.entries(bins).sort((a, b) => b[1] - a[1])[0][0] + 0.2).toFixed(1); }
-  const listStart = (events && events.length) ? (Math.min(...events.map(e => e.time.getTime())) - ms.time.getTime()) / 86400000 : 0;
+  const listStart = liste.length ? (Math.min(...liste.map(e => e.time.getTime())) - ms.time.getTime()) / 86400000 : 0;
   if (listStart > S) { warnPre.push(`Yüklü zaman penceresi ana şoktan ${listStart.toFixed(2)} gün sonra başlıyor; S bu değere çekildi. Erken artçılar için daha uzun bir pencere seçin.`); S = listStart; }
   const tLast = Math.max(...all.map(x => x.t));
-  const gen = (window.__eqGeneratedFor === events && window.__eqGenerated) ? (window.__eqGenerated.getTime() - ms.time.getTime()) / 86400000 : null;
+  const gen = dz ? (Math.min(Date.parse(dz.uretim), Date.parse(dz.ana_sok.time) + dz.gun * 86400000) - ms.time.getTime()) / 86400000 : (window.__eqGeneratedFor === events && window.__eqGenerated) ? (window.__eqGenerated.getTime() - ms.time.getTime()) / 86400000 : null;
   const T = (gen != null && gen >= tLast) ? gen : tLast;
   if (T === tLast) warnPre.push('Gözlem penceresinin sonu bilinmiyor; T = son olayın zamanı alındı (p hafifçe düşük çıkabilir).');
   const kul = all.filter(x => x.m >= mc - 1e-9 && x.t > S && x.t <= T);
   const r = omoriUtsuFit(kul.map(x => x.t), S, T);
   const f = (v, d = 3) => v == null || !isFinite(v) ? '—' : (+v).toFixed(d);
   const fe = v => v == null || !isFinite(v) ? '—' : (+v).toExponential(2);
-  let h = `<div style="color:#9ab0c5;">R ≤ ${R} km · Mc = ${mc.toFixed(1)} (özgün büyüklük) · S = ${f(S, 3)} g · T = ${f(T, 2)} g · N = ${r.N}</div>`;
+  let h = `<div style="color:#9ab0c5;">R ≤ ${R} km · Mc = ${mc.toFixed(1)} (özgün büyüklük) · S = ${f(S, 3)} g · T = ${f(T, 2)} g · N = ${r.N}</div>` +
+    (dz ? `<div id="omDizi" style="color:#9ab0c5;font-size:.92em;">Katalog: artçı dizisi dosyası (EMSC, M ≥ ${String(dz.Mmin).replace('.', ',')}, ${dz.uretim.slice(0, 16).replace('T', ' ')} UTC'ye kadar); haritada yüklü liste bu diziyi tam kapsamıyor.</div>` : '');
   if (r.status === 'yetersiz') { h += `<div style="color:#f5a623;margin-top:6px;">${r.warn.join('<br>')}</div>`; out.innerHTML = h; return; }
   h += `<table style="width:100%;border-collapse:collapse;margin-top:6px;">` +
     `<tr><td>p</td><td><b>${f(r.p)}</b> ± ${f(r.se && r.se.p)} (Hessian)</td></tr>` +
@@ -4015,7 +4036,7 @@ function runOmoriPanel() {
   if (msgs.length) h += `<div style="color:#f5a623;margin-top:6px;">⚠️ ${msgs.join('<br>⚠️ ')}</div>`;
   h += `<div style="color:#6f8399;font-size:.72rem;margin-top:8px;line-height:1.45;">Yöntem: n(t) = K/(t+c)^p, Ogata (1983) en çok olabilirlik, [S, T] penceresi; seismo-report jma_stats.py ile aynı model (S = 0'da aynı sonuç). ` +
     `%95 aralık: profil olabilirlik (Δln L = 1,92); ↑/↓ arama sınırına açık. Arama sınırları c ∈ [1e-5, 2] gün, p ∈ [0,2; 3]. Arka plan hızı modele dahil değil; önceki dizilerin artçıları sonucu etkileyebilir. ` +
-    `Hesap yüklü katalogla (kaynak ve zaman penceresi) yapılır. Tahmin veya olasılık değildir.</div>`;
+    `${dz ? 'Hesap artçı dizisi dosyasıyla yapılır.' : 'Hesap yüklü katalogla (kaynak ve zaman penceresi) yapılır.'} Tahmin veya olasılık değildir.</div>`;
   const bIn = +document.getElementById('omB').value || null, o = { t0ms: ms.time.getTime(), tNow: Math.max(T, (Date.now() - ms.time.getTime()) / 86400000), Mc: mc, Mana: ms.mag, R, olaylar: all, b: omoriFcB(kul.map(x => x.m), mc, bIn) };
   const fc = omoriFcHesap(kul.map(x => x.t), r, o);
   out.innerHTML = h + omoriFcHtml(fc, o);
