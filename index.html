@@ -4662,7 +4662,8 @@ function renderSensTable(evList, Mc, cs) {
 // yuvarlama yok). Izgara: ΔM = tmMagDM, çapa a = 0 (0,1'in katları) ya da dönüşümlü veride eşlenmiş Mc.
 let B_GRID_MODE = (() => { try { return new URLSearchParams(location.search).get('bgrid') === 'ham' ? 'ham' : 'sinif'; } catch (e) { return 'sinif'; } })();
 let tmGridInfo = null;   // { nOff, n, dm } — son Time-Mag analizinde yuvarlama bilgisi
-function bGridRound(v, a, dm) { return +(a + dm * Math.round((v - a) / dm + 1e-9)).toFixed(6); }
+// 9 hane: MD zincirinde Mc_Mw 7 ondalıklıdır; 6 haneye yuvarlama sınıfı Mc'nin altına itip (≥ Mc − 1e-9) Mc sınıfının tamamını düşürüyordu
+function bGridRound(v, a, dm) { return +(a + dm * Math.round((v - a) / dm + 1e-9)).toFixed(9); }
 function bGridOffCount(vals, a, dm) { let k = 0; for (const v of vals) { const q = (v - a) / dm; if (Math.abs(q - Math.round(q)) > 1e-6) k++; } return k; }
 function bGridVals(vals, a = 0, dm = 0.1) {   // sayı dizisi → { vals, nOff }
   if (B_GRID_MODE === 'ham' || !(dm > 0)) return { vals, nOff: 0 };

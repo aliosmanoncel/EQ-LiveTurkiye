@@ -55,4 +55,11 @@ for (const [y0, y1] of [[1900, 1970], [1971, 1997]]) {
   ok(nb.b === r.b && nb.n === r.n && nb.ci.ciM === 'normal', `${key}, ?bci=normal: aynı yuvarlanmış küme (b = ${nb.b.toFixed(3)}, N = ${nb.n}), yalnız aralık yöntemi normal`);
 }
 
+// 7. Mc sınıfı yuvarlamada düşmez (2026-12-23): MD zinciri Mw = 0,93·(1,0313·Md − 0,7677) + 0,29 → Mc_Mw 7 ondalıklı; ızgara dışı tek olay
+//    yuvarlamayı başlatır ve sınıf değeri Mc − 1e-9'un altına inerse M = Mc olaylarının tamamı elenirdi.
+{ const zin = m => 0.93 * (1.0313 * m - 0.7677) + 0.29, ml = m => 0.93 * m + 0.29; let kotu = [];
+  for (const [ad, f] of [['MD zinciri', zin], ['ML', ml]]) for (let k = 17; k <= 60; k++) { const mc = f(k / 10), dm = f(k / 10 + 0.1) - mc;
+    const L = [...Array(20)].map((_, i) => ({ mag: (k + i % 5) / 10, mw: f((k + i % 5) / 10) })).concat({ mag: 4.3, mw: 4.3 }), G = X.bGridList(L, mc, dm);
+    const n = G.list.slice(0, 20).filter(e => e.mw >= mc - 1e-9).length; if (!G.nOff || n !== 20) kotu.push(`${ad} ${k / 10}: ${n}/20`); }
+  ok(!kotu.length, 'karma katalogda M = Mc sınıfı korunur: ' + kotu.slice(0, 4).join('; ')); }
 console.log(`\n${fail ? 'FAIL' : 'PASS'}: ${pass} geçti, ${fail} kaldı`); process.exit(fail ? 1 : 0);
