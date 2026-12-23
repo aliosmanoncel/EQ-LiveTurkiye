@@ -46,6 +46,7 @@ Vaka Kütüphanesi → **Kendi vakalarım** → **＋ Seçili bölgeyi ekle**. K
 - Ad: yalnız `a–z A–Z 0–9 - _`. Büyük/küçük harf ayrımı vardır. `_` ile başlatmayın (GitHub Pages böyle dosyaları yayımlamayabilir).
 - Yayımlanmış bir preseti **değiştirmeyin**; yeni ad kullanın (ör. `kuril-2026-v2`). Basılı QR'lar eski dosyayı okur. İstisna: `_vaka` metinleri (çeviri, yazım) analizi etkilemediği için düzeltilebilir.
 - Adresteki ek parametre preset'in üzerine yazar: `?preset=caldiran-1976&zoom=7`. Adreste `rpoly` ya da `rcirc` varsa preset'in bölge biçiminin yerini alır.
+- Birleşik katalog: `"rsources": "share-cet,isc-1900-1970,isc-1971-1997,emsc-1998"` (liste olarak `"sources": ["share-cet", …]` de yazılabilir). Öteki adlar: `epica`; `emsc-1998-present` (bugüne uzatır, sonuç zamanla değişir). ISC-GEM katmanı: `"rgem": 1`. `rsources` varsa `rsource` yok sayılır.
 - `_` ile başlayan alanlar analiz parametresi değildir (`_vaka` yalnız kart ve işaretleri tanımlar).
 - Preset, adres çubuğuna yazılan ayarları taşır. Büyüklük dönüşümü, elle seçilen Mc ve poster metinleri dahil değildir; yöntem bölümünde belirtin.
 - Preset katalogu değil sorguyu saklar: veri sağlayıcı geçmiş olayları sonradan düzeltirse sonuç değişebilir.
