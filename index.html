@@ -13679,6 +13679,7 @@ function regionSorguBasarisiz(tur, mesaj, providerLabel, sorguNo) {   // tur: 'h
    Dosya alınamaz, sorgusu farklı, SHA-256 özeti ya da poligon içi sayısı presetle tutmazsa canlı EMSC sorgusuna düşülür ve neden
    vaka kutusunda yazılır. Bölge Analizi yoludur; İZLEME bloğuna dokunmaz. */
 let regionReferans = null;   // { dosya: true, sha, uretim } | { dosya: false, neden: { tr, en } } | null (preset dışı sorgu)
+let regionReferansBellek = null;   // { yol, j }: dosya oturumda bir kez alınır (yalnız bellek); ayar değişip URL tutmayınca yeniden indirilmez
 function regionReferansAday() {
   const E = window.eqPreset; if (!E || !E.ad || !E.referans) return false;
   if (!E.hazir) return true;   // ilk açılış: adres henüz uzlaştırılmadı, ayarlar presetinki
@@ -13689,9 +13690,12 @@ async function regionReferansMetni(url, E) {
   const ned = (tr, en) => ({ metin: null, neden: { tr, en } });
   try {
     if (!(window.crypto && crypto.subtle)) return ned('referans dosyası bu tarayıcıda doğrulanamıyor (güvenli bağlantı gerekir)', 'the reference file cannot be verified in this browser (secure connection required)');
-    const r = await fetchTimeout(E.referans, { cache: 'no-cache' }, 20000);
-    if (!r.ok) return ned(r.status === 404 ? 'referans dosyası henüz üretilmedi' : `referans dosyası alınamadı (HTTP ${r.status})`, r.status === 404 ? 'the reference file has not been generated yet' : `the reference file could not be fetched (HTTP ${r.status})`);
-    const j = await r.json();
+    let j = regionReferansBellek && regionReferansBellek.yol === E.referans ? regionReferansBellek.j : null;
+    if (!j) {
+      const r = await fetchTimeout(E.referans, { cache: 'no-cache' }, 20000);
+      if (!r.ok) return ned(r.status === 404 ? 'referans dosyası henüz üretilmedi' : `referans dosyası alınamadı (HTTP ${r.status})`, r.status === 404 ? 'the reference file has not been generated yet' : `the reference file could not be fetched (HTTP ${r.status})`);
+      j = await r.json(); regionReferansBellek = { yol: E.referans, j };
+    }
     if (!j || j.surum !== 1 || !Array.isArray(j.satirlar) || !j.sorgu || typeof j.sha256 !== 'string') return ned('referans dosyasının biçimi tanınmıyor', 'the reference file format is not recognised');
     if (j.sorgu.url !== url) return ned('referans dosyasının sorgusu bu sorguyla aynı değil', 'the reference file was made for a different query');
     const metin = j.satirlar.join('\n'), sha = await reproSha256(metin);

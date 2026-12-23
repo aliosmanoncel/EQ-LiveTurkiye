@@ -21,7 +21,7 @@ function ortam(cevap, E) {
     fetchTimeout: (u, o) => { ag.push([u, o && o.cache]); return cevap instanceof Error ? Promise.reject(cevap) : Promise.resolve({ ok: cevap.status === 200, status: cevap.status, json: async () => JSON.parse(JSON.stringify(cevap.j)) }); } };
   ctx.window.eqPreset = E;
   vm.createContext(ctx);
-  vm.runInContext([fn('reproHex'), fn('reproSha256'), fn('regionReferansAday'), fn('regionReferansMetni')].join('\n') + '\nthis.f = { regionReferansAday, regionReferansMetni };', ctx);
+  vm.runInContext('let regionReferansBellek = null;\n' + [fn('reproHex'), fn('reproSha256'), fn('regionReferansAday'), fn('regionReferansMetni')].join('\n') + '\nthis.f = { regionReferansAday, regionReferansMetni };', ctx);
   return ctx;
 }
 const E0 = () => ({ ad: 'malatya-dafz-koridor', referans: 'data/izleme/referans/malatya-dafz-koridor.json', olay: 2, hazir: true, kisaAdres: () => 'https://x/?preset=malatya-dafz-koridor' });
@@ -34,6 +34,11 @@ const kopya = d => JSON.parse(JSON.stringify(d));
   let c = ortam({ status: 200, j: DOSYA }, E0()), r = await c.f.regionReferansMetni(URL0, E0());
   ok(r.metin === SAT.join('\n') && r.sha === DOSYA.sha256 && r.uretim === DOSYA.uretim, 'sağlam dosya: satırlar ve SHA-256 aynen', r.neden);
   ok(c.ag.length === 1 && c.ag[0][0] === 'data/izleme/referans/malatya-dafz-koridor.json' && c.ag[0][1] === 'no-cache', 'yalnız preset dosyası istenir, no-cache');
+
+  r = await c.f.regionReferansMetni(URL0.replace('minmagnitude=0', 'minmagnitude=1'), E0());
+  ok(r.metin === null && c.ag.length === 1, 'dosya oturumda bir kez indirilir; ayar değişince yeniden indirilmez, URL tutmadığı için kullanılmaz', c.ag.length);
+  r = await c.f.regionReferansMetni(URL0, E0());
+  ok(r.metin === SAT.join('\n') && c.ag.length === 1, 'belleğe alınan dosya yeniden kullanılır');
 
   // 2. Bozuk özet / değiştirilmiş satır
   let d = kopya(DOSYA); d.satirlar[1] = d.satirlar[1].replace('|2.0|', '|2.1|');
