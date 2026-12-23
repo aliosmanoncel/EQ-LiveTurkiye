@@ -10,7 +10,7 @@ revize edildi" diye `cikarilan` listesine yazılır ve sonraki çalışmalarda a
 (kapsadığı kayıtların %5'inden ve 5'ten çoğu yoksa) dosya yazılmaz, çıkış 1. Arşivin kapsadığı dönemde ondan farklı her kayıt `arsivden_farkli` listesinde durur.
 Aynı girdi → aynı bayt. Dizi `gun` günü geçince dosya donar. Kullanım: python scripts/dizi_turet.py [--kok data]
 """
-import argparse, glob, json, math, os, sys
+import argparse, glob, json, math, os, re, sys
 from datetime import datetime, timezone
 
 MMIN = 1.5            # haftalık EMSC dosyasının alt sınırı (eq-update.yml)
@@ -19,9 +19,15 @@ KENAR_S = 600         # haftalık pencerenin ilk 10 dakikası "eksik" denetimine
 ONCELIK = {'haftalik': 2, 'onceki': 1, 'arsiv': 0}
 
 
+ISO = re.compile(r'(\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d)(\.\d+)?(Z|[+-]\d\d:\d\d)?')
+
+
 def zaman(s):
-    a, _, f = str(s).rstrip('Z').partition('.')
-    return datetime.fromisoformat(a).replace(tzinfo=timezone.utc).timestamp() + float('0.' + (f or '0'))
+    """ISO 8601 → UTC saniye. Ofset UTC'ye çevrilir; ek yoksa UTC sayılır; tanınmayan biçim hata verir (sessizce yanlış okunmaz)."""
+    e = ISO.fullmatch(str(s))
+    if not e:
+        raise ValueError(f'zaman biçimi tanınmadı: {s!r}')
+    return datetime.fromisoformat(e[1] + ('+00:00' if e[3] in (None, 'Z') else e[3])).timestamp() + float(e[2] or 0)
 
 
 def km(a, b, c, d):
@@ -46,7 +52,7 @@ def arsiv_oku(kok):
         for satir in open(yol, encoding='utf-8'):
             r = json.loads(satir)
             if r['kaynak'] == 'EMSC' and r['durum'] == 'basarili':
-                bitis = max(bitis, r['bitis'])
+                bitis = max(bitis or r['bitis'], r['bitis'], key=zaman)   # metin değil zaman sırası
     return son, bitis
 
 

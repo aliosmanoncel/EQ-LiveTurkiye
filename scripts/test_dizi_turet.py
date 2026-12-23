@@ -49,6 +49,23 @@ ok(kos([A0], hafta(2, [ANA]), s1)[1] is not None, 'eski haftalık dosya yeni diz
 don = dict(s2, uretim=an(40)); ok(kos([A0], hafta(41, [hk('z', 40.5, 2)]), don) == (None, None), '40 gün dolunca dosya donar')
 ok('d' not in M(kos([A0], hafta(41, [hk('i', 39.9, 2), hk('d', 40.1, 2)]), dict(s2, uretim=an(39)), bitis=40)[0]), '40. günden sonraki olay alınmaz')
 
+# Zaman biçimi: ofset UTC'ye çevrilir (2026-12-24; önceden +03:00 yok sayılıyor, kayıt 3 saat geç okunuyordu)
+def hata_verir(s):
+    try: D.zaman(s); return False
+    except ValueError: return True
+ok(D.zaman('2026-12-23T13:00:00+03:00') == D.zaman('2026-12-23T10:00:00Z') == D.zaman('2026-12-23T10:00:00') and D.zaman('2026-12-23T13:00:00.5+03:00') == D.zaman('2026-12-23T10:00:00.5Z'), '+03:00 = UTC − 3 saat; ek yoksa UTC')
+ok(hata_verir('23.12.2026 10:00') and hata_verir('2026-12-23') and hata_verir(None), 'tanınmayan zaman biçimi hata verir')
+tsi = lambda gun: (T0 + timedelta(days=gun, hours=3)).strftime('%Y-%m-%dT%H:%M:%S+03:00')
+n, h = kos([A0, dict(ak('a', 1, 2.4, 2.95), alinma=tsi(2.95))], hafta(3, [ANA, hk('a', 1, 2.0)])); ok(M(n) == {'a': 2.0}, 'ofsetli alınma zamanı (haftalıktan 72 dk önce) haftalık kaydı geçmez', M(n))
+n, h = kos([A0, dict(ak('a', 1, 2.4, 3.05), alinma=tsi(3.05))], hafta(3, [ANA, hk('a', 1, 2.0)]), bitis=3.05); ok(M(n) == {'a': 2.4}, 'ofsetli ama gerçekten daha yeni arşiv kaydı geçerli', M(n))
+g = tempfile.mkdtemp()
+try:
+    os.mkdir(os.path.join(g, 'arsiv'))
+    with open(os.path.join(g, 'arsiv', 'cekim_kaydi.jsonl'), 'w', encoding='utf-8') as f:
+        for b in ('2026-12-23T11:00:00Z', '2026-12-23T12:00:00+03:00'): f.write(json.dumps(dict(kaynak='EMSC', durum='basarili', bitis=b)) + '\n')
+    ok(D.arsiv_oku(g)[1] == '2026-12-23T11:00:00Z', 'son çekim zamana göre seçilir, metne göre değil', D.arsiv_oku(g)[1])
+finally: shutil.rmtree(g)
+
 # Dosyadan dosyaya, gerçek veriyle: yinelenebilir, girdilere dokunmaz
 kok = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data'); g = tempfile.mkdtemp()
 try:
