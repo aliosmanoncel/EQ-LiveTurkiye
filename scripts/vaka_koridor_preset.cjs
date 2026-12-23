@@ -31,13 +31,13 @@ const ORTAK = 'Araştırma penceresidir; kırılma genişliği ya da sismojenik 
 const SECIM = 'Fay seçimi ve W, 2026-12-05 – 2026-12-22 AFAD ham arşivinde olayların aday faylara uzaklığına göre verildi (analysis/2026-12-23_asama2d_fay_uzakligi).';
 const VAKALAR = [
   { ad: 'muradiye-ercis-koridor', merkez: [39.045, 43.737], faylar: ['ERCİŞ FAYI'], W: 20,
-    tarayici: { sha9: 'c8bef54ac8ae3e15b05f185eb3906ea9c58e36afbc576c5d3b8807e8d6f2fb63', n: 267, olay: 520, lat: 38.9896, lng: 43.6621, zoom: 10, olusturma: '2026-12-22T22:59:52.252Z' },
+    tarayici: { sha9: 'c8bef54ac8ae3e15b05f185eb3906ea9c58e36afbc576c5d3b8807e8d6f2fb63', n: 267, olay: 525, lat: 38.9896, lng: 43.6621, zoom: 10, olusturma: '2026-12-22T22:59:52.252Z' },
     vaka: { baslik: 'Muradiye 2026 — Erciş Fayı koridoru', yil: 2026,
       not: 'Olaylar fay izinin kuzeyinde yoğunlaşıyor (medyan +3,1 km; AFAD, 17 gün); koridor simetriktir.',
       kapsama: 'Uzaklık ölçümünde (AFAD, M ≥ 1,0, N = 491) olayların %97,8\'i Erciş Fayı\'na ≤ 10 km; Çaldıran Fayı\'na medyan uzaklık 24,5 km.',
       isaretler: [{ tur: 'merkez', lat: 38.93717, lon: 43.75567, yon: 'left', metin: '19.12.2026 · Mw 5.7', ayrinti: 'Merkez üssü 38.937°K, 43.756°D; derinlik 10,2 km; Mw 5.7', kaynak: 'AFAD olay 737783 (data/arsiv/afad/ham)' }] } },
   { ad: 'sindirgi-simav-koridor', merkez: [39.240, 28.178], faylar: ['SİMAV FAY ZONU', 'DÜVERTEPE FAY ZONU', 'GELENBE FAY ZONU'], W: 20,
-    tarayici: { sha9: 'aa94c9882dc147c7e237c9b8f9dad52a4beed5651eb13ab02cc9b9e13b36d328', n: 347, olay: 6104, lat: 39.1768, lng: 28.3077, zoom: 10, olusturma: '2026-12-22T23:00:03.332Z' },
+    tarayici: { sha9: 'aa94c9882dc147c7e237c9b8f9dad52a4beed5651eb13ab02cc9b9e13b36d328', n: 347, olay: 6105, lat: 39.1768, lng: 28.3077, zoom: 10, olusturma: '2026-12-22T23:00:03.332Z' },
     vaka: { baslik: 'Sındırgı — Simav, Düvertepe ve Gelenbe koridoru', yil: '',
       kapsama: 'Uzaklık ölçümünde (AFAD, M ≥ 1,0, N = 205) olayların %88,8\'i üç faydan birine ≤ 10 km; tek bir fay en çok %53,7 kapsar.', isaretler: [] } },
   { ad: 'malatya-dafz-koridor', merkez: [38.355, 38.309], faylar: ['DOĞU ANADOLU FAY ZONU', 'KALE FAYI'], W: 20,
