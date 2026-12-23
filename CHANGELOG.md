@@ -2,6 +2,7 @@
 
 ## Yayımlanmamış (v1.1.0 sonrası)
 
+- **2026-12-23 — Artçı dizisi dosyası:** Muradiye dizisi (EMSC, M ≥ 1,5, 100 km, 40 gün) saatlik güncellemede `data/arsiv/` ve `data/eq_week.json` dosyalarından türetilir; yeni veri çekilmez. Aynı kimlikte en son alınan kayıt geçerlidir, arşivden farklar dosyada ve iş özetinde yazılır. Artçı paneli bu dosyayı yalnız yüklü EMSC listesi ana şoku ya da M 1,5'i kapsamadığında kullanır ve bunu yazar; öteki durumlarda hiçbir hesap değişmez. Kural ve yapı: `scripts/dizi_turet.py`.
 - **2026-12-24 — Posterde sınır ibaresi ([#263](https://github.com/aliosmanoncel/EQ-LiveTurkiye/issues/263)):** Akademik posterin kalite kontrol maddesinde uyum testi hükmünün yanına, p α = 0,05'e bootstrap belirsizliği kadar yakınsa "(sınırda)" / "(borderline)" yazılır; koşul paneldekiyle aynıdır. Hiçbir hesap ya da hüküm değişmez.
 - **2026-12-23 — Olasılıksal Artçı Özeti, yayın metni:** Yayın cümlesi yalnız 24 saat için verilir; öngörü penceresi gözlem süresinden uzunsa hiç verilmez. Cümle ve tablo aralığın nominal %95 düzeyini ve iki modelin ortak aralığı olduğunu yazar; geriye dönük sınanmamış M≥3 eşiği etiketlenir. Hiçbir hesap değişmez.
 - **2026-12-23 — Olasılıksal Artçı Özeti (deneysel):** Artçı dizisi — Omori–Utsu paneline 24 saat, 7 gün ve 30 gün için M≥3 ve M≥4 olasılık ve sayı aralıkları, kalite kapısı, `b` girdisi ve yayın cümlesi eklendi. c sınırdaysa, uyum zayıfsa ya da dizide büyük bir artçı varsa tek yüzde yerine yalnız aralık verilir. Omori–Utsu uyumu (p, c, K) değişmez. Geriye dönük sınama: `analysis/2026-12-23_omori_fc/`.

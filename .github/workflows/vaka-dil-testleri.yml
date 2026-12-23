@@ -16,6 +16,10 @@ on:
       - 'scripts/test_izleme_referans.js'
       - 'scripts/test_omori_fc.js'
       - 'scripts/test_kaynaklar.js'
+      - 'scripts/dizi_turet.py'
+      - 'scripts/test_dizi_turet.py'
+      - 'scripts/test_omori_dizi.js'
+      - 'data/diziler/**'
       - 'references/**'
       - 'data/izleme/**'
       - '.github/workflows/vaka-dil-testleri.yml'
@@ -54,3 +58,6 @@ jobs:
       - name: Kaynak eşleştirmesi (references/)
         if: ${{ !cancelled() }}
         run: node scripts/test_kaynaklar.js
+      - name: Artçı dizisi dosyası (türetme kuralı ve panel)
+        if: ${{ !cancelled() }}
+        run: python3 scripts/test_dizi_turet.py && node scripts/test_omori_dizi.js
