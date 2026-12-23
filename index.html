@@ -32,6 +32,11 @@
       return SINIR.every(k => al(k) != null && al(k) !== '' && isFinite(al(k))) ? 'kutu:' + SINIR.map(k => (+al(k)).toFixed(3)).join(',') : null;
     };
     const esit = (a, b) => a === b || (a !== undefined && b !== undefined && a !== '' && b !== '' && +a === +b);
+    // Canlı inceleme (?kip=canli): yayımlanmış dosya değişmez; yalnız bellekteki kopyadan tarih penceresi, beklenen sayı ve donmuş referans
+    // çıkarılır. Yalnız canlı sorgulanan kaynaklarda (EMSC, USGS) geçerlidir; öteki kaynaklarda kip yok sayılır.
+    E.canliOlur = P => ['emsc', 'usgs'].includes(P.rsource || 'emsc');
+    E.canliP = P => { const Y = Object.assign({}, P); delete Y.rfrom; delete Y.rto; return Y; };
+    const canliMi = (P, q) => q.get('kip') === 'canli' && E.canliOlur(P);
     E.taban = () => location.origin + location.pathname.replace(/index\.html$/, '');
 
     // JSON → { anahtar: metin }. '_' ile başlayan alanlar açıklamadır, uygulanmaz.
@@ -71,7 +76,7 @@
       const kaldirildi = k => !q.has(k) && P[k] !== VARSAYILAN[k] && !GORUNUM.includes(k) && (!BOLGE.includes(k) || !!g || temiz);
       const eksik = Object.keys(P).filter(k => !GEO.includes(k) && kaldirildi(k));
       if (temiz || (g && g !== gP) || eksik.length) {
-        q.delete('preset'); Object.keys(P).forEach(k => { if (!GEO.includes(k) && !q.has(k) && !eksik.includes(k)) q.set(k, P[k]); });
+        q.delete('preset'); q.delete('kip'); Object.keys(P).forEach(k => { if (!GEO.includes(k) && !q.has(k) && !eksik.includes(k)) q.set(k, P[k]); });
         if (temiz) BOLGE.forEach(k => q.delete(k));
         else if (!g && gP) { SINIR.forEach(k => q.set(k, (+P[k]).toFixed(3))); if (!/^kutu/.test(gP)) q.set(/^daire/.test(gP) ? 'rcirc' : 'rpoly', gP.replace(/^\w+:/, '')); }
         birak(); return u;
@@ -90,7 +95,7 @@
     // Başka tarayıcıda da çalışan adres: kendi vakamda preset adı yerine bütün ayarlar (geometri 3 ondalık); öteki durumlarda adres çubuğu
     E.acik = function () {
       const u = new URL(location.href), q = u.searchParams; if (!E.P || !E.kendiMi(E.ad)) return u.href;
-      const g = E.geometri(k => E.P[k]); q.delete('preset'); E.tamamla(q);
+      const g = E.geometri(k => E.P[k]); q.delete('preset'); q.delete('kip'); E.tamamla(q);
       if (g) { SINIR.forEach(k => q.set(k, (+E.P[k]).toFixed(3))); if (!/^kutu/.test(g)) q.set(/^daire/.test(g) ? 'rcirc' : 'rpoly', g.replace(/^\w+:/, '')); }
       return u.href;
     };
@@ -136,6 +141,7 @@
       if (k.hata) { history.replaceState(null, '', presetsiz()); uyar(ad, k.hata); return; }
       E.ad = ad; E.P = k.P; E.vaka = k.vaka || null; E.olay = Number.isInteger(k.olay) ? k.olay : null;
       E.referans = typeof k.referans === 'string' && /^data\/izleme\/referans\/[a-z0-9-]+\.json$/.test(k.referans) ? k.referans : null;   // İzleme 4a: yalnız depo içi bu klasör
+      if (canliMi(k.P, url.searchParams)) { E.P = k.P = E.canliP(k.P); E.olay = null; E.referans = null; } else url.searchParams.delete('kip');
       E.tarih = { rfrom: k.P.rfrom || '', rto: k.P.rto || '' };
       const M = E.birlestir(k.P, url.searchParams); Object.keys(M).forEach(a => url.searchParams.set(a, M[a]));
       history.replaceState(null, '', url);
@@ -157,7 +163,7 @@
       .then(s => { clearTimeout(sure);
         if (E.sakla(s)) { location.reload(); return; }
         // sessionStorage yok: yeniden yükleme döngüsüne girmeden tam (uzun) adresle aç
-        const M = s.hata ? null : E.birlestir(s.P, url.searchParams); presetsiz(); if (M) Object.keys(M).forEach(a => url.searchParams.set(a, M[a]));
+        const M = s.hata ? null : E.birlestir(canliMi(s.P, url.searchParams) ? E.canliP(s.P) : s.P, url.searchParams); presetsiz(); url.searchParams.delete('kip'); if (M) delete M.kip; if (M) Object.keys(M).forEach(a => url.searchParams.set(a, M[a]));
         if (s.hata) alert('Preset yüklenemedi: ' + s.hata);
         location.replace(url.href); });
   })();
@@ -6811,7 +6817,7 @@ function klSigdir(polys, uzunluk, hedef) {
 }
 // O anki analizin parametreleri: adres çubuğu + bellekteki tam duyarlıklı bölge. { q, polys, hata }
 function klDurum() {
-  const q = new URL(location.href).searchParams, E = window.eqPreset; q.delete('preset'); E.tamamla(q);
+  const q = new URL(location.href).searchParams, E = window.eqPreset; q.delete('preset'); q.delete('kip'); E.tamamla(q);
   q.set('btn', String(BT_WIN_N)); q.set('bclass', btClassOn ? '1' : '0');   // tarayıcıda hatırlanan ayarlar: alıcının kendi seçimi sonucu değiştirmesin
   if (!regionRect) return { q, polys: null };
   const eski = E.P ? E.geometri(k => E.P[k]) : E.geometri(k => q.get(k)), B = regionRect.getBounds(); let polys = null;
@@ -6981,6 +6987,8 @@ function pencereMetni(from, to, t0, t1, vaka) {
   return (vaka ? vakaDil('Vakanın bitişi sabit penceresi: ', 'Case window with a fixed end: ') : vakaDil('Özel bitiş tarihi aktif: ', 'Custom end date active: ')) + vakaDil(`${a} – ${b} (UTC). Üstteki zaman düğmeleri yalnız başlangıcı değiştirir.`, `${a} – ${b} (UTC). The time buttons above change only the start.`);
 }
 const canliKaynak = k => ['emsc', 'usgs'].includes(k || 'emsc');   // tarih kutuları ve zaman düğmeleri yalnız canlı sorgulanan kaynaklarda geçerlidir
+// Bölge Analizi'nin ekrandaki sonucu üst zaman düğmelerinin penceresiyle mi alındı (tarih kutuları boş, canlı kaynak)? İzleme paneli okur.
+const bolgeCanliPencere = () => !historicalMode && canliKaynak(regionSource) && !!regionPencereTarih && !regionPencereTarih.from && !regionPencereTarih.to;
 // Vaka kutusundaki satır: ekrandaki sonucun penceresi. Yükleme ya da hata sırasında boştur.
 function vakaPencere() {
   const o = document.getElementById('vakaPencere'), P = window.eqPreset.P, t = regionPencereTarih; if (!o) return;
@@ -7021,6 +7029,13 @@ function vakaAc(ad) {
   if (!kendi) E.sakla({ ad, P: o.P, vaka: o.vaka, olay: o.olay, referans: o.referans });
   location.assign(klPresetUrl(ad) + (window.eqIzle && window.eqIzle.aktif ? '&izle=1' : '') + (window.eqDil ? window.eqDil.ek() : ''));   // IZLEME: ?izle=1, DIL: ?lang= korunur
 }
+// Vakayı canlı pencereyle açar: geometri vakadan, zaman üst düğmelerden; kayıt ve preset dosyası değişmez
+function vakaCanliAc(o) {
+  const E = window.eqPreset; if (!E.kendiMi(o.ad)) E.sakla({ ad: o.ad, P: o.P, vaka: o.vaka, olay: o.olay, referans: o.referans });
+  location.assign(klPresetUrl(o.ad) + '&kip=canli&izle=1' + (window.eqDil ? window.eqDil.ek() : ''));
+}
+// Canlı sorgulanamayan kaynakta (AFAD, SCEDC …) düğme yoktur: null
+const vakaCanliDugme = o => o.hata || !window.eqPreset.canliOlur(o.P) ? null : vakaDugme(vakaDil('🛰 Canlı aç', '🛰 Open live'), () => vakaCanliAc(o));
 function vakaKart(o) {
   const acik = o.ad === window.eqPreset.ad, b = vakaEl('button'); b.type = 'button'; b.className = 'vakaKart' + (acik ? ' acik' : ''); b.dataset.vaka = o.ad; b.disabled = !!o.hata; if (acik) b.setAttribute('aria-current', 'true');
   b.append(vakaEl('b', (acik ? '✓ ' : '') + vakaBaslik(o.ad, o.vaka)), vakaEl('span', o.hata ? '⚠ ' + vakaDil('yüklenemedi (', 'could not be loaded (') + o.hata + ')' : (o.vaka && vakaMetin(o.vaka, 'bilgi')) || vakaDil('Kayıtlı analiz bölgesi', 'Saved analysis region')));
@@ -7035,13 +7050,13 @@ function renderVakaLib(box) {
   box.append(vakaEl('div', vakaDil('Bölge / Vaka Kütüphanesi', 'Region / Case Library'), 'color:#9fb8d4;font-weight:700;margin-bottom:4px'));
   if (!vakaListe) box.append(vakaEl('div', vakaListeHata ? vakaDil('Vaka listesi yüklenemedi.', 'The case list could not be loaded.') : vakaDil('Yükleniyor…', 'Loading…')));
   else if (!vakaListe.length) box.append(vakaEl('div', vakaDil('Henüz kayıtlı vaka yok.', 'No saved cases yet.')));
-  else vakaListe.forEach(o => { box.append(vakaKart(o)); if (o.ad === window.eqPreset.ad) box.append(vakaKopyala(() => window.eqPreset.adres())); });
+  else vakaListe.forEach(o => { box.append(vakaKart(o)); const c = vakaCanliDugme(o); if (c) box.append(c); if (o.ad === window.eqPreset.ad) box.append(vakaKopyala(() => window.eqPreset.adres())); });
   vakaKendiCiz(box);
 }
 /* KENDI-VAKAM-BASLA (2026-12-23): "Kendi vakalarım". Kayıtlar yalnız bu tarayıcıda durur (localStorage eqliveVakalar); biçim presets/<ad>.json ile aynıdır,
    indirilen dosya presets/ klasörüne konabilir. Yüklenen dosya denetlenir: yalnız bilinen biçimde alanlar alınır, metinler HTML olarak yorumlanmaz. Yeni kayıt
    mevcut bir kaydın üzerine yazmaz (aynı adda -2, -3 … eklenir; birebir aynı kayıt atlanır). Kütüphanedeki yayımlanmış vakalar buradan silinemez. */
-const KV_SINIR = { baslik: 80, not: 600, dosya: 2e6 }, KV_ATLA = ['preset', 'lang', 'izle', 'mobil', 'vs30'];   // dil, izleme kipi, VS30 noktası: vakaya ait değil
+const KV_SINIR = { baslik: 80, not: 600, dosya: 2e6 }, KV_ATLA = ['preset', 'lang', 'izle', 'kip', 'mobil', 'vs30'];   // dil, izleme kipi, VS30 noktası: vakaya ait değil
 let vakaForm = null, vakaMesaj = null, vakaSilinecek = null;   // vakaForm: { baslik, not }; dil değişince yazılan metin kaybolmaz
 function vakaKendi() { const E = window.eqPreset;
   try { return E.kendiOku().map(x => { const o = { ad: x.ad, j: x.j, vaka: x.j._vaka, olay: x.j._olay_sayisi }; try { o.P = E.coz(x.j); } catch (e) { o.hata = e.message; } return o; }); } catch (e) { return []; } }
@@ -7129,7 +7144,7 @@ function vakaKendiCiz(box) {
     vakaEl('div', vakaDil('Yalnız bu tarayıcıda saklanır. Yedek için JSON indirin.', 'Stored only in this browser. Download JSON as a backup.'), 'opacity:.7;margin-bottom:3px'));
   let bozuk = false; try { window.eqPreset.kendiOku(); } catch (e) { bozuk = true; }
   if (bozuk) box.append(vakaEl('div', vakaDil('⚠ Kayıtlar okunamadı.', '⚠ Your saved cases could not be read.'), 'color:#fbbf24'));
-  l.forEach(o => { box.append(vakaKart(o)); const s = vakaEl('div');
+  l.forEach(o => { box.append(vakaKart(o)); const s = vakaEl('div'), c = vakaSilinecek === o.ad ? null : vakaCanliDugme(o); if (c) s.append(c);
     if (vakaSilinecek === o.ad) s.append(vakaEl('span', vakaDil('Silinsin mi? ', 'Delete this case? '), 'color:#fbbf24'), vakaDugme(vakaDil('Evet, sil', 'Yes, delete'), () => vakaSilOnayli(o.ad), ';color:#fca5a5'), vakaDugme(vakaDil('Vazgeç', 'Cancel'), () => { vakaSilinecek = null; vakaBildir(null); }));
     else { if (o.ad === window.eqPreset.ad) s.append(vakaKopyala(vakaKendiAdres));
       s.append(vakaDugme('⬇ JSON', () => klIndir(vakaJson(o.j), 'application/json', vakaDosyaAdi(o.ad))), vakaDugme(vakaDil('🗑 Sil', '🗑 Delete'), () => { vakaSilinecek = o.ad; vakaBildir(null); })); }
@@ -14202,7 +14217,7 @@ function restoreRegionStateFromURL(p) {
 
 function clearRegionURL() {
   const url = new URL(location.href);
-  ['rminlat','rmaxlat','rminlon','rmaxlon','rlimit','rorder','rsource','rmagmin','rmagmax','rdepmin','rdepmax','rchunk','rfrom','rto','rcirc','rpoly','preset', ...REGION_STATE_KEYS]
+  ['rminlat','rmaxlat','rminlon','rmaxlon','rlimit','rorder','rsource','rmagmin','rmagmax','rdepmin','rdepmax','rchunk','rfrom','rto','rcirc','rpoly','preset','kip', ...REGION_STATE_KEYS]
     .forEach(k => url.searchParams.delete(k));
   history.replaceState(null, '', url);
 }
@@ -19730,7 +19745,9 @@ const IZLE = (() => {
   const refN = () => typeof regionEvents !== 'undefined' && Array.isArray(regionEvents) ? regionEvents.length : null;
   const KAYNAK_AD = { emsc: 'EMSC', usgs: 'USGS', afad: 'AFAD', scedc: 'SCEDC', hk_local: 'HK', hk_historical: 'HK' };
   const refKaynak = () => { const k = typeof regionSource !== 'undefined' ? String(regionSource || '') : ''; return KAYNAK_AD[k] || k.toUpperCase() || '—'; };
-  const refImza = () => `${refN()}|${refKaynak()}`;
+  // Bölge Analizi de canlı pencereyi mi kullanıyor? Adresten değil, son sorgudan okunur: tarih girilince ya da bölge değişince metin de değişir
+  const ayniPencere = () => typeof bolgeCanliPencere === 'function' && bolgeCanliPencere();
+  const refImza = () => `${refN()}|${refKaynak()}|${ayniPencere()}`;
   const haritaVar = () => typeof map !== 'undefined' && map && typeof map.hasLayer === 'function';
   // ── Aşama 2c (2026-12-23): izleme bölgesi varken referans daireleri içi boş gri halka ──
   // Yalnız regionLayer içindeki L.CircleMarker'ların görünümü değişir; Bölge Analizi'nin kaynağa göre çizim kodlarına dokunulmaz.
@@ -19773,7 +19790,7 @@ const IZLE = (() => {
   function anahtarSatirlari() {
     const n = refN();
     return [
-      { tur: 'ref', gorunur: gorunur.ref, metin: dil(`Referans — Bölge Analizi · ${refKaynak()} · ${sayi(n)} olay`, `Reference — Region Analysis · ${refKaynak()} · ${sayi(n)} events`) },
+      { tur: 'ref', gorunur: gorunur.ref, metin: dil(`${ayniPencere() ? 'Analiz' : 'Referans'} — Bölge Analizi · ${refKaynak()} · ${sayi(n)} olay`, `${ayniPencere() ? 'Analysis' : 'Reference'} — Region Analysis · ${refKaynak()} · ${sayi(n)} events`) },
       { tur: 'canli', gorunur: gorunur.canli, metin: dil(`Canlı — EMSC · M ≥ ${ondalik(MMIN)} · ${sayi(olaylar.size)} olay`, `Live — EMSC · M ≥ ${ondalik(MMIN)} · ${sayi(olaylar.size)} events`) }];
   }
   function anahtarYerlestir() {
@@ -19844,7 +19861,9 @@ const IZLE = (() => {
     const lj = document.createElement('div'); lj.className = 'izle-lejant';
     [['#f43f5e', dil('< 24 sa', '< 24 h')], ['#fb923c', dil('< 7 gün', '< 7 days')], ['#facc15', dil('daha eski', 'older')]].forEach(([c, t]) => { const s = document.createElement('span'); const i = document.createElement('i'); i.style.background = c; s.append(i, document.createTextNode(t)); lj.append(s); });
     panel.append(lj);
-    panel.append(satir(dil('Referans katman (Bölge Analizi) bu pencereden etkilenmez. EMSC\'nin Türkiye kayıtlarının önemli bir kısmı AFAD aktarımıdır.',
+    if (ayniPencere()) panel.append(satir(dil('Bölge Analizi aynı pencereyi kullanır, ancak kendiliğinden yenilenmez: zaman düğmesi ya da Yenile ile güncellenir.',
+      'Region Analysis uses the same window but does not refresh by itself: use a time button or Refresh.'), 'opacity:.8;font-size:11px;margin-top:3px'));
+    else panel.append(satir(dil('Referans katman (Bölge Analizi) bu pencereden etkilenmez. EMSC\'nin Türkiye kayıtlarının önemli bir kısmı AFAD aktarımıdır.',
       'This window does not affect the reference layer (Region Analysis). A substantial part of EMSC\'s records for Türkiye is relayed from AFAD.'), 'opacity:.65;font-size:11px;margin-top:3px'));
   }
   function stilEkle() {
