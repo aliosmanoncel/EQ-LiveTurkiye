@@ -887,6 +887,7 @@
   <button class="tbtn" id="btnLitRegionQuery" onclick="litRegionCommitToQuery()" style="display:none;background:#3b0764;border-color:#a855f7" title="Bu araştırma bölgesinin geometrisini aktif sorgu alanına (regionRect) kopyalar ve seçili Kaynak (EMSC/USGS/AFAD) ile canlı sorgular — otomatik değildir, sadece bu butona basınca çalışır">▶ Bu bölgede sorgula</button>
   <button class="tbtn" id="btnRegionDecluster" onclick="toggleRegionDecluster()" style="display:none" title="GK74 (Gardner &amp; Knopoff 1974) declustering — seçili bölge verisi (EMSC/USGS/AFAD/Tarihsel) üzerinde tarayıcıda hesaplanır: her olayın T(M) gün / D(M) km penceresindeki daha küçük sonraki olaylar artçı sayılıp çıkarılır. Temel sorgu değişmez; info kutusu, harita, Time-Mag/G-R/Weichert ve poster filtrelenmiş küme ile çalışır. Tekrar basınca ham veriye döner." aria-pressed="false">🔻 GK74 artçı ayıklama: KAPALI</button>
   <div id="gkReport" role="status" aria-live="polite" style="display:none;font-size:.72rem;color:#e2e8f0;background:rgba(20,20,20,.92);border:1px solid #334;border-radius:6px;padding:6px 8px;width:260px;line-height:1.45"></div>
+  <div id="gkPencereNot" role="status" style="display:none;font-size:.7rem;color:#fbbf24;line-height:1.4;width:260px"></div>
   <!-- 2026-11-08: dinamik Reasenberg (Pyodide, dondurulmuş modül, Web Worker); varsayılan KAPALI; 90 günlük geri tampon; yalnız rapor üretir (lab/reasenberg-pyodide/site_rb.mjs) -->
   <button class="tbtn" id="btnRegionRb" style="display:none" aria-pressed="false" title="Reasenberg (1985) — dinamik. Seçili bölgenin güncel kataloğunda, dondurulmuş Python modülü (v0.3.0) tarayıcıda (Pyodide, arka planda) çalışır. Önce öz-sınama ve uygunluk kapıları (sorgu sınırı, tek kaynak, Mc, olay sayısı, sınır, zaman penceresi) denetlenir; koşul sağlanmazsa hesap yapılmaz. Canlı EMSC/USGS sorgusunda pencere başından önceki 90 gün aynı bölge ve süzgeçlerle ek olarak çekilir (geri tampon; yalnız girdi, raporda sayılmaz). Parametreler sabit: zmap kuralı, τ 1–10 gün, p 0,95, x_k 0,5, r_fact 10; xmeff = sitenin Mc tahmini (elle değiştirilebilir). Sonuç yalnız raporlanır; harita ve diğer analizler değişmez. Statik GK74/Reasenberg katmanından ayrıdır.">🧪 Reasenberg (dinamik): KAPALI</button>
   <!-- 2026-11-28 (Aşama 3): analiz kataloğu seçimi — yöntem × tür; görünürlük denetimleri bundan ayrıdır (catView) -->
@@ -6986,6 +6987,21 @@ function pencereMetni(from, to, t0, t1, vaka) {
   if (from) return (vaka ? vakaDil('Vakanın bitişi açık penceresi: ', 'Open-ended case window: ') : vakaDil('Özel başlangıç tarihi aktif: ', 'Custom start date active: ')) + vakaDil(`${a} – sorgu anı (${b} ${s} UTC). `, `${a} – query time (${b} ${s} UTC). `) + etkisiz;
   return (vaka ? vakaDil('Vakanın bitişi sabit penceresi: ', 'Case window with a fixed end: ') : vakaDil('Özel bitiş tarihi aktif: ', 'Custom end date active: ')) + vakaDil(`${a} – ${b} (UTC). Üstteki zaman düğmeleri yalnız başlangıcı değiştirir.`, `${a} – ${b} (UTC). The time buttons above change only the start.`);
 }
+// GK74 pencere kenarı uyarısı (saf): ana şok kısa pencereden önceyse artçıları "bağımsız" görünür (Muradiye, EMSC: 1/2/3 günde 9/6/6 "bağımsız", tam
+// katalogda aynı olaylardan 0). 3 gün pratik bir sınırdır; daha uzun pencerede de ana şok dışarıda kalabilir. Uyarı gerekmiyorsa ''.
+const GK_KISA_GUN = 3;
+function kisaPencereMetni(t0, t1) {
+  if (!t0 || !t1 || !(t1 - t0 > 0) || t1 - t0 > GK_KISA_GUN * 864e5) return '';
+  return vakaDil(`⚠ Kısa pencere (≤ ${GK_KISA_GUN} gün): ana şok pencereden önceyse artçıları GK74'te "bağımsız" sayılabilir. Bağımsız olay sayısını yorumlamadan önce pencereyi ana şoku içerecek biçimde uzatın.`,
+    `⚠ Short window (≤ ${GK_KISA_GUN} days): if the mainshock precedes the window, GK74 may count its aftershocks as "independent". Extend the window to include the mainshock before interpreting the number of independent events.`);
+}
+// GK74 açıkken sonuç raporunun altında; bağlamlı GK74 pencereden önceki ana şokları da kullandığı için orada gösterilmez
+function gkPencereNotu() {
+  const o = document.getElementById('gkPencereNot'); if (!o) return;
+  const t = regionDeclusterOn && regionRect && !regionLoading && !regionCtxReady(regionEvents) ? kisaPencereMetni(regionWindowStart, regionWindowEnd) : '';
+  o.textContent = t; o.style.display = t ? 'block' : 'none';
+}
+window.addEventListener('eqdil', gkPencereNotu);
 const canliKaynak = k => ['emsc', 'usgs'].includes(k || 'emsc');   // tarih kutuları ve zaman düğmeleri yalnız canlı sorgulanan kaynaklarda geçerlidir
 // Bölge Analizi'nin ekrandaki sonucu üst zaman düğmelerinin penceresiyle mi alındı (tarih kutuları boş, canlı kaynak)? İzleme paneli okur.
 const bolgeCanliPencere = () => !historicalMode && canliKaynak(regionSource) && !!regionPencereTarih && !regionPencereTarih.from && !regionPencereTarih.to;
@@ -14106,6 +14122,7 @@ function gkClusters(rec, kept, topN = 3) {   // ana şok başına doğrudan ya d
   return [...cnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, topN);
 }
 function syncDeclusterBtn() {
+  gkPencereNotu();
   const btn = document.getElementById('btnRegionDecluster'), rep = document.getElementById('gkReport');
   if (!btn) return;
   const visible = btn.style.display !== 'none';

@@ -27,4 +27,15 @@ ok(['afad', 'scedc', 'hk_local'].every(k => not('2026-12-19', '', { regionSource
 Object.assign(c, { historicalMode: false, regionSource: 'emsc', regionPencereTarih: { from: '2025-12-22', to: '2026-12-22' }, regionWindowStart: T0, regionWindowEnd: T1 }); c.window.eqPreset.P = { rfrom: '2025-12-22', rto: '2026-12-22' };
 const sat = () => { c.vakaPencere(); return el.vakaPencere.textContent; }; el.regionDateFrom = { value: '2026-12-19' };
 ok(/^Vakanın sabit penceresi/.test(sat()), 'vaka satırı son sorgudan okunur', sat()); c.regionLoading = true; ok(sat() === '', 'yüklemede boş'); c.regionLoading = false; c.regionSonucEski = {}; ok(sat() === '', 'hata durumunda boş');
+// GK74 kısa pencere uyarısı
+if (!fn('kisaPencereMetni') || !fn('gkPencereNotu')) ok(false, 'kisaPencereMetni ve gkPencereNotu index.html içinde'); else {
+  const s0 = src.indexOf('\nconst GK_KISA_GUN ='); Object.assign(c, { regionDeclusterOn: true, regionEvents: [], baglam: false, regionCtxReady: () => c.baglam }); vm.runInContext(src.slice(s0 + 1, src.indexOf('\n', s0 + 1)) + '\n' + fn('kisaPencereMetni') + '\n' + fn('gkPencereNotu'), c);
+  const g = n => c.kisaPencereMetni(new Date(+T1 - n * 864e5), T1);
+  ok([1 / 24, 1, 2, 3].every(n => /^⚠ Kısa pencere \(≤ 3 gün\)/.test(g(n))) && [3.01, 7, 90, 365].every(n => g(n) === ''), 'uyarı 1 saat – 3 günde var, daha uzunda yok');
+  ok(/^⚠/.test(c.kisaPencereMetni(new Date('2026-12-20T00:00:00Z'), new Date('2026-12-22T23:59:59Z'))) && c.kisaPencereMetni(null, null) === '' && c.kisaPencereMetni(T1, T0) === '', 'üç takvim günü uyarır; pencere yoksa ya da tersse boş');
+  c.dil = 'en'; ok(/^⚠ Short window \(≤ 3 days\)/.test(g(1)) && !/[çğıöşüÇĞİÖŞÜ]/.test(g(1)), 'İngilizce karşılığı', g(1)); c.dil = 'tr';
+  const n = ek => { Object.assign(c, { regionDeclusterOn: true, regionLoading: false, baglam: false, regionRect: {}, regionWindowStart: new Date(+T1 - 864e5), regionWindowEnd: T1 }, ek); el.gkPencereNot = { textContent: 'eski', style: {} }; c.gkPencereNotu(); return el.gkPencereNot; };
+  ok(/^⚠/.test(n({}).textContent) && n({}).style.display === 'block', 'GK74 açık ve pencere kısa: görünür');
+  ok([{ regionDeclusterOn: false }, { regionLoading: true }, { baglam: true }, { regionRect: null }, { regionWindowStart: T0 }].every(x => n(x).textContent === '' && n(x).style.display === 'none'), 'GK74 kapalı, yükleniyor, bağlamlı, bölge yok ya da pencere uzun: gizli');
+}
 console.log(`\n${pass} geçti, ${fail} başarısız`); process.exit(fail ? 1 : 0);
