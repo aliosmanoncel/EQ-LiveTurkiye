@@ -4329,9 +4329,12 @@ function applyMagConversionForDisplay(evList, mode) {
 // → 1,964; 2,057; …). Mc'yi Mw değerlerinin 0,1'lik bin'lerinden bulmak ve Aki'de ΔM/2 = 0,05 kullanmak b'yi yanlı verir
 // (sentetik ML b = 1,00: beklenen Mw b = 1,07, eski hesap 0,90). Düzeltme: Mc kaynak ölçeğinde (dönüşüm öncesi 'mag') maksimum
 // eğrilikle bulunur, sonra Mc ve ΔM AYNI bağıntıyla dönüştürülür: Mc_Mw = f(Mc), ΔM_Mw = f(Mc + ΔM) − f(Mc) (doğrusal bağıntıda
-// s·Mc + c ve s·ΔM). Eşik çevresinde birden çok bağıntı varsa en çok olaya uygulanan seçilir (mcScale.share). Dönüşüm yoksa
-// sonuç eskisiyle birebir aynıdır.
+// s·Mc + c ve s·ΔM). Dönüşüm yoksa sonuç eskisiyle birebir aynıdır.
+// 2026-12-23 — Eşik çevresinde birden çok bağıntı varsa (#197): ikinci bağıntının payı ≥ MC_KURAL_ESIK ise bu paya ulaşan bağıntılardan Mc_Mw'si EN YÜKSEK
+// olan (ΔM'siyle), değilse en çok olaya uygulanan kullanılır. Tek Mc yolu ve dönem kipi aynı kuralı kullanır; sonuç olay sırasına bağlı değildir.
+// Gerekçe: analysis/2026-12-23_mc_kurali/RAPOR.md. Kısıt: Md ≥ 4,0 ham kaldığı sürece (#199) iki kural da b'yi düşük verebilir.
 const MC_DM = 0.1;
+const MC_KURAL_ESIK = 0.20;
 function mcSrcMag(e) { return e.mcv ? e.mag : (e.mw ?? e.mag); }
 function mcScale(evList, mcSrc) {
   const near = evList.filter(e => Math.abs(mcSrcMag(e) - mcSrc) <= 0.25 + 1e-9), conv = near.filter(e => e.mcv && MAG_CONVERSIONS[e.mcv]);
@@ -4339,27 +4342,23 @@ function mcScale(evList, mcSrc) {
   const cnt = new Map();
   conv.forEach(e => { const C = MAG_CONVERSIONS[e.mcv], f = x => C.convert({ ...e, mag: x }), a = f(mcSrc), d = f(mcSrc + MC_DM) - a;
     const k = a.toFixed(6) + '|' + d.toFixed(6), o = cnt.get(k) || { a, d, n: 0, tur: new Set() }; o.n++; o.tur.add(e.mtype); cnt.set(k, o); });
-  const best = [...cnt.values()].sort((p, q) => q.n - p.n)[0];
-  return best.d > 0 ? { mc: best.a, dm: best.d, mapped: true, mcSrc, share: best.n / conv.length,
+  const B = [...cnt.values()].sort((p, q) => q.n - p.n || q.a - p.a || q.d - p.d), yet = B.filter(o => o.d > 0 && o.n / conv.length >= MC_KURAL_ESIK - 1e-9);
+  const enYuksek = yet.length > 1, best = enYuksek ? yet.sort((p, q) => q.a - p.a || q.d - p.d)[0] : B[0];
+  return best.d > 0 ? { mc: best.a, dm: best.d, mapped: true, mcSrc, share: best.n / conv.length, kural: enYuksek ? 'enyuksek' : 'cogunluk',
     bag: [...cnt.values()].map(o => ({ mc: o.a, dm: o.d, n: o.n, tur: [...o.tur] })) } : { mc: mcSrc, dm: MC_DM, mapped: false, mcSrc };
 }
 // 2026-12-22 — Karışık büyüklük ölçeği uyarısı (#197). Mc çevresindeki (±0,25) dönüştürülmüş olaylarda ikinci bağıntının payı
-// MC_KARISIK_ESIK'e ulaşınca gösterilir. YALNIZ BİLGİ: Mc, ΔM, b ve diğer sonuçlar değişmez. Eşik yalnız burada tanımlıdır.
+// MC_KARISIK_ESIK'e ulaşınca gösterilir. YALNIZ BİLGİ: Mc kuralının eşiği ayrıdır (MC_KURAL_ESIK). Eşik yalnız burada tanımlıdır.
 const MC_KARISIK_ESIK = 0.10;
 function mcKarisikDurum(sc, esik = MC_KARISIK_ESIK) {
   if (!sc || !sc.mapped || !sc.bag || sc.bag.length < 2) return { on: false };
   const n = sc.bag.reduce((t, o) => t + o.n, 0), bag = sc.bag.map(o => ({ ...o, tur: [...new Set(o.tur.map(turNorm))].sort().join('/'), pay: o.n / n })).sort((p, q) => q.n - p.n || p.mc - q.mc);
   if (bag[1].pay < esik - 1e-9) return { on: false, pay2: bag[1].pay };
   const gor = bag.filter(o => o.pay >= esik - 1e-9), mcs = gor.map(o => o.mc);
-  return { on: true, n, bag: gor, pay2: bag[1].pay, mc: sc.mc, mcMin: Math.min(...mcs), mcMax: Math.max(...mcs) };
+  return { on: true, n, bag: gor, pay2: bag[1].pay, kural: sc.kural, mc: sc.mc, mcMin: Math.min(...mcs), mcMax: Math.max(...mcs) };
 }
-// K3 (#171, 2026-12-23) — yalnız dönem kipinde: Mc çevresinde ikinci bağıntının payı ≥ MC_KARISIK_ESIK ise EN YÜKSEK Mc_Mw (ve o bağıntının ΔM'si)
-// kullanılır; değilse çoğunluk. Sonuç olay sırasına bağlı değildir. Varsayılan tek Mc yolu (computeMcScale) değişmez (#197).
-function mcScaleDonem(evList, mcSrc) {
-  const sc = mcScale(evList, mcSrc), k = mcKarisikDurum(sc); if (!k.on) return { ...sc, karisik: null };
-  const u = k.bag.filter(o => o.dm > 0).sort((p, q) => q.mc - p.mc || q.dm - p.dm)[0];
-  return u ? { ...sc, mc: u.mc, dm: u.dm, karisik: { ...k, mc: u.mc } } : { ...sc, karisik: k };
-}
+// Dönem kipi (#171): Mc kuralı tek Mc yoluyla aynıdır (mcScale, MC_KURAL_ESIK); uyarı MC_KARISIK_ESIK'ten başlar.
+function mcScaleDonem(evList, mcSrc) { const sc = mcScale(evList, mcSrc), k = mcKarisikDurum(sc); return { ...sc, karisik: k.on ? k : null }; }
 function mcKarisikDonemMetni(k) {
   const f = v => fmtM(v).replace('.', ',');
   return `Karışık büyüklük ölçeği: Mc çevresinde ${k.bag.map(o => `${o.tur} %${Math.round(100 * o.pay)} (Mc ${f(o.mc)})`).join(', ')}; ` + (k.mc >= k.mcMax - 1e-9 ? `en yüksek Mc (${f(k.mcMax)}) kullanıldı` : `kullanılan Mc ${f(k.mc)}, en yükseği ${f(k.mcMax)}`);
@@ -4399,7 +4398,7 @@ function mcKarisikHtml(d) {
   const f = v => fmtM(v).replace('.', ',');
   return `<div id="mcKarisikUyari" style="color:#f59e0b;border:1px solid #f59e0b55;border-radius:4px;padding:3px 6px;margin-top:4px">⚠ <b>Karışık büyüklük ölçeği.</b> ` +
     `Mc çevresindeki dönüştürülmüş ${d.n} olay farklı bağıntılardan geliyor: ${d.bag.map(o => `${o.tur} %${Math.round(100 * o.pay)} (Mc ${f(o.mc)})`).join(', ')}. ` +
-    `Kullanılan Mc ${f(d.mc)}; bağıntıya göre ${f(d.mcMin)}–${f(d.mcMax)} arasında değişir, bu yüzden b yanlı olabilir. ` +
+    `Kullanılan Mc ${f(d.mc)} (${d.kural === 'enyuksek' ? `ikinci bağıntının payı ≥ %${Math.round(100 * MC_KURAL_ESIK)}: en yüksek Mc` : `ikinci bağıntının payı < %${Math.round(100 * MC_KURAL_ESIK)}: en çok olaya uygulanan bağıntı`}); bağıntıya göre ${f(d.mcMin)}–${f(d.mcMax)} arasında değişir, bu yüzden b yanlı olabilir. ` +
     `<b>Ne yapmalı:</b> tarih aralığını tek büyüklük türünün baskın olduğu döneme daraltıp Mc ve b'yi yeniden karşılaştırın ` +
     `(<a href="https://github.com/aliosmanoncel/EQ-LiveTurkiye/issues/171" target="_blank" rel="noopener" style="color:#fbbf24">dönem bazlı Mc: #171</a>).</div>`;
 }
@@ -9720,7 +9719,7 @@ function renderTimeMag(evList) {
       + 'gerçek Mw türleri (Mww, Mwr, Mwb, Mwc, Mwp, Mw) ve türü bilinmeyen olaylar dönüştürülmez, önceden hesaplanmış eski Mw alanları kullanılmaz (çift dönüşüm yok). '
       + 'Doğrusal bir bağıntı (Mw = s·M + c) FMD\'nin biçimini değiştirmez: tüm olaylar dönüştürüldüğünde b yaklaşık b/s olur ve b(t)\'nin zamansal deseni korunur. '
       + 'Mc–ızgara düzeltmesi (2026-10-18): Mc kaynak ölçeğinde maksimum eğrilikle bulunur; Mc ve ΔM aynı bağıntıyla taşınır (Mc_Mw = f(Mc), ΔM_Mw = f(Mc + 0,1) − f(Mc)); '
-      + 'Aki b\'si ΔM_Mw/2 ile hesaplanır. Eşik çevresinde birden çok bağıntı varsa en çok olaya uygulanan kullanılır. Basamaklı tamlık/Weichert ve Mc duyarlılık tablosunda uygulanmaz.';
+      + 'Aki b\'si ΔM_Mw/2 ile hesaplanır. Eşik çevresinde birden çok bağıntı varsa ve ikincisinin payı en az %20 ise en yüksek Mc, değilse en çok olaya uygulanan bağıntı kullanılır. Md ≥ 4,0 olayları dönüştürülmediği için (#199) b yine de düşük çıkabilir. Basamaklı tamlık/Weichert ve Mc duyarlılık tablosunda uygulanmaz.';
   }
 
   const srcSel  = document.getElementById('srcSel');

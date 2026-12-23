@@ -1,6 +1,6 @@
 # Karma MD + ML kataloğunda Mc kuralı: sentetik karşılaştırma (#242, #197)
 
-2026-12-23. Site kodu bu klasörde değişmez. Betik: `karsilastir.js`; çıktı: `sonuc.json`.
+2026-12-23. Karar ve uygulama: son bölüm. Betik: `karsilastir.js`; çıktı: `sonuc.json`.
 
 ## Sonuç
 
@@ -98,3 +98,13 @@ Düzeltme ayrı PR'dadır. Düzeltmeden sonra MD yıllarında çıkan b = 1,4–
 - Gerçek b tek değer (1,0) ve zamanda sabit; dönem içinde Mc değişimi modellenmedi.
 - Pay aralıkları q'ların karışımıdır; hücrelerdeki katalog sayısı 30 ile 469 arasındadır.
 - `analysis/tur_gecisi/RAPOR.md`'deki MD dönemi b değerleri bu hatadan etkilenmiş olabilir; düzeltme birleşince yeniden hesaplanmalıdır.
+
+## Uygulanan kural (2026-12-23)
+
+Mc çevresinde (±0,25) ikinci bağıntının payı ≥ %20 ise bu paya ulaşan bağıntılardan Mc_Mw'si en yüksek olan, değilse en çok olaya uygulanan bağıntı kullanılır (`MC_KURAL_ESIK`, `mcScale`). Tek Mc yolu ve dönem kipi aynı kuralı kullanır.
+
+- **Eşik neden %20:** altında kazanç tutarsız (25/39 hücre), olay kaybı ise %53–75; üstünde 46/48 hücrede kazanç var.
+- **Sitenin kendi kuralıyla sınama** (`sonuc.json`, `site`): iki kuralın ayrıldığı 71 hücrede RMSE, çoğunluğa göre 50'sinde düşük, 17'sinde eşit (fark ≤ 0,005), 4'ünde yaklaşık 0,01 yüksek.
+- **Gerçek katalog** (EMSC tarihsel, 1°×1°, KOERI Md zinciri): 241 hücrenin 76'sında Mc yükselir (medyan +0,62). İki kuralla da N ≥ 50 olan 36 hücrede medyan b 0,67 → 0,86. Bu hücrelerde gerçek b bilinmediği için bu bir doğrulama değil, değişimin büyüklüğüdür.
+- **Kısıt (#199):** Md ≥ 4,0 olayları ham kaldığı sürece bu kural da b'yi düşük verebilir. F senaryosunda (N = 2000, ML payı %70) çoğunluk 0,68–0,69, yeni kural 0,74–0,83 verir; gerçek değer 1'dir. #199 çözülünce F yeniden koşulmalıdır.
+- Betikteki `cogunluk` ve `enyuksek` kuralları artık betiğin içinde tanımlıdır; site kuralı değişse de karşılaştırma yinelenebilir.

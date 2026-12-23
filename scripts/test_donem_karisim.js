@@ -1,6 +1,6 @@
 // Birim testi: dönem içi karışım (#171 K3/K3b, 2026-12-23). Fonksiyonlar index.html'den okunur.
 // Denetlenen iddialar:
-//   1. K3: dönüşüm seçiliyken Mc ± 0,25'te ikinci bağıntı ≥ %10 → en yüksek Mc_Mw ve onun ΔM'si; < %10 → çoğunluk. Varsayılan computeMcScale değişmez.
+//   1. K3: dönüşüm seçiliyken Mc ± 0,25'te ikinci bağıntı ≥ %20 → en yüksek Mc_Mw ve onun ΔM'si; < %20 → çoğunluk. Tek Mc yolu (computeMcScale) aynı kuralı kullanır (#197). Uyarı %10'dan başlar.
 //   2. Sıra bağımsızlığı: tam eşitlik dahil, 200 rastgele sırada aynı Mc, ΔM, b ve uyarı.
 //   3. Taşıma: basamak tam Mc ve ΔM'yi taşır; dönüşüm değişince ya da Mc elle değişince düşer; bağlantıya 0,1 ızgarasında yukarı yuvarlanır.
 //   4. Dönüşümsüz basamaklarda csAkiB, csAkiBRange, b(t) ve sınıf listesi eski tanımla bit düzeyinde aynıdır.
@@ -29,9 +29,9 @@ const karistir = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { 
 const ev = (mtype, n, mag, y = 2015) => Array.from({ length: n }, (_, i) => ({ mtype, mag: typeof mag === 'function' ? mag() : mag, lat: 39, lon: 35, dep: 10, time: new Date(Date.UTC(y, 3, 1) + i * 1000) }));
 const MD = 'combined_dispatch_md', ML2MW = m => 0.93 * m + 0.29, MD2MW = m => ML2MW(1.0313 * m - 0.7677), ya = (a, b) => Math.abs(a - b) < 1e-9;
 // 1
-{ const f = (a, b) => X.app([...ev('md', a, 2.8), ...ev('ml', b, 2.8)], MD).list, k = X.scD(f(90, 10)), z = X.scD(f(91, 9)), v = X.sc(f(90, 10));
-  ok(k.karisik && ya(k.mc, ML2MW(3)) && ya(k.dm, 0.093), 'ML payı %10 → en yüksek Mc (ML) ve ΔM', k); ok(!z.karisik && ya(z.mc, MD2MW(3)), 'ML payı %9 → çoğunluk (MD)', z);
-  ok(ya(v.mc, MD2MW(3)), 'varsayılan tek Mc yolu çoğunlukta kalır (#197)', v.mc); ok(!X.scD(X.app(ev('ml', 100, 2.8), MD).list).karisik, 'tek tür → karışım yok'); ok(X.scD(X.app(ev('ml', 100, 2.8), 'none').list).mapped === false, 'dönüşüm yok → eşleme yok'); }
+{ const f = (a, b) => X.app([...ev('md', a, 2.8), ...ev('ml', b, 2.8)], MD).list, k = X.scD(f(80, 20)), z = X.scD(f(81, 19)), y = X.scD(f(91, 9)), v = X.sc(f(80, 20));
+  ok(k.karisik && ya(k.mc, ML2MW(3)) && ya(k.dm, 0.093), 'ML payı %20 → en yüksek Mc (ML) ve ΔM', k); ok(z.karisik && ya(z.mc, MD2MW(3)), 'ML payı %19 → çoğunluk (MD), uyarı var', z); ok(!y.karisik && ya(y.mc, MD2MW(3)), 'ML payı %9 → uyarı yok');
+  ok(v.mc === k.mc && v.dm === k.dm, 'tek Mc yolu ve dönem kipi aynı kuralı kullanır', v.mc); ok(!X.scD(X.app(ev('ml', 100, 2.8), MD).list).karisik, 'tek tür → karışım yok'); ok(X.scD(X.app(ev('ml', 100, 2.8), 'none').list).mapped === false, 'dönüşüm yok → eşleme yok'); }
 // Yapay ML / MD katalogları (b = 1, Mc ≈ 2)
 const yap = (mt, y0, y1, n, b = 1, kay = 0) => { const o = []; for (let y = y0; y <= y1; y++) o.push(...ev(mt, n, () => { for (;;) { const m = 0.8 - Math.log10(1 - R()) / b; if (R() < 1 / (1 + Math.exp(-1.7 * (m - 2) / 0.2))) return Math.round((m + kay) * 10) / 10; } }, y)); return o; };
 // 2
