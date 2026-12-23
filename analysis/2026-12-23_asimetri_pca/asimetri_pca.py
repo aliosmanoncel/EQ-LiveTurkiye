@@ -26,6 +26,7 @@ KUME_KM, KUME_GUN = 5.0, 3.0                   # tek bağlantılı küme: iki ol
 UZAMA_ESIK, GA_ESIK = 2.0, 15.0                # PCA yazma ölçütü (onay: 2026-12-23)
 EMSC_BAS, EMSC_BIT, YARI = '2025-12-22', '2026-12-23', '2026-06-22'
 AFAD_BIT = '2026-12-22T09:36:59'               # önceki tabloların (asama2d) penceresi
+AFAD_ALINMA = '2026-12-23T00:00:00Z'           # bu andan sonra arşive alınan AFAD sürümleri okunmaz (rapor dondurulmuştur)
 B, TOHUM = 2000, 20261223
 TANIMLAR = [(2, 1), (5, 3), (10, 7), (10, 30)]   # küme tanımına ön bakış (km, gün)
 PAYLAR = [round(.20 + .05 * i, 2) for i in range(13)]
@@ -72,6 +73,7 @@ def afad():
         if os.path.basename(f) > '2026-12-22.jsonl': continue        # arşiv büyüse de pencere sabit
         for l in open(f, encoding='utf-8'):
             o = json.loads(l)
+            if o['alinma_zamani'] >= AFAD_ALINMA: continue
             if o['kimlik'] not in son or o['surum'] >= son[o['kimlik']]['surum']: son[o['kimlik']] = o
     k = [o['kayit'] for o in son.values()]; k = sorted((r for r in k if r['date'][:19] <= AFAD_BIT), key=lambda r: (r['date'], r['eventID']))
     return dict(t=np.array([r['date'][:19] for r in k], 'datetime64[s]'), q=np.array([[float(r['latitude']), float(r['longitude'])] for r in k]), m=np.array([float(r['magnitude']) for r in k]))
@@ -233,7 +235,7 @@ python analysis/2026-12-23_asimetri_pca/asimetri_pca.py --dogrula   # depodakile
 
 Ağ gerekmez; yalnız `numpy` gerekir. Eksen notlarındaki sayılar `duyarlilik4_secim.csv` dosyasından okunur (üreten: `kume_duyarlilik.py`); her şeyi sıfırdan üretmek için önce o betik çalıştırılır. Tablolar ve metindeki ölçüm sayıları betikten gelir. Girdiler:
 - **EMSC:** `{EMSC_CSV}`, {meta['olay']} olay, çekim {meta['cekim']}; sorgu adresleri ve SHA-256 `{EMSC_META}` içinde.
-- **AFAD:** depodaki ham arşiv (`data/arsiv/afad/ham`), 2026-12-05 – {AFAD_BIT.replace('T', ' ')} UTC, her olayın son sürümü. Arşive bu günler için yeni sürüm eklenirse AFAD satırları değişebilir; `--dogrula` bunu gösterir.
+- **AFAD:** depodaki ham arşiv (`data/arsiv/afad/ham`), 2026-12-05 – {AFAD_BIT.replace('T', ' ')} UTC, her olayın {AFAD_ALINMA[:10]} 00:00 UTC'den önce arşive alınmış son sürümü (`alinma_zamani`). Sonradan eklenen kayıt ve sürümler bilerek okunmaz; rapor böylece arşiv büyüse de aynı kalır.
 - **Fay izleri:** MTA TDFH-2026 (`data/turkiye_diri_fay_mta2026.geojson`).
 
 ## Yöntem
