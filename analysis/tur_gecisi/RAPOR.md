@@ -275,3 +275,26 @@ EMSC 1° hücreler (`eq_historical.json`, M ≥ 3,0; M ≥ Mc ve türü bilinen 
 
 - %5, 2012 sonrasında hücrelerin %90'ında uyarır ve ayırt ediciliğini yitirir; %15, §11'deki Marmara dönemini kaçırır.
 - %10 sınırda kalabilir: aynı dönemin daha geniş bölgesinde pay %9,1 olduğu için uyarı çıkmaz; oysa M ≥ 3,4'te MD payı orada da %43'tür.
+
+## 13. MD dönemi b değerlerinin yeniden hesabı (2026-12-23, #243)
+
+#243, KOERI Md zinciri seçiliyken Mc sınıfının yuvarlamayla düşmesini giderdi. Bu bölüm §11'in etkilenip etkilenmediğini sınar (`md_donemi_b.js`; aynı veri ve kutu).
+
+**§11 değişmez.** Oradaki değerler ham büyüklüklerle hesaplanmıştı; 2005–2011, tek tek yıllar ve 2012–2019 düzeltmeden önce ve sonra aynıdır (2005–2011: Mc 2,9 → 1,85 ± 0,12, N = 979).
+
+**Md zinciriyle (Mw ölçeği) hesaplanan değerler değişir:**
+
+| Dönem | Mc_Mw | Önce b (N) | Sonra b (N) |
+|---|---|---|---|
+| 2005–2011 | 2,36 | 0,94 ± 0,07 (745) | 1,37 ± 0,08 (1146) |
+| 2005 | 2,45 | 2,01 ± 0,38 (106) | 2,01 ± 0,38 (106) |
+| 2006 | 2,36 | 0,93 ± 0,21 (78) | 1,36 ± 0,24 (120) |
+| 2007 | 2,36 | 1,35 ± 0,30 (76) | 2,13 ± 0,36 (133) |
+| 2008 | 2,36 | 0,96 ± 0,18 (116) | 1,43 ± 0,21 (183) |
+| 2009 | 2,26 | 1,00 ± 0,15 (171) | 1,71 ± 0,19 (321) |
+| 2010 | 2,26 | 0,98 ± 0,17 (132) | 1,89 ± 0,22 (286) |
+| 2011 | 2,26 | 0,80 ± 0,10 (227) | 1,25 ± 0,13 (379) |
+| 2012–2019 | 2,34 | 0,94 ± 0,04 (2317) | 0,94 ± 0,04 (2317) |
+
+Hata, MD dönemini (0,94) ML dönemiyle (0,94) eşit gösteriyordu. Düzeltmeyle fark yeniden görünür: 1,37'ye karşı 0,94. Yani Md zinciri iki dönemin b farkını tek başına gidermiyor.
+Farkın sıkışık MD ölçeğinden mi, tür seçiminden mi, gerçek b'den mi geldiği bu veriyle ayrılamaz (§11); fiziksel değişim sayılmamalıdır.
