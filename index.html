@@ -4360,9 +4360,22 @@ function mcKarisikDurum(sc, esik = MC_KARISIK_ESIK) {
 }
 // Dönem kipi (#171): Mc kuralı tek Mc yoluyla aynıdır (mcScale, MC_KURAL_ESIK); uyarı MC_KARISIK_ESIK'ten başlar.
 function mcScaleDonem(evList, mcSrc) { const sc = mcScale(evList, mcSrc), k = mcKarisikDurum(sc); return { ...sc, karisik: k.on ? k : null }; }
+// Metin yardımcıları (2026-12-23; hesap değiştirmez). Pay, yuvarlanınca kural eşiğiyle çelişiyorsa ondalıklı yazılır (%19,6 → "%20" ve "< %20" birlikte çıkmasın).
+const MC_AZ_OLAY = { pay: 20, b: 50 };   // Mc çevresinde pay için / daraltma önerisi için az sayılan olay
+function mcPayMetni(k) {
+  const e = 100 * MC_KURAL_ESIK; let d = 0; while (d < 3 && k.bag.some(o => Math.abs(100 * o.pay - e) > 1e-9 && +(100 * o.pay).toFixed(d) === e)) d++;
+  return o => `%${(100 * o.pay).toFixed(d).replace('.', ',')}`;
+}
+function mcAzOlayNotu(k) {   // çoğunluk zaten en yüksek Mc'yi veriyorsa kuralın değişmesi Mc'yi değiştirmez; eşik notu yazılmaz
+  const etkili = k.bag[0].mc < k.mcMax - 1e-9;
+  const n = k.bag.map(o => Math.round(o.pay * k.n)), ust = (a, b) => b / (a + b) >= MC_KURAL_ESIK - 1e-9, o = k.n - n[1], kur = ust(o, n[1]);
+  if (k.n < MC_AZ_OLAY.pay) return `Pay yalnız ${k.n} olaydan hesaplandı` + (etkili ? '; bir iki olay kullanılan Mc\'yi değiştirebilir' : '');
+  if (!etkili) return '';
+  return [[o + 1, n[1]], [o - 1, n[1]], [o, n[1] + 1], [o, n[1] - 1]].some(([a, b]) => ust(a, b) !== kur) ? 'Pay kural eşiğine çok yakın; tek olay kullanılan Mc\'yi değiştirebilir' : '';
+}
 function mcKarisikDonemMetni(k) {
-  const f = v => fmtM(v).replace('.', ',');
-  return `Karışık büyüklük ölçeği: Mc çevresinde ${k.bag.map(o => `${o.tur} %${Math.round(100 * o.pay)} (Mc ${f(o.mc)})`).join(', ')}; ` + (k.mc >= k.mcMax - 1e-9 ? `en yüksek Mc (${f(k.mcMax)}) kullanıldı` : `kullanılan Mc ${f(k.mc)}, en yükseği ${f(k.mcMax)}`);
+  const f = v => fmtM(v).replace('.', ','), y = mcPayMetni(k), az = mcAzOlayNotu(k);
+  return `Karışık büyüklük ölçeği: Mc çevresinde ${k.bag.map(o => `${o.tur} ${y(o)} (Mc ${f(o.mc)})`).join(', ')}; ` + (k.mc >= k.mcMax - 1e-9 ? `en yüksek Mc (${f(k.mcMax)}) kullanıldı` : `kullanılan Mc ${f(k.mc)}, en yükseği ${f(k.mcMax)}`) + (az ? `. ${az}` : '');
 }
 // K3b (#171, 2026-12-23) — yalnız uyarı, hiçbir sayıyı değiştirmez. Dönemin M ≥ Mc olaylarında ikinci büyüklük türünün payı ≥ TUR_KARISIM.pay ise b ölçek
 // etkisi taşıyabilir. K3 yalnız Mc çevresine bakar; Marmara 2005–2011'de orada MD %96'dır, ama M ≥ 3,5'te %29'a iner (analysis/tur_gecisi/RAPOR.md §11).
@@ -4396,11 +4409,11 @@ function aktifUyarilar(k = lastMcKarisik, mc = lastMcUyari, tur = lastTurUyari, 
 }
 function mcKarisikHtml(d) {
   if (!d || !d.on) return '';
-  const f = v => fmtM(v).replace('.', ',');
+  const f = v => fmtM(v).replace('.', ','), y = mcPayMetni(d), az = mcAzOlayNotu(d);
   return `<div id="mcKarisikUyari" style="color:#f59e0b;border:1px solid #f59e0b55;border-radius:4px;padding:3px 6px;margin-top:4px">⚠ <b>Karışık büyüklük ölçeği.</b> ` +
-    `Mc çevresindeki dönüştürülmüş ${d.n} olay farklı bağıntılardan geliyor: ${d.bag.map(o => `${o.tur} %${Math.round(100 * o.pay)} (Mc ${f(o.mc)})`).join(', ')}. ` +
-    `Kullanılan Mc ${f(d.mc)} (${d.kural === 'enyuksek' ? `ikinci bağıntının payı ≥ %${Math.round(100 * MC_KURAL_ESIK)}: en yüksek Mc` : `ikinci bağıntının payı < %${Math.round(100 * MC_KURAL_ESIK)}: en çok olaya uygulanan bağıntı`}); bağıntıya göre ${f(d.mcMin)}–${f(d.mcMax)} arasında değişir, bu yüzden b yanlı olabilir. ` +
-    `<b>Ne yapmalı:</b> tarih aralığını tek büyüklük türünün baskın olduğu döneme daraltıp Mc ve b'yi yeniden karşılaştırın ` +
+    `Mc çevresindeki dönüştürülmüş ${d.n} olay farklı bağıntılardan geliyor: ${d.bag.map(o => `${o.tur} ${y(o)} (Mc ${f(o.mc)})`).join(', ')}. ` +
+    `Kullanılan Mc ${f(d.mc)} (${d.kural === 'enyuksek' ? `ikinci bağıntının payı ≥ %${Math.round(100 * MC_KURAL_ESIK)}: en yüksek Mc` : `ikinci bağıntının payı < %${Math.round(100 * MC_KURAL_ESIK)}: en çok olaya uygulanan bağıntı`}); bağıntıya göre ${f(d.mcMin)}–${f(d.mcMax)} arasında değişir, bu yüzden b yanlı olabilir. ${az ? `${az}. ` : ''}` +
+    `<b>Ne yapmalı:</b> ` + (d.n < MC_AZ_OLAY.b ? `olay sayısı az; tarih aralığını daraltmak b'yi daha da belirsizleştirir. Bölgeyi genişletin ve M ≥ Mc olay sayısı ${MC_AZ_OLAY.b}'nin altındaysa b'yi yorumlamayın ` : `tarih aralığını tek büyüklük türünün baskın olduğu döneme daraltıp Mc ve b'yi yeniden karşılaştırın `) +
     `(<a href="https://github.com/aliosmanoncel/EQ-LiveTurkiye/issues/171" target="_blank" rel="noopener" style="color:#fbbf24">dönem bazlı Mc: #171</a>).</div>`;
 }
 function computeMcScale(evList) {
