@@ -27,6 +27,7 @@ UZAMA_ESIK, GA_ESIK = 2.0, 15.0                # PCA yazma ölçütü (onay: 202
 EMSC_BAS, EMSC_BIT, YARI = '2025-12-22', '2026-12-23', '2026-06-22'
 AFAD_BIT = '2026-12-22T09:36:59'               # önceki tabloların (asama2d) penceresi
 B, TOHUM = 2000, 20261223
+TANIMLAR = [(2, 1), (5, 3), (10, 7), (10, 30)]   # küme tanımına ön bakış (km, gün)
 PAYLAR = [round(.20 + .05 * i, 2) for i in range(13)]
 
 
@@ -153,7 +154,6 @@ def hesapla():
         for ad, b in BOLGE.items():
             pr = izdusum(b['m']); X = pr(K['q']); k = (np.hypot(*X.T) <= R_KM) & (K['m'] >= M_MIN); S = fay_parcalari(b, pr); d = isaretli(X[k], S); y = abs(d) <= D_KM
             o = O[kat, ad] = olc(X[k][y], d[y], K['t'][k][y]); o.update(N50=int(k.sum()), W=b['W'], fay_az=uzunluk_az(S), d=d[y], t=K['t'][k][y], X=X[k][y])
-            if kat[0] == 'E': o['afad_pay'] = 100 * float(np.mean(K['auth'][k][y] == 'AFAD'))
     f = lambda x, n=1: f'{x:+.{n}f}'
     T['tablo1_asimetri'] = [['katalog', 'bolge', 'N_50km', 'N', 'medyan_km', 'medyan_kume_GA95_alt', 'medyan_kume_GA95_ust', 'kume_sayisi', 'etkin_kume_sayisi', 'en_buyuk_kume_yuzde', 'kume_medyanlarinin_medyani_km', 'arti_yandaki_kume']] + [
         [k, a, o['N50'], o['N'], f(o['med']), f(o['mga'][0]), f(o['mga'][1]), o['kume'], f"{o['neff']:.1f}", f"{o['enb']:.0f}", f(o['kmed']), o['kpoz']] for (k, a), o in O.items()]
@@ -168,6 +168,19 @@ def hesapla():
     e1 = {s['bolge']: s for s in csv.DictReader(open(os.path.join(ESKI, 'asama2d_isaretli_uzaklik.csv'), encoding='utf-8'))}; e2 = {s['bolge']: s for s in csv.DictReader(open(os.path.join(ESKI, 'asama2d_kume_ekseni.csv'), encoding='utf-8'))}
     T['tablo4_onceki_tabloyla'] = [['bolge', 'N_50km_onceki', 'N_50km_bu', 'medyan_onceki_km', 'medyan_bu_km', 'eksen_onceki', 'eksen_bu', 'uzama_onceki', 'uzama_bu']] + [
         [a, e1[a]['N_50km'], o['N50'], f(float(e1[a]['medyan_km']), 2), f(o['med'], 2), e2[a]['kume_dogrultu_az'], f"{o['az']:.1f}", e2[a]['uzama_sqrt_l1_l2'], f"{o['uz']:.2f}"] for (k, a), o in O.items() if k[0] == 'A']
+    # Bağımlılık: ortak pencerede EMSC olayının en yakın AFAD karşılığı (≤ 10 s) ve konum farkı
+    t5 = T['tablo5_bagimlilik'] = [['bolge', 'N_EMSC_ortak_pencere', 'auth_AFAD_yuzde', 'AFAD_ile_ayni_konum_yuzde', 'auth_EMSC_olanlarda_ayni_konum_yuzde', 'auth_AFAD_1_yil_yuzde']]
+    for a, b in BOLGE.items():
+        pr = izdusum(b['m']); X, XA = pr(E['q']), pr(A['q']); ic = (np.hypot(*X.T) <= R_KM) & (E['m'] >= M_MIN); k = np.where(ic & (E['t'] >= A['t'].min()) & (E['t'] <= np.datetime64(AFAD_BIT)))[0]
+        es = np.array([bool(((abs((A['t'] - E['t'][i]) / np.timedelta64(1, 's')) <= 10) & (np.hypot(*(XA - X[i]).T) < .1)).any()) for i in k]); au = E['auth'][k]
+        O['bag', a] = dict(auth=100 * np.mean(au == 'AFAD'), ayni=100 * np.mean(es), ayni_e=100 * np.mean(es[au == 'EMSC'])); q = O['bag', a]
+        t5.append([a, len(k), f"{q['auth']:.0f}", f"{q['ayni']:.0f}", f"{q['ayni_e']:.0f}", f"{100 * np.mean(E['auth'][ic] == 'AFAD'):.0f}"])
+    t6 = T['tablo6_kume_tanimi'] = [['bolge', 'kume_km', 'kume_gun', 'kume_sayisi', 'etkin_kume_sayisi', 'medyan_GA95_alt', 'medyan_GA95_ust', 'eksen_GA95_alt', 'eksen_GA95_ust', 'pca_olcutu']]
+    for a in BOLGE:
+        o = O['EMSC 1 yıl', a]; o['tanim'] = {}
+        for km, g in TANIMLAR:
+            q = o if (km, g) == (KUME_KM, KUME_GUN) else olc(o['X'], o['d'], o['t'], km, g); o['tanim'][km, g] = q
+            t6.append([a, km, g, q['kume'], f"{q['neff']:.1f}", f(q['mga'][0]), f(q['mga'][1]), f(q['aga'][0], 0), f(q['aga'][1], 0), 'yazılır' if olcut(q) else 'yazılmaz'])
     return T, O, meta
 
 
@@ -178,7 +191,9 @@ def tr(x, n=1, isaret=True): return (f'{x:+.{n}f}' if isaret else f'{x:.{n}f}').
 def rapor(T, O, meta):
     E = {a: O['EMSC 1 yıl', a] for a in BOLGE}; A = {a: O['AFAD 17 gün', a] for a in BOLGE}; v = md
     yaz = [a for a in BOLGE if olcut(E[a])]; g = E['Muğla']; ma = E['Malatya']; t4 = {s[0]: s for s in T['tablo4_onceki_tabloyla'][1:]}
-    ap = [o['afad_pay'] for o in E.values()]; kay = lambda o: o['mga'][0] > 0 or o['mga'][1] < 0
+    kay = lambda o: o['mga'][0] > 0 or o['mga'][1] < 0
+    bg = [O['bag', a] for a in BOLGE]; ara = lambda k: f'%{min(q[k] for q in bg):.0f}–{max(q[k] for q in bg):.0f}'
+    deg = [a for a in BOLGE if len({olcut(q) for q in E[a]['tanim'].values()}) > 1]; degm = [a for a in BOLGE if len({kay(q) for q in E[a]['tanim'].values()}) > 1]
     return f'''<!-- Bu dosya asimetri_pca.py tarafından üretilir; elle düzenlemeyin. -->
 # Fay koridorlarında asimetri ve PCA ekseni denetimi
 
@@ -186,8 +201,8 @@ def rapor(T, O, meta):
 
 > **Okumadan önce üç sınır**
 >
-> 1. **Kataloglar bağımsız değil.** EMSC'nin Türkiye kayıtlarının çoğu AFAD aktarımıdır: bu veride AFAD kaynaklı pay %{min(ap):.0f}–{max(ap):.0f} (`auth` alanı). İki katalogda aynı kaymayı görmek bağımsız doğrulama sayılmaz; ortak bir konum hatası ikisinde de görünür.
-> 2. **Küme tanımı ({KUME_KM:.0f} km, {KUME_GUN:.0f} gün) sınanmadı.** Bütün güven aralıkları ve etkin küme sayıları bu tek tanıma bağlıdır. Başka uzaklık–süre eşikleri ve başka kümeleme yöntemleriyle duyarlılık sınaması gerekir; **açık sınırdır**.
+> 1. **Kataloglar bağımsız değil.** EMSC'nin Türkiye kayıtlarının çoğu AFAD aktarımıdır: ortak pencerede EMSC olaylarının {ara('ayni')}'i AFAD'la aynı konumdadır (< 0,1 km; Tablo 5). `auth` alanı bunu eksik gösterir ({ara('auth')}). İki katalogda aynı kaymayı görmek bağımsız doğrulama sayılmaz; ortak bir konum hatası ikisinde de görünür.
+> 2. **Küme tanımı ({KUME_KM:.0f} km, {KUME_GUN:.0f} gün) açık bir sınırdır; duyarlılık sınaması gerekir.** Bütün güven aralıkları ve etkin küme sayıları bu tanıma bağlıdır. Dört tanımlı ön bakışta (Tablo 6) PCA kararı şu bölgelerde tanıma göre **değişiyor**: {', '.join(deg) or 'yok'}. Ön bakış bu sınırı kapatmaz.
 > 3. **Malatya olay sayısı farkı açıklanmadı.** Önceki tablo {t4['Malatya'][1]}, bu hesap {t4['Malatya'][2]} olay buluyor. Olası neden AFAD'ın sonradan yaptığı revizyonlardır; bu **doğrulanmamış bir hipotezdir** ve ileride bakılacaktır.
 
 ## Yeniden üretme
@@ -234,7 +249,21 @@ Ağ gerekmez; yalnız `numpy` gerekir. Tablolar ve metindeki ölçüm sayıları
 - 17 günlük AFAD penceresinde ölçütü karşılayanlar: {', '.join(a for a in BOLGE if olcut(A[a])) or 'yok'}. Karar 1 yıllık veriye göre verilir.
 - Eksen, {R_KM:.0f} km'lik daire ve ≤ {D_KM:.0f} km fay uzaklığı içindeki bütün kaynakların ortak eksenidir; tek bir fayın doğrultusu olarak okunmamalıdır.
 
-## 4. Önceki tabloyla karşılaştırma
+## 4. Katalog bağımlılığı
+
+{v(T['tablo5_bagimlilik'], 'tablo5_bagimlilik')}
+
+- EMSC olayı, AFAD'da ≤ 10 s ve < 0,1 km içinde bir karşılık varsa "aynı konum" sayılır. 17 günlük ortak pencere içindir; yılın tamamına genellenmesi varsayımdır.
+- `auth` = EMSC olan kayıtların da {ara('ayni_e')}'i AFAD'la aynı konumdadır; yalnız `auth` alanına bakmak bağımlılığı olduğundan küçük gösterir.
+
+## 5. Küme tanımına ön bakış (duyarlılık sınaması değildir)
+
+{v(T['tablo6_kume_tanimi'], 'tablo6_kume_tanimi')}
+
+- PCA kararı tanıma göre değişen: {', '.join(deg) or 'yok'}. Medyan kaymasının sıfırdan ayrılması tanıma göre değişen: {', '.join(degm) or 'yok'}.
+- Geniş tanımlarda (10 km) tek bağlantı komşu kümeleri zincirleme birleştirir: Malatya'da etkin küme sayısı {tr(ma['tanim'][5, 3]['neff'], 0, False)}'ten {tr(ma['tanim'][10, 7]['neff'], 1, False)}'e iner. Etkin küme 1'e yaklaşınca önyükleme aralığı anlamını yitirir; değişimin ne kadarının gerçek, ne kadarının zincirlenme olduğu bu tabloyla ayrılamaz.
+
+## 6. Önceki tabloyla karşılaştırma
 
 Aynı AFAD penceresi; önceki değerler `analysis/2026-12-23_asama2d_fay_uzakligi`. O tabloların üretici betiği depoda yoktur; buradaki hesap bağımsız bir uygulamadır.
 
@@ -242,7 +271,7 @@ Aynı AFAD penceresi; önceki değerler `analysis/2026-12-23_asama2d_fay_uzaklig
 
 ## Açık maddeler
 
-- [ ] Küme tanımının duyarlılık sınaması (uzaklık–süre ızgarası ve başka bir kümeleme yöntemi).
+- [ ] Küme tanımının duyarlılık sınaması (ayrıntılı uzaklık–süre ızgarası ve zincirlenmeyen bir yöntem, ör. en yakın komşu ya da GK74 pencereleri). Sonuçlanana kadar PCA eksenleri "5 km / 3 gün tanımıyla" notuyla anılmalıdır.
 - [ ] Malatya {t4['Malatya'][1]} / {t4['Malatya'][2]} farkının nedeni (hipotez: AFAD revizyonları; doğrulanmadı).
 - [ ] Muğla'da kuzeydeki baskın kümenin hangi yapıyla ilişkili olduğu.
 - [ ] AFAD'dan bağımsız konumlarla (ör. KOERI çözümleri) kaymanın sınanması.
