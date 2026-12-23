@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+"""Fay koridorlarında asimetri (işaretli dik uzaklık) ve PCA ekseni denetimi.
+
+Tek komut (depo kökünde; ağ gerekmez, yalnız numpy):
+    python analysis/2026-12-23_asimetri_pca/asimetri_pca.py             tabloları ve RAPOR.md'yi yeniden üretir
+    python analysis/2026-12-23_asimetri_pca/asimetri_pca.py --dogrula   yeniden üretir, depodakilerle karşılaştırır (dosya yazmaz; fark varsa çıkış 1)
+    python analysis/2026-12-23_asimetri_pca/asimetri_pca.py --indir     EMSC anlık görüntüsünü yeniden çeker (ağ gerekir; EMSC revizyonları sonucu değiştirebilir)
+
+RAPOR.md elle düzenlenmez: tablolar ve metindeki sayılar bu betikten gelir (metin: rapor() işlevi).
+"""
+import csv, datetime as dt, glob, gzip, hashlib, io, json, math, os, sys, time
+import urllib.parse, urllib.request
+
+BU = os.path.dirname(os.path.abspath(__file__)); KOK = os.path.abspath(os.path.join(BU, '..', '..'))
+EMSC_CSV, EMSC_META = 'emsc_anlik_goruntu.csv.gz', 'emsc_anlik_goruntu.json'
+FAY = os.path.join(KOK, 'data', 'turkiye_diri_fay_mta2026.geojson')
+ESKI = os.path.join(KOK, 'analysis', '2026-12-23_asama2d_fay_uzakligi')
+# presets/ koridorlarıyla aynı merkez, fay listesi ve W (scripts/vaka_koridor_preset.cjs)
+BOLGE = {
+    'Muradiye': dict(m=(39.045, 43.737), W=20, f=['ERCİŞ FAYI']),
+    'Sındırgı': dict(m=(39.240, 28.178), W=20, f=['SİMAV FAY ZONU', 'DÜVERTEPE FAY ZONU', 'GELENBE FAY ZONU']),
+    'Malatya': dict(m=(38.355, 38.309), W=20, f=['DOĞU ANADOLU FAY ZONU', 'KALE FAYI']),
+    'Muğla': dict(m=(37.215, 28.363), W=30, f=['GÖKOVA FAY ZONU'])}
+R_KM, D_KM, M_MIN = 50.0, 30.0, 1.0            # merkezden uzaklık, faya uzaklık, büyüklük eşiği
+KUME_KM, KUME_GUN = 5.0, 3.0                   # tek bağlantılı küme: iki olay ≤ 5 km VE ≤ 3 gün ise bağlı
+UZAMA_ESIK, GA_ESIK = 2.0, 15.0                # PCA yazma ölçütü (onay: 2026-12-23)
+EMSC_BAS, EMSC_BIT, YARI = '2025-12-22', '2026-12-23', '2026-06-22'
+AFAD_BIT = '2026-12-22T09:36:59'               # önceki tabloların (asama2d) penceresi
+B, TOHUM = 2000, 20261223
+PAYLAR = [round(.20 + .05 * i, 2) for i in range(13)]
+
+
+def indir():
+    satir, sorgu = {}, []
+    for ad, b in BOLGE.items():
+        url = 'https://www.seismicportal.eu/fdsnws/event/1/query?' + urllib.parse.urlencode(dict(
+            format='json', lat=b['m'][0], lon=b['m'][1], maxradius=0.47, start=EMSC_BAS, end=EMSC_BIT, minmag=M_MIN, limit=20000))
+        for k in range(5):
+            try:
+                with urllib.request.urlopen(url, timeout=180) as r: o = json.load(r)['features']
+                break
+            except Exception as e:
+                print(ad, 'deneme', k + 1, repr(e)[:120]); time.sleep(20 * (k + 1))
+        else: raise SystemExit(f'{ad}: EMSC sorgusu tamamlanamadı')
+        if len(o) >= 20000: raise SystemExit(f'{ad}: sorgu üst sınırda, katalog eksik olabilir')
+        for f in o:
+            p = f['properties']; satir[p['unid']] = [p['unid'], p['time'], p['lat'], p['lon'], p['depth'], p['mag'], p['magtype'], p['auth']]
+        sorgu.append(dict(bolge=ad, url=url, olay=len(o))); print(ad, len(o))
+    t = io.StringIO(); w = csv.writer(t, lineterminator='\n'); w.writerow('unid time lat lon depth mag magtype auth'.split()); w.writerows(sorted(satir.values(), key=lambda s: (s[1], s[0])))
+    ham = t.getvalue().encode()
+    with open(os.path.join(BU, EMSC_CSV), 'wb') as g, gzip.GzipFile(filename='', mode='wb', fileobj=g, mtime=0) as z: z.write(ham)
+    json.dump(dict(kaynak='EMSC SeismicPortal FDSN', cekim=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), olay=len(satir), csv_sha256=hashlib.sha256(ham).hexdigest(), sorgular=sorgu),
+              open(os.path.join(BU, EMSC_META), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+
+
+if '--indir' in sys.argv: indir(); sys.exit(0)
+import numpy as np
+
+
+# ── Veri ──
+def emsc():
+    ham = gzip.open(os.path.join(BU, EMSC_CSV), 'rb').read(); meta = json.load(open(os.path.join(BU, EMSC_META), encoding='utf-8'))
+    if hashlib.sha256(ham).hexdigest() != meta['csv_sha256']: raise SystemExit('EMSC anlık görüntüsü bozuk (SHA-256 tutmuyor)')
+    s = list(csv.DictReader(io.StringIO(ham.decode())))
+    return dict(t=np.array([x['time'][:19] for x in s], 'datetime64[s]'), q=np.array([[float(x['lat']), float(x['lon'])] for x in s]), m=np.array([float(x['mag']) for x in s]), auth=np.array([x['auth'] for x in s])), meta
+
+
+def afad():
+    son = {}
+    for f in sorted(glob.glob(os.path.join(KOK, 'data', 'arsiv', 'afad', 'ham', '2026', '2026-12-*.jsonl'))):
+        if os.path.basename(f) > '2026-12-22.jsonl': continue        # arşiv büyüse de pencere sabit
+        for l in open(f, encoding='utf-8'):
+            o = json.loads(l)
+            if o['kimlik'] not in son or o['surum'] >= son[o['kimlik']]['surum']: son[o['kimlik']] = o
+    k = [o['kayit'] for o in son.values()]; k = sorted((r for r in k if r['date'][:19] <= AFAD_BIT), key=lambda r: (r['date'], r['eventID']))
+    return dict(t=np.array([r['date'][:19] for r in k], 'datetime64[s]'), q=np.array([[float(r['latitude']), float(r['longitude'])] for r in k]), m=np.array([float(r['magnitude']) for r in k]))
+
+
+# ── Geometri: yerel düzlem (WGS84 eğrilik yarıçapları; 50 km içinde kullanılır) ──
+def izdusum(m):
+    a, f = 6378.137, 1 / 298.257223563; e2 = f * (2 - f); s2 = math.sin(math.radians(m[0])) ** 2
+    N, M = a / math.sqrt(1 - e2 * s2), a * (1 - e2) / (1 - e2 * s2) ** 1.5
+    return lambda q: np.c_[np.radians(q[:, 1] - m[1]) * N * np.cos(np.radians((q[:, 0] + m[0]) / 2)), np.radians(q[:, 0] - m[0]) * M]
+
+
+def fay_parcalari(b, pr):
+    """Listedeki faylardan en az bir köşesi merkeze ≤ 50 km olan parçalar; batı→doğu (ya da güney→kuzey) yönlü: + = sol = kuzey (batı)."""
+    S = []
+    for f in GEO:
+        g = f['geometry']
+        if not g or f['properties'].get('fay_adi') not in b['f']: continue
+        for c in (g['coordinates'] if g['type'] == 'MultiLineString' else [g['coordinates']]):
+            P = pr(np.array([[y, x] for x, y in (k[:2] for k in c)], float))
+            if len(P) < 2 or not (np.hypot(*P.T) <= R_KM).any(): continue
+            d = P[-1] - P[0]
+            if (d[0] if abs(d[0]) >= abs(d[1]) else d[1]) < 0: P = P[::-1]
+            S.append(np.c_[P[:-1], P[1:]])
+    S = np.vstack(S); return S[np.hypot(S[:, 2] - S[:, 0], S[:, 3] - S[:, 1]) > 0]
+
+
+def isaretli(X, S):
+    a, v = S[:, :2], S[:, 2:] - S[:, :2]; L = (v ** 2).sum(1); o = np.empty(len(X))
+    for i, x in enumerate(X):
+        w = x - a; t = np.clip((w * v).sum(1) / L, 0, 1); d = np.hypot(*(w - t[:, None] * v).T); j = d.argmin()
+        o[i] = math.copysign(d[j], v[j, 0] * w[j, 1] - v[j, 1] * w[j, 0])
+    return o
+
+
+def pca(X):
+    w, V = np.linalg.eigh(np.cov(X.T)); return math.degrees(math.atan2(V[0, 1], V[1, 1])) % 180, math.sqrt(w[1] / max(w[0], 1e-12))
+
+
+def kumele(X, t, km=KUME_KM, gun=KUME_GUN):
+    """Tek bağlantılı kümeler; X zamana göre sıralı."""
+    g = (t - t[0]) / np.timedelta64(86400, 's'); n = len(X); lab = np.full(n, -1); c = 0
+    for i in range(n):
+        if lab[i] >= 0: continue
+        lab[i] = c; yigin = [i]
+        while yigin:
+            j = yigin.pop(); lo, hi = np.searchsorted(g, [g[j] - gun, g[j] + gun], 'left'); hi = np.searchsorted(g, g[j] + gun, 'right')
+            q = np.arange(lo, hi); q = q[lab[q] < 0]; q = q[np.hypot(*(X[q] - X[j]).T) <= km]; lab[q] = c; yigin += q.tolist()
+        c += 1
+    return lab
+
+
+def olc(X, d, t, km=KUME_KM, gun=KUME_GUN):
+    """Medyan ve PCA ekseni için küme önyüklemesi: olaylar değil kümeler yinelemeli çekilir (olay ağırlıkları = kümenin çekilme sayısı)."""
+    lab = kumele(X, t, km, gun); n = np.bincount(lab); rng = np.random.default_rng(TOHUM); az, uz = pca(X); M, A = [], []
+    s = np.argsort(d, kind='stable'); ds, ls = d[s], lab[s]
+    XX = np.c_[np.ones(len(X)), X, X[:, 0] ** 2, X[:, 1] ** 2, X[:, 0] * X[:, 1]]; K = np.array([np.bincount(lab, XX[:, i]) for i in range(6)])
+    for _ in range(B):
+        w = np.bincount(rng.integers(0, len(n), len(n)), minlength=len(n)); cw = np.cumsum(w[ls]); N = cw[-1]
+        M.append((ds[np.searchsorted(cw, (N - 1) // 2, 'right')] + ds[np.searchsorted(cw, N // 2, 'right')]) / 2)
+        k, x, y, xx, yy, xy = K @ w; xx, yy, xy = xx / k - (x / k) ** 2, yy / k - (y / k) ** 2, xy / k - x * y / k ** 2
+        A.append(((90 - math.degrees(math.atan2(2 * xy, xx - yy) / 2)) - az + 90) % 180 - 90)
+    km_ = np.array([np.median(d[lab == i]) for i in range(len(n))]); y = lambda v, a=(2.5, 97.5): [float(z) for z in np.percentile(v, a)]
+    return dict(N=len(d), kume=len(n), enb=100 * n.max() / n.sum(), neff=n.sum() ** 2 / (n ** 2).sum(), med=float(np.median(d)), mga=y(M), kmed=float(np.median(km_)), kpoz=int((km_ > 0).sum()), az=az, uz=uz, aga=y(A))
+
+
+def kapsama(d, W, p): return 100 * float(np.mean((d <= W * p) & (d >= -W * (1 - p))))
+def eniyi(d, W):
+    v = [kapsama(d, W, p) for p in PAYLAR]; e = max(v); return min((p for p, x in zip(PAYLAR, v) if x >= e - 1e-9), key=lambda p: abs(p - .5))
+def olcut(o): return o['uz'] >= UZAMA_ESIK and max(map(abs, o['aga'])) <= GA_ESIK
+def uzunluk_az(S):
+    """Fay parçalarının uzunluk ağırlıklı ortalama doğrultusu (eksenel ortalama)."""
+    v = S[:, 2:] - S[:, :2]; L = np.hypot(*v.T); a = 2 * np.arctan2(v[:, 0], v[:, 1]); return math.degrees(math.atan2((L * np.sin(a)).sum(), (L * np.cos(a)).sum()) / 2) % 180
+
+
+# ── Hesap ──
+def hesapla():
+    E, meta = emsc(); A = afad(); T = {}; O = {}
+    for kat, K in (('EMSC 1 yıl', E), ('AFAD 17 gün', A)):
+        for ad, b in BOLGE.items():
+            pr = izdusum(b['m']); X = pr(K['q']); k = (np.hypot(*X.T) <= R_KM) & (K['m'] >= M_MIN); S = fay_parcalari(b, pr); d = isaretli(X[k], S); y = abs(d) <= D_KM
+            o = O[kat, ad] = olc(X[k][y], d[y], K['t'][k][y]); o.update(N50=int(k.sum()), W=b['W'], fay_az=uzunluk_az(S), d=d[y], t=K['t'][k][y], X=X[k][y])
+            if kat[0] == 'E': o['afad_pay'] = 100 * float(np.mean(K['auth'][k][y] == 'AFAD'))
+    f = lambda x, n=1: f'{x:+.{n}f}'
+    T['tablo1_asimetri'] = [['katalog', 'bolge', 'N_50km', 'N', 'medyan_km', 'medyan_kume_GA95_alt', 'medyan_kume_GA95_ust', 'kume_sayisi', 'etkin_kume_sayisi', 'en_buyuk_kume_yuzde', 'kume_medyanlarinin_medyani_km', 'arti_yandaki_kume']] + [
+        [k, a, o['N50'], o['N'], f(o['med']), f(o['mga'][0]), f(o['mga'][1]), o['kume'], f"{o['neff']:.1f}", f"{o['enb']:.0f}", f(o['kmed']), o['kpoz']] for (k, a), o in O.items()]
+    t2 = T['tablo2_kapsama'] = [['bolge', 'W_km', 'secim_yarisi', 'sinama_yarisi', 'N_secim', 'N_sinama', 'secilen_ust_pay', 'sinama_kapsama_yuzde', 'simetrik_kapsama_yuzde', 'fark_yuzde_puan']]
+    for a, b in BOLGE.items():
+        o = O['EMSC 1 yıl', a]; h = o['t'] < np.datetime64(YARI)
+        for s, i, j in ((o['d'][h], '1', '2'), (o['d'][~h], '2', '1')):
+            q = o['d'][~h] if i == '1' else o['d'][h]; p = eniyi(s, b['W']); x, y = kapsama(q, b['W'], p), kapsama(q, b['W'], .5); o['fark' + i] = x - y
+            t2.append([a, b['W'], i, j, len(s), len(q), f'{p:.2f}', f'{x:.1f}', f'{y:.1f}', f(x - y)])
+    T['tablo3_pca'] = [['katalog', 'bolge', 'eksen_derece', 'uzama', 'kume_GA95_alt', 'kume_GA95_ust', 'fay_dogrultusu_derece', 'fark_derece', 'olcut']] + [
+        [k, a, f"{o['az']:.0f}", f"{o['uz']:.2f}", f(o['aga'][0], 0), f(o['aga'][1], 0), f"{o['fay_az']:.0f}", f((o['az'] - o['fay_az'] + 90) % 180 - 90, 0) if olcut(o) else '', 'yazılır' if olcut(o) else 'yazılmaz'] for (k, a), o in O.items()]
+    e1 = {s['bolge']: s for s in csv.DictReader(open(os.path.join(ESKI, 'asama2d_isaretli_uzaklik.csv'), encoding='utf-8'))}; e2 = {s['bolge']: s for s in csv.DictReader(open(os.path.join(ESKI, 'asama2d_kume_ekseni.csv'), encoding='utf-8'))}
+    T['tablo4_onceki_tabloyla'] = [['bolge', 'N_50km_onceki', 'N_50km_bu', 'medyan_onceki_km', 'medyan_bu_km', 'eksen_onceki', 'eksen_bu', 'uzama_onceki', 'uzama_bu']] + [
+        [a, e1[a]['N_50km'], o['N50'], f(float(e1[a]['medyan_km']), 2), f(o['med'], 2), e2[a]['kume_dogrultu_az'], f"{o['az']:.1f}", e2[a]['uzama_sqrt_l1_l2'], f"{o['uz']:.2f}"] for (k, a), o in O.items() if k[0] == 'A']
+    return T, O, meta
+
+
+def md(t, ad): return '\n'.join(['| ' + ' | '.join(map(str, s)) + ' |' for s in (t[0], ['---'] * len(t[0]), *t[1:])]) + f'\n\nVeri: [`{ad}.csv`]({ad}.csv)'
+def tr(x, n=1, isaret=True): return (f'{x:+.{n}f}' if isaret else f'{x:.{n}f}').replace('.', ',').replace('-', '−')
+
+
+def rapor(T, O, meta):
+    E = {a: O['EMSC 1 yıl', a] for a in BOLGE}; A = {a: O['AFAD 17 gün', a] for a in BOLGE}; v = md
+    yaz = [a for a in BOLGE if olcut(E[a])]; g = E['Muğla']; ma = E['Malatya']; t4 = {s[0]: s for s in T['tablo4_onceki_tabloyla'][1:]}
+    ap = [o['afad_pay'] for o in E.values()]; kay = lambda o: o['mga'][0] > 0 or o['mga'][1] < 0
+    return f'''<!-- Bu dosya asimetri_pca.py tarafından üretilir; elle düzenlemeyin. -->
+# Fay koridorlarında asimetri ve PCA ekseni denetimi
+
+**Karar (2026-12-23):** Dört koridor simetrik kalır. PCA ekseni yalnız uzama ≥ {UZAMA_ESIK:.0f} ve küme bazlı %95 güven aralığı (GA) ±{GA_ESIK:.0f}° içindeyse yazılır; 1 yıllık EMSC kataloğunda ölçütü karşılayan bölgeler: **{', '.join(yaz) or 'yok'}**.
+
+> **Okumadan önce üç sınır**
+>
+> 1. **Kataloglar bağımsız değil.** EMSC'nin Türkiye kayıtlarının çoğu AFAD aktarımıdır: bu veride AFAD kaynaklı pay %{min(ap):.0f}–{max(ap):.0f} (`auth` alanı). İki katalogda aynı kaymayı görmek bağımsız doğrulama sayılmaz; ortak bir konum hatası ikisinde de görünür.
+> 2. **Küme tanımı ({KUME_KM:.0f} km, {KUME_GUN:.0f} gün) sınanmadı.** Bütün güven aralıkları ve etkin küme sayıları bu tek tanıma bağlıdır. Başka uzaklık–süre eşikleri ve başka kümeleme yöntemleriyle duyarlılık sınaması gerekir; **açık sınırdır**.
+> 3. **Malatya olay sayısı farkı açıklanmadı.** Önceki tablo {t4['Malatya'][1]}, bu hesap {t4['Malatya'][2]} olay buluyor. Olası neden AFAD'ın sonradan yaptığı revizyonlardır; bu **doğrulanmamış bir hipotezdir** ve ileride bakılacaktır.
+
+## Yeniden üretme
+
+```
+python analysis/2026-12-23_asimetri_pca/asimetri_pca.py             # tablolar + bu rapor
+python analysis/2026-12-23_asimetri_pca/asimetri_pca.py --dogrula   # depodakilerle aynı mı
+```
+
+Ağ gerekmez; yalnız `numpy` gerekir. Tablolar ve metindeki ölçüm sayıları betikten gelir. Girdiler:
+- **EMSC:** `{EMSC_CSV}`, {meta['olay']} olay, çekim {meta['cekim']}; sorgu adresleri ve SHA-256 `{EMSC_META}` içinde.
+- **AFAD:** depodaki ham arşiv (`data/arsiv/afad/ham`), 2026-12-05 – {AFAD_BIT.replace('T', ' ')} UTC, her olayın son sürümü. Arşive bu günler için yeni sürüm eklenirse AFAD satırları değişebilir; `--dogrula` bunu gösterir.
+- **Fay izleri:** MTA TDFH-2026 (`data/turkiye_diri_fay_mta2026.geojson`).
+
+## Yöntem
+
+- **Seçim:** M ≥ {M_MIN:.1f}, bölge merkezine ≤ {R_KM:.0f} km, seçili faya ≤ {D_KM:.0f} km. Merkez, fay listesi ve W koridor presetleriyle aynıdır.
+- **İşaretli uzaklık:** en yakın fay parçasına dik uzaklık; + izin kuzeyi (K–G izlerde batısı).
+- **Küme GA'sı:** Artçılar bağımsız olmadığından olaylar değil kümeler yinelemeli çekilir ({B} tekrar, tohum {TOHUM}). Küme: iki olay ≤ {KUME_KM:.0f} km ve ≤ {KUME_GUN:.0f} gün ise bağlı (tek bağlantı). Etkin küme sayısı = N² / Σnᵢ².
+- **Kapsama sınaması:** Üst pay yılın bir yarısında seçilir, öteki yarısında W değişmeden sınanır (bölünme {YARI}).
+- **PCA:** olay konumlarının asal ekseni; uzama = √(λ₁/λ₂). Fay doğrultusu, parçaların uzunluk ağırlıklı eksenel ortalamasıdır; birden çok fay varsa hepsinin ortalamasıdır.
+
+## 1. Asimetri
+
+{v(T['tablo1_asimetri'], 'tablo1_asimetri')}
+
+- 1 yıllık EMSC'de medyan kayması küme GA'sına göre sıfırdan ayrılan bölgeler: {', '.join(a for a in BOLGE if kay(E[a])) or 'yok'}. Ayrılmayanlar: {', '.join(a for a in BOLGE if not kay(E[a])) or 'yok'}.
+- **Muradiye ve Sındırgı** tek bir dizinin ağırlığındadır (etkin küme {tr(E['Muradiye']['neff'], 1, False)} ve {tr(E['Sındırgı']['neff'], 1, False)}); sonuç bölgenin değil o dizinin özelliği olabilir. Bu kadar az etkin kümede önyükleme aralığı da güvenilir değildir.
+- **Malatya:** kayma çok sayıda kümede görülür ({ma['kpoz']}/{ma['kume']} küme + yanda; etkin küme {tr(ma['neff'], 0, False)}).
+- **Muğla:** olay medyanı {tr(g['med'])} km, küme medyanlarının medyanı yalnız {tr(g['kmed'])} km; en büyük küme olayların %{g['enb']:.0f}'i. Kayma Gökova Fay Zonu'nun asimetrisinden çok kuzeydeki ayrı bir kaynağı yansıtıyor olabilir; bu bir yorumdur, sınanmadı.
+
+## 2. Asimetrik koridor daha çok olay kapsar mı?
+
+{v(T['tablo2_kapsama'], 'tablo2_kapsama')}
+
+- İki yönde fark (yüzde puan): {'; '.join(f"{a} {tr(E[a]['fark1'])} / {tr(E[a]['fark2'])}" for a in BOLGE)}.
+- **Karar:** Koridorlar simetrik kalır. En büyük kazanç Muğla'dadır, ancak tek küme baskınlığı nedeniyle pay kaydırılmaz.
+
+## 3. PCA ekseni
+
+{v(T['tablo3_pca'], 'tablo3_pca')}
+
+- **Ölçüt:** uzama ≥ {UZAMA_ESIK:.0f} **ve** GA'nın iki ucu da ±{GA_ESIK:.0f}° içinde. Karşılanmayan satırda eksen yorumlanmaz ve fay farkı yazılmaz.
+- 17 günlük AFAD penceresinde ölçütü karşılayanlar: {', '.join(a for a in BOLGE if olcut(A[a])) or 'yok'}. Karar 1 yıllık veriye göre verilir.
+- Eksen, {R_KM:.0f} km'lik daire ve ≤ {D_KM:.0f} km fay uzaklığı içindeki bütün kaynakların ortak eksenidir; tek bir fayın doğrultusu olarak okunmamalıdır.
+
+## 4. Önceki tabloyla karşılaştırma
+
+Aynı AFAD penceresi; önceki değerler `analysis/2026-12-23_asama2d_fay_uzakligi`. O tabloların üretici betiği depoda yoktur; buradaki hesap bağımsız bir uygulamadır.
+
+{v(T['tablo4_onceki_tabloyla'], 'tablo4_onceki_tabloyla')}
+
+## Açık maddeler
+
+- [ ] Küme tanımının duyarlılık sınaması (uzaklık–süre ızgarası ve başka bir kümeleme yöntemi).
+- [ ] Malatya {t4['Malatya'][1]} / {t4['Malatya'][2]} farkının nedeni (hipotez: AFAD revizyonları; doğrulanmadı).
+- [ ] Muğla'da kuzeydeki baskın kümenin hangi yapıyla ilişkili olduğu.
+- [ ] AFAD'dan bağımsız konumlarla (ör. KOERI çözümleri) kaymanın sınanması.
+'''
+
+
+if __name__ == '__main__':
+    GEO = json.load(open(FAY, encoding='utf-8'))['features']; T, O, meta = hesapla(); C = {}
+    for ad, t in T.items(): s = io.StringIO(); csv.writer(s, lineterminator='\n').writerows(t); C[ad + '.csv'] = s.getvalue()
+    C['RAPOR.md'] = rapor(T, O, meta)
+    if '--dogrula' in sys.argv:
+        f = [a for a, m in C.items() if not os.path.exists(os.path.join(BU, a)) or open(os.path.join(BU, a), encoding='utf-8', newline='').read() != m]
+        print('AYNI: ' + ', '.join(C) if not f else 'FARKLI: ' + ', '.join(f)); sys.exit(1 if f else 0)
+    for a, m in C.items(): open(os.path.join(BU, a), 'w', encoding='utf-8', newline='').write(m)
+    print('yazıldı: ' + ', '.join(C))
