@@ -21,7 +21,7 @@ python analysis/2026-12-23_asimetri_pca/asimetri_pca.py --dogrula   # depodakile
 
 Ağ gerekmez; yalnız `numpy` gerekir. Eksen notlarındaki sayılar `duyarlilik4_secim.csv` dosyasından okunur (üreten: `kume_duyarlilik.py`); her şeyi sıfırdan üretmek için önce o betik çalıştırılır. Tablolar ve metindeki ölçüm sayıları betikten gelir. Girdiler:
 - **EMSC:** `emsc_anlik_goruntu.csv.gz`, 11272 olay, çekim 2026-12-23T07:01:22Z; sorgu adresleri ve SHA-256 `emsc_anlik_goruntu.json` içinde.
-- **AFAD:** depodaki ham arşiv (`data/arsiv/afad/ham`), 2026-12-05 – 2026-12-22 09:36:59 UTC, her olayın son sürümü. Arşive bu günler için yeni sürüm eklenirse AFAD satırları değişebilir; `--dogrula` bunu gösterir.
+- **AFAD:** depodaki ham arşiv (`data/arsiv/afad/ham`), 2026-12-05 – 2026-12-22 09:36:59 UTC, her olayın 2026-12-23 00:00 UTC'den önce arşive alınmış son sürümü (`alinma_zamani`). Sonradan eklenen kayıt ve sürümler bilerek okunmaz; rapor böylece arşiv büyüse de aynı kalır.
 - **Fay izleri:** MTA TDFH-2026 (`data/turkiye_diri_fay_mta2026.geojson`).
 
 ## Yöntem
