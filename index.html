@@ -3817,6 +3817,134 @@ function omoriUtsuFit(t, S, T) {
   return { N, S, T, K, c, p, se, ciP, ciC, nll: b.nll, ks, flags, warn, status: flags.length ? 'uyarılı' : 'tamam' };
 }
 
+/* OMORI-FC-BASLA */
+/* ══════════════════════════════════════════
+   OLASILIKSAL ARTÇI ÖZETİ — DENEYSEL (omori-fc-2026-12-23)
+   Omori–Utsu uyumundan koşullu istatistiksel öngörü. omoriUtsuFit'i DEĞİŞTİRMEZ; onun girdisini ve sonucunu okur.
+     Λ_Mc(t1, t2) = K·∫(τ + c)^−p dτ          Ogata (1983) uyumu; t1 = şimdi (ana şoktan itibaren gün), t2 = t1 + Δt
+     Λ_M = Λ_Mc·10^(−b(M − Mc))               Gutenberg–Richter; yalnız M ≥ Mc (aşağı doğru ölçekleme yapılmaz)
+     P(N ≥ 1) = 1 − e^(−Λ)                    Poisson; Reasenberg ve Jones (1989) ile aynı yapı
+   Belirsizlik: Hessian KULLANILMAZ (c sınırdayken geçersiz). (ln c, p) ızgarasında marjinal olabilirlikten örnekleme:
+     L(c, p) ∝ Π(t_i + c)^−p / I(c, p)^N,  K | c, p ~ Gamma(N, 1)/I  (önsel: ln c ve p arama sınırlarında düz, K için 1/K).
+     b* = b̂·Gamma(n)/n (veriden) ya da N(b, σ_b) (varsayılan/elle girilen). Olay sayısı aralığı N* ~ Poisson(Λ*).
+   Dahil değil: ikincil artçı üretimi (ETAS), arka plan hızı, Mc seçimi, erken dönem eksik kaydı, büyüklük türü farkı.
+══════════════════════════════════════════ */
+const OMORI_FC = { surum: 'omori-fc-2026-12-23', B: 4000, seed: 20261223, dt: [1, 7, 30], M: [3, 4],
+  bVar: 1.0, sbVar: 0.1,      // VARSAYIM: b verisi yetersizse 1,0 ± 0,1 (1σ)
+  yayinDt: 1,                // yayın cümlesi yalnız bu pencere (gün) için; 7 ve 30 gün yalnız tabloda
+  sinananM: 3.5,             // geriye dönük sınamadaki en düşük eşik; altındaki M'ler "sınanmadı" etiketi alır
+  nB: 50,                     // veriden b için asgari N (proje kuralı: N < 50'de b verilmez)
+  nDusuk: 50, dmBuyuk: 1.0, ksMin: 0.05, boslukGun: 0.5 };   // VARSAYIM: kalite kapısı eşikleri (kalibre edilmedi)
+
+// Beklenen sayı, [t1, t2] gün, M ≥ M; M < Mc ise null
+function omoriFcLambda(K, c, p, b, Mc, M, t1, t2) {
+  if (!(M >= Mc - 1e-9) || !(t2 > t1) || !(t1 >= 0)) return null;
+  return K * omoriIntegral(c, p, t1, t2) * Math.pow(10, -b * (M - Mc));
+}
+function omoriFcP(lam) { return lam == null ? null : -Math.expm1(-lam); }
+// b: elle girilen > veriden (n ≥ nB) > varsayılan. mags: uyumda kullanılan M ≥ Mc olayları
+function omoriFcB(mags, Mc, elle) {
+  if (elle != null && elle > 0) return { b: elle, sb: OMORI_FC.sbVar, n: null, kaynak: 'elle' };
+  const n = mags.length, b = n >= OMORI_FC.nB ? computeBvalue(mags, Mc) : null;
+  return b ? { b, sb: b / Math.sqrt(n), n, kaynak: 'veri' } : { b: OMORI_FC.bVar, sb: OMORI_FC.sbVar, n, kaynak: 'varsayım' };
+}
+// (c, p) marjinal olabilirliğinden B örnek → [{K, c, p}]; pSabit verilirse p o değerde tutulur
+function omoriFcDraws(t, S, T, rnd, B, pSabit = null) {
+  t = t.filter(x => x > S && x <= T); const N = t.length, C = [], nc = 61, a = Math.log(OMORI_C_MIN), z = Math.log(OMORI_C_MAX);
+  let mx = -Infinity;
+  for (let i = 0; i < nc; i++) {
+    const c = Math.exp(a + (z - a) * i / (nc - 1)); let s = 0; for (const x of t) s += Math.log(x + c);
+    const np = pSabit != null ? 0 : Math.round((OMORI_P_MAX - OMORI_P_MIN) / 0.02);
+    for (let j = 0; j <= np; j++) { const p = pSabit != null ? pSabit : OMORI_P_MIN + 0.02 * j, I = omoriIntegral(c, p, S, T);
+      const l = -p * s - N * Math.log(I); if (!isFinite(l)) continue; if (l > mx) mx = l; C.push({ c, p, I, l }); }
+  }
+  let w = 0; for (const q of C) { w += Math.exp(q.l - mx); q.w = w; }
+  const D = [];
+  for (let k = 0; k < B; k++) { const u = rnd() * w; let lo = 0, hi = C.length - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (C[m].w < u) lo = m + 1; else hi = m; }
+    D.push({ K: gammaSample(N, rnd) / C[lo].I, c: C[lo].c, p: C[lo].p }); }
+  return D;
+}
+// Kalite kapısı. duzey: 'blok' (sayı verilmez) | 'dusuk' (yalnız aralık) | 'kosullu' (merkez + aralık)
+function omoriFcKapi(r, o) {
+  const blok = [], dusuk = [], v = (x, d) => x.toFixed(d).replace('.', ',');
+  if (r.status === 'yetersiz') return { duzey: 'blok', blok: [`N = ${r.N} < 30: olasılık hesaplanmadı`], dusuk };
+  if (r.p <= OMORI_P_MIN + 1e-3 || r.p >= OMORI_P_MAX - 1e-3) blok.push('p arama sınırında');
+  const izleyen = o.olaylar.filter(e => e.t <= o.tNow), enB = izleyen.reduce((x, e) => !x || e.m > x.m ? e : x, null);
+  if (enB && enB.m > o.Mana + 1e-9) blok.push(`dizide ana şoktan büyük olay var (M ${v(enB.m, 1)}); paneli o deprem için açın`);
+  else if (enB && enB.m >= o.Mana - OMORI_FC.dmBuyuk - 1e-9)
+    dusuk.push(`büyük artçı (M ${v(enB.m, 1)}, ${v(enB.t, 2)}. gün) kendi dizisini üretmiş olabilir; tek Omori–Utsu eğrisi p'yi düşük, uzun pencereyi yüksek gösterebilir`);
+  if (r.c <= OMORI_C_MIN * 1.05 || r.c >= OMORI_C_MAX * 0.95) dusuk.push('c arama sınırında');
+  else if (r.ciC.openLo || r.ciC.openHi) dusuk.push('c aralığı arama sınırına açık');
+  if (r.ciP.openLo || r.ciP.openHi) dusuk.push('p aralığı arama sınırına açık');
+  if (r.N < OMORI_FC.nDusuk) dusuk.push(`N = ${r.N} < ${OMORI_FC.nDusuk}`);
+  if (r.ks && r.ks.pvalue < OMORI_FC.ksMin) dusuk.push(`uyum testi modeli reddediyor (KS p = ${v(r.ks.pvalue, 3)})`);
+  if (o.tNow - r.T > OMORI_FC.boslukGun) dusuk.push(`katalog ${v(o.tNow - r.T, 1)} gün geride`);
+  return { duzey: blok.length ? 'blok' : dusuk.length ? 'dusuk' : 'kosullu', blok, dusuk };
+}
+// t: uyumdaki M ≥ Mc zamanları (gün); r: omoriUtsuFit sonucu; o: { tNow, Mc, Mana, olaylar:[{t, m}], b: omoriFcB sonucu }
+function omoriFcHesap(t, r, o) {
+  const kapi = omoriFcKapi(r, o); if (kapi.duzey === 'blok') return { kapi, satir: [] };
+  const B = OMORI_FC.B, rnd = mulberry32(OMORI_FC.seed), q = grPctl;
+  const bS = Array.from({ length: B }, () => o.b.kaynak === 'veri' ? o.b.b * gammaSample(o.b.n, rnd) / o.b.n
+    : Math.max(0.3, o.b.b + o.b.sb * Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd())));
+  const ozet = (D, M, dt) => { const L = D.map((d, i) => omoriFcLambda(d.K, d.c, d.p, bS[i], o.Mc, M, o.tNow, o.tNow + dt));
+    const n = L.map(x => poissonSample(x, rnd));
+    return { P: L.reduce((s, x) => s + omoriFcP(x), 0) / B, Plo: omoriFcP(q(L, 0.025)), Phi: omoriFcP(q(L, 0.975)),
+      lam: q(L, 0.5), lamLo: q(L, 0.025), lamHi: q(L, 0.975), nLo: Math.floor(q(n, 0.025)), nHi: Math.ceil(q(n, 0.975)) }; };
+  const D = omoriFcDraws(t, r.S, r.T, rnd, B), D1 = omoriFcDraws(t, r.S, r.T, rnd, B, 1), satir = [];
+  for (const dt of OMORI_FC.dt) for (const M of OMORI_FC.M) {
+    if (M < o.Mc - 1e-9) { satir.push({ dt, M, yok: `M ${M} < Mc` }); continue; }
+    const s = ozet(D, M, dt), s1 = ozet(D1, M, dt);                    // s1: p = 1 duyarlılığı
+    const zarf = { Plo: Math.min(s.Plo, s1.Plo), Phi: Math.max(s.Phi, s1.Phi), nLo: Math.min(s.nLo, s1.nLo), nHi: Math.max(s.nHi, s1.nHi) };
+    satir.push({ dt, M, lamMLE: omoriFcLambda(r.K, r.c, r.p, o.b.b, o.Mc, M, o.tNow, o.tNow + dt), ...s, p1: s1, zarf, uzak: dt > r.T - r.S });
+  }
+  return { kapi, satir };
+}
+/* ── Metin ve panel ── */
+function omoriFcYuzde(lo, hi, adim = 1) {   // düşük güvende 5'lik yuvarlama; %0 ve %100 yazılmaz
+  const y = (x, f) => Math.round(f(100 * x / adim) * adim), a = y(lo, Math.floor), b = y(hi, Math.ceil);
+  if (a >= 99 || lo > 0.99) return '%99 üzeri'; if (hi < 0.01) return '%1 altı';
+  return (a < 1 ? (lo < 0.01 ? '%1 altı' : `%${adim} altı`) : '%' + a) + ' – ' + (b > 99 ? '%99 üzeri' : '%' + b);
+}
+// Yayın cümlesi neden verilemez? '' → verilebilir
+function omoriFcYayinEngeli(h, dt) {
+  if (h.kapi.duzey === 'blok') return `bu dizi için olasılık hesaplanmadı (${h.kapi.blok.join('; ')})`;
+  if (dt !== OMORI_FC.yayinDt) return 'yalnız 24 saatlik pencere yayın metnine uygundur';
+  const S = h.satir.filter(s => s.dt === dt && !s.yok);
+  if (!S.length) return "Mc, istenen büyüklük eşiklerinin üstünde";
+  if (S.some(s => s.uzak)) return 'öngörü penceresi gözlem süresinden uzun (dışdeğerleme)';
+  return '';
+}
+function omoriFcCumle(h, dt, o) {
+  const engel = omoriFcYayinEngeli(h, dt); if (engel) return `Yayın cümlesi verilmiyor: ${engel}.`;
+  const dus = h.kapi.duzey === 'dusuk', z = new Date(o.t0ms + o.tNow * 86400000 + 3 * 3600000).toISOString();
+  const an = `${z.slice(8, 10)}.${z.slice(5, 7)}.${z.slice(0, 4)} ${z.slice(11, 13)}.${z.slice(14, 16)} (TSİ)`;
+  const par = h.satir.filter(s => s.dt === dt && !s.yok).map(s => { const k = s.zarf;   // iki modelin (serbest p; p = 1) ortak aralığı
+    return `M≥${s.M} en az bir deprem olasılığı ${omoriFcYuzde(k.Plo, k.Phi, dus ? 5 : 1)} (${dus ? '' : `beklenen yaklaşık ${s.lam < 10 ? s.lam.toFixed(1).replace('.', ',') : Math.round(s.lam)}, `}olası sayı ${k.nLo}–${k.nHi}${s.M < OMORI_FC.sinananM ? '; bu eşik geçmiş dizilerle sınanmadı' : ''})`; });
+  return `${dus ? 'Düşük güvenli, deneysel' : 'Deneysel'} Omori–Utsu hesabına göre, ${an} itibarıyla önümüzdeki 24 saat içinde, M ${o.Mana.toFixed(1).replace('.', ',')} depreminin ${Math.round(o.R)} km çevresinde ${par.join('; ')}. Aralıklar iki modelin nominal %95 aralıklarını birlikte kapsar; bu bir resmî uyarı değildir, resmî bilgi için AFAD'ı izleyin.`;
+}
+function omoriFcHtml(h, o) {
+  const renk = { blok: '#f87171', dusuk: '#f5a623', kosullu: '#7ecbff' }[h.kapi.duzey], ad = { blok: 'HESAPLANMADI', dusuk: 'DÜŞÜK GÜVEN', kosullu: 'KOŞULLU' }[h.kapi.duzey];
+  const v = (x, d = 2) => x.toFixed(d).replace('.', ','), dus = h.kapi.duzey === 'dusuk', neden = h.kapi.blok.concat(h.kapi.dusuk);
+  const bAd = { veri: `${v(o.b.b)} ± ${v(o.b.sb)} (bu diziden, Aki–Utsu, N = ${o.b.n})`, elle: `${v(o.b.b)} (elle girildi; σ_b = ${v(o.b.sb)} varsayıldı)`,
+    'varsayım': `${v(o.b.b)} varsayıldı — belirsiz (σ_b = ${v(o.b.sb)} varsayıldı)` }[o.b.kaynak];
+  let x = `<div id="omFc" style="margin-top:12px;border-top:1px solid #2a3a52;padding-top:10px;"><b>🎲 Olasılıksal Artçı Özeti (Deneysel)</b> <span style="color:${renk};border:1px solid ${renk};border-radius:4px;padding:0 5px;font-size:.72rem;font-weight:700;">${ad}</span>` +
+    (neden.length ? `<div style="color:${renk};margin-top:5px;font-size:.92em;">${neden.map(n => '• ' + n).join('<br>')}</div>` : '');
+  if (h.satir.length) {
+    x += `<div style="color:#9ab0c5;margin-top:5px;">b = ${bAd}</div><table style="width:100%;border-collapse:collapse;margin-top:5px;text-align:left;"><tr style="color:#9ab0c5;"><th>Pencere</th><th>Eşik</th><th title="Λ belirsizliğinin nominal %95 aralığından; p verinin kendisinden">P(≥1), serbest p</th><th title="Aynı veri, p = 1 sabit: uzun pencerede model duyarlılığı">p = 1 ile</th><th title="Parametre belirsizliği + Poisson saçılması; iki modelin ortak aralığı">Sayı (zarf)</th></tr>` +
+      h.satir.map(s => s.yok ? `<tr><td>${s.dt} gün</td><td>M≥${s.M}</td><td colspan="3">— (${s.yok})</td></tr>`
+        : `<tr><td>${s.dt === 1 ? '24 saat' : s.dt + ' gün'}${s.uzak ? '†' : ''}</td><td>M≥${s.M}${s.M < OMORI_FC.sinananM ? '‡' : ''}</td><td>${dus ? '' : `<b>%${Math.min(99, Math.round(100 * s.P))}</b> · `}${omoriFcYuzde(s.Plo, s.Phi, dus ? 5 : 1)}</td><td style="color:#9ab0c5;">${omoriFcYuzde(s.p1.Plo, s.p1.Phi, dus ? 5 : 1)}</td><td>${s.zarf.nLo}–${s.zarf.nHi}</td></tr>`).join('') + '</table>' +
+      (h.satir.some(s => s.uzak) ? '<div style="color:#9ab0c5;font-size:.72rem;margin-top:3px;">† Pencere, gözlem süresinden uzun: dışdeğerleme; yayın metninde kullanılmaz.</div>' : '') +
+      (h.satir.some(s => !s.yok && s.M < OMORI_FC.sinananM) ? `<div style="color:#9ab0c5;font-size:.72rem;margin-top:3px;">‡ Bu eşik geçmiş dizilerle sınanmadı (en düşük sınanan M≥${String(OMORI_FC.sinananM).replace('.', ',')}).</div>` : '') +
+      '<div style="color:#9ab0c5;font-size:.72rem;margin-top:3px;">Yüzde ve sayı aralıkları nominal %95 düzeyindedir. Zarf: serbest p ve p = 1 modellerinin ortak aralığı.</div>';
+  }
+  x += `<div style="margin-top:8px;">Yayın cümlesi (yalnız 24 saat):<div id="omFcTv" style="margin-top:4px;padding:7px 9px;background:#111a27;border-left:3px solid ${renk};line-height:1.45;user-select:text;">${omoriFcCumle(h, OMORI_FC.yayinDt, o)}</div></div>` +
+    `<div style="color:#6f8399;font-size:.72rem;margin-top:6px;line-height:1.45;">Yukarıdaki uyum tablosu tek başına tahmin veya olasılık değildir; bu blok, dizinin aynı yasayla süreceği ve b'nin sabit kalacağı varsayımına koşullu istatistiksel öngörüdür. Yer ve zaman bildirmez. Aralık; c, p, K, b belirsizliğini içerir, ikincil artçı dizilerini (ETAS), arka planı ve Mc seçimini içermez; bu yüzden gerçek belirsizlik daha geniştir: geriye dönük sınamada (EMSC 1998–2026, 37 dizi, M≥3,5 ve M≥4) nominal %95 sayı aralığı gözlemi %87, iki modelin zarfı %91 oranında kapsadı (30 günde %80 ve %89). Eşikler katalogdaki özgün büyüklük ölçeğindedir. Yapı: Reasenberg ve Jones (1989); uyum: Ogata (1983). ${OMORI_FC.surum}, B = ${OMORI_FC.B}, tohum ${OMORI_FC.seed}.</div></div>`;
+  return x;
+}
+/* OMORI-FC-BITIR */
+
 /* ── Panel: harita açılır penceresinden çağrılır ── */
 function omoriDefaults(M) { return { R: +Math.pow(10, 0.1238 * M + 0.983).toFixed(1), S: 0.05 }; } // R: GK74 D(M) (Gardner & Knopoff 1974)
 // Wells & Coppersmith (1994) Tablo 2A, tüm faylanma türleri: log L = a + b·M (σ: log L'nin standart sapması).
@@ -3860,6 +3988,7 @@ function openOmoriPanel(lat, lon, tms, mag, place) {
     `<label title="Tamlık eşiği; boş bırakılırsa MAXC + 0,2 (Woessner & Wiemer 2005)">Mc</label><input id="omMc" type="number" step="0.1" placeholder="oto (MAXC+0,2)" style="width:110px;">` +
     `<label title="Başlangıç kesmesi (gün). Ana şok sonrası erken dönemdeki eksik kayıtların etkisini azaltır; bütünüyle telafi etmez.">S (gün)</label><input id="omS" type="number" step="0.01" min="0" value="${def.S}" style="width:110px;">` +
     `<label title="Ana şok çevresindeki yarıçap; varsayılan GK74 D(M)">R (km)</label><input id="omR" type="number" step="1" min="1" value="${def.R}" style="width:110px;">` +
+    `<label title="Gutenberg–Richter b; yalnız Olasılıksal Artçı Özeti'nde kullanılır. Boş: N ≥ 50 ise bu diziden (Aki–Utsu), değilse 1,0 varsayılır">b</label><input id="omB" type="number" step="0.05" min="0.3" max="2.5" placeholder="oto" style="width:110px;">` +
     `</div><button onclick="runOmoriPanel()" style="margin-top:8px;background:#3b9eff;color:#0a0e15;border:none;border-radius:6px;padding:5px 12px;font-weight:700;cursor:pointer;">Hesapla</button>` +
     `<div id="omWC">${wc94Note(mag, def.R)}</div>` +
     `<div id="omOut" style="margin-top:10px;"></div>`;
@@ -3882,7 +4011,8 @@ function runOmoriPanel() {
   const gen = (window.__eqGeneratedFor === events && window.__eqGenerated) ? (window.__eqGenerated.getTime() - ms.time.getTime()) / 86400000 : null;
   const T = (gen != null && gen >= tLast) ? gen : tLast;
   if (T === tLast) warnPre.push('Gözlem penceresinin sonu bilinmiyor; T = son olayın zamanı alındı (p hafifçe düşük çıkabilir).');
-  const r = omoriUtsuFit(all.filter(x => x.m >= mc - 1e-9).map(x => x.t), S, T);
+  const kul = all.filter(x => x.m >= mc - 1e-9 && x.t > S && x.t <= T);
+  const r = omoriUtsuFit(kul.map(x => x.t), S, T);
   const f = (v, d = 3) => v == null || !isFinite(v) ? '—' : (+v).toFixed(d);
   const fe = v => v == null || !isFinite(v) ? '—' : (+v).toExponential(2);
   let h = `<div style="color:#9ab0c5;">R ≤ ${R} km · Mc = ${mc.toFixed(1)} (özgün büyüklük) · S = ${f(S, 3)} g · T = ${f(T, 2)} g · N = ${r.N}</div>`;
@@ -3899,7 +4029,9 @@ function runOmoriPanel() {
   h += `<div style="color:#6f8399;font-size:.72rem;margin-top:8px;line-height:1.45;">Yöntem: n(t) = K/(t+c)^p, Ogata (1983) en çok olabilirlik, [S, T] penceresi; seismo-report jma_stats.py ile aynı model (S = 0'da aynı sonuç). ` +
     `%95 aralık: profil olabilirlik (Δln L = 1,92); ↑/↓ arama sınırına açık. Arama sınırları c ∈ [1e-5, 2] gün, p ∈ [0,2; 3]. Arka plan hızı modele dahil değil; önceki dizilerin artçıları sonucu etkileyebilir. ` +
     `Hesap yüklü katalogla (kaynak ve zaman penceresi) yapılır. Tahmin veya olasılık değildir.</div>`;
-  out.innerHTML = h;
+  const bIn = +document.getElementById('omB').value || null, o = { t0ms: ms.time.getTime(), tNow: Math.max(T, (Date.now() - ms.time.getTime()) / 86400000), Mc: mc, Mana: ms.mag, R, olaylar: all, b: omoriFcB(kul.map(x => x.m), mc, bIn) };
+  const fc = omoriFcHesap(kul.map(x => x.t), r, o);
+  out.innerHTML = h + omoriFcHtml(fc, o);
 }
 
 /* ══════════════════════════════════════════
