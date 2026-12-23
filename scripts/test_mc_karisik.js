@@ -55,6 +55,11 @@ ok(X.durum(null).on === false && X.html(null) === '' && X.html({ on: false }) ==
   ok(Math.abs(d.mcMin - (0.93 * (1.0313 * 3 - 0.7677) + 0.29)) < 1e-9 && Math.abs(d.mcMax - (0.93 * 3 + 0.29)) < 1e-9 && d.mc === sc.mc, 'Mc aralığı iki bağıntının Mc = 3,0 değerleri');
   ok((h.match(/Ne yapmalı:/g) || []).length === 1 && /tek büyüklük türünün baskın olduğu döneme daraltıp/.test(h) && /issues\/171"/.test(h), 'tek cümlelik yönlendirme ve #171 bağlantısı');
   ok(!/undefined|NaN/.test(h), 'metinde boş değer yok'); }
+// 4b. Az olay ve eşik yakını metni (2026-12-23)
+{ const h = (a, b) => X.html(calis([...ol('md', a), ...ol('ml', b)], MD).d);
+  ok(/MD %80,4 .*ML %19,6 /.test(h(41, 10)) && /< %20/.test(h(41, 10)), 'pay %19,6: "%20" ile "< %20" birlikte çıkmaz'); ok(/MD %80 .*ML %20 /.test(h(80, 20)), 'pay tam %20 ondalıksız'); ok(/MD %79,98 .*ML %20,02 /.test(h(3999, 1001)), 'pay %20,02: gereken kadar ondalık');
+  ok(/yalnız 13 olaydan/.test(h(11, 2)) && !/yalnız/.test(h(60, 40)), '20\'den az olay → az olay notu'); ok(/tek olay kullanılan kuralı/.test(h(80, 20)) && !/tek olay/.test(h(60, 40)), 'eşiğe tek olay uzaklık → not');
+  ok(/daraltmak b'yi daha da belirsizleştirir/.test(h(25, 24)) && !/döneme daraltıp/.test(h(25, 24)) && /döneme daraltıp/.test(h(26, 24)), '50\'den az olay → daraltma önerilmez'); }
 // 5. Gerçek katalogda hesap yalnız ikinci bağıntının payı ≥ %20 iken değişir ve Mc hiçbir hücrede düşmez. Eski tanım (çoğunluk): 2026-12-21 sürümünden kopya
 const eski = (L, m) => { const near = L.filter(e => Math.abs(X.srcMag(e) - m) <= 0.25 + 1e-9), conv = near.filter(e => e.mcv && X.MAG_CONVERSIONS[e.mcv]);
   if (!conv.length || conv.length < near.length / 2) return { mc: m, dm: 0.1 }; const cnt = new Map();
