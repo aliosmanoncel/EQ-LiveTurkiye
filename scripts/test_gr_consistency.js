@@ -156,6 +156,10 @@ ok(X.fmtPboot({ pBoot: 2 / 1000, Bok: 999 }) === '= 0.002', 'fmtPboot bir tekrar
   ok(s2.includes('p_boot = 0.143') && s2.includes('uyumsuzluk saptanmadı') && s2.includes('R(M≥4) = 1.11 [0.876–1.43]') && s2.includes("basamaklar veri Mc'siyle uyumlu"), 'temiz durum özeti: ' + s2);
   { const u = { level: 'ok', R: 1.46, rLo: 1.25, rHi: 1.72, mCmp: 5.04296, nObs: 90 }, w = { ...u, level: 'fewN' };   // dönüştürülmüş sınıf sınırı: iki ondalık
     ok(X.posterQcSummary(u, null).includes('R(M≥5,04) = 1.46') && X.posterQcSummary(w, null).includes('R(M≥5,04): n = 90'), 'M eşiği iki ondalık: ' + X.posterQcSummary(u, null)); }
+  { const G = (pBoot, reject) => ({ gof: { ok: true, reject, pBoot, alpha: 0.05, Bok: 999, dPerDf: 1.44 } }), o = (p, r, en) => X.posterQcSummary(G(p, r), null, en);   // sınır ibaresi (#263): hüküm değişmez, iki dilde aynı koşul
+    ok(o(0.040, true).includes('G-R uyumsuz (sınırda)') && o(0.052, false).includes('uyumsuzluk saptanmadı (sınırda)'), 'sınırda ibaresi iki yönde: ' + o(0.040, true));
+    ok(o(0.040, true, true).includes('G-R inconsistent (borderline)') && o(0.052, false, true).includes('no inconsistency detected (borderline)'), 'EN borderline: ' + o(0.040, true, true));
+    ok([[0.014, true], [0.143, false]].every(([p, r]) => !/sınırda/.test(o(p, r)) && !/borderline/.test(o(p, r, true))), 'p = 0.014 ve 0.143: ibare yok'); }
   const s3 = X.posterQcSummary(null, { capMag: true, lowMc: [], inv: [], small: [], short: [] });
   ok(s3.includes('sorgu kesilmiş') && !s3.includes('uyum testi'), 'model–gözlem yoksa yalnızca tamlık'); }
 
