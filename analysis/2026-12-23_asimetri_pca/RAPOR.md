@@ -1,7 +1,10 @@
 <!-- Bu dosya asimetri_pca.py tarafından üretilir; elle düzenlemeyin. -->
 # Fay koridorlarında asimetri ve PCA ekseni denetimi
 
-**Karar (2026-12-23):** Dört koridor simetrik kalır. PCA ekseni yalnız uzama ≥ 2 ve küme bazlı %95 güven aralığı (GA) ±15° içindeyse yazılır; 1 yıllık EMSC kataloğunda ölçütü karşılayan bölgeler: **Malatya, Muğla**.
+**Karar (2026-12-23):** Dört koridor simetrik kalır. PCA ekseni yalnız uzama ≥ 2 ve küme bazlı %95 güven aralığı (GA) ±15° içindeyse yazılır; 1 yıllık EMSC kataloğunda ölçütü karşılayan bölgeler: **Malatya, Muğla**. Eksenler şu notlarla yazılır:
+
+- **Malatya:** **89°, seçime göre 86–99°**.
+- **Muğla:** **95° (koşullu)**: yalnız R = 50 km'de ölçütü karşılıyor (uzama 40 km'de 1,92; 30 km'de 1,49).
 
 > **Okumadan önce üç sınır**
 >
@@ -16,7 +19,7 @@ python analysis/2026-12-23_asimetri_pca/asimetri_pca.py             # tablolar +
 python analysis/2026-12-23_asimetri_pca/asimetri_pca.py --dogrula   # depodakilerle aynı mı
 ```
 
-Ağ gerekmez; yalnız `numpy` gerekir. Tablolar ve metindeki ölçüm sayıları betikten gelir. Girdiler:
+Ağ gerekmez; yalnız `numpy` gerekir. Eksen notlarındaki sayılar `duyarlilik4_secim.csv` dosyasından okunur (üreten: `kume_duyarlilik.py`); her şeyi sıfırdan üretmek için önce o betik çalıştırılır. Tablolar ve metindeki ölçüm sayıları betikten gelir. Girdiler:
 - **EMSC:** `emsc_anlik_goruntu.csv.gz`, 11272 olay, çekim 2026-12-23T07:01:22Z; sorgu adresleri ve SHA-256 `emsc_anlik_goruntu.json` içinde.
 - **AFAD:** depodaki ham arşiv (`data/arsiv/afad/ham`), 2026-12-05 – 2026-12-22 09:36:59 UTC, her olayın son sürümü. Arşive bu günler için yeni sürüm eklenirse AFAD satırları değişebilir; `--dogrula` bunu gösterir.
 - **Fay izleri:** MTA TDFH-2026 (`data/turkiye_diri_fay_mta2026.geojson`).
@@ -83,6 +86,7 @@ Veri: [`tablo2_kapsama.csv`](tablo2_kapsama.csv)
 Veri: [`tablo3_pca.csv`](tablo3_pca.csv)
 
 - **Ölçüt:** uzama ≥ 2 **ve** GA'nın iki ucu da ±15° içinde. Karşılanmayan satırda eksen yorumlanmaz ve fay farkı yazılmaz.
+- **Yazım:** Malatya **89°, seçime göre 86–99°**; Muğla **95° (koşullu)**: yalnız R = 50 km'de ölçütü karşılıyor (uzama 40 km'de 1,92; 30 km'de 1,49). Dayanak: [DUYARLILIK.md](DUYARLILIK.md).
 - 17 günlük AFAD penceresinde ölçütü karşılayanlar: Malatya. Karar 1 yıllık veriye göre verilir.
 - Eksen, 50 km'lik daire ve ≤ 30 km fay uzaklığı içindeki bütün kaynakların ortak eksenidir; tek bir fayın doğrultusu olarak okunmamalıdır.
 

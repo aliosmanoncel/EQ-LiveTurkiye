@@ -9,6 +9,15 @@
 - **Muğla: karar küme tanımına dayanıklı, seçime duyarlı.** Izgaranın 36/42 tanımında, GK74'te ve en yakın komşuda yazılır. Ancak şu seçimlerde ölçüt karşılanmaz: M ≥ 2.5, R 50 km, D 30 km (uzama 2,09, GA −36 / +11); M ≥ 1.0, R 40 km, D 30 km (uzama 1,92, GA −4 / +5); M ≥ 1.0, R 30 km, D 30 km (uzama 1,49, GA −11 / +9). Yani uzama, dairenin dış kesimindeki kümelere bağlıdır. Açı ise kararlıdır (92–99°).
 - **Muradiye ve Sındırgı** hiçbir küme tanımında ölçütü karşılamaz (Muradiye 0/42, Sındırgı 0/42). Seçim değişince karşılayan durumlar: Sındırgı, M ≥ 2.5, R 50 km, D 30 km.
 
+**Eksenler nasıl yazılır (karar, 2026-12-23):**
+
+| Bölge | Yazım |
+| --- | --- |
+| Malatya | **89°, seçime göre 86–99°** |
+| Muğla | **95° (koşullu)**: yalnız R = 50 km'de ölçütü karşılıyor (uzama 40 km'de 1,92; 30 km'de 1,49) |
+
+"Etkin küme ≥ 5" sınırı bu kararın ve PCA ölçütünün parçası **değildir**: sonuçlar görüldükten sonra, yalnız okuma kolaylığı için konmuştur (bkz. Yöntem).
+
 ## Yöntem
 
 - **Izgara:** tek bağlantı, 7 uzaklık × 6 süre = 42 tanım; 1000 önyükleme.

@@ -192,7 +192,19 @@ def md(t, ad): return '\n'.join(['| ' + ' | '.join(map(str, s)) + ' |' for s in 
 def tr(x, n=1, isaret=True): return (f'{x:+.{n}f}' if isaret else f'{x:.{n}f}').replace('.', ',').replace('-', '−')
 
 
+def eksen_yazimi(sec, a):
+    """Eksenin raporlarda kullanılacak yazımı (karar: 2026-12-23); sayılar duyarlilik4_secim tablosundan."""
+    s = {r['secim']: r for r in sec if r['bolge'] == a}; f = lambda M, R: s[f'M ≥ {M}, R {R} km, D 30 km']; az = f('1.0', 50)['eksen']
+    if a == 'Malatya': v = [int(r['eksen']) for r in s.values()]; return f'**{az}°, seçime göre {min(v)}–{max(v)}°**'
+    u = lambda R: f('1.0', R)['uzama'].replace('.', ',')
+    assert f('1.0', 50)['pca_olcutu'] == 'yazılır' and all(f('1.0', R)['pca_olcutu'] == 'yazılmaz' for R in (30, 40))
+    return f'**{az}° (koşullu)**: yalnız R = 50 km\'de ölçütü karşılıyor (uzama 40 km\'de {u(40)}; 30 km\'de {u(30)})'
+
+
 def rapor(T, O, meta):
+    y = os.path.join(BU, 'duyarlilik4_secim.csv')
+    if not os.path.exists(y): raise SystemExit('duyarlilik4_secim.csv yok: önce kume_duyarlilik.py çalıştırılmalı')
+    sec = list(csv.DictReader(open(y, encoding='utf-8')))
     E = {a: O['EMSC 1 yıl', a] for a in BOLGE}; A = {a: O['AFAD 17 gün', a] for a in BOLGE}; v = md
     yaz = [a for a in BOLGE if olcut(E[a])]; g = E['Muğla']; ma = E['Malatya']; t4 = {s[0]: s for s in T['tablo4_onceki_tabloyla'][1:]}
     kay = lambda o: o['mga'][0] > 0 or o['mga'][1] < 0
@@ -201,7 +213,10 @@ def rapor(T, O, meta):
     return f'''<!-- Bu dosya asimetri_pca.py tarafından üretilir; elle düzenlemeyin. -->
 # Fay koridorlarında asimetri ve PCA ekseni denetimi
 
-**Karar (2026-12-23):** Dört koridor simetrik kalır. PCA ekseni yalnız uzama ≥ {UZAMA_ESIK:.0f} ve küme bazlı %95 güven aralığı (GA) ±{GA_ESIK:.0f}° içindeyse yazılır; 1 yıllık EMSC kataloğunda ölçütü karşılayan bölgeler: **{', '.join(yaz) or 'yok'}**.
+**Karar (2026-12-23):** Dört koridor simetrik kalır. PCA ekseni yalnız uzama ≥ {UZAMA_ESIK:.0f} ve küme bazlı %95 güven aralığı (GA) ±{GA_ESIK:.0f}° içindeyse yazılır; 1 yıllık EMSC kataloğunda ölçütü karşılayan bölgeler: **{', '.join(yaz) or 'yok'}**. Eksenler şu notlarla yazılır:
+
+- **Malatya:** {eksen_yazimi(sec, 'Malatya')}.
+- **Muğla:** {eksen_yazimi(sec, 'Muğla')}.
 
 > **Okumadan önce üç sınır**
 >
@@ -216,7 +231,7 @@ python analysis/2026-12-23_asimetri_pca/asimetri_pca.py             # tablolar +
 python analysis/2026-12-23_asimetri_pca/asimetri_pca.py --dogrula   # depodakilerle aynı mı
 ```
 
-Ağ gerekmez; yalnız `numpy` gerekir. Tablolar ve metindeki ölçüm sayıları betikten gelir. Girdiler:
+Ağ gerekmez; yalnız `numpy` gerekir. Eksen notlarındaki sayılar `duyarlilik4_secim.csv` dosyasından okunur (üreten: `kume_duyarlilik.py`); her şeyi sıfırdan üretmek için önce o betik çalıştırılır. Tablolar ve metindeki ölçüm sayıları betikten gelir. Girdiler:
 - **EMSC:** `{EMSC_CSV}`, {meta['olay']} olay, çekim {meta['cekim']}; sorgu adresleri ve SHA-256 `{EMSC_META}` içinde.
 - **AFAD:** depodaki ham arşiv (`data/arsiv/afad/ham`), 2026-12-05 – {AFAD_BIT.replace('T', ' ')} UTC, her olayın son sürümü. Arşive bu günler için yeni sürüm eklenirse AFAD satırları değişebilir; `--dogrula` bunu gösterir.
 - **Fay izleri:** MTA TDFH-2026 (`data/turkiye_diri_fay_mta2026.geojson`).
@@ -250,6 +265,7 @@ Ağ gerekmez; yalnız `numpy` gerekir. Tablolar ve metindeki ölçüm sayıları
 {v(T['tablo3_pca'], 'tablo3_pca')}
 
 - **Ölçüt:** uzama ≥ {UZAMA_ESIK:.0f} **ve** GA'nın iki ucu da ±{GA_ESIK:.0f}° içinde. Karşılanmayan satırda eksen yorumlanmaz ve fay farkı yazılmaz.
+- **Yazım:** Malatya {eksen_yazimi(sec, 'Malatya')}; Muğla {eksen_yazimi(sec, 'Muğla')}. Dayanak: [DUYARLILIK.md](DUYARLILIK.md).
 - 17 günlük AFAD penceresinde ölçütü karşılayanlar: {', '.join(a for a in BOLGE if olcut(A[a])) or 'yok'}. Karar 1 yıllık veriye göre verilir.
 - Eksen, {R_KM:.0f} km'lik daire ve ≤ {D_KM:.0f} km fay uzaklığı içindeki bütün kaynakların ortak eksenidir; tek bir fayın doğrultusu olarak okunmamalıdır.
 

@@ -111,6 +111,7 @@ def rapor(T, O):
     dus = [f"{ad} (uzama {tr(q['uz'], 2, False)}, GA {tr(q['aga'][0], 0)} / {tr(q['aga'][1], 0)})" for ad, q, _, _ in mu['sec'] if not ap.olcut(q)]; dusm = [f"{ad} (uzama {tr(q['uz'], 2, False)}, GA {tr(q['aga'][0], 0)} / {tr(q['aga'][1], 0)})" for ad, q, _, _ in ma['sec'] if not ap.olcut(q)]
     oteki = [f"{a}, {ad}" for a, o in O.items() if a not in ('Malatya', 'Muğla') for ad, q, _, _ in o['sec'] if ap.olcut(q)]; sv = lambda o, k: tr(next(q['az'] for ad, q, _, _ in o['sec'] if k in ad), 0, False); pw = lambda o, k: tr(next(z for ad, _, z, _ in o['sec'] if k in ad), 0, False)
     diger = [f"{a} {o['sayi'][0]}/{o['sayi'][1]}" for a, o in O.items() if a not in ('Malatya', 'Muğla')]
+    sec = [dict(zip(T['duyarlilik4_secim'][0], map(str, r))) for r in T['duyarlilik4_secim'][1:]]
     return f'''<!-- Bu dosya kume_duyarlilik.py tarafından üretilir; elle düzenlemeyin. -->
 # Küme tanımının duyarlılık sınaması
 
@@ -121,6 +122,15 @@ def rapor(T, O):
 - **Malatya: eksen kararı sağlam.** Izgaranın {ma['sayi'][0]}/{ma['sayi'][1]} tanımında, GK74'te ve en yakın komşuda eksen yazılır. Yazılmayan {ma['sayi'][1] - ma['sayi'][0]} tanımın hepsinde etkin küme sayısı {tr(max(q['neff'] for y, _, q in ma['tan'] if y == 'tek bağlantı' and not ap.olcut(q)), 1, False)} ya da altındadır: tek bağlantı olayların neredeyse tümünü zincirleyip tek kümeye toplar ve önyükleme anlamını yitirir. **Açının değeri ise yarıçapa bağlıdır:** R = 50 km'de {tr(ma['az'], 0, False)}°, R = 30–40 km'de {sv(ma, 'R 40')}–{sv(ma, 'R 30')}°; bu kayma küme GA'sından ({tr(ma['sec'][0][1]['aga'][0], 0)} / {tr(ma['sec'][0][1]['aga'][1], 0)}°) büyüktür.
 - **Muğla: karar küme tanımına dayanıklı, seçime duyarlı.** Izgaranın {mu['sayi'][0]}/{mu['sayi'][1]} tanımında, GK74'te ve en yakın komşuda yazılır. Ancak şu seçimlerde ölçüt karşılanmaz: {'; '.join(dus) or 'yok'}. Yani uzama, dairenin dış kesimindeki kümelere bağlıdır. Açı ise kararlıdır ({ar(mu, sc)}).
 - **Muradiye ve Sındırgı** hiçbir küme tanımında ölçütü karşılamaz ({', '.join(diger)}). Seçim değişince karşılayan durumlar: {'; '.join(oteki) or 'yok'}.
+
+**Eksenler nasıl yazılır (karar, 2026-12-23):**
+
+| Bölge | Yazım |
+| --- | --- |
+| Malatya | {ap.eksen_yazimi(sec, 'Malatya')} |
+| Muğla | {ap.eksen_yazimi(sec, 'Muğla')} |
+
+"Etkin küme ≥ {NEFF_ESIK:.0f}" sınırı bu kararın ve PCA ölçütünün parçası **değildir**: sonuçlar görüldükten sonra, yalnız okuma kolaylığı için konmuştur (bkz. Yöntem).
 
 ## Yöntem
 
