@@ -1,5 +1,6 @@
 // Tarayıcı testi (CI dışı, elle): dönem başına Weichert sınıfları (#241). Eski index.html (ESKI) ile yeni sayfa aynı olaylarla açılır.
 //   A. Dönüşümsüz basamaklar: G–R çizimi, sonuç metni, tanı listesi, CSV noktaları ve fit nesnesi ESKI ile birebir aynı (sınıf 0,1/0,2/0,5; Mx; fit aralığı).
+//   C. Basamak notu: hepsi taşınmış / karışık / hepsi elle girilmiş basamakta metin hesaba uyar; R(M≥…) eşiği iki ondalık.
 //   B. Md zinciri: yeni sınıflar etkin, sayfa hatası ve NaN yok, uzun ondalık yok.
 // Kullanım: ESKI=/tmp/index_eski.html LB=/tmp/lb SP=/tmp/sp node scripts/tarayici/weichert_donem_regresyon.js   (depo kökü http://localhost:8772)
 const { chromium } = require('playwright'); const { LB, SP, ESKI } = process.env, fs = require('fs'), path = require('path');
@@ -20,6 +21,11 @@ let kaldi = 0; const ok = (k, m, ek) => { if (!k) kaldi++; console.log(k ? 'ok  
     for (const q of [['0.1', '', '', ''], ['0.2', '', '', ''], ['0.5', '', '', ''], ['0.1', '7.5', '', ''], ['0.1', '', '3.4', '5'], ['0.1', '7.5', '3.6', ''], ['0.1', '', '3.35', '']]) S[surum].A.push([q.join('|'), await cek('none', ...q, false)]);
     for (const q of [['0.1', '', '', ''], ['0.2', '', '', ''], ['0.1', '7.5', '', ''], ['0.1', '', '3.4', '5'], ['0.1', '7.5', '3.6', '']]) { S[surum].B.push([q.join('|'), await cek('combined_dispatch_md', ...q, true)]);
       if (q.join('|') === '0.1|||') { const e = await p.$('#tmSvgGR'); await e.scrollIntoViewIfNeeded(); await e.screenshot({ path: `${SP}/weichert_${surum}.png` }); } }
+    if (surum === 'yeni') { const not = async f => { await p.evaluate(f => { document.getElementById('grMx').value = ''; document.getElementById('grFitMin').value = ''; csSteps = donemOnerBasamak(donemOner(applyMagConversionForDisplay(events, mcConversionMode).list)); if (f) csSteps = csSteps.map((s, i) => f === 'hepsi' || i === 0 ? { start: s.start, mc: s.mc } : s); renderTimeMag([...events]); }, f); await p.waitForTimeout(700);
+        return p.evaluate(() => ({ n: [...document.querySelectorAll('div,span')].filter(e => !e.children.length && /^Scope:/.test(e.textContent)).map(e => e.textContent).join(' '), d: document.getElementById('csDiagGR').innerText, dn: csValidSteps().map(s => s.dm || 0) })); };
+      const t = await not(''), k = await not('ilk'), h = await not('hepsi');
+      ok(t.dn.every(x => x) && /Weichert sınıfları dönemin kendi ΔM'sini kullanır/.test(t.n) && !/0,1 ızgarasında kalır/.test(t.n), 'C hepsi taşınmış', t.n.slice(-140)); ok(/R\(M≥\d,\d\d\)/.test(t.d), 'C R eşiği iki ondalık', (t.d.match(/R\(M≥[^)]*\)/) || [''])[0]);
+      ok(!k.dn[0] && k.dn[1] && /taşınan basamaklar/.test(k.n) && /elle girilen basamaklara/.test(k.n), 'C karışık', k.n.slice(-190)); ok(h.dn.every(x => !x) && /elle girilen basamaklara ve Weichert sınıflarına uygulanmaz/.test(h.n), 'C hepsi elle', h.n.slice(-140)); }
     ok(!errs.length, `${surum}: sayfa hatası yok`, errs.join(' | ')); await ctx.close(); }
   S.yeni.A.forEach(([ad, y], i) => { const e = S.eski.A[i][1], f = ['svg', 'st', 'dg', 'pts', 'fit', 'sc'].filter(k => e[k] !== y[k]); ok(!f.length && y.N > 100, `A dönüşümsüz ${ad}: birebir aynı (N ${y.N}, b ${y.b && y.b.toFixed(4)})`, f.join(',')); });
   S.yeni.B.forEach(([ad, y], i) => { const e = S.eski.B[i][1]; ok(y.N > 50 && !/NaN|undefined|Infinity|∞\)/.test(y.txt) && !/\d[.,]\d{6,}/.test(y.txt), `B Md zinciri ${ad}: metin temiz`, (y.txt.match(/.{20}(NaN|undefined|Infinity|\d[.,]\d{6,}).{10}/) || [''])[0]); console.log(`     eski b ${e.b.toFixed(3)} ± ${e.sig.toFixed(3)} N ${e.N} p ${e.g && e.g.pBoot} · yeni b ${y.b.toFixed(3)} ± ${y.sig.toFixed(3)} N ${y.N} p ${y.g && y.g.pBoot} K ${y.g && y.g.K}`); });
