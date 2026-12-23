@@ -1,0 +1,62 @@
+{
+ "surum": "omori-fc-2026-12-23",
+ "web": [
+  "https://earthquake.usgs.gov/data/oaf/background.php"
+ ],
+ "eslesme": [
+  {
+   "kod": "omoriIntegral, omoriNll, omoriUtsuFit",
+   "formul": "n(t) = K (t + c)^-p; en çok olabilirlik",
+   "kaynak": [
+    "ogata1983",
+    "utsu1995"
+   ],
+   "durum": "künye doğrulandı; denklem numarası makaleden denetlenmedi"
+  },
+  {
+   "kod": "omoriKS",
+   "formul": "τ_i = Λ(t_i); dönüştürülmüş zaman artık çözümlemesi",
+   "kaynak": [
+    "ogata1988"
+   ],
+   "durum": "künye doğrulandı; denklem numarası makaleden denetlenmedi"
+  },
+  {
+   "kod": "omoriFcLambda",
+   "formul": "Λ_M = ∫ K(τ+c)^-p dτ · 10^(-b(M-Mc)); K = 10^(a + b(Mana - Mc))",
+   "kaynak": [
+    "reasenbergjones1989"
+   ],
+   "durum": "formül USGS OAF arka plan sayfasındaki Denklem 1 ile karşılaştırıldı"
+  },
+  {
+   "kod": "omoriFcP",
+   "formul": "P(N ≥ 1) = 1 - exp(-Λ)",
+   "kaynak": [
+    "reasenbergjones1989"
+   ],
+   "durum": "USGS OAF arka plan sayfasıyla karşılaştırıldı"
+  },
+  {
+   "kod": "omoriFcDraws",
+   "formul": "(c, p) ızgarasında marjinal olabilirlik; K | c, p ~ Gamma(N)/I",
+   "kaynak": [],
+   "durum": "PROJE TÜREVİ: USGS OAF yöntemi değildir (o, a için bölgesel önsel kullanır, b, p, c genellikle sabittir)"
+  },
+  {
+   "kod": "omoriFcKapi",
+   "formul": "N < 50, ΔM ≤ 1,0, KS p < 0,05, 0,5 gün eşikleri",
+   "kaynak": [],
+   "durum": "PROJE VARSAYIMI: kalibre edilmedi"
+  },
+  {
+   "kod": "(uygulanmadı)",
+   "formul": "a için bölgesel Bayes önseli; zamana bağlı Mc(t)",
+   "kaynak": [
+    "page2016",
+    "hardebeck2018"
+   ],
+   "durum": "SONRAKİ AŞAMA"
+  }
+ ]
+}
