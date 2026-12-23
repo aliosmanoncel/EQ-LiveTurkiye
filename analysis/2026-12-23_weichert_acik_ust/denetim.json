@@ -1,0 +1,152 @@
+{
+ "katalog": 2000,
+ "uyum_katalog": 1000,
+ "B": 199,
+ "ust": 10,
+ "tablo": [
+  {
+   "senaryo": "dönüşümsüz, tek basamak",
+   "N": 50,
+   "b": 1.0198,
+   "se": 0.0034,
+   "N_duzeltmeli": 0.9994,
+   "sigma_orani": 0.9675,
+   "kapsama_95": 0.9435,
+   "lambda_orani": 1.0009,
+   "uyum_ret": 0.039,
+   "ret_se": 0.0061
+  },
+  {
+   "senaryo": "dönüşümsüz, tek basamak",
+   "N": 100,
+   "b": 1.0114,
+   "se": 0.0022,
+   "N_duzeltmeli": 1.0013,
+   "sigma_orani": 1.024,
+   "kapsama_95": 0.9575,
+   "lambda_orani": 1.0035,
+   "uyum_ret": 0.041,
+   "ret_se": 0.0063
+  },
+  {
+   "senaryo": "dönüşümsüz, tek basamak",
+   "N": 300,
+   "b": 1.0031,
+   "se": 0.0013,
+   "N_duzeltmeli": 0.9998,
+   "sigma_orani": 0.9901,
+   "kapsama_95": 0.9565,
+   "lambda_orani": 1.0021,
+   "uyum_ret": 0.039,
+   "ret_se": 0.0061
+  },
+  {
+   "senaryo": "dönüşümsüz, tek basamak",
+   "N": 3000,
+   "b": 1.0002,
+   "se": 0.0004,
+   "N_duzeltmeli": 0.9999,
+   "sigma_orani": 0.9879,
+   "kapsama_95": 0.946,
+   "lambda_orani": 1.0002,
+   "uyum_ret": 0.031,
+   "ret_se": 0.0055
+  },
+  {
+   "senaryo": "dönüşümsüz, iki basamak",
+   "N": 50,
+   "b": 1.0137,
+   "se": 0.0028,
+   "N_duzeltmeli": 0.9935,
+   "sigma_orani": 1.0134,
+   "kapsama_95": 0.9605,
+   "lambda_orani": 1.0007,
+   "uyum_ret": 0.038,
+   "ret_se": 0.006
+  },
+  {
+   "senaryo": "dönüşümsüz, iki basamak",
+   "N": 100,
+   "b": 1.0068,
+   "se": 0.0019,
+   "N_duzeltmeli": 0.9968,
+   "sigma_orani": 1.013,
+   "kapsama_95": 0.9575,
+   "lambda_orani": 1.001,
+   "uyum_ret": 0.038,
+   "ret_se": 0.006
+  },
+  {
+   "senaryo": "dönüşümsüz, iki basamak",
+   "N": 300,
+   "b": 1.0024,
+   "se": 0.0011,
+   "N_duzeltmeli": 0.9991,
+   "sigma_orani": 0.9933,
+   "kapsama_95": 0.9475,
+   "lambda_orani": 0.9991,
+   "uyum_ret": 0.046,
+   "ret_se": 0.0066
+  },
+  {
+   "senaryo": "dönüşümsüz, iki basamak",
+   "N": 3000,
+   "b": 1.0003,
+   "se": 0.0004,
+   "N_duzeltmeli": 1,
+   "sigma_orani": 0.9946,
+   "kapsama_95": 0.95,
+   "lambda_orani": 1.0001,
+   "uyum_ret": 0.038,
+   "ret_se": 0.006
+  },
+  {
+   "senaryo": "MD → ML",
+   "N": 300,
+   "b": 1.0058,
+   "se": 0.0013,
+   "N_duzeltmeli": 1.0025,
+   "sigma_orani": 1.0108,
+   "kapsama_95": 0.951,
+   "lambda_orani": 1.0027,
+   "uyum_ret": 0.045,
+   "ret_se": 0.0066
+  },
+  {
+   "senaryo": "MD → ML",
+   "N": 3000,
+   "b": 1.0037,
+   "se": 0.0004,
+   "N_duzeltmeli": 1.0033,
+   "sigma_orani": 1.0079,
+   "kapsama_95": 0.951,
+   "lambda_orani": 1.0011,
+   "uyum_ret": 0.096,
+   "ret_se": 0.0093
+  },
+  {
+   "senaryo": "MD → ML, Md 3,95 geçişi yok",
+   "N": 300,
+   "b": 1.0032,
+   "se": 0.0013,
+   "N_duzeltmeli": 0.9999,
+   "sigma_orani": 0.9996,
+   "kapsama_95": 0.951,
+   "lambda_orani": 1.0011,
+   "uyum_ret": 0.046,
+   "ret_se": 0.0066
+  },
+  {
+   "senaryo": "MD → ML, Md 3,95 geçişi yok",
+   "N": 3000,
+   "b": 1.0007,
+   "se": 0.0004,
+   "N_duzeltmeli": 1.0004,
+   "sigma_orani": 1.0325,
+   "kapsama_95": 0.9555,
+   "lambda_orani": 1.0016,
+   "uyum_ret": 0.044,
+   "ret_se": 0.0065
+  }
+ ]
+}

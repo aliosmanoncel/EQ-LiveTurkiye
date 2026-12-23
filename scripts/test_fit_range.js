@@ -106,16 +106,21 @@ console.log('\n2. Normalizasyon (beklenen sayımlar, gürültüsüz)');
   console.log(`     Poisson topluluğu (300): b̂ = ${sb.m.toFixed(3)} ± ${sb.sd.toFixed(3)}; λ̂(≥3.0) = ${sg.m.toFixed(2)} ± ${sg.sd.toFixed(2)}`);
   ok(Math.abs(sb.m - 1) < 0.02 && Math.abs(sg.m - 50) / 50 < 0.02, 'gürültüde b ve λ(≥M_min) yansız'); }
 
-// ── 3. Eski yol: fit kapalıyken HEAD ile birebir aynı ──
-console.log(`\n3. Fit kapalı → referansla birebir eşitlik (${refName})` + (refSame ? ' — NOT: referans çalışma ağacıyla aynı; yalnız tutarlılık denetimi' : ''));
+// ── 3. Üst sınır girilince (Mx ya da M_max) HEAD ile birebir aynı; ikisi de boşken açık üst sınıf (#253) ──
+console.log(`\n3. Mx / M_max girili → referansla birebir eşitlik (${refName})` + (refSame ? ' — NOT: referans çalışma ağacıyla aynı; yalnız tutarlılık denetimi' : ''));
 if (!O) ok(false, 'HEAD okunamadı (git yok?)');
-else for (const [nm, steps, DM, extra] of [['kullanıcı basamakları, ΔM 0.1', USER_STEPS, 0.1, {}], ['doğru basamaklar, ΔM 0.2', TRUE_STEPS, 0.2, {}], ['Mx = 6.0', USER_STEPS, 0.1, { grMx: '6.0' }]]) {
+else for (const [nm, steps, DM, extra, f0, f1] of [['Mx = 9.0', USER_STEPS, 0.1, { grMx: '9.0' }, '', ''], ['Mx = 9.0, ΔM 0.2', TRUE_STEPS, 0.2, { grMx: '9.0' }, '', ''], ['Mx = 9.0, M_min 3.5', TRUE_STEPS, 0.1, { grMx: '9.0' }, '3.5', ''], ['fit 3.5–4.5', TRUE_STEPS, 0.1, {}, '3.5', '4.5'], ['M_max = 4.5', TRUE_STEPS, 0.1, {}, '', '4.5']]) {
   const evs = synth({ seed: 2024, trueMc: stepFn(TRUE_STEPS), round: true });
   Object.assign(X.__inputs, extra); Object.assign(O.__inputs, extra);
-  const a = fitWith(X, steps, evs, DM), b = fitWith(O, steps, evs, DM);
+  const a = fitWith(X, steps, evs, DM, f0, f1), b = fitWith(O, steps, evs, DM, f0, f1);
   X.__inputs.grMx = ''; O.__inputs.grMx = '';
-  ok(!a.fitOn && a.wf.b === b.wf.b && a.wf.sigma === b.wf.sigma && a.rate0 === b.rate0 && a.m0 === b.m0 && a.wf.N === b.wf.N,
+  ok(a.clsBest.every(c => c.w === undefined) && a.fitOn === b.fitOn && a.wf.b === b.wf.b && a.wf.sigma === b.wf.sigma && a.rate0 === b.rate0 && a.m0 === b.m0 && a.wf.N === b.wf.N,
     `${nm}: b ${a.wf.b.toFixed(6)} = ${b.wf.b.toFixed(6)}, λ ${a.rate0.toFixed(4)} = ${b.rate0.toFixed(4)}, N ${a.wf.N}`);
+}
+for (const [nm, steps, DM, f0] of [['ΔM 0.1', USER_STEPS, 0.1, ''], ['ΔM 0.2', TRUE_STEPS, 0.2, ''], ['yalnız M_min 3.5', TRUE_STEPS, 0.1, '3.5']]) {   // açık sınıf = üstte sonsuza dek boş 0,1 sınıfları: özgün formülle M 20'ye uzatılmış sınıflar aynı b ve λ'yı vermeli; σ farkı < 3/N (açık sınıf üst olayların dağılım bilgisini taşımaz)
+  const evs = synth({ seed: 2024, trueMc: stepFn(TRUE_STEPS), round: true }), a = fitWith(X, steps, evs, DM, f0), u = a.clsBest[a.clsBest.length - 1], C = a.clsBest.filter(c => c.w !== Infinity).map(({ w, ...c }) => c);
+  for (let m = u.lo; m < 20; m += DM) C.push({ m: m + DM / 2, lo: m, n: 0, T: u.T }); const e = run(X, 'weichertFit')(C);
+  ok(u.w === Infinity && u.n === 0 && Math.abs(a.wf.b - e.b) < 1e-8 && Math.abs(a.wf.sigma / e.sigma - 1) < 3 / a.wf.N && Math.abs(a.rate0 / e.rate0 - 1) < 1e-8, `üst sınır boş, ${nm}: b ${a.wf.b.toFixed(6)} = ${e.b.toFixed(6)}, λ ${a.rate0.toFixed(4)} = ${e.rate0.toFixed(4)}`);
 }
 
 // ── 4. Fit penceresi, eksik düşük sınıfları dışlayınca b'yi geri üretiyor ──

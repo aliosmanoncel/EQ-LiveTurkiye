@@ -55,7 +55,8 @@ ok(crypto.createHash('sha256').update(lines.join('\n')).digest('hex') === REF.oz
     .map(e => ({ time: new Date(utc(e.time)), mag: +(+(e.mw ?? e.mag)).toFixed(3) }));
   const cs = run('csBuild(__ev)'); ctx.__cs = cs; const { clsBest } = run('__classify(__cs.kept, __cs, 0.1)');
   for (const [fn, lo] of [['tum_siniflar', null], ['M_ge_4_5', 4.5], ['M_ge_5_0', 5.0]]) {
-    ctx.__C = lo === null ? clsBest : clsBest.filter(c => c.m - 0.05 >= lo - 1e-9); const wf = run('weichertFit(__C)'), R = REF.weichert_C1_ham_L1[fn];
+    const kap = clsBest.filter(c => c.w !== Infinity).map(({ w, ...c }) => c);   // referans prototip gözlenen en büyük sınıfta biten sınıflarla üretildi (#253 öncesi); burada katman sınanır, kestirici değil
+    ctx.__C = lo === null ? kap : kap.filter(c => c.m - 0.05 >= lo - 1e-9); const wf = run('weichertFit(__C)'), R = REF.weichert_C1_ham_L1[fn];
     ok(wf.N === R.N && Math.abs(wf.b - R.b) < 5e-5, `Weichert ${fn}: N = ${wf.N}, b = ${wf.b.toFixed(4)} (referans ${R.N}, ${R.b})`);
   }
 }
