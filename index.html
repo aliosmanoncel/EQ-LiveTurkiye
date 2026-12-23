@@ -8763,8 +8763,8 @@ function posterQcSummary(q, cq, en) {
   const f1 = v => (+v).toFixed(1), mg = [], tm = [];
   if (q && q.gof) { const g = q.gof; mg.push(g.ok ? `uyum testi p_boot ${fmtPboot(g)} (D/sd = ${g.dPerDf.toFixed(1)}): ${g.reject ? 'G-R uyumsuz' : 'uyumsuzluk saptanmadı'}` : 'uyum testi yapılamadı'); }
   if (q && q.profile && q.profile.ok) mg.push(`Δb = ${q.profile.deltaB.toFixed(2)} (${q.profile.deltaB > 0 ? 'b̂ düşük' : 'b̂ yüksek'})`);
-  if (q && (q.level === 'ok' || q.level === 'warn' || q.level === 'red')) mg.push(`R(M≥${q.mCmp}) = ${q.R.toPrecision(3)} [${q.rLo.toPrecision(3)}–${isFinite(q.rHi) ? q.rHi.toPrecision(3) : '∞'}]`);
-  else if (q && q.level === 'fewN') mg.push(`R(M≥${q.mCmp}): n = ${q.nObs}, verilmedi`);
+  if (q && (q.level === 'ok' || q.level === 'warn' || q.level === 'red')) mg.push(`R(M≥${String(+q.mCmp.toFixed(2)).replace('.', ',')}) = ${q.R.toPrecision(3)} [${q.rLo.toPrecision(3)}–${isFinite(q.rHi) ? q.rHi.toPrecision(3) : '∞'}]`);
+  else if (q && q.level === 'fewN') mg.push(`R(M≥${String(+q.mCmp.toFixed(2)).replace('.', ',')}): n = ${q.nObs}, verilmedi`);
   if (cq) {
     if (cq.capMag || cq.capChunk) tm.push('sorgu kesilmiş: T, b, λ geçersiz');
     if (cq.lowMc && cq.lowMc.length) tm.push(`${cq.lowMc.length} basamak veri Mc altında (${cq.lowMc.map(x => `${x.row}: ${f1(x.mc)}<${f1(x.mcData)}`).join(', ')})`);
@@ -8784,8 +8784,8 @@ function posterQcSummaryEN(q, cq) {
   const f1 = v => (+v).toFixed(1), mg = [], tm = [], pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   if (q && q.gof) { const g = q.gof; mg.push(g.ok ? `goodness-of-fit test p_boot ${fmtPboot(g)} (D/sd = ${g.dPerDf.toFixed(1)}): ${g.reject ? 'G-R inconsistent' : 'no inconsistency detected'}` : 'goodness-of-fit test not performed'); }
   if (q && q.profile && q.profile.ok) mg.push(`Δb = ${q.profile.deltaB.toFixed(2)} (${q.profile.deltaB > 0 ? 'b̂ low' : 'b̂ high'})`);
-  if (q && (q.level === 'ok' || q.level === 'warn' || q.level === 'red')) mg.push(`R(M≥${q.mCmp}) = ${q.R.toPrecision(3)} [${q.rLo.toPrecision(3)}–${isFinite(q.rHi) ? q.rHi.toPrecision(3) : '∞'}]`);
-  else if (q && q.level === 'fewN') mg.push(`R(M≥${q.mCmp}): n = ${q.nObs}, not reported`);
+  if (q && (q.level === 'ok' || q.level === 'warn' || q.level === 'red')) mg.push(`R(M≥${+q.mCmp.toFixed(2)}) = ${q.R.toPrecision(3)} [${q.rLo.toPrecision(3)}–${isFinite(q.rHi) ? q.rHi.toPrecision(3) : '∞'}]`);
+  else if (q && q.level === 'fewN') mg.push(`R(M≥${+q.mCmp.toFixed(2)}): n = ${q.nObs}, not reported`);
   if (cq) {
     if (cq.capMag || cq.capChunk) tm.push('query truncated: T, b, λ invalid');
     if (cq.lowMc && cq.lowMc.length) tm.push(`${pl(cq.lowMc.length, 'step')} below the data Mc (${cq.lowMc.map(x => `${x.row}: ${f1(x.mc)}<${f1(x.mcData)}`).join(', ')})`);
@@ -9271,8 +9271,8 @@ function csRenderGrDiag() {
   if (g && g.ok) L.push({ col: g.reject ? '#f87171' : '#22c55e', t: `${g.reject ? '🔴' : '✓'} Model–gözlem (1) uyum testi: D/sd = ${g.D.toFixed(1)}/${g.df} = ${g.dPerDf.toFixed(2)}, p_boot ${fmtPboot(g)} (B = ${g.B}, tohum ${g.seed})${g.reject ? ' — G-R modeli sınıf sayımlarıyla uyumlu değil.' : ' — uyumsuzluk saptanmadı.'}` });
   if (p && p.ok) L.push({ col: '#94a3b8', t: `Model–gözlem (2) tanı: Δb = ${p.deltaB.toFixed(2)} ± ${p.se.toFixed(2)} (M ${p.mFrom.toFixed(1)}–${p.mTo.toFixed(1)}); hüküm üretmez.` });
   if (q.level === 'ok' || q.level === 'warn' || q.level === 'red')
-    L.push({ col: { ok: '#22c55e', warn: '#f59e0b', red: '#f87171' }[q.level], t: `${{ ok: '✓', warn: '⚠️', red: '🔴' }[q.level]} Model–gözlem (3) R(M≥${q.mCmp}) = ${q.R.toPrecision(3)} [${q.rLo.toPrecision(3)}–${isFinite(q.rHi) ? q.rHi.toPrecision(3) : '∞'}] — gösterge, test değil.` });
-  else if (q.level === 'fewN') L.push({ col: '#94a3b8', t: `ⓘ Model–gözlem (3) R(M≥${q.mCmp}): ${q.nObs} olay, R verilmedi.` });
+    L.push({ col: { ok: '#22c55e', warn: '#f59e0b', red: '#f87171' }[q.level], t: `${{ ok: '✓', warn: '⚠️', red: '🔴' }[q.level]} Model–gözlem (3) R(M≥${String(+q.mCmp.toFixed(2)).replace('.', ',')}) = ${q.R.toPrecision(3)} [${q.rLo.toPrecision(3)}–${isFinite(q.rHi) ? q.rHi.toPrecision(3) : '∞'}] — gösterge, test değil.` });
+  else if (q.level === 'fewN') L.push({ col: '#94a3b8', t: `ⓘ Model–gözlem (3) R(M≥${String(+q.mCmp.toFixed(2)).replace('.', ',')}): ${q.nObs} olay, R verilmedi.` });
   el.innerHTML = L.map(x => `<div style="color:${x.col};">${x.t}</div>`).join('');
 }
 
@@ -9769,8 +9769,9 @@ function renderTimeMag(evList) {
       msTitle = `\n\nHatırlatma: Scordilis (2006) Ms→Mw katsayıları 11.10.2026'da özgün makaleye göre düzeltildi — Eş. (14): Mw = 0,67 Ms + 2,07 (3,0 ≤ Ms ≤ 6,1); Eş. (15): Mw = 0,99 Ms + 0,08 (6,2 ≤ Ms ≤ 8,2). İkisi de yalnızca h < 70 km için geçerlidir; derinliği bilinmeyen ya da h ≥ 70 km olan Ms olayları dönüştürülmez. Önceki 0,646/2,079 ve 0,994/0,115 katsayıları kaynakta yoktu.`;
     }
     const bt = Object.entries(convResult.byType || {}).sort((x, y) => y[1] - x[1]).map(([t, n]) => `${t} ${n}`).join(', ');
-    // 2026-10-18: Mc–ızgara düzeltmesi yalnızca tek Mc yolunda (G-R, b(t), Benioff); basamaklı tamlık/Weichert ve Mc duyarlılık tablosunda uygulanmaz
-    const csNote = (typeof csIsActive === 'function' && csIsActive()) ? (csValidSteps().every(q => q.dm) ? ' · Tamlık basamakları etkin: Mc ve ΔM her dönemde bağıntıyla taşındı (b(t)); Weichert sınıfları ΔM = 0,1 ızgarasında kalır'
+    // Mc–ızgara düzeltmesi: tek Mc yolunda (G-R, b(t), Benioff; 2026-10-18) ve dönüşümle taşınan basamaklarda (b(t) #171, Weichert #241); elle girilen basamaklarda ve Mc duyarlılık tablosunda uygulanmaz
+    const csNote = (typeof csIsActive === 'function' && csIsActive()) ? (csValidSteps().every(q => q.dm) ? ' · Tamlık basamakları etkin: Mc ve ΔM her dönemde bağıntıyla taşındı; b(t) ve Weichert sınıfları dönemin kendi ΔM\'sini kullanır'
+      : csValidSteps().some(q => q.dm) ? ' · ⚠ Tamlık basamakları etkin: taşınan basamaklar b(t)\'de ve Weichert sınıflarında kendi Mc ve ΔM\'sini kullanır; elle girilen basamaklara Mc–ızgara düzeltmesi uygulanmaz (ΔM = 0,1)'
       : ' · ⚠ Tamlık basamakları etkin: Mc–ızgara düzeltmesi (Mc ve ΔM\'nin bağıntıyla taşınması) elle girilen basamaklara ve Weichert sınıflarına uygulanmaz') : '';
     convNoteEl.textContent = `Scope: ${scopeLabel} · Input: ${convEntry.inputTypes.join('/').toUpperCase()} → ${convEntry.outputType} · ${applyNote}${bt ? ` (${bt})` : ''}${highMagNote}${msNote}${convCmp}${csNote}`;
     convNoteEl.title = `Valid range: ${convEntry.validRange}\nReference: ${convEntry.reference}${msTitle}`

@@ -154,6 +154,8 @@ ok(X.fmtPboot({ pBoot: 2 / 1000, Bok: 999 }) === '= 0.002', 'fmtPboot bir tekrar
   ok(s.length <= 250, 'özet kısa (' + s.length + ' karakter)');
   const s2 = X.posterQcSummary({ gof: { ok: true, reject: false, pBoot: 0.143, Bok: 999, dPerDf: 1.3 }, profile: { ok: true, deltaB: -0.043 }, level: 'ok', R: 1.107, rLo: 0.876, rHi: 1.426, mCmp: 4 }, { lowMc: [], inv: [], small: [], short: [] });
   ok(s2.includes('p_boot = 0.143') && s2.includes('uyumsuzluk saptanmadı') && s2.includes('R(M≥4) = 1.11 [0.876–1.43]') && s2.includes("basamaklar veri Mc'siyle uyumlu"), 'temiz durum özeti: ' + s2);
+  { const u = { level: 'ok', R: 1.46, rLo: 1.25, rHi: 1.72, mCmp: 5.04296, nObs: 90 }, w = { ...u, level: 'fewN' };   // dönüştürülmüş sınıf sınırı: iki ondalık
+    ok(X.posterQcSummary(u, null).includes('R(M≥5,04) = 1.46') && X.posterQcSummary(w, null).includes('R(M≥5,04): n = 90'), 'M eşiği iki ondalık: ' + X.posterQcSummary(u, null)); }
   const s3 = X.posterQcSummary(null, { capMag: true, lowMc: [], inv: [], small: [], short: [] });
   ok(s3.includes('sorgu kesilmiş') && !s3.includes('uyum testi'), 'model–gözlem yoksa yalnızca tamlık'); }
 
