@@ -1,7 +1,7 @@
 <!-- Bu dosya asimetri_pca.py tarafından üretilir; elle düzenlemeyin. -->
 # Fay koridorlarında asimetri ve PCA ekseni denetimi
 
-**Karar (2026-12-23):** Dört koridor simetrik kalır. PCA ekseni yalnız uzama ≥ 2 ve küme bazlı %95 güven aralığı (GA) ±15° içindeyse yazılır; 1 yıllık EMSC kataloğunda ölçütü karşılayan bölgeler: **Malatya, Muğla**. Eksenler şu notlarla yazılır:
+**Karar (2026-12-23, [#240](https://github.com/aliosmanoncel/EQ-LiveTurkiye/pull/240) ile güncellendi):** Malatya koridoru asimetriktir: fay izinin kuzeyinde 18 km, güneyinde 11 km (toplam 29 km; önceki simetrik koridor 10 + 10 km). Muradiye, Sındırgı ve Muğla simetrik kalır. PCA ekseni yalnız uzama ≥ 2 ve küme bazlı %95 güven aralığı (GA) ±15° içindeyse yazılır; 1 yıllık EMSC kataloğunda ölçütü karşılayan bölgeler: **Malatya, Muğla**. Eksenler şu notlarla yazılır:
 
 - **Malatya:** **89°, seçime göre 86–99°**.
 - **Muğla:** **95° (koşullu)**: yalnız R = 50 km'de ölçütü karşılıyor (uzama 40 km'de 1,92; 30 km'de 1,49).
@@ -26,7 +26,7 @@ Ağ gerekmez; yalnız `numpy` gerekir. Eksen notlarındaki sayılar `duyarlilik4
 
 ## Yöntem
 
-- **Seçim:** M ≥ 1.0, bölge merkezine ≤ 50 km, seçili faya ≤ 30 km. Merkez, fay listesi ve W koridor presetleriyle aynıdır.
+- **Seçim:** M ≥ 1.0, bölge merkezine ≤ 50 km, seçili faya ≤ 30 km. Merkez ve fay listesi koridor presetleriyle aynıdır. W (toplam genişlik) da aynıdır; tek fark Malatya'dır: buradaki sınama [#240](https://github.com/aliosmanoncel/EQ-LiveTurkiye/pull/240) öncesindeki W = 20 km ile yapıldı.
 - **İşaretli uzaklık:** en yakın fay parçasına dik uzaklık; + izin kuzeyi (K–G izlerde batısı).
 - **Küme GA'sı:** Artçılar bağımsız olmadığından olaylar değil kümeler yinelemeli çekilir (2000 tekrar, tohum 20261223). Küme: iki olay ≤ 5 km ve ≤ 3 gün ise bağlı (tek bağlantı). Etkin küme sayısı = N² / Σnᵢ².
 - **Kapsama sınaması:** Üst pay yılın bir yarısında seçilir, öteki yarısında W değişmeden sınanır (bölünme 2026-06-22).
@@ -68,7 +68,8 @@ Veri: [`tablo1_asimetri.csv`](tablo1_asimetri.csv)
 Veri: [`tablo2_kapsama.csv`](tablo2_kapsama.csv)
 
 - İki yönde fark (yüzde puan): Muradiye +1,2 / +4,9; Sındırgı −2,4 / +3,9; Malatya +1,4 / +0,2; Muğla +7,4 / +4,8.
-- **Karar:** Koridorlar simetrik kalır. En büyük kazanç Muğla'dadır, ancak tek küme baskınlığı nedeniyle pay kaydırılmaz.
+- **Karar:** Malatya asimetrik (kuzey 18 / güney 11 km, [#240](https://github.com/aliosmanoncel/EQ-LiveTurkiye/pull/240)); Muradiye, Sındırgı ve Muğla simetrik kalır. En büyük kazanç Muğla'dadır, ancak tek küme baskınlığı nedeniyle pay kaydırılmaz.
+- **Malatya kararının dayanağı bu tablo değildir.** W = 20 km sabitken payı kaydırmanın Malatya'da kazancı küçüktür (+1,4 / +0,2 puan). Karar, kuzeye kaymaya ve olayların en dar %90 aralığına (−11,2 … +18,3 km; 1 yıllık EMSC, bütün büyüklükler; [#240](https://github.com/aliosmanoncel/EQ-LiveTurkiye/pull/240)) dayanır; koridor yalnız kaydırılmadı, toplam genişliği de 20 km'den 29 km'ye çıkarıldı. Yeni genişlik bu raporda ayrıca sınanmadı.
 
 ## 3. PCA ekseni
 
