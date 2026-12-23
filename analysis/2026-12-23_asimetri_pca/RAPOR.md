@@ -1,12 +1,15 @@
 <!-- Bu dosya asimetri_pca.py tarafından üretilir; elle düzenlemeyin. -->
 # Fay koridorlarında asimetri ve PCA ekseni denetimi
 
-**Karar (2026-12-23):** Dört koridor simetrik kalır. PCA ekseni yalnız uzama ≥ 2 ve küme bazlı %95 güven aralığı (GA) ±15° içindeyse yazılır; 1 yıllık EMSC kataloğunda ölçütü karşılayan bölgeler: **Malatya, Muğla**.
+**Karar (2026-12-23):** Dört koridor simetrik kalır. PCA ekseni yalnız uzama ≥ 2 ve küme bazlı %95 güven aralığı (GA) ±15° içindeyse yazılır; 1 yıllık EMSC kataloğunda ölçütü karşılayan bölgeler: **Malatya, Muğla**. Eksenler şu notlarla yazılır:
+
+- **Malatya:** **89°, seçime göre 86–99°**.
+- **Muğla:** **95° (koşullu)**: yalnız R = 50 km'de ölçütü karşılıyor (uzama 40 km'de 1,92; 30 km'de 1,49).
 
 > **Okumadan önce üç sınır**
 >
 > 1. **Kataloglar bağımsız değil.** EMSC'nin Türkiye kayıtlarının çoğu AFAD aktarımıdır: ortak pencerede EMSC olaylarının %80–93'i AFAD'la aynı konumdadır (< 0,1 km; Tablo 5). `auth` alanı bunu eksik gösterir (%6–54). İki katalogda aynı kaymayı görmek bağımsız doğrulama sayılmaz; ortak bir konum hatası ikisinde de görünür.
-> 2. **Küme tanımı (5 km, 3 gün) açık bir sınırdır; duyarlılık sınaması gerekir.** Bütün güven aralıkları ve etkin küme sayıları bu tanıma bağlıdır. Dört tanımlı ön bakışta (Tablo 6) PCA kararı şu bölgelerde tanıma göre **değişiyor**: Malatya, Muğla. Ön bakış bu sınırı kapatmaz.
+> 2. **Sonuç küme tanımına (5 km, 3 gün) bağlıdır.** Bütün güven aralıkları ve etkin küme sayıları bu tanımla hesaplandı. Tanım ayrıca sınandı (42 tanımlı ızgara, GK74 ve en yakın komşu): **[DUYARLILIK.md](DUYARLILIK.md)**. PCA eksenleri o belgedeki kayıtlarla birlikte okunmalıdır.
 > 3. **Malatya olay sayısı farkı açıklanmadı.** Önceki tablo 133, bu hesap 131 olay buluyor. Olası neden AFAD'ın sonradan yaptığı revizyonlardır; bu **doğrulanmamış bir hipotezdir** ve ileride bakılacaktır.
 
 ## Yeniden üretme
@@ -16,7 +19,7 @@ python analysis/2026-12-23_asimetri_pca/asimetri_pca.py             # tablolar +
 python analysis/2026-12-23_asimetri_pca/asimetri_pca.py --dogrula   # depodakilerle aynı mı
 ```
 
-Ağ gerekmez; yalnız `numpy` gerekir. Tablolar ve metindeki ölçüm sayıları betikten gelir. Girdiler:
+Ağ gerekmez; yalnız `numpy` gerekir. Eksen notlarındaki sayılar `duyarlilik4_secim.csv` dosyasından okunur (üreten: `kume_duyarlilik.py`); her şeyi sıfırdan üretmek için önce o betik çalıştırılır. Tablolar ve metindeki ölçüm sayıları betikten gelir. Girdiler:
 - **EMSC:** `emsc_anlik_goruntu.csv.gz`, 11272 olay, çekim 2026-12-23T07:01:22Z; sorgu adresleri ve SHA-256 `emsc_anlik_goruntu.json` içinde.
 - **AFAD:** depodaki ham arşiv (`data/arsiv/afad/ham`), 2026-12-05 – 2026-12-22 09:36:59 UTC, her olayın son sürümü. Arşive bu günler için yeni sürüm eklenirse AFAD satırları değişebilir; `--dogrula` bunu gösterir.
 - **Fay izleri:** MTA TDFH-2026 (`data/turkiye_diri_fay_mta2026.geojson`).
@@ -83,6 +86,7 @@ Veri: [`tablo2_kapsama.csv`](tablo2_kapsama.csv)
 Veri: [`tablo3_pca.csv`](tablo3_pca.csv)
 
 - **Ölçüt:** uzama ≥ 2 **ve** GA'nın iki ucu da ±15° içinde. Karşılanmayan satırda eksen yorumlanmaz ve fay farkı yazılmaz.
+- **Yazım:** Malatya **89°, seçime göre 86–99°**; Muğla **95° (koşullu)**: yalnız R = 50 km'de ölçütü karşılıyor (uzama 40 km'de 1,92; 30 km'de 1,49). Dayanak: [DUYARLILIK.md](DUYARLILIK.md).
 - 17 günlük AFAD penceresinde ölçütü karşılayanlar: Malatya. Karar 1 yıllık veriye göre verilir.
 - Eksen, 50 km'lik daire ve ≤ 30 km fay uzaklığı içindeki bütün kaynakların ortak eksenidir; tek bir fayın doğrultusu olarak okunmamalıdır.
 
@@ -100,7 +104,7 @@ Veri: [`tablo5_bagimlilik.csv`](tablo5_bagimlilik.csv)
 - EMSC olayı, AFAD'da ≤ 10 s ve < 0,1 km içinde bir karşılık varsa "aynı konum" sayılır. 17 günlük ortak pencere içindir; yılın tamamına genellenmesi varsayımdır.
 - `auth` = EMSC olan kayıtların da %79–88'i AFAD'la aynı konumdadır; yalnız `auth` alanına bakmak bağımlılığı olduğundan küçük gösterir.
 
-## 5. Küme tanımına ön bakış (duyarlılık sınaması değildir)
+## 5. Küme tanımına ön bakış (tam sınama: [DUYARLILIK.md](DUYARLILIK.md))
 
 | bolge | kume_km | kume_gun | kume_sayisi | etkin_kume_sayisi | medyan_GA95_alt | medyan_GA95_ust | eksen_GA95_alt | eksen_GA95_ust | pca_olcutu |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -141,7 +145,7 @@ Veri: [`tablo4_onceki_tabloyla.csv`](tablo4_onceki_tabloyla.csv)
 
 ## Açık maddeler
 
-- [ ] Küme tanımının duyarlılık sınaması (ayrıntılı uzaklık–süre ızgarası ve zincirlenmeyen bir yöntem, ör. en yakın komşu ya da GK74 pencereleri). Sonuçlanana kadar PCA eksenleri "5 km / 3 gün tanımıyla" notuyla anılmalıdır.
+- [x] Küme tanımının duyarlılık sınaması: [DUYARLILIK.md](DUYARLILIK.md).
 - [ ] Malatya 133 / 131 farkının nedeni (hipotez: AFAD revizyonları; doğrulanmadı).
 - [ ] Muğla'da kuzeydeki baskın kümenin hangi yapıyla ilişkili olduğu.
 - [ ] AFAD'dan bağımsız konumlarla (ör. KOERI çözümleri) kaymanın sınanması.

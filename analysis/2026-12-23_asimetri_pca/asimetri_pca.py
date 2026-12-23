@@ -124,9 +124,10 @@ def kumele(X, t, km=KUME_KM, gun=KUME_GUN):
     return lab
 
 
-def olc(X, d, t, km=KUME_KM, gun=KUME_GUN):
+def olc(X, d, t, km=KUME_KM, gun=KUME_GUN, lab=None):
     """Medyan ve PCA ekseni için küme önyüklemesi: olaylar değil kümeler yinelemeli çekilir (olay ağırlıkları = kümenin çekilme sayısı)."""
-    lab = kumele(X, t, km, gun); n = np.bincount(lab); rng = np.random.default_rng(TOHUM); az, uz = pca(X); M, A = [], []
+    if lab is None: lab = kumele(X, t, km, gun)
+    n = np.bincount(lab); rng = np.random.default_rng(TOHUM); az, uz = pca(X); M, A = [], []
     s = np.argsort(d, kind='stable'); ds, ls = d[s], lab[s]
     XX = np.c_[np.ones(len(X)), X, X[:, 0] ** 2, X[:, 1] ** 2, X[:, 0] * X[:, 1]]; K = np.array([np.bincount(lab, XX[:, i]) for i in range(6)])
     for _ in range(B):
@@ -135,9 +136,12 @@ def olc(X, d, t, km=KUME_KM, gun=KUME_GUN):
         k, x, y, xx, yy, xy = K @ w; xx, yy, xy = xx / k - (x / k) ** 2, yy / k - (y / k) ** 2, xy / k - x * y / k ** 2
         A.append(((90 - math.degrees(math.atan2(2 * xy, xx - yy) / 2)) - az + 90) % 180 - 90)
     km_ = np.array([np.median(d[lab == i]) for i in range(len(n))]); y = lambda v, a=(2.5, 97.5): [float(z) for z in np.percentile(v, a)]
-    return dict(N=len(d), kume=len(n), enb=100 * n.max() / n.sum(), neff=n.sum() ** 2 / (n ** 2).sum(), med=float(np.median(d)), mga=y(M), kmed=float(np.median(km_)), kpoz=int((km_ > 0).sum()), az=az, uz=uz, aga=y(A))
+    return dict(N=len(d), kume=len(n), enb=100 * n.max() / n.sum(), neff=n.sum() ** 2 / (n ** 2).sum(), med=float(np.median(d)), mga=y(M), kmed=float(np.median(km_)), kpoz=int((km_ > 0).sum()), az=az, uz=uz, aga=y(A), asd=eksenel(A)[1])
 
 
+def eksenel(a):
+    """Eksenel (180° dönemli) ortalama ve standart sapma, derece."""
+    z = np.exp(2j * np.radians(np.asarray(a, float))).mean(); return math.degrees(np.angle(z)) / 2 % 180, math.degrees(math.sqrt(max(0., -2 * math.log(max(abs(z), 1e-12))))) / 2
 def kapsama(d, W, p): return 100 * float(np.mean((d <= W * p) & (d >= -W * (1 - p))))
 def eniyi(d, W):
     v = [kapsama(d, W, p) for p in PAYLAR]; e = max(v); return min((p for p, x in zip(PAYLAR, v) if x >= e - 1e-9), key=lambda p: abs(p - .5))
@@ -188,7 +192,19 @@ def md(t, ad): return '\n'.join(['| ' + ' | '.join(map(str, s)) + ' |' for s in 
 def tr(x, n=1, isaret=True): return (f'{x:+.{n}f}' if isaret else f'{x:.{n}f}').replace('.', ',').replace('-', '−')
 
 
+def eksen_yazimi(sec, a):
+    """Eksenin raporlarda kullanılacak yazımı (karar: 2026-12-23); sayılar duyarlilik4_secim tablosundan."""
+    s = {r['secim']: r for r in sec if r['bolge'] == a}; f = lambda M, R: s[f'M ≥ {M}, R {R} km, D 30 km']; az = f('1.0', 50)['eksen']
+    if a == 'Malatya': v = [int(r['eksen']) for r in s.values()]; return f'**{az}°, seçime göre {min(v)}–{max(v)}°**'
+    u = lambda R: f('1.0', R)['uzama'].replace('.', ',')
+    assert f('1.0', 50)['pca_olcutu'] == 'yazılır' and all(f('1.0', R)['pca_olcutu'] == 'yazılmaz' for R in (30, 40))
+    return f'**{az}° (koşullu)**: yalnız R = 50 km\'de ölçütü karşılıyor (uzama 40 km\'de {u(40)}; 30 km\'de {u(30)})'
+
+
 def rapor(T, O, meta):
+    y = os.path.join(BU, 'duyarlilik4_secim.csv')
+    if not os.path.exists(y): raise SystemExit('duyarlilik4_secim.csv yok: önce kume_duyarlilik.py çalıştırılmalı')
+    sec = list(csv.DictReader(open(y, encoding='utf-8')))
     E = {a: O['EMSC 1 yıl', a] for a in BOLGE}; A = {a: O['AFAD 17 gün', a] for a in BOLGE}; v = md
     yaz = [a for a in BOLGE if olcut(E[a])]; g = E['Muğla']; ma = E['Malatya']; t4 = {s[0]: s for s in T['tablo4_onceki_tabloyla'][1:]}
     kay = lambda o: o['mga'][0] > 0 or o['mga'][1] < 0
@@ -197,12 +213,15 @@ def rapor(T, O, meta):
     return f'''<!-- Bu dosya asimetri_pca.py tarafından üretilir; elle düzenlemeyin. -->
 # Fay koridorlarında asimetri ve PCA ekseni denetimi
 
-**Karar (2026-12-23):** Dört koridor simetrik kalır. PCA ekseni yalnız uzama ≥ {UZAMA_ESIK:.0f} ve küme bazlı %95 güven aralığı (GA) ±{GA_ESIK:.0f}° içindeyse yazılır; 1 yıllık EMSC kataloğunda ölçütü karşılayan bölgeler: **{', '.join(yaz) or 'yok'}**.
+**Karar (2026-12-23):** Dört koridor simetrik kalır. PCA ekseni yalnız uzama ≥ {UZAMA_ESIK:.0f} ve küme bazlı %95 güven aralığı (GA) ±{GA_ESIK:.0f}° içindeyse yazılır; 1 yıllık EMSC kataloğunda ölçütü karşılayan bölgeler: **{', '.join(yaz) or 'yok'}**. Eksenler şu notlarla yazılır:
+
+- **Malatya:** {eksen_yazimi(sec, 'Malatya')}.
+- **Muğla:** {eksen_yazimi(sec, 'Muğla')}.
 
 > **Okumadan önce üç sınır**
 >
 > 1. **Kataloglar bağımsız değil.** EMSC'nin Türkiye kayıtlarının çoğu AFAD aktarımıdır: ortak pencerede EMSC olaylarının {ara('ayni')}'i AFAD'la aynı konumdadır (< 0,1 km; Tablo 5). `auth` alanı bunu eksik gösterir ({ara('auth')}). İki katalogda aynı kaymayı görmek bağımsız doğrulama sayılmaz; ortak bir konum hatası ikisinde de görünür.
-> 2. **Küme tanımı ({KUME_KM:.0f} km, {KUME_GUN:.0f} gün) açık bir sınırdır; duyarlılık sınaması gerekir.** Bütün güven aralıkları ve etkin küme sayıları bu tanıma bağlıdır. Dört tanımlı ön bakışta (Tablo 6) PCA kararı şu bölgelerde tanıma göre **değişiyor**: {', '.join(deg) or 'yok'}. Ön bakış bu sınırı kapatmaz.
+> 2. **Sonuç küme tanımına ({KUME_KM:.0f} km, {KUME_GUN:.0f} gün) bağlıdır.** Bütün güven aralıkları ve etkin küme sayıları bu tanımla hesaplandı. Tanım ayrıca sınandı (42 tanımlı ızgara, GK74 ve en yakın komşu): **[DUYARLILIK.md](DUYARLILIK.md)**. PCA eksenleri o belgedeki kayıtlarla birlikte okunmalıdır.
 > 3. **Malatya olay sayısı farkı açıklanmadı.** Önceki tablo {t4['Malatya'][1]}, bu hesap {t4['Malatya'][2]} olay buluyor. Olası neden AFAD'ın sonradan yaptığı revizyonlardır; bu **doğrulanmamış bir hipotezdir** ve ileride bakılacaktır.
 
 ## Yeniden üretme
@@ -212,7 +231,7 @@ python analysis/2026-12-23_asimetri_pca/asimetri_pca.py             # tablolar +
 python analysis/2026-12-23_asimetri_pca/asimetri_pca.py --dogrula   # depodakilerle aynı mı
 ```
 
-Ağ gerekmez; yalnız `numpy` gerekir. Tablolar ve metindeki ölçüm sayıları betikten gelir. Girdiler:
+Ağ gerekmez; yalnız `numpy` gerekir. Eksen notlarındaki sayılar `duyarlilik4_secim.csv` dosyasından okunur (üreten: `kume_duyarlilik.py`); her şeyi sıfırdan üretmek için önce o betik çalıştırılır. Tablolar ve metindeki ölçüm sayıları betikten gelir. Girdiler:
 - **EMSC:** `{EMSC_CSV}`, {meta['olay']} olay, çekim {meta['cekim']}; sorgu adresleri ve SHA-256 `{EMSC_META}` içinde.
 - **AFAD:** depodaki ham arşiv (`data/arsiv/afad/ham`), 2026-12-05 – {AFAD_BIT.replace('T', ' ')} UTC, her olayın son sürümü. Arşive bu günler için yeni sürüm eklenirse AFAD satırları değişebilir; `--dogrula` bunu gösterir.
 - **Fay izleri:** MTA TDFH-2026 (`data/turkiye_diri_fay_mta2026.geojson`).
@@ -246,6 +265,7 @@ Ağ gerekmez; yalnız `numpy` gerekir. Tablolar ve metindeki ölçüm sayıları
 {v(T['tablo3_pca'], 'tablo3_pca')}
 
 - **Ölçüt:** uzama ≥ {UZAMA_ESIK:.0f} **ve** GA'nın iki ucu da ±{GA_ESIK:.0f}° içinde. Karşılanmayan satırda eksen yorumlanmaz ve fay farkı yazılmaz.
+- **Yazım:** Malatya {eksen_yazimi(sec, 'Malatya')}; Muğla {eksen_yazimi(sec, 'Muğla')}. Dayanak: [DUYARLILIK.md](DUYARLILIK.md).
 - 17 günlük AFAD penceresinde ölçütü karşılayanlar: {', '.join(a for a in BOLGE if olcut(A[a])) or 'yok'}. Karar 1 yıllık veriye göre verilir.
 - Eksen, {R_KM:.0f} km'lik daire ve ≤ {D_KM:.0f} km fay uzaklığı içindeki bütün kaynakların ortak eksenidir; tek bir fayın doğrultusu olarak okunmamalıdır.
 
@@ -256,7 +276,7 @@ Ağ gerekmez; yalnız `numpy` gerekir. Tablolar ve metindeki ölçüm sayıları
 - EMSC olayı, AFAD'da ≤ 10 s ve < 0,1 km içinde bir karşılık varsa "aynı konum" sayılır. 17 günlük ortak pencere içindir; yılın tamamına genellenmesi varsayımdır.
 - `auth` = EMSC olan kayıtların da {ara('ayni_e')}'i AFAD'la aynı konumdadır; yalnız `auth` alanına bakmak bağımlılığı olduğundan küçük gösterir.
 
-## 5. Küme tanımına ön bakış (duyarlılık sınaması değildir)
+## 5. Küme tanımına ön bakış (tam sınama: [DUYARLILIK.md](DUYARLILIK.md))
 
 {v(T['tablo6_kume_tanimi'], 'tablo6_kume_tanimi')}
 
@@ -271,7 +291,7 @@ Aynı AFAD penceresi; önceki değerler `analysis/2026-12-23_asama2d_fay_uzaklig
 
 ## Açık maddeler
 
-- [ ] Küme tanımının duyarlılık sınaması (ayrıntılı uzaklık–süre ızgarası ve zincirlenmeyen bir yöntem, ör. en yakın komşu ya da GK74 pencereleri). Sonuçlanana kadar PCA eksenleri "5 km / 3 gün tanımıyla" notuyla anılmalıdır.
+- [x] Küme tanımının duyarlılık sınaması: [DUYARLILIK.md](DUYARLILIK.md).
 - [ ] Malatya {t4['Malatya'][1]} / {t4['Malatya'][2]} farkının nedeni (hipotez: AFAD revizyonları; doğrulanmadı).
 - [ ] Muğla'da kuzeydeki baskın kümenin hangi yapıyla ilişkili olduğu.
 - [ ] AFAD'dan bağımsız konumlarla (ör. KOERI çözümleri) kaymanın sınanması.
