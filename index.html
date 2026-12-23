@@ -16,7 +16,7 @@
     const SINIR = ['rminlat', 'rmaxlat', 'rminlon', 'rmaxlon'], GEO = SINIR.concat('rcirc', 'rpoly'), GORUNUM = ['lat', 'lng', 'zoom'];
     // Uygulamanın URL'ye YAZMADIĞI varsayılanlar: preset'te bu değer varsa adreste bulunmaması fark sayılmaz
     const VARSAYILAN = { rsource: 'emsc', btn: '100', bclass: '1', banchor: 'mean', bci: 'chi2', rchunk: '0', rgk: '0', rrb: '0', rcat: 'gk74-ind' };
-    const E = window.eqPreset = { ad: null, P: null, vaka: null, olay: null, referans: null, hazir: false };   // olay: preset'in _olay_sayisi değeri (beklenen olay sayısı); referans: _referans (İzleme 4a, dondurulmuş EMSC dosyası)
+    const E = window.eqPreset = { ad: null, P: null, vaka: null, olay: null, referans: null, tarih: null, hazir: false };   // tarih: preset'in kendi rfrom/rto değerleri (bölge değişince yalnız bunlar silinir) · olay: preset'in _olay_sayisi değeri (beklenen olay sayısı); referans: _referans (İzleme 4a, dondurulmuş EMSC dosyası)
     // Yalnız syncRegionURL'in yazdığı/sildiği anahtarlar: o çağrıda geometri de yazıldığından eksik olmaları "kaldırıldı" demektir
     const BOLGE = ['rlimit', 'rorder', 'rsource', 'rmagmin', 'rmagmax', 'rdepmin', 'rdepmax', 'rchunk', 'rfrom', 'rto'];
     const halkalar = s => String(s || '').split('|').map(h => h.split(';').map(n => n.split(',').map(Number))
@@ -98,10 +98,10 @@
 
     // Etkin preset'in paylaşım adresi: ?preset=<ad> + yalnız preset'ten farklı ayarlar. Preset etkin değilse (ya da paylaşılamayan kendi vakamsa) null.
     E.adres = () => E.kendiMi(E.ad) ? null : E.kisaAdres();
-    E.kisaAdres = function () {   // kendi vakam dahil; yalnız bu tarayıcıdaki karşılaştırmalar için
+    E.kisaAdres = function (arama) {   // kendi vakam dahil; yalnız bu tarayıcıdaki karşılaştırmalar için. arama: henüz adrese yazılmamış sorgu metni
       if (!E.P) return null;
       const u = new URL(E.taban()); u.searchParams.set('preset', E.ad);
-      new URLSearchParams(location.search).forEach((v, k) => {
+      new URLSearchParams(arama === undefined ? location.search : arama).forEach((v, k) => {
         if (k === 'preset' || GEO.includes(k) || (GORUNUM.includes(k) && k in E.P) || esit(k in E.P ? E.P[k] : VARSAYILAN[k], v)) return;
         u.searchParams.set(k, v); });
       return u.href;
@@ -136,6 +136,7 @@
       if (k.hata) { history.replaceState(null, '', presetsiz()); uyar(ad, k.hata); return; }
       E.ad = ad; E.P = k.P; E.vaka = k.vaka || null; E.olay = Number.isInteger(k.olay) ? k.olay : null;
       E.referans = typeof k.referans === 'string' && /^data\/izleme\/referans\/[a-z0-9-]+\.json$/.test(k.referans) ? k.referans : null;   // İzleme 4a: yalnız depo içi bu klasör
+      E.tarih = { rfrom: k.P.rfrom || '', rto: k.P.rto || '' };
       const M = E.birlestir(k.P, url.searchParams); Object.keys(M).forEach(a => url.searchParams.set(a, M[a]));
       history.replaceState(null, '', url);
       const asil = history.replaceState.bind(history);
@@ -2521,6 +2522,7 @@
     ["SCEDC SCSN statik arşivi yükleniyor…", "Loading the SCEDC SCSN static archive…"],
     ["SCEDC SCSN {} yükleniyor ve doğrulanıyor…", "Loading and verifying SCEDC SCSN $1…"],
     ["Daha önce başlatılan bir bölge sorgusu ({}) başarısız oldu; ekrandaki sonuç daha yeni bir sorguya ait, etkilenmedi.", "An earlier region query ($1) failed; the result on screen belongs to a newer query and is not affected."],
+    ["Daha önce başlatılan bölge sorgusu ({}) bitti; sonucu kullanılmadı.", "An earlier region query ($1) finished; its result was not used."],
     ["Daha önce başlatılan bir bölge sorgusu ({}) iptal edildi; ekrandaki sonuç daha yeni bir sorguya ait, etkilenmedi.", "An earlier region query ($1) was cancelled; the result on screen belongs to a newer query and is not affected."],
     ["Bölge sorgusu hatası ({})", "Region query error ($1)"],
     ["Bölge sorgusu iptal edildi ({})", "Region query cancelled ($1)"],
@@ -12061,6 +12063,8 @@ let regionChunkInfoOnceki = null;   // C7: başarısız/iptal sorguda önceki pa
 // C10 (PR #122 v3 incelemesi Ö1): her bölge sorgusu bir sıra numarası alır; yalnız EN SON başlatılan sorgunun hatası/iptali
 // ekrandaki sonucu "eski" diye işaretleyebilir (geride kalmış yavaş bir sorgunun hatası yeni sonucu etkilemez).
 let regionSorguNo = 0;
+// Bu sorgudan sonra yeni bir sorgu başladı ya da bölge kaldırıldı: yanıtı hiçbir duruma yazılmaz (bütün kaynaklar)
+const regionSorguEski = no => no != null && no !== regionSorguNo;
 // C10 (Ö2): hata mesajı gibi dış kaynaklı metin HTML'e kaçışlanarak yazılır
 const htmlKacis = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let regionSonCanli = null;   // { saglayici, pencereRef } — son başarılı canlı sorgunun kaynağı (pencere nesnesiyle eşlenir)
@@ -13099,12 +13103,12 @@ async function fetchRegionEvents(bounds) {
   regionLoading = true; vakaOlay(); syncDeclusterBtn();   // GK74 düğmesi yükleme sırasında eski bölgenin sayılarını göstermesin
   try {
     if (historicalMode) return await fetchRegionEventsFromHistorical(bounds);
-    if (regionSource === 'afad') return await fetchRegionEventsFromAfad(bounds);
-    if (regionSource === 'hk_local') return await fetchRegionEventsFromHKLocal(bounds);
-    if (regionSource === 'hk_historical') return await fetchRegionEventsFromHKHistorical(bounds);
-    if (regionSource === 'scedc') return await fetchRegionEventsFromScedc(bounds);
+    if (regionSource === 'afad') return await fetchRegionEventsFromAfad(bounds, sorguNo);
+    if (regionSource === 'hk_local') return await fetchRegionEventsFromHKLocal(bounds, sorguNo);
+    if (regionSource === 'hk_historical') return await fetchRegionEventsFromHKHistorical(bounds, sorguNo);
+    if (regionSource === 'scedc') return await fetchRegionEventsFromScedc(bounds, sorguNo);
     return await fetchRegionEventsLive(bounds, regionSource === 'usgs' ? 'usgs' : 'emsc', sorguNo);
-  } finally { regionLoading = false; syncDeclusterBtn(); vakaOlay(); }
+  } finally { if (!regionSorguEski(sorguNo)) regionLoading = false; syncDeclusterBtn(); vakaOlay(); }
 }
 
 // HK Yerel Katalog — data/hongkong_local_catalog.json (GEO Pub. 1/2012, Appendix D,
@@ -13115,7 +13119,7 @@ async function fetchRegionEvents(bounds) {
 // ML yazılır, mw alanı hiç set edilmez ki her yerdeki `e.mw ?? e.mag` fallback'i
 // ML'yi doğru okusun.
 let hkLocalCache = null;
-async function fetchRegionEventsFromHKLocal(bounds) {
+async function fetchRegionEventsFromHKLocal(bounds, sorguNo) {
   setStatus('HK Yerel Katalog (statik, 1970-2011) taranıyor…');
   const magMin = document.getElementById('regionMagMin').value;
   const magMax = document.getElementById('regionMagMax').value;
@@ -13130,6 +13134,7 @@ async function fetchRegionEventsFromHKLocal(bounds) {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       hkLocalCache = await res.json();
     }
+    if (regionSorguEski(sorguNo)) return;
     let evs = hkLocalCache.events.map(e => ({
       lat: e.lat, lon: e.lon, dep: e.depth_km, mag: e.ml, mtype: 'ML',
       place: e.hko_listed ? 'Hong Kong (HKO doğrulamalı)' : 'EAGP/Guangdong',
@@ -13167,7 +13172,7 @@ async function fetchRegionEventsFromHKLocal(bounds) {
     renderRegionInfo();
     if (tmAnyOpen()) renderTimeMag(regionEvents);
   } catch (err) {
-    regionStatikHata('hk_local', 'HK Yerel Katalog', err);   // C12
+    regionStatikHata('hk_local', 'HK Yerel Katalog', err, sorguNo);   // C12
   }
 }
 
@@ -13180,7 +13185,7 @@ async function fetchRegionEventsFromHKLocal(bounds) {
 // için UYGUN DEĞİLDİR, sadece büyük tarihsel olayların bölge sorgusuna dahil
 // edilmesi/görselleştirilmesi içindir (b-value için bkz. HK Yerel Katalog).
 let hkHistoricalCache = null;
-async function fetchRegionEventsFromHKHistorical(bounds) {
+async function fetchRegionEventsFromHKHistorical(bounds, sorguNo) {
   setStatus('HK Tarihsel Katalog (statik, 1067-2005) taranıyor…');
   const magMin = document.getElementById('regionMagMin').value;
   const magMax = document.getElementById('regionMagMax').value;
@@ -13195,6 +13200,7 @@ async function fetchRegionEventsFromHKHistorical(bounds) {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       hkHistoricalCache = await res.json();
     }
+    if (regionSorguEski(sorguNo)) return;
     let evs = hkHistoricalCache.events.map(e => ({
       lat: e.lat, lon: e.lon, dep: e.depth_km, mag: e.mw, mw: e.mw, mtype: 'Mw',
       place: e.location || 'Guangdong/South China',
@@ -13232,7 +13238,7 @@ async function fetchRegionEventsFromHKHistorical(bounds) {
     renderRegionInfo();
     if (tmAnyOpen()) renderTimeMag(regionEvents);
   } catch (err) {
-    regionStatikHata('hk_historical', 'HK Tarihsel Katalog', err);   // C12
+    regionStatikHata('hk_historical', 'HK Tarihsel Katalog', err, sorguNo);   // C12
   }
 }
 
@@ -13523,7 +13529,7 @@ async function scedcLoadYear(f) {
   scedcFileCache.set(path, out);
   return out;
 }
-async function fetchRegionEventsFromScedc(bounds) {
+async function fetchRegionEventsFromScedc(bounds, sorguNo) {
   setStatus('SCEDC SCSN statik arşivi yükleniyor…');
   const magMin = document.getElementById('regionMagMin').value;
   const magMax = document.getElementById('regionMagMax').value;
@@ -13550,7 +13556,8 @@ async function fetchRegionEventsFromScedc(bounds) {
     const inArea = !(bounds.getNorth() < A.lat_min || bounds.getSouth() > A.lat_max || bounds.getEast() < A.lon_min || bounds.getWest() > A.lon_max);
     const need = files.filter(f => f.year >= new Date(t0).getUTCFullYear() && f.year <= new Date(t1).getUTCFullYear());
     const loaded = [];
-    for (const f of need) { setStatus(`SCEDC SCSN ${f.year} yükleniyor ve doğrulanıyor…`); loaded.push({ f, d: await scedcLoadYear(f) }); }
+    for (const f of need) { if (regionSorguEski(sorguNo)) return; setStatus(`SCEDC SCSN ${f.year} yükleniyor ve doğrulanıyor…`); loaded.push({ f, d: await scedcLoadYear(f) }); }
+    if (regionSorguEski(sorguNo)) return;
     let nNonEq = 0; const evs = [];
     if (inArea) for (const { d } of loaded) for (const r of d.rows) {
       if (r.t < t0 || r.t > t1) continue;
@@ -13589,12 +13596,13 @@ async function fetchRegionEventsFromScedc(bounds) {
     renderRegionInfo();
     if (tmAnyOpen()) renderTimeMag(regionEvents);
   } catch (err) {
+    if (regionSorguEski(sorguNo)) return regionSorguBasarisiz('hatası', '', 'SCEDC SCSN', sorguNo);
     // Doğrulanamayan/okunamayan veride önceki bölgenin olayları analizde kalmasın
     regionEvents = []; scedcLastMeta = null;
     if (regionLayer) { map.removeLayer(regionLayer); regionLayer = null; }
     renderRegionInfo();
     if (tmAnyOpen()) renderTimeMag(regionEvents);
-    regionStatikHata('scedc', 'SCEDC SCSN', err);   // C12
+    regionStatikHata('scedc', 'SCEDC SCSN', err, sorguNo);   // C12
   }
 }
 
@@ -13710,7 +13718,8 @@ function regionOncekiSonuc() {
 // C12 (v4 incelemesi #2): statik kaynakların HATA yolu. Liste boşaldıysa kayıt o kaynağa ve "boş" olarak güncellenir
 // (eski sağlayıcı adı ve eski-sonuç uyarısı görünmez); önceki veri ekranda kaldıysa canlı sorgularla aynı biçimde
 // "eski" diye işaretlenir (C3). Hata metni kaçışlıdır.
-function regionStatikHata(kaynak, etiket, err) {
+function regionStatikHata(kaynak, etiket, err, sorguNo) {
+  if (regionSorguEski(sorguNo)) return regionSorguBasarisiz('hatası', '', etiket, sorguNo);
   const mesaj = (err && err.message) || String(err);
   if (!regionEvents || !regionEvents.length) {
     regionVeriDurumu = { saglayici: kaynak, canli: false, neden: null, magMin: null, bos: true };
@@ -13722,7 +13731,8 @@ function regionStatikHata(kaynak, etiket, err) {
   regionSorguBasarisiz('hatası', mesaj, etiket);
 }
 function regionSorguBasarisiz(tur, mesaj, providerLabel, sorguNo) {   // tur: 'hatası' | 'iptal edildi'
-  if (sorguNo != null && sorguNo !== regionSorguNo) {   // C10: daha yeni bir sorgu başlatılmış — ekrandaki sonuç etkilenmez
+  if (regionSorguEski(sorguNo) && !regionRect) { setStatus(`Daha önce başlatılan bölge sorgusu (${htmlKacis(providerLabel)}) bitti; sonucu kullanılmadı.`); return; }   // bölge kaldırıldı: ekranda sonuç yok
+  if (regionSorguEski(sorguNo)) {   // C10: daha yeni bir sorgu başlatılmış — ekrandaki sonuç etkilenmez
     setStatus(`Daha önce başlatılan bir bölge sorgusu (${htmlKacis(providerLabel)}) ${tur === 'hatası' ? 'başarısız oldu' : 'iptal edildi'}; ekrandaki sonuç daha yeni bir sorguya ait, etkilenmedi.`);
     return;
   }
@@ -13744,10 +13754,10 @@ function regionSorguBasarisiz(tur, mesaj, providerLabel, sorguNo) {   // tur: 'h
    vaka kutusunda yazılır. Bölge Analizi yoludur; İZLEME bloğuna dokunmaz. */
 let regionReferans = null;   // { dosya: true, sha, uretim } | { dosya: false, neden: { tr, en } } | null (preset dışı sorgu)
 let regionReferansBellek = null;   // { yol, j }: dosya oturumda bir kez alınır (yalnız bellek); ayar değişip URL tutmayınca yeniden indirilmez
-function regionReferansAday() {
+function regionReferansAday(arama) {   // arama: başlatılan sorgunun adres metni (adres çubuğu bir önceki sorguyu gösterir)
   const E = window.eqPreset; if (!E || !E.ad || !E.referans) return false;
   if (!E.hazir) return true;   // ilk açılış: adres henüz uzlaştırılmadı, ayarlar presetinki
-  const a = E.kisaAdres(), q = a ? new URL(a).searchParams : null;
+  const a = E.kisaAdres(arama), q = a ? new URL(a).searchParams : null;
   return !(q && VAKA_SORGU.some(k => q.has(k)));
 }
 async function regionReferansMetni(url, E) {
@@ -13812,8 +13822,9 @@ async function fetchRegionEventsLive(bounds, provider, sorguNo) {
       if (!chunked) { regionSorguBasarisiz('iptal edildi', '', providerLabel, sorguNo); return; }   // kullanıcı iptal etti (C3)
     } else {
       regionReferans = null;
-      if (provider === 'emsc' && regionReferansAday()) {   // İZLEME 4a (K3)
+      if (provider === 'emsc' && regionReferansAday(regionURL(bounds, { limit, orderby, magMin, magMax, depMin, depMax }).search)) {   // İZLEME 4a (K3); adres sorgu bitince yazılır, denetim bu sorgunun ayarlarıyla yapılır
         const ref = await regionReferansMetni(url, window.eqPreset);
+        if (regionSorguEski(sorguNo)) return;
         regionReferans = ref.metin != null ? { dosya: true, sha: ref.sha, uretim: ref.uretim } : { dosya: false, neden: ref.neden };
         if (ref.metin != null) res = new Response(ref.metin, { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
       }
@@ -13822,8 +13833,6 @@ async function fetchRegionEventsLive(bounds, provider, sorguNo) {
       // C3 ile "eski" diye işaretlenir. FDSN 204 (eşleşen olay yok) gerçekten boş sonuçtur.
       if (res.status !== 204 && !res.ok) throw new Error(`${providerLabel} HTTP ${res.status} — sorgu başarısız, boş katalog kabul edilmedi`);
     }
-    regionChunkInfo = chunked ? chunked.info : null;
-    renderChunkLog();
     // Limite takılma, AYRIŞTIRMADAN ÖNCEKİ ham kayıt sayısıyla belirlenir
     // (2026-09-27): parseGeoJSON büyüklüğü boş/≤0 olan kayıtları atar; ham
     // 20000 kayıt 19985 olaya inince limit tespiti kaçıyordu (Oklahoma).
@@ -13832,6 +13841,12 @@ async function fetchRegionEventsLive(bounds, provider, sorguNo) {
     else if (res.status === 204) { rawCount = 0; evs = []; }   // C11: FDSN nodata
     else if (provider === 'usgs') { const js = await res.json(); rawCount = (js.features || []).length; evs = parseGeoJSON(js); }
     else { const tx = await res.text(); rawCount = tx.split('\n').filter(l => l.trim() && !l.startsWith('#') && l.includes('|')).length; evs = parseEMSCText(tx); }
+    if (regionSorguEski(sorguNo)) {   // eski yanıt yazılmaz; parçalı sorgunun "indiriliyor" satırı ekranda kalmasın
+      if (chunked) setStatus(`Daha önce başlatılan bölge sorgusu (${providerLabel}) bitti; sonucu kullanılmadı.`);
+      return;
+    }
+    regionChunkInfo = chunked ? chunked.info : null;
+    renderChunkLog();
     regionPolyCounts = null;
     if (regionIsPolygon && regionRect) {
       const polys = regionPolys();   // İP-1: tüm parçalar ve delikler
@@ -13909,7 +13924,7 @@ async function fetchRegionEventsLive(bounds, provider, sorguNo) {
    dosyaları indirip bounds/poligon ile TARAYICIDA filtreliyoruz; Tarihsel
    Katalog moduyla aynı model. "1 Yıl" penceresinde AFAD dosyası yok, en
    geniş pencere olan "1 Ay"a (720 saat) düşülür ve kullanıcıya bildirilir. */
-async function fetchRegionEventsFromAfad(bounds) {
+async function fetchRegionEventsFromAfad(bounds, sorguNo) {
   setStatus('AFAD önceden çekilmiş katalogdan bölge filtreleniyor…');
   const magMin = document.getElementById('regionMagMin').value;
   const magMax = document.getElementById('regionMagMax').value;
@@ -13923,6 +13938,7 @@ async function fetchRegionEventsFromAfad(bounds) {
     const res = await fetchTimeout(url + '?_=' + Date.now(), {}, 10000);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
+    if (regionSorguEski(sorguNo)) return;
     let evs = (json.events || []).map(e => ({
       lat: e.lat, lon: e.lon, dep: depNum(e.dep), mag: e.mag || 0, mw: e.mw ?? e.mag,   // PR-1
       mtype: e.mtype || '', place: e.place || '', time: utcZaman(e.time)
@@ -13970,7 +13986,7 @@ async function fetchRegionEventsFromAfad(bounds) {
     if (tmAnyOpen()) renderTimeMag(regionEvents);
     syncRegionURL(bounds, { limit: evs.length, orderby:'time', magMin, magMax, depMin, depMax });
   } catch(err) {
-    regionStatikHata('afad', 'AFAD statik veri', err);   // C12
+    regionStatikHata('afad', 'AFAD statik veri', err, sorguNo);   // C12
   }
 }
 
@@ -14094,7 +14110,9 @@ async function toggleRegionDecluster() {
 /* URL'de bölge seçimini kalıcı kıl — paylaşılan link açıldığında aynı bölge
    ve ayarlarla yeniden yüklensin (harita görünümünün lat/lng/zoom ile
    yaptığı şeyin bölge seçimi için karşılığı). */
-function syncRegionURL(bounds, opt) {
+function syncRegionURL(bounds, opt) { history.replaceState(null, '', regionURL(bounds, opt)); }
+// Bölge sorgusunun adresi; adres çubuğuna yazmaz
+function regionURL(bounds, opt) {
   const url = new URL(location.href);
   url.searchParams.set('rminlat', bounds.getSouth().toFixed(3));
   url.searchParams.set('rmaxlat', bounds.getNorth().toFixed(3));
@@ -14124,7 +14142,7 @@ function syncRegionURL(bounds, opt) {
   if (polysU && polysU.length && polysU.every(rs => rs.length === 1 && rs[0].length >= 3))
     url.searchParams.set('rpoly', polysU.map(rs => rs[0].map(ll => ll.lat.toFixed(3) + ',' + ll.lng.toFixed(3)).join(';')).join('|'));
   else url.searchParams.delete('rpoly');
-  history.replaceState(null, '', url);
+  return url;
 }
 
 /* 2026-11-29: kümesizleştirme ve katalog durumu da bağlantıda (kullanıcı geri bildirimi: Reasenberg sonucu yeni sekmede yoktu).
@@ -14228,7 +14246,12 @@ restoreRegionFromURL();
   set('amrMmin', 'amrm', /^\d+(\.\d+)?$/); set('amrNsim', 'amrn', /^\d{2,3}$/); set('amrDate', 'amrd', /^\d{4}-\d{2}-\d{2}$/); })();
 restoreCsFromURL();
 
+// Vakanın tarihleri yeni bölgeye geçmesin; iki alan ayrı değerlendirilir, kullanıcının kendi yazdığı tarih kalır (saf)
+const vakaTarihTemizle = (T, from, to) => T ? [from === T.rfrom ? '' : from, to === T.rto ? '' : to] : [from, to];
 function regionDeselect() {
+  { const E = window.eqPreset, a = document.getElementById('regionDateFrom'), b = document.getElementById('regionDateTo');
+    if (E && E.tarih && a && b) { [a.value, b.value] = vakaTarihTemizle(E.tarih, a.value, b.value); E.tarih = null; } }
+  regionSorguNo++; regionLoading = false;   // yoldaki yanıt, kaldırılan bölgenin sonucu olarak yazılamaz
   if (regionRect)  { map.removeLayer(regionRect);  regionRect  = null; }
   if (regionLayer) { map.removeLayer(regionLayer); regionLayer = null; }
   map.off('mousemove', regionMouseMove);
@@ -14255,6 +14278,7 @@ function regionDeselect() {
   const info = document.getElementById('regionInfo');
   if (info) info.innerHTML = '';
   clearRegionURL();
+  if (vakaSon) { vakaKaldir(); vakaSon = null; }   // önceki vakanın kutusu ve işaretleri yeni bölgenin üstünde kalmasın
   if (tmAnyOpen()) renderTimeMag([...events, ...liveEv()]); // Time-Mag paneli açıksa anında global veriye dönsün
 
   // Yarım kalmış bir poligon çizimi varsa onu da temizle
