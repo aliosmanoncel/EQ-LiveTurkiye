@@ -8973,7 +8973,7 @@ function grSinirda(g) { const fark = Math.abs(g.pBoot - g.alpha), tol = 1.96 * M
 function posterQcSummary(q, cq, en) {
   if (en) return posterQcSummaryEN(q, cq);
   const f1 = v => (+v).toFixed(1), mg = [], tm = [];
-  if (q && q.gof) { const g = q.gof; mg.push(g.ok ? `uyum testi p_boot ${fmtPboot(g)} (D/sd = ${g.dPerDf.toFixed(1)}): ${g.reject ? 'G-R uyumsuz' : 'uyumsuzluk saptanmadı'}` : 'uyum testi yapılamadı'); }
+  if (q && q.gof) { const g = q.gof; mg.push(g.ok ? `uyum testi p_boot ${fmtPboot(g)} (D/sd = ${g.dPerDf.toFixed(1)}): ${g.reject ? 'G-R uyumsuz' : 'uyumsuzluk saptanmadı'}${grSinirda(g) ? ' (sınırda)' : ''}` : 'uyum testi yapılamadı'); }
   if (q && q.profile && q.profile.ok) mg.push(`Δb = ${q.profile.deltaB.toFixed(2)} (${q.profile.deltaB > 0 ? 'b̂ düşük' : 'b̂ yüksek'})`);
   if (q && (q.level === 'ok' || q.level === 'warn' || q.level === 'red')) mg.push(`R(M≥${String(+q.mCmp.toFixed(2)).replace('.', ',')}) = ${q.R.toPrecision(3)} [${q.rLo.toPrecision(3)}–${isFinite(q.rHi) ? q.rHi.toPrecision(3) : '∞'}]`);
   else if (q && q.level === 'fewN') mg.push(`R(M≥${String(+q.mCmp.toFixed(2)).replace('.', ',')}): n = ${q.nObs}, verilmedi`);
@@ -8994,7 +8994,7 @@ function posterQcSummary(q, cq, en) {
 // İngilizce poster için aynı özet (2026-10-11); alanlar ve mantık posterQcSummary ile birebir aynıdır.
 function posterQcSummaryEN(q, cq) {
   const f1 = v => (+v).toFixed(1), mg = [], tm = [], pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-  if (q && q.gof) { const g = q.gof; mg.push(g.ok ? `goodness-of-fit test p_boot ${fmtPboot(g)} (D/sd = ${g.dPerDf.toFixed(1)}): ${g.reject ? 'G-R inconsistent' : 'no inconsistency detected'}` : 'goodness-of-fit test not performed'); }
+  if (q && q.gof) { const g = q.gof; mg.push(g.ok ? `goodness-of-fit test p_boot ${fmtPboot(g)} (D/sd = ${g.dPerDf.toFixed(1)}): ${g.reject ? 'G-R inconsistent' : 'no inconsistency detected'}${grSinirda(g) ? ' (borderline)' : ''}` : 'goodness-of-fit test not performed'); }
   if (q && q.profile && q.profile.ok) mg.push(`Δb = ${q.profile.deltaB.toFixed(2)} (${q.profile.deltaB > 0 ? 'b̂ low' : 'b̂ high'})`);
   if (q && (q.level === 'ok' || q.level === 'warn' || q.level === 'red')) mg.push(`R(M≥${+q.mCmp.toFixed(2)}) = ${q.R.toPrecision(3)} [${q.rLo.toPrecision(3)}–${isFinite(q.rHi) ? q.rHi.toPrecision(3) : '∞'}]`);
   else if (q && q.level === 'fewN') mg.push(`R(M≥${+q.mCmp.toFixed(2)}): n = ${q.nObs}, not reported`);
