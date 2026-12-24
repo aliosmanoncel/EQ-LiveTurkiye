@@ -2,6 +2,7 @@
 
 ## Yayımlanmamış (v1.1.0 sonrası)
 
+- **2026-12-24 — Analiz kataloğu kutusu metinleri ([#278](https://github.com/aliosmanoncel/EQ-LiveTurkiye/issues/278)):** Durum satırları ve ipuçları İngilizce kipte de çevrilir; Reasenberg düğmesi "yukarıdaki" diye tarif edilir. Hesap ve sayılar değişmedi.
 - **2026-12-24 — Reasenberg durum metni ([#274](https://github.com/aliosmanoncel/EQ-LiveTurkiye/issues/274)):** Analiz kataloğu satırı, hesap sürerken "hesaplanıyor", sonuç üretilemediğinde "üretilemedi" yazar; önceden ikisinde de "düğmesini açın" diyordu. Hesap ve sayılar değişmedi.
 - **2026-12-23 — Artçı dizisi dosyası:** Muradiye dizisi (EMSC, M ≥ 1,5, 100 km, 40 gün) saatlik güncellemede `data/arsiv/` ve `data/eq_week.json` dosyalarından türetilir; yeni veri çekilmez. Aynı kimlikte en son alınan kayıt geçerlidir, arşivden farklar dosyada ve iş özetinde yazılır. Artçı paneli bu dosyayı yalnız yüklü EMSC listesi ana şoku ya da M 1,5'i kapsamadığında kullanır ve bunu yazar; öteki durumlarda hiçbir hesap değişmez. Kural ve yapı: `scripts/dizi_turet.py`.
 - **2026-12-24 — Posterde sınır ibaresi ([#263](https://github.com/aliosmanoncel/EQ-LiveTurkiye/issues/263)):** Akademik posterin kalite kontrol maddesinde uyum testi hükmünün yanına, p α = 0,05'e bootstrap belirsizliği kadar yakınsa "(sınırda)" / "(borderline)" yazılır; koşul paneldekiyle aynıdır. Hiçbir hesap ya da hüküm değişmez.
