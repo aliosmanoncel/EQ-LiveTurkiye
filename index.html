@@ -8220,7 +8220,7 @@ async function exportPosterAGU(scale, evt, bicim) {
     return L(`M${DC(MSX.m.toFixed(1))} öncesinde ${parts.join('; ')}.`, `Before the M${MSX.m.toFixed(1)} mainshock: ${parts.join('; ')}.`); })() : '';
   const msg = posterVal('posterMessage', '') || (PM && !qcFlag ? PM.anaMesaj : '') || autoMsg || (qcFlag ? (mcFlag
     ? L('Tamlık eşikleri veri Mc\'sinin altında; b ve oranlar yeniden çalıştırmayla doğrulanmalıdır.', 'Completeness thresholds lie below the data Mc; verify b and rates by re-running.')
-    : L(`G-R modeli sınıf sayımlarıyla uyumlu değil (bootstrap, p_boot ${fmtPboot(qcObj.gof)}); b ve oranlar geçicidir.`, `G-R model inconsistent with class counts (bootstrap, p_boot ${fmtPboot(qcObj.gof)}); b and rates are provisional.`)) : '');
+    : L(`G-R modeli sınıf sayımlarıyla uyumlu değil${grSinirda(qcObj.gof) ? ' (sınırda; bootstrap' : ' (bootstrap'}, p_boot ${fmtPboot(qcObj.gof)}); b ve oranlar geçicidir.`, `G-R model inconsistent with class counts${grSinirda(qcObj.gof) ? ' (borderline; bootstrap' : ' (bootstrap'}, p_boot ${fmtPboot(qcObj.gof)}); b and rates are provisional.`)) : '');
   // Ana mesaj (Patch 2b): kesilmez — 17 → 15 → 13 px'te en çok 3 satıra sığarsa bütün olarak çizilir; sığmazsa hiç çizilmez
   // ve kutunun sonunda not edilir. Çizim, Sonuçlar maddelerinin yerleşim planından sonra yapılır.
   let msgL = null;
