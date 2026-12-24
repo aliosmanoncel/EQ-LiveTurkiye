@@ -182,7 +182,7 @@ const vd = vk.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').replace(
       catLabel: () => 'Ham katalog', applyGk74Filter: e => e, document: { querySelectorAll: () => [], getElementById: k => el[k] || (el[k] = { style: {} }) } };
     vm.createContext(c); vm.runInContext(s.slice(s.indexOf('const vakaDil ='), s.indexOf('\n', s.indexOf('const vakaDil ='))) + '\n' + ['rbPartitionFor', 'rbHesapta', 'regionCatalog', 'syncCatRow'].map(govdeAl).join('\n') + '\nsyncCatRow();', c);
     return [el.catRowNote.innerHTML.split('<br>')[1] || '', el.catStRb.title].map(x => x.replace(/<[^>]*>/g, '')); };
-  const TR = '⏳ Reasenberg hesaplanıyor; bitene kadar analizler ham katalogla.', EN = '⏳ Computing Reasenberg; analyses use the raw catalogue until it finishes.', ESKI = '⚠ Reasenberg sonucu yok: aşağıdaki 🧪 Reasenberg düğmesini açın. Şimdilik analizler ham katalogla.';
+  const TR = '⏳ Reasenberg hesaplanıyor; bitene kadar analizler ham katalogla.', EN = '⏳ Computing Reasenberg; analyses use the raw catalogue until it finishes.', ESKI = '⚠ Reasenberg sonucu yok: yukarıdaki 🧪 Reasenberg düğmesini açın. Şimdilik analizler ham katalogla.';
   ok(satir('tr', { on: true, busy: true })[0] === TR && satir('en', { on: true, busy: true })[0] === EN, '#274: hesap sürerken "hesaplanıyor" (TR / EN)', satir('en', { on: true, busy: true }));
   ok(satir('tr', { on: true, busy: false, lastSrc: 'eski' })[0] === TR, '#274: yeni katalog geldi, hesap birazdan başlayacak: yine "hesaplanıyor"');
   ok(satir('tr', { on: false, busy: false })[0] === ESKI && satir('tr', null)[0] === ESKI, '#274: Reasenberg kapalı: eski metin');
@@ -191,7 +191,25 @@ const YOK = '⚠ Reasenberg sonucu üretilemedi; nedeni aşağıdaki Reasenberg 
   const KAPI = { on: true, busy: false, lastSrc: 'bu', partition: null }, HATA = { on: true, busy: false, result: { error: 'x' } };
   ok([KAPI, HATA].every(S => satir('tr', S)[0] === YOK && satir('en', S)[0] === NO), '#274: kapı ya da hata: "üretilemedi" (TR / EN), "hesaplanıyor" takılı kalmaz', [satir('tr', KAPI), satir('en', HATA)]);
   ok(satir('tr', { ...HATA, busy: true })[0] === TR && satir('tr', { ...KAPI, lastSrc: 'eski' })[0] === TR, '#274: başarısız sonuçtan sonra yeniden hesap: yine "hesaplanıyor"');
-  ok([[{ on: true, busy: true }, 'Reasenberg hesaplanıyor'], [KAPI, 'Reasenberg sonucu üretilemedi'], [{ on: true, busy: false, lastSrc: 'bu', partition: { ok: true, events: [] } }, 'Reasenberg sonucu hazır'], [{ on: false }, 'Reasenberg sonucu yok (aşağıdaki 🧪 Reasenberg düğmesi)']].every(([S, t]) => satir('tr', S)[1] === t), '#274: ipucu metni durumla birlikte değişir');
+  ok([[{ on: true, busy: true }, 'Reasenberg hesaplanıyor'], [KAPI, 'Reasenberg sonucu üretilemedi'], [{ on: true, busy: false, lastSrc: 'bu', partition: { ok: true, events: [] } }, 'Reasenberg sonucu hazır'], [{ on: false }, 'Reasenberg sonucu yok (yukarıdaki 🧪 Reasenberg düğmesi)']].every(([S, t]) => satir('tr', S)[1] === t), '#274: ipucu metni durumla birlikte değişir');
   ok(satir('tr', { on: true, busy: true }, 'rb', 'raw')[0] === '' && !/Reasenberg hesap/.test(satir('tr', { on: true, busy: true }, 'gk74')[0]), '#274: ham katalog ya da GK74 seçiliyken not çıkmaz'); }
+
+// 11) #278 — Analiz kataloğu kutusu: durum satırları ve ipuçları iki dilde; düğmeler kutunun üstünde olduğu için "yukarıdaki"
+{ const kutu = (dil, kip, S, gkAcik = false) => { const el = {}, evs = Array(1234).fill(0), c = { window: { __rbDyn: S && { ...S, lastSrc: evs }, eqDil: { d: dil }, addEventListener() {} }, regionEvents: evs, regionRect: {}, regionDeclusterOn: gkAcik, catMethod: kip, catKind: 'ind', gk74Keep: e => e, applyGk74Filter: e => e,
+      document: { querySelectorAll: () => [], getElementById: k => el[k] || (el[k] = { style: {} }) } };
+    vm.createContext(c); vm.runInContext([/const vakaDil =.*/, /const CAT_AD = \{[\s\S]*?\} \};/].map(r => s.match(r)[0]).join('\n') + '\n' + ['rbPartitionFor', 'rbHesapta', 'regionCatalog', 'catLabel', 'renderCatCompare', 'syncCatRow'].map(govdeAl).join('\n') + '\nwindow.renderCatCompare = () => { if (regionCatalog().method === "none") renderCatCompare(); }; syncCatRow();', c);
+    return [el.catRowNote.innerHTML.replace('<br>', ' | '), (el.catCompare || {}).innerHTML || '', el.catStGk.title, el.catStRb.title].map(x => x.replace(/<[^>]*>/g, '')); };
+  const HAZIR = { on: true, partition: { ok: true, events: [], ind: [], dep: [] } }, bek = (ad, g, b) => ok(JSON.stringify(g) === JSON.stringify(b), '#278: ' + ad, g);
+  bek('TR GK74 kapalı', kutu('tr', 'gk74'), ['Uygulanan: Ham katalog, N = 1.234 / ham 1.234 | ⚠ GK74 kapalı: yukarıdaki GK74 düğmesini açın. Şimdilik analizler ham katalogla.', 'Karşılaştırma için GK74 sonucu gerekli.', 'GK74 kapalı (yukarıdaki GK74 düğmesi)', 'Reasenberg sonucu yok (yukarıdaki 🧪 Reasenberg düğmesi)']);
+  bek('EN GK74 kapalı', kutu('en', 'gk74'), ['Applied: raw catalogue, N = 1,234 / raw 1,234 | ⚠ GK74 is off: turn on the GK74 button above. Analyses use the raw catalogue for now.', 'Comparison needs a GK74 result.', 'GK74 is off (GK74 button above)', 'No Reasenberg result (🧪 Reasenberg button above)']);
+  bek('TR Reasenberg kapalı', kutu('tr', 'rb').slice(0, 2), ['Uygulanan: Ham katalog, N = 1.234 / ham 1.234 | ⚠ Reasenberg sonucu yok: yukarıdaki 🧪 Reasenberg düğmesini açın. Şimdilik analizler ham katalogla.', 'Karşılaştırma için Reasenberg sonucu gerekli.']);
+  bek('EN Reasenberg kapalı', kutu('en', 'rb').slice(0, 2), ['Applied: raw catalogue, N = 1,234 / raw 1,234 | ⚠ No Reasenberg result: turn on the 🧪 Reasenberg button above. Analyses use the raw catalogue for now.', 'Comparison needs a Reasenberg result.']);
+  bek('TR GK74 kapalı, Reasenberg hazır', kutu('tr', 'gk74', HAZIR)[0].split(' | ')[1], "⚠ GK74 kapalı. Reasenberg sonucu hazır: Reasenberg'e geç ya da GK74 düğmesini açın. Şimdilik analizler ham katalogla.");
+  bek('EN GK74 kapalı, Reasenberg hazır', kutu('en', 'gk74', HAZIR)[0].split(' | ')[1], '⚠ GK74 is off. Reasenberg result ready: switch to Reasenberg or turn on the GK74 button. Analyses use the raw catalogue for now.');
+  bek('EN hazır ipuçları', kutu('en', 'gk74', HAZIR, true).slice(2), ['GK74 result ready', 'Reasenberg result ready']);
+  const cv = fs.readFileSync(path.join(__dirname, '..', 'lab', 'reasenberg-pyodide', 'cat_view.mjs'), 'utf8');
+  ok(/ing \? `Visibility: needs a \$\{yontem\} result\.` : `Görünürlük: \$\{yontem\} sonucu gerekli\.`/.test(cv), '#278: görünürlük satırı iki dilde');
+  ok(s.indexOf('id="btnRegionRb"') < s.indexOf('id="regionCatRow"') && s.indexOf('id="btnRegionDecluster"') < s.indexOf('id="regionCatRow"') && !/aşağıdaki 🧪/.test(s), '#278: iki düğme de kutunun üstünde; "aşağıdaki 🧪" kalmadı');
+  ok(/addEventListener\('eqdil', \(\) => syncCatRow\(\)\)/.test(s), '#278: dil değişince kutu yeniden yazılır'); }
 
 console.log(`\n${pass} geçti, ${fail} başarısız`); process.exit(fail ? 1 : 0);

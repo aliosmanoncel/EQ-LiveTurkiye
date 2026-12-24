@@ -12800,18 +12800,20 @@ function syncCatRow() {
   document.querySelectorAll('#catMethodBtns button').forEach(b => b.classList.toggle('on', b.dataset.v === catMethod));
   document.querySelectorAll('#catKindBtns button').forEach(b => b.classList.toggle('on', b.dataset.v === catKind));
   const st = (id, ok, tip) => { const e = document.getElementById(id); if (e) { e.textContent = ok ? '✓' : '○'; e.style.color = ok ? '#4ade80' : '#888'; e.title = tip; } };
-  st('catStGk', gkReady, gkReady ? 'GK74 sonucu hazır' : 'GK74 kapalı (yukarıdaki GK74 düğmesi)');
-  st('catStRb', rbReady, rbReady ? 'Reasenberg sonucu hazır' : rbBekle ? vakaDil('Reasenberg hesaplanıyor', 'Computing Reasenberg') : rbYok ? vakaDil('Reasenberg sonucu üretilemedi', 'No Reasenberg result') : 'Reasenberg sonucu yok (aşağıdaki 🧪 Reasenberg düğmesi)');
+  st('catStGk', gkReady, gkReady ? vakaDil('GK74 sonucu hazır', 'GK74 result ready') : vakaDil('GK74 kapalı (yukarıdaki GK74 düğmesi)', 'GK74 is off (GK74 button above)'));
+  st('catStRb', rbReady, rbReady ? vakaDil('Reasenberg sonucu hazır', 'Reasenberg result ready') : rbBekle ? vakaDil('Reasenberg hesaplanıyor', 'Computing Reasenberg') : rbYok ? vakaDil('Reasenberg sonucu üretilemedi', 'No Reasenberg result') : vakaDil('Reasenberg sonucu yok (yukarıdaki 🧪 Reasenberg düğmesi)', 'No Reasenberg result (🧪 Reasenberg button above)'));
   const c = regionCatalog(), n = regionEvents.length;
-  const need = catKind === 'raw' ? '' : catMethod === 'gk74' && !regionDeclusterOn ? (rbReady ? 'GK74 kapalı. Reasenberg sonucu hazır: <a href="#" onclick="catPick(\'m\',\'rb\');return false" style="color:#38bdf8">Reasenberg\'e geç</a> ya da GK74 düğmesini açın.' : 'GK74 kapalı: yukarıdaki GK74 düğmesini açın.')
-    : catMethod === 'rb' && !rbPartitionFor(regionEvents) ? 'Reasenberg sonucu yok: aşağıdaki 🧪 Reasenberg düğmesini açın.' : '';
-  document.getElementById('catRowNote').innerHTML = `Uygulanan: <b style="color:${c.note || need ? '#fbbf24' : '#4ade80'}">${catLabel(c)}</b>, N = ${applyGk74Filter(regionEvents).length.toLocaleString('tr-TR')} / ham ${n.toLocaleString('tr-TR')}` +
+  const need = catKind === 'raw' ? '' : catMethod === 'gk74' && !regionDeclusterOn ? (rbReady ? vakaDil('GK74 kapalı. Reasenberg sonucu hazır: ', 'GK74 is off. Reasenberg result ready: ') + `<a href="#" onclick="catPick('m','rb');return false" style="color:#38bdf8">${vakaDil("Reasenberg'e geç", 'switch to Reasenberg')}</a>` + vakaDil(' ya da GK74 düğmesini açın.', ' or turn on the GK74 button.') : vakaDil('GK74 kapalı: yukarıdaki GK74 düğmesini açın.', 'GK74 is off: turn on the GK74 button above.'))
+    : catMethod === 'rb' && !rbPartitionFor(regionEvents) ? vakaDil('Reasenberg sonucu yok: yukarıdaki 🧪 Reasenberg düğmesini açın.', 'No Reasenberg result: turn on the 🧪 Reasenberg button above.') : '';
+  const yer = vakaDil('tr-TR', 'en-US');
+  document.getElementById('catRowNote').innerHTML = `${vakaDil('Uygulanan', 'Applied')}: <b style="color:${c.note || need ? '#fbbf24' : '#4ade80'}">${catLabel(c, yer === 'en-US')}</b>, N = ${applyGk74Filter(regionEvents).length.toLocaleString(yer)} / ${vakaDil('ham', 'raw')} ${n.toLocaleString(yer)}` +
     (need && catMethod === 'rb' && rbBekle ? `<br><span style="color:#fbbf24">⏳ ${vakaDil('Reasenberg hesaplanıyor; bitene kadar analizler ham katalogla.', 'Computing Reasenberg; analyses use the raw catalogue until it finishes.')}</span>`
       : need && catMethod === 'rb' && rbYok ? `<br><span style="color:#fbbf24">⚠ ${vakaDil('Reasenberg sonucu üretilemedi; nedeni aşağıdaki Reasenberg raporunda. Şimdilik analizler ham katalogla.', 'No Reasenberg result; see the Reasenberg report below for the reason. Analyses use the raw catalogue for now.')}</span>`
-      : need ? `<br><span style="color:#fbbf24">⚠ ${need} Şimdilik analizler ham katalogla.</span>` : '');
+      : need ? `<br><span style="color:#fbbf24">⚠ ${need} ${vakaDil('Şimdilik analizler ham katalogla.', 'Analyses use the raw catalogue for now.')}</span>` : '');
   if (typeof window.renderCatCompare === 'function') window.renderCatCompare();
   if (window.__catView) window.__catView.render();
 }
+window.addEventListener('eqdil', () => syncCatRow());   // #278: dil değişince kutu yeniden yazılır
 /* Üç katalog karşılaştırması (Aşama 3): seçili yöntemin Ham / Bağımsız / Bağımlı kataloglarında, BİRBİRİNDEN BAĞIMSIZ
    olarak N, Mc, N(≥Mc), b — bölge istatistik satırıyla aynı hesap (computeMc, bGridVals, computeBvalue) — ve σ_b (Shi & Bolt 1982).
    Kapılar katalog başınadır; bir katalogdaki yetersizlik diğerlerini engellemez:
@@ -12848,7 +12850,7 @@ function renderCatCompare() {
   try { for (const k of ['raw', 'ind', 'dep']) { catKind = k; out[k] = regionCatalog(); } } finally { catKind = saveK; }
   const avail = out.ind.method !== 'none';
   const f = n => n.toLocaleString('tr-TR'), d2 = v => v == null ? '—' : v.toFixed(2).replace('.', ','), d1 = v => v == null ? '—' : fmtM(v);
-  if (!avail) { box.innerHTML = `<div style="color:#888;margin-top:3px">Karşılaştırma için ${catMethod === 'gk74' ? 'GK74' : 'Reasenberg'} sonucu gerekli.</div>`; return; }
+  if (!avail) { box.innerHTML = `<div style="color:#888;margin-top:3px">${vakaDil(`Karşılaştırma için ${catMethod === 'gk74' ? 'GK74' : 'Reasenberg'} sonucu gerekli.`, `Comparison needs a ${catMethod === 'gk74' ? 'GK74' : 'Reasenberg'} result.`)}</div>`; return; }
   const st = { raw: catStats(out.raw.evs), ind: catStats(out.ind.evs), dep: catStats(out.dep.evs) };
   const ok = ['raw', 'ind', 'dep'].filter(k => st[k].Mc != null);
   const McC = ok.length ? Math.max(...ok.map(k => st[k].Mc)) : null;
