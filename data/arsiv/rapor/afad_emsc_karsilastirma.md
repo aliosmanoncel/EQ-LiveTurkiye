@@ -2,40 +2,40 @@
 
 > ⚠️ **Veri bağımlılığı uyarısı: EMSC'nin Türkiye kayıtlarının önemli bir bölümü AFAD çözümlerinin aktarımıdır. Bu yüzden iki katalog arasındaki yüksek eşleşme oranı ve küçük farklar, iki kataloğun BAĞIMSIZ olarak doğru olduğunun kanıtı DEĞİLDİR; yalnız iki yayının birbirine ne kadar benzediğini gösterir.**
 
-Üretim: 2026-12-23T10:22:00Z · Ortak dönem: **2026-12-05 – 2026-12-22** (18 tam gün; arşiv büyüdükçe genişler) · Kutu: 34–43° K, 25–46° D
+Üretim: 2026-12-24T10:37:06Z · Ortak dönem: **2026-12-05 – 2026-12-23** (19 tam gün; arşiv büyüdükçe genişler) · Kutu: 34–43° K, 25–46° D
 
 ## Sayılar
 | AFAD | EMSC | Eşleşen | Yalnız AFAD | Yalnız EMSC |
 |---|---|---|---|---|
-| 2327 | 2237 | 2184 | 143 | 53 |
+| 2489 | 2393 | 2337 | 152 | 56 |
 
-EMSC kayıtlarında katkı veren kurum (`auth`): EMSC 1332, AFAD 863, KOERI 14, THE 12, GSD 11, NOA 3, GSRAS 1, TIF 1. **AFAD kaynaklı EMSC kayıtları bağımsız gözlem değildir**; aşağıdaki farklar ayrıca auth=AFAD ve auth≠AFAD için verilmiştir (JSON).
+EMSC kayıtlarında katkı veren kurum (`auth`): EMSC 1423, AFAD 926, KOERI 17, THE 12, GSD 11, NOA 3, GSRAS 1. **AFAD kaynaklı EMSC kayıtları bağımsız gözlem değildir**; aşağıdaki farklar ayrıca auth=AFAD ve auth≠AFAD için verilmiştir (JSON).
 
 ## Farklar (AFAD − EMSC, eşleşen çiftler)
 | Büyüklük | n | ortalama | medyan | std | MAD | p05 | p95 | birim |
 |---|---|---|---|---|---|---|---|---|
-| Δt | 2184 | -0.135 | 0.0 | 1.373 | 0.165 | -1.27 | 0.96 | sn |
-| Episantr uzaklığı | 2184 | 1.657 | 0.004 | 5.618 | 0.001 | 0.0 | 10.449 | km |
-| Kuzey bileşeni | 2184 | 0.159 | 0.0 | 4.592 | 0.003 | -1.849 | 3.533 | km |
-| Doğu bileşeni | 2184 | 0.004 | 0.0 | 3.633 | 0.003 | -2.325 | 2.192 | km |
-| Δderinlik | 2184 | -0.734 | 0.0 | 5.369 | 0.02 | -6.7 | 0.4 | km |
-| Δbüyüklük ML↔ML | 2167 | -0.029 | 0.0 | 0.125 | 0.0 | -0.2 | 0.1 | birim |
-| Δbüyüklük MW↔MW | 7 | 0.0 | 0.0 | 0.053 | 0.0 | -0.1 | 0.1 | birim |
+| Δt | 2337 | -0.132 | 0.0 | 1.34 | 0.16 | -1.25 | 0.95 | sn |
+| Episantr uzaklığı | 2337 | 1.626 | 0.004 | 5.518 | 0.001 | 0.0 | 10.136 | km |
+| Kuzey bileşeni | 2337 | 0.148 | 0.0 | 4.472 | 0.003 | -1.812 | 3.228 | km |
+| Doğu bileşeni | 2337 | -0.024 | 0.0 | 3.615 | 0.003 | -2.389 | 2.057 | km |
+| Δderinlik | 2337 | -0.752 | 0.0 | 5.354 | 0.02 | -6.7 | 0.63 | km |
+| Δbüyüklük ML↔ML | 2318 | -0.028 | 0.0 | 0.121 | 0.0 | -0.2 | 0.1 | birim |
+| Δbüyüklük MW↔MW | 8 | 0.025 | 0.0 | 0.083 | 0.0 | -0.1 | 0.2 | birim |
 
-Farklı büyüklük türü çiftleri (doğrudan karşılaştırılmadı): ML↔M (2), ML↔MB (2), MW↔MB (3), MW↔ML (3)
+Farklı büyüklük türü çiftleri (doğrudan karşılaştırılmadı): ML↔M (2), ML↔MB (2), MW↔MB (3), MW↔ML (4)
 
 ## Algılama (eşleşen oran, AFAD büyüklüğüne göre)
 | Aralık | n | eşleşen | oran |
 |---|---|---|---|
 | 0.0–0.5 | 2 | 2 | 1.0 |
-| 0.5–1.0 | 209 | 198 | 0.947 |
-| 1.0–1.5 | 988 | 930 | 0.941 |
-| 1.5–2.0 | 651 | 604 | 0.928 |
-| 2.0–2.5 | 310 | 289 | 0.932 |
-| 2.5–3.0 | 99 | 98 | 0.99 |
-| 3.0–3.5 | 42 | 38 | 0.905 |
+| 0.5–1.0 | 215 | 204 | 0.949 |
+| 1.0–1.5 | 1057 | 996 | 0.942 |
+| 1.5–2.0 | 706 | 655 | 0.928 |
+| 2.0–2.5 | 331 | 308 | 0.931 |
+| 2.5–3.0 | 106 | 105 | 0.991 |
+| 3.0–3.5 | 45 | 41 | 0.911 |
 | 3.5–4.0 | 15 | 14 | 0.933 |
-| 4.0–4.5 | 8 | 8 | 1.0 |
+| 4.0–4.5 | 9 | 9 | 1.0 |
 | 4.5–5.0 | 1 | 1 | 1.0 |
 | 5.0–5.5 | 1 | 1 | 1.0 |
 | 5.5–6.0 | 1 | 1 | 1.0 |
@@ -43,11 +43,11 @@ Farklı büyüklük türü çiftleri (doğrudan karşılaştırılmadı): ML↔M
 ## Eşleştirme eşiğine duyarlılık
 | Δt eşiği (sn) | uzaklık eşiği (km) | eşleşen |
 |---|---|---|
-| 30 | 50 | 2177 |
-| 60 | 100 | 2184 |
-| 120 | 150 | 2185 |
+| 30 | 50 | 2330 |
+| 60 | 100 | 2337 |
+| 120 | 150 | 2338 |
 
-Tam sayı derinlik payı (sabit/varsayılan derinlik belirtisi): AFAD 0.303 · EMSC 0.47
+Tam sayı derinlik payı (sabit/varsayılan derinlik belirtisi): AFAD 0.303 · EMSC 0.466
 
 ## Yöntem
 Eşleştirme: |Δt| ≤ 60 sn ve uzaklık ≤ 100 km; bire-bir, açgözlü, puan (Δt/eşik)²+(d/eşik)². Büyüklük farkı yalnız aynı tür çiftlerinde. Güncel sürüm: her kimliğin en yüksek `surum` satırı. Ham arşiv değiştirilmez. Betik: `scripts/arsiv_karsilastir.py`.
