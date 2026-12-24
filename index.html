@@ -8159,9 +8159,12 @@ async function exportPosterAGU(scale, evt, bicim) {
   const kkYer = INC.gr && INC.res && !gf && !CMP_ON && kkAcik() && kkDurSon ? 30 : 0;
   const GRH = !INC.gr ? 0 : !INC.res ? MID3 - TOP : (INC.qr ? 515 + Math.round((MID3 - MID) / 2) : 545) - kkYer;   // QR yoksa kazanılan alan Sonuçlar'a verilir
   if (!INC.gr && !INC.res) PW.push(L('3. sütun boş: Gutenberg–Richter veya Sonuçlar\'dan birini seçin.', 'Column 3 is empty: select Gutenberg–Richter or Results.'));
-  if (INC.gr) {
+  // 2026-12-24: Sonuçlar sığmazsa G–R kutusunun altındaki boşluk ona verilir (aşağıda); kutunun altı yeniden çizilebilsin diye zemin önceden saklanır.
+  const grZemin = INC.gr && INC.res ? document.createElement('canvas') : null; let grSon = Infinity;
+  if (grZemin) { grZemin.width = Math.ceil((W3 + 4) * SC); grZemin.height = Math.ceil((GRH + 6) * SC); grZemin.getContext('2d').drawImage(c.canvas, -(X3 - 2) * SC, -(TOP - 2) * SC); }
+  const grCiz = (kis = 0) => {   // kis: Sonuçlar'a yer açmak için G–R şeklinden kısılan yükseklik (px)
   y = box(X3, TOP, W3, GRH, CMP_ON ? L('Bölge Karşılaştırması', 'Regional Comparison') : cs ? 'Gutenberg–Richter (Weichert 1980)' : L('Gutenberg–Richter Dağılımı', 'Gutenberg–Richter Distribution'));
-  { const grMax = Math.max(260, (gf && !CMP_ON ? 300 : 360) + (GRH - 515 - (gf && !CMP_ON ? 40 : 0))), im = CMP_ON ? imgs[IMG_IDS.indexOf('cmpSvg')] : imgs[2];   // 2026-10-18: G–R şekli kutuyu doldurur
+  { const grMax = Math.max(260, (gf && !CMP_ON ? 300 : 360) + (GRH - 515 - (gf && !CMP_ON ? 40 : 0))) - kis, im = CMP_ON ? imgs[IMG_IDS.indexOf('cmpSvg')] : imgs[2];   // 2026-10-18: G–R şekli kutuyu doldurur
     if (!gf && !INC.res) { const fh = Math.min(grMax, (W3 - 32) * im.naturalHeight / im.naturalWidth), spare = (TOP + GRH - 8 - y) - (fh + 90);
       if (spare > 40) y += Math.round(spare / 2);
       if (spare > 250) PW.push(L('Yerleşim önerisi: 3. sütunda geniş boşluk var; Sonuçlar kutusu eklenebilir.', 'Layout hint: column 3 has a large gap; consider adding the Results box.')); }   // Sonuçlar yoksa şekil + altyazı dikey ortalanır
@@ -8177,6 +8180,7 @@ async function exportPosterAGU(scale, evt, bicim) {
     return L(`Şekil 4. Birikimli oran, ${lg}, ${uL}; log(N/T·A) = a − bM (Ambraseys 2006, Eş. 3); dolu noktalar M ≥ Mc, kesikli çizgiler G–R doğruları (Aki 1965). `, `Figure 4. Cumulative rate, ${lg}, ${uL}; log(N/T·A) = a − bM (Ambraseys 2006, Eq. 3); filled points M ≥ Mc, dashed lines G–R fits (Aki 1965). `) + per + '.'; })();
   if (CMP_ON) { y = rich(posterCapOv(4, cmpCapTxt, EN, true).replace(/^((?:Şekil|Figure) \d+\.)/, '**$1**'), X3 + 16, y, W3 - 32, { size: 15, lh: 19, italic: true, col: '#374151', maxY: TOP + GRH - 4, justify: false }); } else
   y = caption(posterCapOv(4, EN ? (!cs ? `Figure 4. Frequency–magnitude distribution: grey cumulative N(≥M), green per-bin N; orange dashed G-R line${gs ? ` (b_GR = ${gs.b.toFixed(2)}${gs.err != null ? bCiTxt(gs) : ''}, N = ${gs.n}, fit M ≥ ${fmtM(gs.mc)})` : ''}, blue dashed Mc${gs ? ` = ${fmtM(gs.mc)}` : ''} (maximum curvature + 0.2; Wiemer & Wyss 2000).${grNormTxt}` : `Figure 4. Cumulative annual rate λ(≥M) ±1 S.D.; Weichert (1980) best estimate${fitT ? ` (fit ${fitT}; shaded region outside the fit, grey dotted line: all-classes comparison)` : ''}${gf && gf.Mx !== null ? `, truncated at Mx = ${gf.Mx}; upper/lower sensitivity curves (display after Halchuk et al. 2004)` : ''}.`) : !cs ? `Şekil 4. Frekans–büyüklük dağılımı: gri birikimli N(≥M), yeşil bin-içi N; turuncu kesikli G-R doğrusu${gs ? ` (b_GR = ${gs.b.toFixed(2).replace('.', ',')}${gs.err != null ? bCiTxt(gs, v => v.replace('.', ',')) : ''}, N = ${gs.n}, uyum M ≥ ${String(fmtM(gs.mc)).replace('.', ',')})` : ''}, mavi kesikli Mc${gs ? ` = ${String(fmtM(gs.mc)).replace('.', ',')}` : ''} (maksimum eğrilik + 0,2; Wiemer & Wyss 2000).${grNormTxt}` : `Şekil 4. Birikimli yıllık oran λ(≥M) ±1 S.D.; Weichert (1980) en iyi tahmin${fitT ? ` (fit ${fitT}; gölgeli bölge fit dışı, gri noktalı çizgi tüm sınıflar karşılaştırması)` : ''}${gf && gf.Mx !== null ? `, Mx = ${gf.Mx} ile kesik; üst/alt duyarlılık eğrileri (gösterim: Halchuk vd. 2004)` : ''}.`, EN), X3 + 16, y, W3 - 32, TOP + GRH - 4);
+  grSon = y;
   // G-R parametre tablosu (büyük punto)
   if (!CMP_ON && gf && gf.curves && gf.curves.length) {
     const cols = [[L('Eğri', 'Curve'), 0], ['b ± 1σ', 135], ['β', 285], [`λ(M≥${gf.m0.toFixed(1)})/${L('yıl', 'yr')}`, 358], ['Mx', 474]], tx = X3 + 16, rowH = 23;
@@ -8189,11 +8193,12 @@ async function exportPosterAGU(scale, evt, bicim) {
     rowsP.forEach(cv0 => { if (ry + rowH > TOP + GRH - 4) return;
       const vals = [nm[cv0.key] || cv0.key, cv0.b.toFixed(3) + (cv0.key === 'best' && gf.sigB !== null ? ' ± ' + gf.sigB.toFixed(3) : cv0.key === 'all' && cv0.sig !== null ? ' ± ' + cv0.sig.toFixed(3) : ''), cv0.beta.toFixed(3), cv0.rate0.toFixed(2) + (cv0.key === 'all' ? ` (M≥${cv0.m0.toFixed(1)})` : ''), cv0.mx !== null && cv0.mx !== undefined ? cv0.mx.toFixed(1) : '—'];
       cols.forEach(([, dx], i) => text(vals[i], tx + 6 + dx, ry, (cv0.key === 'best' ? 'bold ' : '') + (cv0.key === 'all' ? '14px' : '16px') + ' Arial', cv0.key === 'all' ? '#6b7280' : INK)); ry += rowH; });
-    c.strokeStyle = '#d1d5db'; c.lineWidth = 1; c.strokeRect(tx, y + 1, W3 - 32, ry - y - 1);
+    c.strokeStyle = '#d1d5db'; c.lineWidth = 1; c.strokeRect(tx, y + 1, W3 - 32, ry - y - 1); grSon = ry;
   }
-  }
-  const RY0 = INC.gr ? TOP + GRH + 15 : TOP;
-  if (INC.res) y = box(X3, RY0, W3, MID3 - RY0, L('Sonuçlar', 'Results'));
+  };
+  if (INC.gr) grCiz();
+  let RY0 = INC.gr ? TOP + GRH + 15 : TOP;
+  if (INC.res) y = RY0 + 44;   // kutu, yerleşim planı kesinleşince çizilir
   // Patch 2 — kalite kontrol uyarısı olan sonucun raporlanması (metodoloji): model–gözlem denetimi
   // lastGrFit.consistency'den, tamlık tanıları cs.qc'den OKUNUR; hiçbir değer yeniden hesaplanmaz.
   const qcObj = gf && gf.consistency ? gf.consistency : null, csQc = cs && cs.qc ? cs.qc : null;
@@ -8284,6 +8289,16 @@ async function exportPosterAGU(scale, evt, bicim) {
       return { y0, sz: 10, mOmit, ...posterFitItems(hs(10), gap(10), avail, nH(10), mOmit) }; };
     let pl = plan(!!msgL);
     if (msgL && rItems.length && pl.keep === 0) pl = plan(false);
+    // Madde düşüyorsa ya da metin 11,5 px ve altına indiyse G–R kutusunun altındaki boşluk Sonuçlar'a verilir; bu yetmez ve madde yine düşerse
+    // G–R şekli 30, sonra 60 px kısaltılır (altyazı ve tablo değişmez). Sığan posterlerde yerleşim aynı kalır.
+    if (grZemin && (pl.dropped || pl.mOmit || pl.sz <= 11.5)) { const y0 = y, zemin = (ya, h) => c.drawImage(grZemin, 0, (ya - TOP + 2) * SC, (W3 + 4) * SC, h * SC, X3 - 2, ya, W3 + 4, h);
+      for (const kis of [0, 30, 60]) {
+        if (kis) { const n = PW.length; zemin(TOP - 1, GRH + 3); grCiz(kis); PW.push(...PW.splice(n).filter(t => !PW.includes(t))); }
+        const kay = Math.floor(TOP + GRH - 8 - grSon); y = y0; if (kay < 8) continue;
+        const yA = TOP + GRH - kay; zemin(yA, kay + 2); c.strokeStyle = '#111'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(X3, yA); c.lineTo(X3 + W3, yA); c.stroke();
+        RY0 = yA + 15; y = y0 - kay; pl = plan(!!msgL); if (msgL && rItems.length && pl.keep === 0) pl = plan(false);
+        if (!pl.dropped && !pl.mOmit) break; } }
+    box(X3, RY0, W3, MID3 - RY0, L('Sonuçlar', 'Results'));
     if (msgL && !pl.mOmit) { const { fs, ml, lh, mh } = msgL;
       c.fillStyle = TH.soft; c.fillRect(X3 + 16, y, W3 - 32, mh); c.fillStyle = ACC; c.fillRect(X3 + 16, y, 5, mh);
       ml.forEach((l, i) => text(l, X3 + 30, y + 7 + i * lh, `bold ${fs}px Arial`, TH.deep)); }
