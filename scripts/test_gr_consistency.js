@@ -160,6 +160,11 @@ ok(X.fmtPboot({ pBoot: 2 / 1000, Bok: 999 }) === '= 0.002', 'fmtPboot bir tekrar
     ok(o(0.040, true).includes('G-R uyumsuz (sınırda)') && o(0.052, false).includes('uyumsuzluk saptanmadı (sınırda)'), 'sınırda ibaresi iki yönde: ' + o(0.040, true));
     ok(o(0.040, true, true).includes('G-R inconsistent (borderline)') && o(0.052, false, true).includes('no inconsistency detected (borderline)'), 'EN borderline: ' + o(0.040, true, true));
     ok([[0.014, true], [0.143, false]].every(([p, r]) => !/sınırda/.test(o(p, r)) && !/borderline/.test(o(p, r, true))), 'p = 0.014 ve 0.143: ibare yok'); }
+  { const k = src.match(/L\((`G-R modeli sınıf sayımlarıyla uyumlu değil[^`]*`), (`G-R model inconsistent with class counts[^`]*`)\)/);   // kalın ana mesaj: yalnız ret durumunda çizilir (qcFlag)
+    ok(k, 'ana mesaj şablonu index.html içinde');
+    if (k) { const m = (p, i) => vm.runInContext(`(qcObj => ${k[i]})`, ctx)({ gof: { ok: true, reject: true, pBoot: p, alpha: 0.05, Bok: 999 } });
+      ok(m(0.040, 1) === 'G-R modeli sınıf sayımlarıyla uyumlu değil (sınırda; bootstrap, p_boot = 0.040); b ve oranlar geçicidir.' && m(0.040, 2) === 'G-R model inconsistent with class counts (borderline; bootstrap, p_boot = 0.040); b and rates are provisional.', 'ana mesaj, p = 0.040: sınırda / borderline: ' + m(0.040, 1));
+      ok(m(0.014, 1) === 'G-R modeli sınıf sayımlarıyla uyumlu değil (bootstrap, p_boot = 0.014); b ve oranlar geçicidir.' && m(0.014, 2) === 'G-R model inconsistent with class counts (bootstrap, p_boot = 0.014); b and rates are provisional.', 'ana mesaj, p = 0.014: metin değişmez'); } }
   const s3 = X.posterQcSummary(null, { capMag: true, lowMc: [], inv: [], small: [], short: [] });
   ok(s3.includes('sorgu kesilmiş') && !s3.includes('uyum testi'), 'model–gözlem yoksa yalnızca tamlık'); }
 
