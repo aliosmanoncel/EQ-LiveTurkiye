@@ -13,6 +13,7 @@ on:
       - 'scripts/test_kisa_link.js'
       - 'scripts/test_dil.js'
       - 'scripts/test_kendi_vakam.js'
+      - 'scripts/test_coklu_katalog.js'
       - 'scripts/test_izleme_referans.js'
       - 'scripts/test_omori_fc.js'
       - 'scripts/test_kaynaklar.js'
@@ -49,6 +50,9 @@ jobs:
       - name: Kendi vakalarım (kayıt, denetim, paylaşım adresi)
         if: ${{ !cancelled() }}
         run: node scripts/test_kendi_vakam.js
+      - name: Çoklu katalog seçimi (birleştirme, bağlantı biçimi, denetim)
+        if: ${{ !cancelled() }}
+        run: node scripts/test_coklu_katalog.js
       - name: İzleme referans dosyası yükleme yolu (Aşama 4a, K3)
         if: ${{ !cancelled() }}
         run: node scripts/test_izleme_referans.js
