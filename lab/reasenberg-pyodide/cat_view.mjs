@@ -103,7 +103,8 @@ export function chartSvg(sr, W = 244, H = 132) {
 export function render() {
   const box = document.getElementById('catView'); if (!box) return;
   const sr = buildSeries();
-  if (!sr) { box.innerHTML = `<div style="color:#888;margin-top:3px">Görünürlük: ${typeof catMethod !== 'undefined' && catMethod === 'rb' ? 'Reasenberg' : 'GK74'} sonucu gerekli.</div>`; applyMap(null); return; }
+  const yontem = typeof catMethod !== 'undefined' && catMethod === 'rb' ? 'Reasenberg' : 'GK74', ing = !!(window.eqDil && window.eqDil.d === 'en');
+  if (!sr) { box.innerHTML = `<div style="color:#888;margin-top:3px">${ing ? `Visibility: needs a ${yontem} result.` : `Görünürlük: ${yontem} sonucu gerekli.`}</div>`; applyMap(null); return; }
   const cb = (k, ad, n, col) => `<label style="white-space:nowrap"><input type="checkbox" data-cv="${k}"${V.on[k] ? ' checked' : ''}> <span style="color:${col}">●</span> ${ad} ${f(n)}</label>`;
   const ch = chartSvg(sr);
   const lagOk = V.on.dep && !V.on.raw && !V.on.ind;
