@@ -17,6 +17,8 @@ on:
       - 'scripts/test_izleme_referans.js'
       - 'scripts/test_omori_fc.js'
       - 'scripts/test_kaynaklar.js'
+      - 'analysis/2026-12-23_omori_fc/**'
+      - 'data/omori_fc_kapsama.json'
       - 'scripts/dizi_turet.py'
       - 'scripts/test_dizi_turet.py'
       - 'scripts/test_omori_dizi.js'

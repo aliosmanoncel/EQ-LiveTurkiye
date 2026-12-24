@@ -1,0 +1,51 @@
+{
+ "surum": "omori-fc-2026-12-23",
+ "katalog": "EMSC 1998–2026",
+ "kaynak": "analysis/2026-12-23_omori_fc/geriye_donuk.json",
+ "esikler": [
+  3.5,
+  4
+ ],
+ "nominal": 0.95,
+ "ga_yontem": "dizi bazlı yeniden örnekleme, B = 10000, tohum 20261224",
+ "dizi": {
+  "uyum": 46,
+  "engellenen": 8,
+  "degerlendirilen": 37,
+  "degerlendirilemeyen": 1
+ },
+ "hepsi": {
+  "ongoru": 426,
+  "serbest": {
+   "oran": 0.866,
+   "ga": [
+    0.799,
+    0.927
+   ]
+  },
+  "zarf": {
+   "oran": 0.911,
+   "ga": [
+    0.857,
+    0.958
+   ]
+  }
+ },
+ "gun30": {
+  "ongoru": 142,
+  "serbest": {
+   "oran": 0.803,
+   "ga": [
+    0.704,
+    0.895
+   ]
+  },
+  "zarf": {
+   "oran": 0.887,
+   "ga": [
+    0.813,
+    0.955
+   ]
+  }
+ }
+}

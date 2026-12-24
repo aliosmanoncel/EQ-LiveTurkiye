@@ -30,7 +30,7 @@ ok(JSON.stringify(m.h) === JSON.stringify(kos(A, T, 1.8, { tNow }).h), 'tohumlu:
 console.log('\n3. c sınırda: uyarı davranışı');
 ok(m.h.kapi.duzey === 'dusuk' && m.h.kapi.dusuk.some(x => /c arama sınırında/.test(x)), 'kapı = dusuk; c nedeni yazılı');
 ok(m.h.kapi.dusuk.some(x => /büyük artçı \(M 5,3/.test(x)), 'M 5,3 büyük artçı uyarısı');
-ok(m.h.kapi.dusuk.some(x => /KS p = 0,046/.test(x)), 'KS p = 0,046 < 0,05 (panelde 0,05 yuvarlanır)');
+ok(m.h.kapi.dusuk.some(x => /KS p = 0,046/.test(x)), 'KS p = 0,046: kapı uyarısı');
 { const H = X.omoriFcHtml(m.h, m.o); ok(/DÜŞÜK GÜVEN/.test(H) && !/<b>%/.test(H), 'düşük güvende tek nokta % yok');
   const C = X.omoriFcCumle(m.h, 1, m.o); console.log('      ' + C);
   ok(/^Düşük güvenli, deneysel/.test(C) && /resmî uyarı değildir/.test(C) && /AFAD/.test(C) && !/kesin|doğruluk|%100|NaN|undefined|null/.test(C), 'cümle: düşük güven + resmî uyarı değil; mutlak ifade yok'); }
@@ -46,6 +46,23 @@ console.log('\n3b. Yayın metni sınırları');
   ok(!/<select/.test(H) && !/omoriFcSec/.test(H), 'panelde 7/30 gün cümle seçeneği yok'); }
 
 ok(X.omoriFcYuzde(0.04, 0.3, 5) === '%5 altı – %30' && X.omoriFcYuzde(0.995, 1) === '%99 üzeri' && X.omoriFcYuzde(0.001, 0.004) === '%1 altı', 'yüzde metni: %0 / %100 yazılmaz');
+
+console.log('\n3c. KS ondalığı, kapsama özeti, kontrast');
+{ const src = fs.readFileSync(process.argv[2] || path.join(__dirname, '../index.html'), 'utf8'), K = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/omori_fc_kapsama.json')));
+  ok(X.omoriKsP(m.r.ks.pvalue) === '= 0.046' && X.omoriKsP(1e-5) === '< 0.001' && (src.match(/omoriKsP\(r\.ks\.pvalue\)/g) || []).length === 2 && !/f\(r\.ks\.pvalue/.test(src), 'KS p: tablo ve uyarı aynı işlev, 3 ondalık');
+  const G = JSON.parse(fs.readFileSync(path.join(__dirname, '../analysis/2026-12-23_omori_fc/geriye_donuk.json')));
+  ok(JSON.stringify(require('../analysis/2026-12-23_omori_fc/kapsama.js')(G)) === JSON.stringify(K), 'data/omori_fc_kapsama.json sınama çıktısından yeniden üretiliyor');
+  const M = X.omoriFcKapsamaMetni(K); console.log('      ' + M);
+  ok(K.surum === X.OMORI_FC.surum && Math.min(...K.esikler) === X.OMORI_FC.sinananM, 'özet, hesap sürümü ve sınanan en düşük eşikle uyumlu');
+  ok([K.dizi.degerlendirilen + ' dizi', `${K.dizi.uyum} diziden ${K.dizi.engellenen} dizi`, `%${Math.round(100 * K.hepsi.serbest.oran)} [${Math.round(100 * K.hepsi.serbest.ga[0])}–`].every(x => M.includes(x)) && !/NaN|undefined/.test(M), 'metin: dizi sayısı, engellenen dizi, güven aralığı');
+  ok(X.omoriFcKapsamaMetni({ ...K, dizi: { ...K.dizi, degerlendirilen: 99 } }).includes('99 dizi'), 'metin JSON ile değişir');
+  ok([null, { ...K, surum: 'eski' }].every(k => !/%\d/.test(X.omoriFcKapsamaMetni(k))), 'dosya yoksa ya da sürüm farklıysa oran yazılmaz');
+  const fc = src.slice(src.indexOf('/* OMORI-FC-BASLA */'), src.indexOf('/* OMORI-FC-BITIR */')); ok(!/%(80|87|89|91)\b/.test(fc) && !/37 dizi/.test(fc), 'kodda elle yazılı kapsama oranı yok');
+  // WCAG 2.x göreli parlaklık; zemin rgba(10,14,21,.97), haritanın en kötü durumu beyaz
+  const par = c => c.map(v => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const renk = ['Yukarıdaki uyum tablosu', 'Yöntem: n(t) = K/(t+c)^p, Ogata'].map(a => (src.slice(0, src.indexOf('">' + a)).match(/color:#([0-9a-f]{6})[^<]*$/) || [])[1]);
+  const kon = renk.map(h => { const y = par([0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16))); return Math.min(...[0, 255].map(u => (y + 0.05) / (par([10, 14, 21].map(z => 0.97 * z + 0.03 * u)) + 0.05))); });
+  ok(kon.every(k => k >= 4.5), `açıklama metinleri kontrastı ≥ 4,5:1 (${kon.map(k => k.toFixed(2)).join(', ')})`); }
 
 console.log('\n4. p ≈ 0,52 ve p = 1,0');
 { const o = [1, 7, 30].map(d => { const s = al(m.h, d, 3); return s.lamMLE / s.p1.lam; });
