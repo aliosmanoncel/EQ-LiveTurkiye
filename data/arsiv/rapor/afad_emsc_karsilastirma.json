@@ -1,5 +1,5 @@
 {
- "uretim": "2026-12-26T10:15:30Z",
+ "uretim": "2026-12-27T10:28:46Z",
  "bagimlilik_uyarisi": "Veri bağımlılığı uyarısı: EMSC'nin Türkiye kayıtlarının önemli bir bölümü AFAD çözümlerinin aktarımıdır. Bu yüzden iki katalog arasındaki yüksek eşleşme oranı ve küçük farklar, iki kataloğun BAĞIMSIZ olarak doğru olduğunun kanıtı DEĞİLDİR; yalnız iki yayının birbirine ne kadar benzediğini gösterir.",
  "yontem": {
   "esik_sn": 60.0,
@@ -10,13 +10,13 @@
   "zaman": "AFAD date UTC kabul edildi; Δt medyanı sistematik kaymayı gösterir"
  },
  "arsiv": {
-  "afad_kayit": 2797,
-  "emsc_kayit": 2687
+  "afad_kayit": 2932,
+  "emsc_kayit": 2820
  },
  "ortak_donem": {
-  "gun_sayisi": 21,
+  "gun_sayisi": 22,
   "baslangic": "2026-12-05",
-  "bitis": "2026-12-25",
+  "bitis": "2026-12-26",
   "gunler": [
    "2026-12-05",
    "2026-12-06",
@@ -38,42 +38,44 @@
    "2026-12-22",
    "2026-12-23",
    "2026-12-24",
-   "2026-12-25"
+   "2026-12-25",
+   "2026-12-26"
   ]
  },
  "sayilar": {
-  "afad": 2753,
-  "emsc": 2647,
-  "eslesen": 2588,
-  "yalniz_afad": 165,
-  "yalniz_emsc": 59
+  "afad": 2876,
+  "emsc": 2763,
+  "eslesen": 2700,
+  "yalniz_afad": 176,
+  "yalniz_emsc": 63
  },
  "emsc_katki_veren": {
-  "EMSC": 1568,
-  "AFAD": 1032,
+  "EMSC": 1642,
+  "AFAD": 1073,
   "KOERI": 18,
   "THE": 14,
   "GSD": 11,
   "NOA": 3,
-  "GSRAS": 1
+  "GSRAS": 1,
+  "NSSP": 1
  },
  "farklar": {
   "dt_sn": {
-   "n": 2588,
-   "ortalama": -0.131,
+   "n": 2700,
+   "ortalama": -0.136,
    "medyan": 0.0,
-   "std": 1.3,
-   "mad": 0.15,
+   "std": 1.279,
+   "mad": 0.16,
    "p05": -1.25,
-   "p95": 0.95,
+   "p95": 0.94,
    "min": -45.64,
    "max": 9.0
   },
   "uzaklik_km": {
-   "n": 2588,
-   "ortalama": 1.658,
+   "n": 2700,
+   "ortalama": 1.642,
    "medyan": 0.004,
-   "std": 5.691,
+   "std": 5.614,
    "mad": 0.001,
    "p05": 0.0,
    "p95": 10.207,
@@ -81,44 +83,44 @@
    "max": 73.893
   },
   "kuzey_km": {
-   "n": 2588,
-   "ortalama": 0.135,
+   "n": 2700,
+   "ortalama": 0.116,
    "medyan": 0.0,
-   "std": 4.459,
+   "std": 4.404,
    "mad": 0.003,
    "p05": -1.868,
-   "p95": 3.255,
+   "p95": 3.21,
    "min": -61.758,
    "max": 51.609
   },
   "dogu_km": {
-   "n": 2588,
-   "ortalama": -0.022,
+   "n": 2700,
+   "ortalama": -0.012,
    "medyan": 0.0,
-   "std": 3.903,
+   "std": 3.848,
    "mad": 0.003,
-   "p05": -2.389,
-   "p95": 2.061,
+   "p05": -2.326,
+   "p95": 2.192,
    "min": -66.651,
    "max": 46.337
   },
   "derinlik_km": {
-   "n": 2588,
-   "ortalama": -0.734,
+   "n": 2700,
+   "ortalama": -0.748,
    "medyan": 0.0,
-   "std": 5.189,
+   "std": 5.358,
    "mad": 0.02,
    "p05": -6.7,
-   "p95": 0.52,
+   "p95": 0.4,
    "min": -95.6,
    "max": 41.04
   },
   "buyukluk_ayni_tur": {
    "ML↔ML": {
-    "n": 2569,
+    "n": 2679,
     "ortalama": -0.03,
     "medyan": 0.0,
-    "std": 0.121,
+    "std": 0.12,
     "mad": 0.0,
     "p05": -0.2,
     "p95": 0.1,
@@ -140,13 +142,13 @@
   "buyukluk_farkli_tur_cift_sayisi": {
    "MW↔ML": 4,
    "MW↔MB": 3,
-   "ML↔M": 2,
+   "ML↔M": 4,
    "ML↔MB": 2
   }
  },
  "farklar_emsc_auth_afad": {
   "dt_sn": {
-   "n": 1032,
+   "n": 1073,
    "ortalama": -0.001,
    "medyan": 0.0,
    "std": 0.031,
@@ -157,10 +159,10 @@
    "max": 0.0
   },
   "uzaklik_km": {
-   "n": 1032,
+   "n": 1073,
    "ortalama": 0.006,
    "medyan": 0.003,
-   "std": 0.1,
+   "std": 0.098,
    "mad": 0.001,
    "p05": 0.0,
    "p95": 0.004,
@@ -168,10 +170,10 @@
    "max": 3.209
   },
   "kuzey_km": {
-   "n": 1032,
+   "n": 1073,
    "ortalama": -0.001,
    "medyan": 0.0,
-   "std": 0.035,
+   "std": 0.034,
    "mad": 0.003,
    "p05": -0.003,
    "p95": 0.003,
@@ -179,10 +181,10 @@
    "max": 0.003
   },
   "dogu_km": {
-   "n": 1032,
+   "n": 1073,
    "ortalama": 0.003,
    "medyan": 0.0,
-   "std": 0.094,
+   "std": 0.092,
    "mad": 0.003,
    "p05": -0.003,
    "p95": 0.003,
@@ -190,10 +192,10 @@
    "max": 3.012
   },
   "derinlik_km": {
-   "n": 1032,
+   "n": 1073,
    "ortalama": -0.006,
    "medyan": 0.0,
-   "std": 0.192,
+   "std": 0.188,
    "mad": 0.01,
    "p05": -0.04,
    "p95": 0.04,
@@ -202,10 +204,10 @@
   },
   "buyukluk_ayni_tur": {
    "ML↔ML": {
-    "n": 1032,
-    "ortalama": -0.002,
+    "n": 1073,
+    "ortalama": -0.003,
     "medyan": 0.0,
-    "std": 0.046,
+    "std": 0.047,
     "mad": 0.0,
     "p05": 0.0,
     "p95": 0.0,
@@ -217,66 +219,66 @@
  },
  "farklar_emsc_auth_diger": {
   "dt_sn": {
-   "n": 1556,
-   "ortalama": -0.217,
-   "medyan": -0.25,
-   "std": 1.671,
+   "n": 1627,
+   "ortalama": -0.225,
+   "medyan": -0.26,
+   "std": 1.642,
    "mad": 0.46,
-   "p05": -1.54,
-   "p95": 1.48,
+   "p05": -1.57,
+   "p95": 1.46,
    "min": -45.64,
    "max": 9.0
   },
   "uzaklik_km": {
-   "n": 1556,
-   "ortalama": 2.753,
+   "n": 1627,
+   "ortalama": 2.721,
    "medyan": 0.004,
-   "std": 7.132,
+   "std": 7.026,
    "mad": 0.002,
    "p05": 0.0,
-   "p95": 15.831,
+   "p95": 15.635,
    "min": 0.0,
    "max": 73.893
   },
   "kuzey_km": {
-   "n": 1556,
-   "ortalama": 0.225,
+   "n": 1627,
+   "ortalama": 0.193,
    "medyan": 0.0,
-   "std": 5.749,
+   "std": 5.672,
    "mad": 0.003,
-   "p05": -4.273,
-   "p95": 6.286,
+   "p05": -4.607,
+   "p95": 6.26,
    "min": -61.758,
    "max": 51.609
   },
   "dogu_km": {
-   "n": 1556,
-   "ortalama": -0.038,
+   "n": 1627,
+   "ortalama": -0.022,
    "medyan": 0.0,
-   "std": 5.033,
+   "std": 4.957,
    "mad": 0.003,
-   "p05": -4.96,
-   "p95": 4.382,
+   "p05": -4.831,
+   "p95": 4.474,
    "min": -66.651,
    "max": 46.337
   },
   "derinlik_km": {
-   "n": 1556,
-   "ortalama": -1.217,
+   "n": 1627,
+   "ortalama": -1.237,
    "medyan": 0.0,
-   "std": 6.646,
+   "std": 6.857,
    "mad": 0.03,
-   "p05": -9.02,
-   "p95": 2.81,
+   "p05": -9.2,
+   "p95": 2.88,
    "min": -95.6,
    "max": 41.04
   },
   "buyukluk_ayni_tur": {
    "ML↔ML": {
-    "n": 1537,
+    "n": 1606,
     "ortalama": -0.048,
     "medyan": 0.0,
-    "std": 0.149,
+    "std": 0.148,
     "mad": 0.1,
     "p05": -0.2,
     "p95": 0.1,
@@ -298,7 +300,7 @@
   "buyukluk_farkli_tur_cift_sayisi": {
    "MW↔ML": 4,
    "MW↔MB": 3,
-   "ML↔M": 2,
+   "ML↔M": 4,
    "ML↔MB": 2
   }
  },
@@ -311,33 +313,33 @@
   },
   {
    "aralik": "0.5–1.0",
-   "n": 242,
-   "eslesen": 230,
-   "oran": 0.95
+   "n": 250,
+   "eslesen": 237,
+   "oran": 0.948
   },
   {
    "aralik": "1.0–1.5",
-   "n": 1176,
-   "eslesen": 1109,
-   "oran": 0.943
+   "n": 1225,
+   "eslesen": 1152,
+   "oran": 0.94
   },
   {
    "aralik": "1.5–2.0",
-   "n": 779,
-   "eslesen": 723,
-   "oran": 0.928
+   "n": 824,
+   "eslesen": 764,
+   "oran": 0.927
   },
   {
    "aralik": "2.0–2.5",
-   "n": 363,
-   "eslesen": 339,
-   "oran": 0.934
+   "n": 377,
+   "eslesen": 353,
+   "oran": 0.936
   },
   {
    "aralik": "2.5–3.0",
-   "n": 116,
-   "eslesen": 115,
-   "oran": 0.991
+   "n": 123,
+   "eslesen": 122,
+   "oran": 0.992
   },
   {
    "aralik": "3.0–3.5",
@@ -385,39 +387,39 @@
   },
   {
    "aralik": "0.5–1.0",
-   "n": 217,
-   "eslesen": 217,
+   "n": 224,
+   "eslesen": 224,
    "oran": 1.0
   },
   {
    "aralik": "1.0–1.5",
-   "n": 1065,
-   "eslesen": 1059,
-   "oran": 0.994
+   "n": 1109,
+   "eslesen": 1103,
+   "oran": 0.995
   },
   {
    "aralik": "1.5–2.0",
-   "n": 771,
-   "eslesen": 767,
+   "n": 809,
+   "eslesen": 805,
    "oran": 0.995
   },
   {
    "aralik": "2.0–2.5",
-   "n": 341,
-   "eslesen": 321,
-   "oran": 0.941
+   "n": 358,
+   "eslesen": 335,
+   "oran": 0.936
   },
   {
    "aralik": "2.5–3.0",
-   "n": 155,
-   "eslesen": 136,
-   "oran": 0.877
+   "n": 164,
+   "eslesen": 144,
+   "oran": 0.878
   },
   {
    "aralik": "3.0–3.5",
-   "n": 61,
-   "eslesen": 54,
-   "oran": 0.885
+   "n": 62,
+   "eslesen": 55,
+   "oran": 0.887
   },
   {
    "aralik": "3.5–4.0",
@@ -454,27 +456,27 @@
   {
    "esik_sn": 30,
    "esik_km": 50,
-   "eslesen": 2580
+   "eslesen": 2692
   },
   {
    "esik_sn": 60,
    "esik_km": 100,
-   "eslesen": 2588
+   "eslesen": 2700
   },
   {
    "esik_sn": 120,
    "esik_km": 150,
-   "eslesen": 2589
+   "eslesen": 2701
   }
  ],
  "derinlik_tamsayi_payi": {
-  "afad": 0.305,
+  "afad": 0.303,
   "emsc": 0.463
  },
  "uyarilar": [
   "Δt medyanı 0.0 sn: AFAD `date` alanının UTC olduğu kabulü veriyle tutarlı.",
   "Eşleşen çiftlerde konum farkı <0,1 km olan pay: %82; konum ve büyüklüğü birebir aynı olan pay: %53. EMSC'nin Türkiye kayıtlarının önemli bir bölümü AFAD çözümlerinin aktarımıdır (auth alanı 'EMSC' olsa bile). Farklar BAĞIMSIZ doğruluk ölçüsü olarak yorumlanmamalı; ayrışan çiftler (p95 ve üstü) ayrı incelenmelidir."
  ],
- "ayni_cozum_payi": 0.532,
- "konum_0_1km_payi": 0.818
+ "ayni_cozum_payi": 0.531,
+ "konum_0_1km_payi": 0.817
 }
